@@ -8,7 +8,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
-import dev.tomislavmiksik.peak.core.data.local.dao.HealthSnapshotDao
 import javax.inject.Singleton
 
 @Module
@@ -28,7 +27,10 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideHealthSnapshotDao(database: PeakDatabase): HealthSnapshotDao {
-        return database.healthSnapshotDao()
-    }
+    fun provideHealthSnapshotDao(database: PeakDatabase) = database.healthSnapshotDao()
+
+
+    @Provides
+    @Singleton
+    fun provideMeasurementDao(database: PeakDatabase) = database.measurementDao()
 }
