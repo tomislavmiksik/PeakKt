@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt.android)
@@ -29,7 +28,9 @@ fun loadProperties(file: File): Properties {
 android {
     namespace = "dev.tomislavmiksik.peak"
     compileSdk {
-        version = release(36)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
@@ -110,17 +111,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
 }
 
@@ -146,6 +151,8 @@ dependencies {
     // Dependency Injection
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Remove once Hilt ships a kotlin-metadata-jvm that reads Kotlin 2.5 metadata
+    annotationProcessor(libs.kotlin.metadata.jvm)
     implementation(libs.hilt.navigation.compose)
 
     // Networking
@@ -199,4 +206,8 @@ detekt {
         "src/test/java",
         "src/androidTest/java"
     )
+}
+// Detekt defaults --jvm-target to the JDK running Gradle, which 1.23.x doesn't accept past 22
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "11"
 }

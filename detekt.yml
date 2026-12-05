@@ -69,6 +69,8 @@ complexity:
   LongMethod:
     active: true
     threshold: 60
+    # Compose UI trees are declarative and naturally long
+    ignoreAnnotated: ['Composable']
   LongParameterList:
     active: true
     functionThreshold: 6
@@ -95,7 +97,7 @@ complexity:
     thresholdInObjects: 15
     thresholdInEnums: 15
     ignoreDeprecated: false
-    ignorePrivate: false
+    ignorePrivate: true
     ignoreOverridden: false
 
 coroutines:
@@ -318,8 +320,6 @@ potential-bugs:
     active: false
   DoubleMutabilityForCollection:
     active: true
-  DuplicateCaseInWhenExpression:
-    active: true
   EqualsAlwaysReturnsTrueOrFalse:
     active: true
   EqualsWithHashCodeExist:
@@ -421,8 +421,6 @@ style:
     maxJumpCount: 1
   MagicNumber:
     active: false
-  MandatoryBracesIfStatements:
-    active: false
   MandatoryBracesLoops:
     active: false
   MaxChainedCallsOnSameLine:
@@ -522,6 +520,7 @@ style:
     active: true
   UnusedPrivateMember:
     active: true
+    ignoreAnnotated: ['Preview']
     allowedNames: '(_|ignored|expected|serialVersionUID)'
   UnusedPrivateProperty:
     active: true

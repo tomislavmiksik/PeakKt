@@ -38,12 +38,6 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    private fun checkHealthConnectPermissionGranted() {
-        viewModelScope.launch {
-            healthConnectRepository.hasAllPermissions()
-        }
-    }
-
     private fun handleHealthConnectAvailable(available: Boolean) {
         mutableStateFlow.update {
             it.copy(
