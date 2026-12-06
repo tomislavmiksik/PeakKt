@@ -74,6 +74,8 @@ complexity:
   LongParameterList:
     active: true
     functionThreshold: 6
+    # Composables take state plus one lambda per event by convention
+    ignoreAnnotated: ['Composable']
     constructorThreshold: 7
     ignoreDefaultParameters: true
     ignoreDataClasses: true

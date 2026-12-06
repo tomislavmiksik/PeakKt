@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.data.healthconnect
 
 import android.util.Log
+import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -15,6 +16,9 @@ import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
+import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
+import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import java.time.Duration
 import java.time.Instant
@@ -77,6 +81,21 @@ class HealthConnectRepositoryImpl @Inject constructor(
     }
 
     override fun getRequiredPermissions(): Set<String> = HealthConnectClientWrapper.PERMISSIONS
+
+    override suspend fun getStatus(): HealthConnectStatus {
+        if (clientWrapper.getSdkStatus() != HealthConnectClient.SDK_AVAILABLE) {
+            return HealthConnectStatus.NotInstalled
+        }
+        val granted = client.permissionController.getGrantedPermissions()
+        return if (isConnected(granted)) {
+            HealthConnectStatus.Connected
+        } else {
+            HealthConnectStatus.NoPermission
+        }
+    }
+
+    override fun isConnected(granted: Set<String>): Boolean =
+        HealthConnectClientWrapper.STEPS_PERMISSION in granted
     //endregion
 
     //region Data collection and aggregation
@@ -156,6 +175,55 @@ class HealthConnectRepositoryImpl @Inject constructor(
 
             result
         }
+    }
+
+    override suspend fun getExerciseSessions(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): List<ExerciseSession> {
+        val start = startDate.atStartOfDay(zone).toInstant()
+        val end = endDate.plusDays(1).atStartOfDay(zone).toInstant()
+        val labels = mutableMapOf<String, String?>()
+        return getExercisesInRange(start, end)
+            .sortedByDescending { it.startTime }
+            .map { record ->
+                val source = record.metadata.dataOrigin.packageName
+                ExerciseSession(
+                    id = record.metadata.id,
+                    title = record.title?.takeIf { it.isNotBlank() },
+                    category = record.exerciseType.toCategory(),
+                    startTime = record.startTime,
+                    endTime = record.endTime,
+                    sourceApp = labels.getOrPut(source) { clientWrapper.appLabel(source) },
+                )
+            }
+    }
+
+    private fun Int.toCategory(): ExerciseCategory = when (this) {
+        ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+        ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING,
+        ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS,
+        -> ExerciseCategory.Strength
+
+        ExerciseSessionRecord.EXERCISE_TYPE_WALKING,
+        ExerciseSessionRecord.EXERCISE_TYPE_HIKING,
+        -> ExerciseCategory.Walking
+
+        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL,
+        -> ExerciseCategory.Running
+
+        ExerciseSessionRecord.EXERCISE_TYPE_BIKING,
+        ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY,
+        -> ExerciseCategory.Cycling
+
+        ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL,
+        ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE,
+        ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE,
+        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING,
+        -> ExerciseCategory.Cardio
+
+        else -> ExerciseCategory.Other
     }
 
     override suspend fun getActiveCaloriesForDate(date: LocalDate): Long {

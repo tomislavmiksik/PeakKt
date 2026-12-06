@@ -1,276 +1,350 @@
-@file:OptIn(
-    ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
-
 package dev.tomislavmiksik.peak.ui.home
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
+import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
-import dev.tomislavmiksik.peak.ui.home.components.ActivityType
-import dev.tomislavmiksik.peak.ui.home.components.HomeHeroSection
-import dev.tomislavmiksik.peak.ui.home.components.RecentActivity
-import dev.tomislavmiksik.peak.ui.home.components.RecentActivitySection
-import dev.tomislavmiksik.peak.ui.home.components.TodaySection
+import dev.tomislavmiksik.peak.ui.home.components.ClimbCard
+import dev.tomislavmiksik.peak.ui.home.components.HomeHeader
+import dev.tomislavmiksik.peak.ui.home.components.HomeSnackbar
+import dev.tomislavmiksik.peak.ui.home.components.NutritionCard
+import dev.tomislavmiksik.peak.ui.home.components.RecentActivityCard
+import dev.tomislavmiksik.peak.ui.home.components.SnackbarTone
+import dev.tomislavmiksik.peak.ui.home.components.TodayTilesGrid
+import dev.tomislavmiksik.peak.ui.home.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.home.components.WeekChartCard
+import dev.tomislavmiksik.peak.ui.home.components.WeightCard
+import dev.tomislavmiksik.peak.ui.home.components.homeHorizontalPadding
+import dev.tomislavmiksik.peak.ui.home.components.relativeAge
+import dev.tomislavmiksik.peak.ui.home.model.HealthConnection
+import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
+import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
+import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun HomeScreen(
+    onNavigate: (HomeDestination) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToAddEntry: () -> Unit = {},
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
+    val permissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { granted -> viewModel.trySendAction(HomeAction.PermissionsResult(granted)) }
+
+    // Also catches the user coming back from Health Connect settings or Google Play.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.trySendAction(HomeAction.CheckConnection)
+        onPauseOrDispose {}
+    }
+
+    val connectedText = stringResource(R.string.home_snackbar_connected)
+    val refreshedText = stringResource(R.string.home_snackbar_refreshed)
+    val failedText = stringResource(R.string.home_snackbar_failed)
+    val retryText = stringResource(R.string.common_retry)
     EventsEffect(viewModel) { event ->
         when (event) {
-            is HomeEvent.NavigateToAddEntry -> onNavigateToAddEntry()
+            is HomeEvent.NavigateTo -> onNavigate(event.destination)
+            is HomeEvent.LaunchPermissionRequest -> permissionLauncher.launch(event.permissions)
+            HomeEvent.OpenHealthConnectSettings -> context.openHealthConnectSettings()
+            HomeEvent.OpenHealthConnectInstall -> context.openHealthConnectInstall()
+            is HomeEvent.ShowMessage -> scope.launch {
+                val visuals = when (val message = event.message) {
+                    HomeMessage.Connected -> ToneSnackbarVisuals(connectedText, SnackbarTone.Success)
+                    HomeMessage.Refreshed -> ToneSnackbarVisuals(refreshedText, SnackbarTone.Success)
+                    is HomeMessage.SyncFailed -> ToneSnackbarVisuals(
+                        message = message.lastSyncedAt?.let { relativeAge(it) }
+                            ?.let { context.getString(R.string.home_snackbar_failed_with_age, it) }
+                            ?: failedText,
+                        tone = SnackbarTone.Error,
+                        actionLabel = retryText,
+                    )
+                }
+                snackbarHostState.currentSnackbarData?.dismiss()
+                if (snackbarHostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) {
+                    viewModel.trySendAction(HomeAction.Refresh)
+                }
+            }
         }
     }
 
     HomeContent(
         state = state,
-        onRefresh = { viewModel.trySendAction(HomeAction.RefreshData) },
-        modifier = modifier
+        onAction = viewModel::trySendAction,
+        snackbarHostState = snackbarHostState,
+        modifier = modifier,
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeContent(
     state: HomeState,
-    onRefresh: () -> Unit,
+    onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    when {
-        state.isLoading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { LoadingIndicator() }
-        }
-
-        state.error != null -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+    val navigate = { destination: HomeDestination -> onAction(HomeAction.Navigate(destination)) }
+    Box(modifier = modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onAction(HomeAction.Refresh) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_lg)),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md)),
             ) {
-                Text(
-                    text = state.error,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        }
-
-        else -> {
-            val pullToRefreshState = rememberPullToRefreshState()
-            val scrollBehavior =
-                TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-            val progress = (state.steps.toFloat() / 10000).coerceIn(0f, 1f)
-            val messageRes = when {
-                progress == 0f -> R.string.peak_message_start
-                progress < 0.25f -> R.string.peak_message_25
-                progress < 0.50f -> R.string.peak_message_50
-                progress < 0.75f -> R.string.peak_message_75
-                progress < 1f -> R.string.peak_message_99
-                else -> R.string.peak_message_100
-            }
-            Scaffold(
-                contentWindowInsets = TopAppBarDefaults.windowInsets,
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(messageRes),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        },
-                        actions = {
-                            IconButton(
-                                onClick = { /* TODO: Navigate to profile screen */ }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = stringResource(R.string.profile_button)
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors().copy(
-                            scrolledContainerColor = MaterialTheme.colorScheme.background
-                        ),
-                        scrollBehavior = scrollBehavior,
-                        windowInsets = WindowInsets(top = 0.dp, bottom = 0.dp),
+                item(key = "header") {
+                    HomeHeader(
+                        today = state.today,
+                        userName = state.userName,
+                        onAvatarClick = { navigate(HomeDestination.Profile) },
                     )
-                },
-                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            ) { it ->
-                Surface(
-                    modifier = Modifier
-                        .padding(top = it.calculateTopPadding())
-                ) {
-                    PullToRefreshBox(
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = onRefresh,
-                        modifier = modifier.fillMaxSize(),
-                        state = pullToRefreshState,
-                        indicator = {
-                            LoadingIndicator(
-                                state = pullToRefreshState,
-                                modifier = Modifier.align(Alignment.TopCenter),
-                                isRefreshing = state.isRefreshing,
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                color = MaterialTheme.colorScheme.primary,
+                }
+                item(key = "climb") {
+                    ClimbCard(
+                        state = state.climb,
+                        onStepsClick = { navigate(HomeDestination.Steps) },
+                        onConnectClick = { onAction(HomeAction.ConnectClick) },
+                        onOpenSettingsClick = { onAction(HomeAction.OpenHealthConnectSettingsClick) },
+                        onGetHealthConnectClick = { onAction(HomeAction.GetHealthConnectClick) },
+                        onNotNowClick = { onAction(HomeAction.NotNowClick) },
+                        modifier = homeHorizontalPadding,
+                    )
+                }
+                item(key = "tiles") {
+                    TodayTilesGrid(
+                        tiles = state.tiles ?: TodayTiles.NoData,
+                        onTileClick = navigate,
+                        modifier = homeHorizontalPadding,
+                    )
+                }
+                item(key = "nutrition") {
+                    NutritionCard(
+                        nutrition = state.nutrition,
+                        onClick = { navigate(HomeDestination.Nutrition) },
+                        onLogFirstMealClick = { navigate(HomeDestination.AddFood) },
+                        modifier = homeHorizontalPadding,
+                    )
+                }
+                // Connect flow screens stop after nutrition; the rest needs Health Connect data.
+                if (state.connection !in connectFlow) {
+                    item(key = "weight") {
+                        WeightCard(
+                            weight = state.weight,
+                            onClick = { navigate(HomeDestination.Weight) },
+                            modifier = homeHorizontalPadding,
+                        )
+                    }
+                    state.week?.let { week ->
+                        item(key = "week") {
+                            WeekChartCard(
+                                week = week,
+                                goal = state.stepGoal,
+                                onClick = { navigate(HomeDestination.Activity) },
+                                modifier = homeHorizontalPadding,
                             )
                         }
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = dimensionResource(R.dimen.padding_screen)),
-                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xl))
-                        ) {
-                            item {
-                                HomeHeroSection(
-                                    steps = state.steps,
-                                    goal = 10_000L,
-                                    calendarData = state.calendarProgressTrackerData,
-                                    modifier = Modifier
-                                        .padding(top = dimensionResource(R.dimen.spacing_lg))
-                                        .fillMaxWidth()
-                                )
-                            }
-
-                            item {
-                                TodaySection(
-                                    sleepMinutes = state.sleepDurationMinutes,
-                                    heartRate = state.heartRate,
-                                    calories = state.activeCalories,
-                                    activeMinutes = state.exerciseDurationMinutes,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            item {
-                                RecentActivitySection(
-                                    activities = state.recentActivities,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = dimensionResource(R.dimen.padding_bottom_nav))
-                                )
-                            }
-                        }
+                    }
+                    item(key = "recent") {
+                        RecentActivityCard(
+                            sessions = state.recentSessions,
+                            onAllClick = { navigate(HomeDestination.Activity) },
+                            today = state.today,
+                            modifier = homeHorizontalPadding,
+                        )
                     }
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { HomeSnackbar(it) }
     }
 }
+
+private val connectFlow = setOf(
+    HealthConnection.Connecting,
+    HealthConnection.Denied,
+    HealthConnection.NoApp,
+)
+
+private fun Context.openHealthConnectSettings() {
+    try {
+        startActivity(
+            Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    } catch (_: ActivityNotFoundException) {
+        openHealthConnectInstall()
+    }
+}
+
+private fun Context.openHealthConnectInstall() {
+    val uri = Uri.parse(
+        "market://details?id=$HEALTH_CONNECT_PACKAGE&url=healthconnect%3A%2F%2Fonboarding",
+    )
+    try {
+        startActivity(
+            Intent(Intent.ACTION_VIEW, uri)
+                .setPackage(PLAY_STORE_PACKAGE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    } catch (_: ActivityNotFoundException) {
+        startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
+private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
+private const val PLAY_STORE_PACKAGE = "com.android.vending"
 
 //region Previews
-@Preview(showBackground = true)
+private val previewToday = LocalDate.of(2026, 12, 1)
+
+private fun previewState(connection: HealthConnection, synced: Boolean = true): HomeState {
+    val zone = ZoneId.systemDefault()
+    return HomeState(
+        today = previewToday,
+        userName = "Tomislav",
+        connection = connection,
+        lastSyncedAt = if (synced) Instant.now().minusSeconds(240) else null,
+        steps = 6_840,
+        distanceMeters = 4_900.0,
+        tiles = if (synced) {
+            TodayTiles(
+                sleepMinutes = 432,
+                sleepStart = "23:40",
+                sleepEnd = "06:52",
+                heartRate = 58,
+                totalCalories = 2_140.0,
+                activeCalories = 620.0,
+                activeMinutes = 54,
+                workouts = 1,
+            )
+        } else {
+            null
+        },
+        week = if (synced) {
+            buildWeekSteps(
+                mapOf(previewToday.minusDays(1) to 11_200L, previewToday to 6_840L) +
+                    (2L..8L).associate { previewToday.minusDays(it) to 8_400L },
+                previewToday,
+            )
+        } else {
+            null
+        },
+        weight = if (synced) WeeklyWeight(94.1, -0.7) else null,
+        recentSessions = if (synced) {
+            listOf(
+                ExerciseSession(
+                    id = "1",
+                    title = "Push A",
+                    category = ExerciseCategory.Strength,
+                    startTime = previewToday.atTime(18, 5).atZone(zone).toInstant(),
+                    endTime = previewToday.atTime(19, 29).atZone(zone).toInstant(),
+                    sourceApp = "Hevy",
+                ),
+            )
+        } else {
+            emptyList()
+        },
+    )
+}
+
 @Composable
-private fun HomeContent_preview() {
-    val today = LocalDate.now()
-    val sampleSteps = (1..today.dayOfMonth).associate { day ->
-        today.withDayOfMonth(day) to (5000L + (day * 500L))
-    }
-    val sampleCalories = (1..today.dayOfMonth).associate { day ->
-        today.withDayOfMonth(day) to (1500L + (day * 50L))
-    }
+private fun HomePreview(state: HomeState) {
     PeakTheme {
-        HomeContent(
-            state = HomeState(
-                isLoading = false,
-                steps = 7523,
-                sleepDurationMinutes = 420,
-                heartRate = 72,
-                activeCalories = 1850.0,
-                exerciseDurationMinutes = 45,
-                stepsByDate = sampleSteps,
-                caloriesByDate = sampleCalories,
-                dateRange = today.minusDays(30) to today,
-                recentActivities = listOf(
-                    RecentActivity(
-                        type = ActivityType.Running,
-                        title = "Morning Run",
-                        timeLabel = "Today, 7:30 AM",
-                        details = "5.2 km • 32 min"
-                    ),
-                    RecentActivity(
-                        type = ActivityType.Workout,
-                        title = "Strength Training",
-                        timeLabel = "Yesterday",
-                        details = "45 min • 320 kcal"
-                    )
-                )
-            ),
-            onRefresh = {}
-        )
+        Surface(color = MaterialTheme.colorScheme.background) {
+            HomeContent(state = state, onAction = {})
+        }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(widthDp = 390, heightDp = 1680)
 @Composable
-private fun HomeContent_loading_preview() {
-    PeakTheme {
-        HomeContent(
-            state = HomeState(
-                isLoading = true,
-                dateRange = LocalDate.now().minusDays(30) to LocalDate.now()
-            ),
-            onRefresh = {}
-        )
-    }
-}
+private fun HomeContent_default_preview() = HomePreview(previewState(HealthConnection.Connected))
 
-@Preview(showBackground = true)
+@Preview(widthDp = 390, heightDp = 1680)
 @Composable
-private fun HomeContent_error_preview() {
-    PeakTheme {
-        HomeContent(
-            state = HomeState(
-                isLoading = false,
-                error = "Failed to load health data",
-                dateRange = LocalDate.now().minusDays(30) to LocalDate.now()
-            ),
-            onRefresh = {}
-        )
-    }
-}
+private fun HomeContent_goal_preview() =
+    HomePreview(previewState(HealthConnection.Connected).copy(steps = 10_412, distanceMeters = 7_500.0))
+
+@Preview(widthDp = 390, heightDp = 1340)
+@Composable
+private fun HomeContent_noAccess_preview() =
+    HomePreview(previewState(HealthConnection.NoAccess, synced = false))
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun HomeContent_connecting_preview() =
+    HomePreview(previewState(HealthConnection.Connecting, synced = false))
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun HomeContent_denied_preview() =
+    HomePreview(previewState(HealthConnection.Denied, synced = false))
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun HomeContent_noApp_preview() =
+    HomePreview(previewState(HealthConnection.NoApp, synced = false))
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun HomeContent_syncing_preview() =
+    HomePreview(previewState(HealthConnection.Connected, synced = false))
+
+@Preview(widthDp = 390, heightDp = 1100)
+@Composable
+private fun HomeContent_refreshing_preview() =
+    HomePreview(previewState(HealthConnection.Connected).copy(isRefreshing = true))
 //endregion
