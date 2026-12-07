@@ -53,7 +53,17 @@ fun MainScreen(
             BottomNavBar(
                 currentDestination = selectedTab,
                 onDestinationSelected = { destination ->
-                    if (selectedTab != destination) navController.navigateToTab(destination)
+                    val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
+                    when {
+                        onTabRoot -> Unit
+                        // Profile and the detail placeholders sit on top of Home and count as the
+                        // Home tab, so going "to Home" from them means popping back to it.
+                        selectedTab == BottomNavDestination.Home &&
+                            destination == BottomNavDestination.Home ->
+                            navController.popBackStack(HomeRoute, inclusive = false)
+
+                        else -> navController.navigateToTab(destination)
+                    }
                 }
             )
         }

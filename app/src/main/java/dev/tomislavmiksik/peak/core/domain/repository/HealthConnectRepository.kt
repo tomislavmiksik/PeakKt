@@ -10,19 +10,26 @@ interface HealthConnectRepository {
     suspend fun hasAllPermissions(): Boolean
     fun getRequiredPermissions(): Set<String>
 
-    /**
-     * Current connection status. Unlike the data reads, this throws when Health Connect can't be
-     * reached, so callers can tell a failed sync apart from a day without data.
-     */
+    /** Current connection status. Throws when Health Connect can't be reached. */
     suspend fun getStatus(): HealthConnectStatus
 
     /** True if [granted] (a permission-request result) lets Peak read steps. */
     fun isConnected(granted: Set<String>): Boolean
 
+    /**
+     * Today's totals. Record types the user didn't grant read as zero or null; a failed read
+     * throws, so a failed sync isn't mistaken for a day without data.
+     */
     suspend fun getTodaySnapshot(): HealthSnapshot
     suspend fun getStepsForDate(date: LocalDate): Long
+
+    /** Steps per day for [startDate]..[endDate], zero for days without data. Throws on failure. */
     suspend fun getStepsForDateRange(startDate: LocalDate, endDate: LocalDate): Map<LocalDate, Long>
-    /** Exercise sessions that started on [startDate]..[endDate], newest first. */
+
+    /**
+     * Exercise sessions that started on [startDate]..[endDate], newest first. Empty without the
+     * exercise permission; throws on failure.
+     */
     suspend fun getExerciseSessions(startDate: LocalDate, endDate: LocalDate): List<ExerciseSession>
 
     suspend fun getActiveCaloriesForDate(date: LocalDate): Long

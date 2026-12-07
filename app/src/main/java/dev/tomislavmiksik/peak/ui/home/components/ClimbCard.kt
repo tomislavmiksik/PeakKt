@@ -40,6 +40,7 @@ fun ClimbCard(
     onOpenSettingsClick: () -> Unit,
     onGetHealthConnectClick: () -> Unit,
     onNotNowClick: () -> Unit,
+    onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -79,6 +80,14 @@ fun ClimbCard(
             TextButton(onClick = onNotNowClick) {
                 Text(stringResource(R.string.home_hc_not_now), fontWeight = FontWeight.SemiBold)
             }
+        }
+
+        ClimbUiState.Unavailable -> ClimbPrompt(
+            title = stringResource(R.string.home_hc_unavailable_title),
+            body = stringResource(R.string.home_hc_unavailable_body),
+            modifier = modifier,
+        ) {
+            PrimaryAction(stringResource(R.string.home_hc_try_again), onRetryClick)
         }
 
         ClimbUiState.Hidden -> Unit
@@ -313,6 +322,7 @@ private fun ClimbPreview(state: ClimbUiState) {
                 onOpenSettingsClick = {},
                 onGetHealthConnectClick = {},
                 onNotNowClick = {},
+                onRetryClick = {},
                 modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
             )
         }
@@ -347,4 +357,8 @@ private fun ClimbCard_noApp_preview() = ClimbPreview(ClimbUiState.NoApp)
 @Preview(widthDp = 390)
 @Composable
 private fun ClimbCard_syncing_preview() = ClimbPreview(ClimbUiState.Syncing)
+
+@Preview(widthDp = 390)
+@Composable
+private fun ClimbCard_unavailable_preview() = ClimbPreview(ClimbUiState.Unavailable)
 //endregion

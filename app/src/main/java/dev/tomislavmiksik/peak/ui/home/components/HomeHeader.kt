@@ -52,7 +52,13 @@ fun HomeHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
+        // Weighted so a long name or a large font wraps the text instead of squeezing the avatar.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = dimensionResource(R.dimen.spacing_sm)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+        ) {
             Text(
                 text = today.format(DateTimeFormatter.ofPattern(DATE_PATTERN, Locale.getDefault())),
                 style = MaterialTheme.typography.bodyMedium,

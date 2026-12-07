@@ -19,7 +19,10 @@ import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
 import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.buildWeeklyWeight
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -38,6 +41,14 @@ class HomeViewModel @Inject constructor(
 ) : BaseViewModel<HomeState, HomeEvent, HomeAction>(
     initialState = HomeState(today = LocalDate.now()),
 ) {
+    /**
+     * The status check or data load in flight. Starting a new one cancels it, and [syncGeneration]
+     * makes Home ignore results that a cancelled or older sync already sent.
+     */
+    private var syncJob: Job? = null
+    private var syncGeneration = 0
+    private var weightJob: Job? = null
+
     init {
         userRepository.user
             .onEach { trySendAction(HomeAction.Internal.UserLoaded(it)) }
@@ -46,7 +57,7 @@ class HomeViewModel @Inject constructor(
 
     override fun handleAction(action: HomeAction) {
         when (action) {
-            HomeAction.CheckConnection -> checkConnection()
+            HomeAction.CheckConnection -> checkConnection(userInitiated = false)
             HomeAction.Refresh -> refresh()
             HomeAction.ConnectClick -> connect()
             is HomeAction.PermissionsResult -> handlePermissionsResult(action.granted)
@@ -58,64 +69,77 @@ class HomeViewModel @Inject constructor(
                 copy(userName = action.user.name, stepGoal = action.user.goalSteps.toLong())
             }
 
-            is HomeAction.Internal.StatusLoaded -> handleStatus(action.status)
+            is HomeAction.Internal.WeightLoaded -> update { copy(weight = action.weight) }
+            is HomeAction.Internal.StatusLoaded -> handleStatus(action)
             is HomeAction.Internal.DataLoaded -> handleDataLoaded(action)
-            is HomeAction.Internal.LoadFailed -> handleLoadFailed(action.userInitiated)
+            is HomeAction.Internal.SyncFailed -> handleSyncFailed(action)
         }
     }
 
-    /** Runs when Home becomes visible, including after returning from Health Connect settings. */
-    private fun checkConnection() {
+    /**
+     * Runs when Home becomes visible (including after returning from Health Connect settings)
+     * and on pull to refresh: checks the connection, then loads data if Peak can read steps.
+     */
+    private fun checkConnection(userInitiated: Boolean) {
         if (state.connection == HealthConnection.Connecting) return
-        update { copy(today = LocalDate.now()) }
-        viewModelScope.launch {
-            val status = try {
-                healthConnectRepository.getStatus()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                Log.w(TAG, "Health Connect status check failed", e)
-                // Keep whatever we showed last; the user can pull to refresh.
-                return@launch
-            }
-            sendAction(HomeAction.Internal.StatusLoaded(status))
+        update {
+            copy(
+                today = LocalDate.now(),
+                connection = if (connection == HealthConnection.Unavailable) {
+                    HealthConnection.Checking
+                } else {
+                    connection
+                },
+            )
+        }
+        loadWeight()
+        startSync(userInitiated) { generation ->
+            val status = healthConnectRepository.getStatus()
+            sendAction(HomeAction.Internal.StatusLoaded(generation, status, userInitiated))
         }
     }
 
-    private fun handleStatus(status: HealthConnectStatus) {
-        when (status) {
+    private fun refresh() {
+        if (state.connection == HealthConnection.Connecting) return
+        update { copy(isRefreshing = true) }
+        checkConnection(userInitiated = true)
+    }
+
+    private fun handleStatus(action: HomeAction.Internal.StatusLoaded) {
+        if (action.generation != syncGeneration) return
+        when (action.status) {
             HealthConnectStatus.NotInstalled -> update {
                 copy(
+                    isRefreshing = false,
                     connection = if (connection == HealthConnection.NoAppDismissed) {
                         connection
                     } else {
                         HealthConnection.NoApp
                     },
-                )
+                ).withoutHealthData()
             }
 
             HealthConnectStatus.NoPermission -> update {
                 copy(
+                    isRefreshing = false,
                     connection = if (connection == HealthConnection.Denied) {
                         connection
                     } else {
                         HealthConnection.NoAccess
                     },
-                    tiles = null,
-                    week = null,
-                    recentSessions = emptyList(),
-                )
+                ).withoutHealthData()
             }
 
             HealthConnectStatus.Connected -> {
                 update { copy(connection = HealthConnection.Connected) }
-                load(userInitiated = false)
+                loadData(action.userInitiated)
             }
         }
     }
 
     private fun connect() {
-        update { copy(connection = HealthConnection.Connecting) }
+        cancelSync()
+        update { copy(connection = HealthConnection.Connecting, isRefreshing = false) }
         sendEvent(HomeEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
     }
 
@@ -123,77 +147,94 @@ class HomeViewModel @Inject constructor(
         if (healthConnectRepository.isConnected(granted)) {
             update { copy(connection = HealthConnection.Connected) }
             sendEvent(HomeEvent.ShowMessage(HomeMessage.Connected))
-            load(userInitiated = false)
+            loadData(userInitiated = false)
         } else {
             update { copy(connection = HealthConnection.Denied) }
         }
     }
 
-    private fun refresh() {
-        update { copy(isRefreshing = true, today = LocalDate.now()) }
-        if (state.connection == HealthConnection.Connected) {
-            load(userInitiated = true)
-        } else {
-            // Nothing to sync yet; just recheck whether access was granted meanwhile.
-            update { copy(isRefreshing = false) }
-            checkConnection()
+    private fun loadData(userInitiated: Boolean) {
+        val today = state.today
+        startSync(userInitiated) { generation ->
+            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val snapshot = async { healthConnectRepository.getTodaySnapshot() }
+            val steps = async {
+                healthConnectRepository.getStepsForDateRange(monday.minusWeeks(1), today)
+            }
+            val sessions = async {
+                healthConnectRepository.getExerciseSessions(
+                    today.minusDays(RECENT_ACTIVITY_DAYS - 1),
+                    today,
+                )
+            }
+
+            val todaySnapshot = snapshot.await()
+            sendAction(
+                HomeAction.Internal.DataLoaded(
+                    generation = generation,
+                    userInitiated = userInitiated,
+                    steps = todaySnapshot.steps,
+                    distanceMeters = todaySnapshot.distanceMeters,
+                    tiles = TodayTiles(
+                        sleepMinutes = todaySnapshot.sleepDurationMinutes,
+                        sleepStart = todaySnapshot.sleepStartTime,
+                        sleepEnd = todaySnapshot.sleepEndTime,
+                        heartRate = todaySnapshot.heartRate,
+                        totalCalories = todaySnapshot.totalCalories,
+                        activeCalories = todaySnapshot.activeCalories,
+                        activeMinutes = todaySnapshot.exerciseDurationMinutes,
+                        workouts = todaySnapshot.exerciseCount,
+                    ),
+                    week = buildWeekSteps(steps.await(), today),
+                    sessions = sessions.await().take(RECENT_ACTIVITY_LIMIT),
+                ),
+            )
         }
     }
 
-    private fun load(userInitiated: Boolean) {
+    /** Weigh-ins live in Room, so the weight card doesn't depend on Health Connect. */
+    private fun loadWeight() {
+        weightJob?.cancel()
         val today = state.today
-        viewModelScope.launch {
+        weightJob = viewModelScope.launch {
             try {
-                // Throws when Health Connect can't be reached; the reads below fall back to
-                // empty data instead, so this is what tells a failed sync from a quiet day.
-                if (userInitiated) healthConnectRepository.getStatus()
-
-                val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                val snapshot = async { healthConnectRepository.getTodaySnapshot() }
-                val steps = async {
-                    healthConnectRepository.getStepsForDateRange(monday.minusWeeks(1), today)
-                }
-                val sessions = async {
-                    healthConnectRepository.getExerciseSessions(
-                        today.minusDays(RECENT_ACTIVITY_DAYS - 1),
-                        today,
-                    )
-                }
-                val weights = async {
-                    measurementRepository.getMeasurementData(MeasurementType.WEIGHT)
-                }
-
-                val todaySnapshot = snapshot.await()
-                sendAction(
-                    HomeAction.Internal.DataLoaded(
-                        userInitiated = userInitiated,
-                        steps = todaySnapshot.steps,
-                        distanceMeters = todaySnapshot.distanceMeters,
-                        tiles = TodayTiles(
-                            sleepMinutes = todaySnapshot.sleepDurationMinutes,
-                            sleepStart = todaySnapshot.sleepStartTime,
-                            sleepEnd = todaySnapshot.sleepEndTime,
-                            heartRate = todaySnapshot.heartRate,
-                            totalCalories = todaySnapshot.totalCalories,
-                            activeCalories = todaySnapshot.activeCalories,
-                            activeMinutes = todaySnapshot.exerciseDurationMinutes,
-                            workouts = todaySnapshot.exerciseCount,
-                        ),
-                        week = buildWeekSteps(steps.await(), today),
-                        weight = buildWeeklyWeight(weights.await(), today),
-                        sessions = sessions.await().take(RECENT_ACTIVITY_LIMIT),
-                    ),
-                )
+                val weights = measurementRepository.getMeasurementData(MeasurementType.WEIGHT)
+                sendAction(HomeAction.Internal.WeightLoaded(buildWeeklyWeight(weights, today)))
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                Log.w(TAG, "Home sync failed", e)
-                sendAction(HomeAction.Internal.LoadFailed(userInitiated))
+                // Keep the last average on screen; the next resume or refresh tries again.
+                Log.w(TAG, "Loading weigh-ins failed", e)
             }
         }
     }
 
+    /**
+     * Cancels the sync in flight and starts [block] as the new one. The reads run in their own
+     * [coroutineScope], so a failing read lands in the catch below instead of escaping the job.
+     */
+    private fun startSync(userInitiated: Boolean, block: suspend CoroutineScope.(generation: Int) -> Unit) {
+        cancelSync()
+        val generation = syncGeneration
+        syncJob = viewModelScope.launch {
+            try {
+                coroutineScope { block(generation) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                Log.w(TAG, "Home sync failed", e)
+                sendAction(HomeAction.Internal.SyncFailed(generation, userInitiated))
+            }
+        }
+    }
+
+    private fun cancelSync() {
+        syncJob?.cancel()
+        syncGeneration++
+    }
+
     private fun handleDataLoaded(action: HomeAction.Internal.DataLoaded) {
+        if (action.generation != syncGeneration) return
         update {
             copy(
                 isRefreshing = false,
@@ -202,17 +243,23 @@ class HomeViewModel @Inject constructor(
                 distanceMeters = action.distanceMeters,
                 tiles = action.tiles,
                 week = action.week,
-                weight = action.weight,
                 recentSessions = action.sessions,
             )
         }
         if (action.userInitiated) sendEvent(HomeEvent.ShowMessage(HomeMessage.Refreshed))
     }
 
-    private fun handleLoadFailed(userInitiated: Boolean) {
-        update { copy(isRefreshing = false) }
-        // Old data stays on screen; only say something when the user asked for the sync.
-        if (userInitiated || state.lastSyncedAt == null) {
+    private fun handleSyncFailed(action: HomeAction.Internal.SyncFailed) {
+        if (action.generation != syncGeneration) return
+        // Old data stays on screen. Without any, the climb card offers Try again instead of
+        // a skeleton that would spin forever.
+        update {
+            copy(
+                isRefreshing = false,
+                connection = if (lastSyncedAt == null) HealthConnection.Unavailable else connection,
+            )
+        }
+        if (action.userInitiated || state.lastSyncedAt == null) {
             sendEvent(HomeEvent.ShowMessage(HomeMessage.SyncFailed(state.lastSyncedAt)))
         }
     }
@@ -248,6 +295,7 @@ data class HomeState(
     val climb: ClimbUiState
         get() = when (connection) {
             HealthConnection.Checking -> ClimbUiState.Syncing
+            HealthConnection.Unavailable -> ClimbUiState.Unavailable
             HealthConnection.NoApp -> ClimbUiState.NoApp
             HealthConnection.NoAppDismissed -> ClimbUiState.Hidden
             HealthConnection.NoAccess -> ClimbUiState.NoAccess
@@ -261,6 +309,9 @@ data class HomeState(
         }
 
     val isConnected: Boolean get() = connection == HealthConnection.Connected
+
+    /** Clears what came from Health Connect; weigh-ins come from Room and stay. */
+    fun withoutHealthData(): HomeState = copy(tiles = null, week = null, recentSessions = emptyList())
 }
 
 /** Screens Home links to. Most aren't designed yet and open a placeholder (TOM-119). */
@@ -292,17 +343,25 @@ sealed class HomeAction {
 
     sealed class Internal : HomeAction() {
         data class UserLoaded(val user: User) : Internal()
-        data class StatusLoaded(val status: HealthConnectStatus) : Internal()
+        data class WeightLoaded(val weight: WeeklyWeight?) : Internal()
+
+        /** [generation] identifies the sync that produced a result; stale ones are ignored. */
+        data class StatusLoaded(
+            val generation: Int,
+            val status: HealthConnectStatus,
+            val userInitiated: Boolean,
+        ) : Internal()
+
         data class DataLoaded(
+            val generation: Int,
             val userInitiated: Boolean,
             val steps: Long,
             val distanceMeters: Double,
             val tiles: TodayTiles,
             val week: WeekSteps,
-            val weight: WeeklyWeight?,
             val sessions: List<ExerciseSession>,
         ) : Internal()
 
-        data class LoadFailed(val userInitiated: Boolean) : Internal()
+        data class SyncFailed(val generation: Int, val userInitiated: Boolean) : Internal()
     }
 }

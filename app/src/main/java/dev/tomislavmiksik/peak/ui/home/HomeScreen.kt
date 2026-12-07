@@ -152,6 +152,7 @@ private fun HomeContent(
                         onOpenSettingsClick = { onAction(HomeAction.OpenHealthConnectSettingsClick) },
                         onGetHealthConnectClick = { onAction(HomeAction.GetHealthConnectClick) },
                         onNotNowClick = { onAction(HomeAction.NotNowClick) },
+                        onRetryClick = { onAction(HomeAction.Refresh) },
                         modifier = homeHorizontalPadding,
                     )
                 }

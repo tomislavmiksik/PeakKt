@@ -120,6 +120,8 @@
     <string name="home_hc_missing_body">Peak reads steps, sleep and workouts through Health Connect. Get it from Google Play, then come back.</string>
     <string name="home_hc_get">Get Health Connect</string>
     <string name="home_hc_not_now">Not now</string>
+    <string name="home_hc_unavailable_title">Couldn’t reach Health Connect</string>
+    <string name="home_hc_unavailable_body">Peak couldn’t read your steps just now. Check that Health Connect is working, then try again.</string>
     <string name="home_tiles_description">Today: sleep, heart rate, burned, active</string>
     <string name="home_tile_sleep">Sleep</string>
     <string name="home_tile_heart_rate">Heart rate</string>
@@ -162,6 +164,9 @@
     <string name="home_week_goal">goal %1$s</string>
     <string name="home_week_total">Total %1$s</string>
     <string name="home_week_average">Average %1$s / day</string>
+    <string name="home_week_day_steps">%1$s, %2$s steps</string>
+    <string name="home_week_day_today">%1$s, today, %2$s steps so far</string>
+    <string name="home_week_day_future">%1$s, still to come</string>
     <string name="home_recent_title">Recent activity</string>
     <string name="home_recent_all">All</string>
     <string name="home_recent_empty">No workouts in the last 7 days. Workouts from Hevy and your watch show up here automatically.</string>

@@ -30,6 +30,9 @@ enum class HealthConnection {
 
     /** Peak can read steps. */
     Connected,
+
+    /** Health Connect couldn't be reached and there is no earlier data to show. */
+    Unavailable,
 }
 
 /** What the Today's climb slot shows. */
@@ -50,6 +53,7 @@ sealed interface ClimbUiState {
     data object Denied : ClimbUiState
     data object NoApp : ClimbUiState
     data object Syncing : ClimbUiState
+    data object Unavailable : ClimbUiState
     data object Hidden : ClimbUiState
 }
 

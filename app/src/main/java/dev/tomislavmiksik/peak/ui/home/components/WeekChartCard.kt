@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -125,13 +127,22 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
             verticalAlignment = Alignment.Bottom,
         ) {
             days.forEach { day ->
+                val dayName = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                val dayDescription = when {
+                    day.isFuture -> stringResource(R.string.home_week_day_future, dayName)
+                    day.isToday -> stringResource(R.string.home_week_day_today, dayName, day.steps.formatCount())
+                    else -> stringResource(R.string.home_week_day_steps, dayName, day.steps.formatCount())
+                }
                 val barHeight = if (day.isFuture || day.steps == 0L) {
                     minBar
                 } else {
                     maxOf(minBar, barArea * (day.steps.toFloat() / scaleMax))
                 }
                 Column(
-                    modifier = Modifier.weight(1f),
+                    // The bar's height and colour carry the data, so TalkBack reads it as text.
+                    modifier = Modifier
+                        .weight(1f)
+                        .clearAndSetSemantics { contentDescription = dayDescription },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
                 ) {
