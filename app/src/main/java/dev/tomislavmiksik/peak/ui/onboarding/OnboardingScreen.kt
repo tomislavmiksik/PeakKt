@@ -21,11 +21,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -110,13 +107,9 @@ private fun OnboardingContent(
             }
         }
 
-        !state.isHealthConnectAvailable -> {
-            HealthConnectUnavailable(modifier = modifier)
-        }
-
+        // Without Health Connect, onboarding still finishes; Home shows how to get it.
         else -> {
             OnboardingPager(
-                state = state,
                 onRequestPermissions = onRequestPermissions,
                 modifier = modifier
             )
@@ -126,7 +119,6 @@ private fun OnboardingContent(
 
 @Composable
 private fun OnboardingPager(
-    state: OnboardingState,
     onRequestPermissions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -167,9 +159,6 @@ private fun OnboardingPager(
         ) { page ->
             OnboardingPage(
                 pageData = onboardingPages[page],
-                isLastPage = page == onboardingPages.size - 1,
-                errorMessage = state.errorMessage,
-                onRequestPermissions = onRequestPermissions,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -206,9 +195,6 @@ private fun OnboardingPager(
 @Composable
 private fun OnboardingPage(
     pageData: OnboardingPageData,
-    isLastPage: Boolean,
-    errorMessage: String?,
-    onRequestPermissions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -245,15 +231,6 @@ private fun OnboardingPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (isLastPage && errorMessage != null) {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_lg)))
-                Text(
-                    text = errorMessage,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }
@@ -283,41 +260,6 @@ private fun PageIndicator(
     }
 }
 
-@Composable
-private fun HealthConnectUnavailable(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(dimensionResource(R.dimen.spacing_xxl)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Warning,
-            contentDescription = null,
-            modifier = Modifier.size(dimensionResource(R.dimen.icon_lg)),
-            tint = MaterialTheme.colorScheme.error
-        )
-
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xl)))
-
-        Text(
-            text = stringResource(R.string.health_connect_required),
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_lg)))
-
-        Text(
-            text = stringResource(R.string.health_connect_install_play_store),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 //region Previews
 @Preview(showBackground = true)
 @Composable
@@ -327,7 +269,6 @@ private fun OnboardingContent_preview() {
             state = OnboardingState(
                 isLoading = false,
                 isHealthConnectAvailable = true,
-                errorMessage = null
             ),
             onRequestPermissions = {}
         )
@@ -342,18 +283,9 @@ private fun OnboardingContent_loading_preview() {
             state = OnboardingState(
                 isLoading = true,
                 isHealthConnectAvailable = true,
-                errorMessage = null
             ),
             onRequestPermissions = {}
         )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HealthConnectUnavailable_preview() {
-    PeakTheme {
-        HealthConnectUnavailable()
     }
 }
 //endregion

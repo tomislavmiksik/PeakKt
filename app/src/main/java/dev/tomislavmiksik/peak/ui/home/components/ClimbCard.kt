@@ -17,6 +17,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
@@ -29,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import kotlinx.coroutines.delay
 import java.time.Instant
 import kotlin.math.roundToInt
 
@@ -102,6 +105,13 @@ private fun ClimbProgress(
 ) {
     val percent = (state.fraction * PERCENT).roundToInt()
     val trailDescription = stringResource(R.string.home_climb_description, percent)
+    // Re-reads the clock while the card is on screen, so "just now" turns into "5 min. ago".
+    val now by produceState(initialValue = Instant.now()) {
+        while (true) {
+            delay(SYNC_LABEL_TICK_MS)
+            value = Instant.now()
+        }
+    }
     HomeCard(
         modifier = modifier,
         onClick = onClick,
@@ -113,13 +123,19 @@ private fun ClimbProgress(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.home_climb_title), style = cardTitleStyle)
+            // Weighted and end-aligned: with large text the sync time wraps on its own side,
+            // clear of the title.
             Text(
                 text = state.lastSyncedAt
-                    ?.let { relativeAge(it) }
+                    ?.let { relativeAge(it, now) }
                     ?.let { stringResource(R.string.home_climb_synced, it) }
                     ?: stringResource(R.string.home_climb_synced_just_now),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = dimensionResource(R.dimen.spacing_sm)),
             )
         }
         Row(
@@ -127,7 +143,13 @@ private fun ClimbProgress(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
+            // Weighted so the goal and distance wrap before they squeeze the percentage chip.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = dimensionResource(R.dimen.spacing_sm)),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+            ) {
                 Text(
                     text = state.steps.formatCount(),
                     style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold).tabular(),
@@ -297,6 +319,7 @@ private fun WaitingAction() {
 
 private const val PERCENT = 100
 private const val METERS_PER_KM = 1000.0
+private const val SYNC_LABEL_TICK_MS = 30_000L
 private const val QUARTER = 0.25f
 private const val THREE_QUARTERS = 0.75f
 private const val ALMOST = 0.9f

@@ -16,8 +16,6 @@
     <string name="health_connect_install_prompt">Please install Health Connect to use Peak</string>
     <string name="health_connect_permissions_required">Health permissions required</string>
     <string name="health_connect_grant_permissions">Grant Permissions</string>
-    <string name="health_connect_required">Health Connect Required</string>
-    <string name="health_connect_install_play_store">Please install Health Connect from the Play Store to use Peak.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Welcome to Peak</string>

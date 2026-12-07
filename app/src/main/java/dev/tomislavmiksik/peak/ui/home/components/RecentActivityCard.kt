@@ -60,7 +60,10 @@ fun RecentActivityCard(
             Text(
                 text = stringResource(R.string.home_recent_title),
                 style = cardTitleStyle,
-                modifier = Modifier.semantics { heading() },
+                // Weighted so the heading wraps before it squeezes the All button.
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             TextButton(onClick = onAllClick) {
                 Text(stringResource(R.string.home_recent_all), fontWeight = FontWeight.SemiBold)

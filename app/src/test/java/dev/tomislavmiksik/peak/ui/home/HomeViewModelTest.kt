@@ -3,18 +3,16 @@ package dev.tomislavmiksik.peak.ui.home
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
-import dev.tomislavmiksik.peak.core.data.local.entity.User
-import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
-import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
-import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
-import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
+import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
+import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeUserRepository
+import dev.tomislavmiksik.peak.testing.MutableClock
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
 import dev.tomislavmiksik.peak.ui.home.model.HealthConnection
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -32,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
@@ -42,6 +41,9 @@ class HomeViewModelTest {
     private val healthConnect = FakeHealthConnectRepository()
     private val measurements = FakeMeasurementRepository()
 
+    // Sunday evening, so the day after is a new week too.
+    private val clock = MutableClock(Instant.parse("2026-12-06T20:00:00Z"))
+
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -49,7 +51,7 @@ class HomeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): Pair<HomeViewModel, List<HomeEvent>> {
-        val viewModel = HomeViewModel(healthConnect, measurements, FakeUserRepository())
+        val viewModel = HomeViewModel(healthConnect, measurements, FakeUserRepository(), clock)
         val events = mutableListOf<HomeEvent>()
         // Unconfined: advanceUntilIdle() doesn't run background work, so collect eagerly.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -131,7 +133,7 @@ class HomeViewModelTest {
     @Test
     fun `weekly weight shows without Health Connect`() = runTest(dispatcher) {
         healthConnect.status = { HealthConnectStatus.NoPermission }
-        measurements.weights = listOf(weighIn(LocalDate.now(), 80f))
+        measurements.weights = listOf(weighIn(LocalDate.now(clock), 80f))
         val (viewModel, _) = connectedViewModel()
 
         val state = viewModel.stateFlow.value
@@ -173,46 +175,54 @@ class HomeViewModelTest {
         assertEquals(0L, state.steps)
     }
 
+    @Test
+    fun `revoking access clears the climb, so a reconnect syncs again or offers try again`() =
+        runTest(dispatcher) {
+            healthConnect.snapshot = { HealthSnapshot(steps = 6_000) }
+            val (viewModel, _) = connectedViewModel()
+
+            healthConnect.status = { HealthConnectStatus.NoPermission }
+            viewModel.trySendAction(HomeAction.CheckConnection)
+            advanceUntilIdle()
+            val revoked = viewModel.stateFlow.value
+            assertEquals(0L, revoked.steps)
+            assertNull(revoked.lastSyncedAt)
+
+            val read = CompletableDeferred<HealthSnapshot>()
+            healthConnect.snapshot = { read.await() }
+            viewModel.trySendAction(HomeAction.PermissionsResult(setOf("steps")))
+            advanceUntilIdle()
+            assertEquals(ClimbUiState.Syncing, viewModel.stateFlow.value.climb)
+
+            read.completeExceptionally(IOException("Health Connect read failed"))
+            advanceUntilIdle()
+            assertEquals(ClimbUiState.Unavailable, viewModel.stateFlow.value.climb)
+        }
+
+    @Test
+    fun `a new day drops yesterday's climb and week, even when the sync fails`() = runTest(dispatcher) {
+        healthConnect.snapshot = { HealthSnapshot(steps = 9_000) }
+        val (viewModel, _) = connectedViewModel()
+        assertEquals(9_000L, viewModel.stateFlow.value.steps)
+        assertNotNull(viewModel.stateFlow.value.week)
+
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        healthConnect.snapshot = { throw IOException("Health Connect read failed") }
+        viewModel.trySendAction(HomeAction.CheckConnection)
+        advanceUntilIdle()
+
+        val state = viewModel.stateFlow.value
+        assertEquals(LocalDate.of(2026, 12, 7), state.today)
+        assertEquals(0L, state.steps)
+        assertNull(state.week)
+        assertNull(state.tiles)
+        assertEquals(ClimbUiState.Unavailable, state.climb)
+    }
+
     private fun weighIn(date: LocalDate, kg: Float) = Measurement(
         date = date,
-        timestamp = Instant.now(),
+        timestamp = clock.now,
         type = MeasurementType.WEIGHT,
         value = kg,
     )
-}
-
-private class FakeHealthConnectRepository : HealthConnectRepository {
-    var status: suspend () -> HealthConnectStatus = { HealthConnectStatus.Connected }
-    var snapshot: suspend () -> HealthSnapshot = { HealthSnapshot() }
-    var sessions: suspend () -> List<ExerciseSession> = { emptyList() }
-    var snapshotCalls = 0
-
-    override suspend fun isAvailable() = true
-    override suspend fun hasAllPermissions() = true
-    override fun getRequiredPermissions() = setOf("steps")
-    override suspend fun getStatus() = status()
-    override fun isConnected(granted: Set<String>) = "steps" in granted
-    override suspend fun getTodaySnapshot(): HealthSnapshot {
-        snapshotCalls++
-        return snapshot()
-    }
-
-    override suspend fun getStepsForDate(date: LocalDate) = 0L
-    override suspend fun getStepsForDateRange(startDate: LocalDate, endDate: LocalDate) =
-        emptyMap<LocalDate, Long>()
-
-    override suspend fun getExerciseSessions(startDate: LocalDate, endDate: LocalDate) = sessions()
-    override suspend fun getActiveCaloriesForDate(date: LocalDate) = 0L
-    override suspend fun getActiveCaloriesForDateRange(startDate: LocalDate, endDate: LocalDate) =
-        emptyMap<LocalDate, Long>()
-}
-
-private class FakeMeasurementRepository : MeasurementRepository {
-    var weights: List<Measurement> = emptyList()
-    override suspend fun getMeasurementData(type: MeasurementType) =
-        weights.filter { it.type == type }
-}
-
-private class FakeUserRepository : UserRepository {
-    override val user = flowOf(User())
 }

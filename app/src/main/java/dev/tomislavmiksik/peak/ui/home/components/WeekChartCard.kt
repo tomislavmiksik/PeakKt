@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,13 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.DaySteps
 import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
@@ -87,91 +89,107 @@ fun WeekChartCard(
 
 @Composable
 private fun WeekBars(days: List<DaySteps>, goal: Long) {
-    val chartHeight = dimensionResource(R.dimen.home_chart_height)
+    // Bars and the goal line share one plotting area, with the day labels below it, so a day
+    // that hits the goal meets the line exactly at any font size.
+    val plotHeight = dimensionResource(R.dimen.home_chart_height) - dimensionResource(R.dimen.spacing_xl)
     val goalSpace = dimensionResource(R.dimen.home_chart_goal_label_space)
-    val labelSpace = dimensionResource(R.dimen.spacing_xl)
     val minBar = dimensionResource(R.dimen.chart_bar_min_height)
-    val barArea = chartHeight - goalSpace - labelSpace
+    val barArea = plotHeight - goalSpace
     // The goal line sits at the top of the bar area unless a day went past it.
     val scaleMax = maxOf(goal, days.maxOfOrNull { it.steps } ?: 0L).coerceAtLeast(1L)
     val goalY = goalSpace + barArea * (1f - goal.toFloat() / scaleMax)
     val outline = MaterialTheme.colorScheme.outline
     val dash = dimensionResource(R.dimen.home_chart_dash)
     val lineWidth = dimensionResource(R.dimen.border_width_sm)
-    val goalLabelOffset = dimensionResource(R.dimen.spacing_lg)
+    val goalLabelGap = dimensionResource(R.dimen.spacing_xxs)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(chartHeight),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawLine(
-                color = outline,
-                start = Offset(0f, goalY.toPx()),
-                end = Offset(size.width, goalY.toPx()),
-                strokeWidth = lineWidth.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), dash.toPx())),
-            )
-        }
-        Text(
-            text = stringResource(R.string.home_week_goal, goal.formatCount()),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))) {
+        Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = (goalY - goalLabelOffset).coerceAtLeast(Dp(0f))),
-        )
+                .fillMaxWidth()
+                .height(plotHeight),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawLine(
+                    color = outline,
+                    start = Offset(0f, goalY.toPx()),
+                    end = Offset(size.width, goalY.toPx()),
+                    strokeWidth = lineWidth.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), dash.toPx())),
+                )
+            }
+            // Placed by its measured height, so it sits just above the line at any text size.
+            Text(
+                text = stringResource(R.string.home_week_goal, goal.formatCount()),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .layout { measurable, constraints ->
+                        val label = measurable.measure(constraints)
+                        val top = (goalY - goalLabelGap).roundToPx() - label.height
+                        layout(label.width, label.height) { label.place(0, top.coerceAtLeast(0)) }
+                    },
+            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                days.forEach { day ->
+                    val dayName = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                    val dayDescription = when {
+                        day.isFuture -> stringResource(R.string.home_week_day_future, dayName)
+                        day.isToday -> stringResource(R.string.home_week_day_today, dayName, day.steps.formatCount())
+                        else -> stringResource(R.string.home_week_day_steps, dayName, day.steps.formatCount())
+                    }
+                    val barHeight = if (day.isFuture || day.steps == 0L) {
+                        minBar
+                    } else {
+                        maxOf(minBar, barArea * (day.steps.toFloat() / scaleMax))
+                    }
+                    Box(
+                        // The bar's height and colour carry the data, so TalkBack reads it as text.
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clearAndSetSemantics { contentDescription = dayDescription },
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(dimensionResource(R.dimen.home_chart_bar_width))
+                                .height(barHeight)
+                                .background(
+                                    color = when {
+                                        day.isFuture || day.steps == 0L ->
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        day.steps >= goal -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.primaryContainer
+                                    },
+                                    shape = RoundedCornerShape(dimensionResource(R.dimen.home_chip_radius)),
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+        // Each bar already says its day, so the letters are left out for TalkBack.
         Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics {},
         ) {
             days.forEach { day ->
-                val dayName = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                val dayDescription = when {
-                    day.isFuture -> stringResource(R.string.home_week_day_future, dayName)
-                    day.isToday -> stringResource(R.string.home_week_day_today, dayName, day.steps.formatCount())
-                    else -> stringResource(R.string.home_week_day_steps, dayName, day.steps.formatCount())
-                }
-                val barHeight = if (day.isFuture || day.steps == 0L) {
-                    minBar
-                } else {
-                    maxOf(minBar, barArea * (day.steps.toFloat() / scaleMax))
-                }
-                Column(
-                    // The bar's height and colour carry the data, so TalkBack reads it as text.
-                    modifier = Modifier
-                        .weight(1f)
-                        .clearAndSetSemantics { contentDescription = dayDescription },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(dimensionResource(R.dimen.home_chart_bar_width))
-                            .height(barHeight)
-                            .background(
-                                color = when {
-                                    day.isFuture || day.steps == 0L ->
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
-                                    day.steps >= goal -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.primaryContainer
-                                },
-                                shape = RoundedCornerShape(dimensionResource(R.dimen.home_chip_radius)),
-                            ),
-                    )
-                    Text(
-                        text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                        ),
-                        color = if (day.isToday) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
+                Text(
+                    text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+                    ),
+                    color = if (day.isToday) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

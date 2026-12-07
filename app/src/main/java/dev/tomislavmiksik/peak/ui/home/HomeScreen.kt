@@ -171,8 +171,9 @@ private fun HomeContent(
                         modifier = homeHorizontalPadding,
                     )
                 }
-                // Connect flow screens stop after nutrition; the rest needs Health Connect data.
-                if (state.connection !in connectFlow) {
+                // Weigh-ins come from Room, so they show during the connect flow too, once
+                // there are any; the empty "Log your weight" card waits until it's over.
+                if (state.connection !in connectFlow || state.weight != null) {
                     item(key = "weight") {
                         WeightCard(
                             weight = state.weight,
@@ -180,6 +181,9 @@ private fun HomeContent(
                             modifier = homeHorizontalPadding,
                         )
                     }
+                }
+                // The rest needs Health Connect data.
+                if (state.connection !in connectFlow) {
                     state.week?.let { week ->
                         item(key = "week") {
                             WeekChartCard(

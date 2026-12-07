@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +50,12 @@ fun NutritionCard(
     modifier: Modifier = Modifier,
 ) {
     if (nutrition == null || nutrition.isEmpty) {
-        HomeCard(modifier = modifier, verticalSpacing = dimensionResource(R.dimen.spacing_md)) {
+        // Tappable like the filled card, so Nutrition today opens before the first meal too.
+        HomeCard(
+            modifier = modifier,
+            onClick = onClick,
+            verticalSpacing = dimensionResource(R.dimen.spacing_md),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -71,7 +77,8 @@ fun NutritionCard(
             )
             FilledTonalButton(
                 onClick = onLogFirstMealClick,
-                modifier = Modifier.height(dimensionResource(R.dimen.home_button_height_small)),
+                // A minimum, not a fixed height, so large text grows the button instead of clipping.
+                modifier = Modifier.heightIn(min = dimensionResource(R.dimen.home_button_height_small)),
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,

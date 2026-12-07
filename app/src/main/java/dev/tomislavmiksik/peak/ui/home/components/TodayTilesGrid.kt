@@ -87,14 +87,15 @@ fun TodayTilesGrid(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-            val hasCalories = tiles.totalCalories > 0
+            val hasTotal = tiles.totalCalories > 0
             TodayTile(
                 label = stringResource(R.string.home_tile_burned),
                 icon = Icons.Outlined.LocalFireDepartment,
                 tint = MaterialTheme.colorScheme.secondary,
-                value = if (hasCalories) tiles.totalCalories.formatCount() else noValue,
+                value = if (hasTotal) tiles.totalCalories.formatCount() else noValue,
                 unit = stringResource(R.string.home_tile_kcal),
-                supporting = if (hasCalories) {
+                // Active calories can exist without a total (not granted, or no records).
+                supporting = if (hasTotal || tiles.activeCalories > 0) {
                     stringResource(R.string.home_tile_burned_sub, tiles.activeCalories.formatCount())
                 } else {
                     stringResource(R.string.home_tile_burned_empty)

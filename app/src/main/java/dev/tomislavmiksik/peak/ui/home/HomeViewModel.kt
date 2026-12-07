@@ -26,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -38,8 +39,9 @@ class HomeViewModel @Inject constructor(
     private val healthConnectRepository: HealthConnectRepository,
     private val measurementRepository: MeasurementRepository,
     userRepository: UserRepository,
+    private val clock: Clock,
 ) : BaseViewModel<HomeState, HomeEvent, HomeAction>(
-    initialState = HomeState(today = LocalDate.now()),
+    initialState = HomeState(today = LocalDate.now(clock)),
 ) {
     /**
      * The status check or data load in flight. Starting a new one cancels it, and [syncGeneration]
@@ -82,13 +84,17 @@ class HomeViewModel @Inject constructor(
      */
     private fun checkConnection(userInitiated: Boolean) {
         if (state.connection == HealthConnection.Connecting) return
+        val today = LocalDate.now(clock)
         update {
-            copy(
-                today = LocalDate.now(),
-                connection = if (connection == HealthConnection.Unavailable) {
+            // On a new day, yesterday's steps and week must not stand in for today's while the
+            // sync runs, or if it fails.
+            val current = if (today != this.today) withoutHealthData() else this
+            current.copy(
+                today = today,
+                connection = if (current.connection == HealthConnection.Unavailable) {
                     HealthConnection.Checking
                 } else {
-                    connection
+                    current.connection
                 },
             )
         }
@@ -238,7 +244,7 @@ class HomeViewModel @Inject constructor(
         update {
             copy(
                 isRefreshing = false,
-                lastSyncedAt = Instant.now(),
+                lastSyncedAt = clock.instant(),
                 steps = action.steps,
                 distanceMeters = action.distanceMeters,
                 tiles = action.tiles,
@@ -310,8 +316,18 @@ data class HomeState(
 
     val isConnected: Boolean get() = connection == HealthConnection.Connected
 
-    /** Clears what came from Health Connect; weigh-ins come from Room and stay. */
-    fun withoutHealthData(): HomeState = copy(tiles = null, week = null, recentSessions = emptyList())
+    /**
+     * Clears everything that came from Health Connect, so the next sync starts from Syncing (and
+     * can end in Unavailable). Weigh-ins come from Room and stay.
+     */
+    fun withoutHealthData(): HomeState = copy(
+        lastSyncedAt = null,
+        steps = 0,
+        distanceMeters = 0.0,
+        tiles = null,
+        week = null,
+        recentSessions = emptyList(),
+    )
 }
 
 /** Screens Home links to. Most aren't designed yet and open a placeholder (TOM-119). */
