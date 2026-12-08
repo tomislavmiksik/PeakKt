@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.ui.main
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
 import kotlinx.serialization.Serializable
 
@@ -19,6 +20,9 @@ data object HomeRoute
 data object ActivityRoute
 
 @Serializable
+data object NutritionRoute
+
+@Serializable
 data object ProgressRoute
 
 @Serializable
@@ -26,6 +30,15 @@ data object ProfileRoute
 
 @Serializable
 data class PlaceholderRoute(val kind: PlaceholderKind)
+
+/** The route each bottom-bar tab opens. */
+val BottomNavDestination.route: Any
+    get() = when (this) {
+        BottomNavDestination.Home -> HomeRoute
+        BottomNavDestination.Activity -> ActivityRoute
+        BottomNavDestination.Nutrition -> NutritionRoute
+        BottomNavDestination.Progress -> ProgressRoute
+    }
 
 fun NavGraphBuilder.mainGraph() {
     navigation<MainGraph>(

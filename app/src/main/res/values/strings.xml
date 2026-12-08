@@ -45,6 +45,7 @@
     <string name="nav_sleep">Sleep</string>
     <string name="nav_activity">Activity</string>
     <string name="nav_progress">Progress</string>
+    <string name="nav_nutrition">Nutrition</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Home -->
@@ -89,7 +90,7 @@
     <!-- Home v1 -->
     <string name="home_greeting">Hi, %1$s</string>
     <string name="home_greeting_no_name">Hi</string>
-    <string name="home_avatar_description">Profile and settings</string>
+    <string name="header_avatar_description">Profile and settings</string>
     <string name="home_climb_title">Today\'s climb</string>
     <string name="home_climb_synced">Health Connect · %1$s</string>
     <string name="home_climb_synced_just_now">Health Connect · just now</string>
@@ -186,12 +187,12 @@
     <string name="home_snackbar_failed_with_age">Couldn’t sync. Showing data from %1$s.</string>
 
     <!-- Placeholder screens (TOM-119) -->
+    <string name="nutrition_title">Nutrition</string>
     <string name="placeholder_body">This screen isn’t designed yet.</string>
     <string name="placeholder_steps">Steps</string>
     <string name="placeholder_sleep">Sleep</string>
     <string name="placeholder_heart_rate">Heart rate</string>
     <string name="placeholder_energy">Energy</string>
     <string name="placeholder_weight">Weight</string>
-    <string name="placeholder_nutrition">Nutrition today</string>
     <string name="placeholder_add_food">Add food</string>
 </resources>

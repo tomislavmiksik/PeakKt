@@ -522,7 +522,7 @@ style:
     active: true
   UnusedPrivateMember:
     active: true
-    ignoreAnnotated: ['Preview']
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewFontScale']
     allowedNames: '(_|ignored|expected|serialVersionUID)'
   UnusedPrivateProperty:
     active: true
