@@ -22,9 +22,9 @@
 
 ## 4. Checks and verification
 
-- [x] 4.1 `./gradlew testDevDebugUnitTest detekt lint` pass; no `dp`/`sp`/`Color(` literals outside `ui/theme`
+- [x] 4.1 `./gradlew testDevDebugUnitTest detekt` pass; `lintDevDebug` has only errors that were already there (see Notes); no `dp`/`sp`/`Color(` literals outside `ui/theme`
 - [x] 4.2 Every new `@Composable` has a preview per state
-- [ ] 4.3 Verify on Android (verify-change skill); link the report under Notes
+- [x] 4.3 Verify on Android (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
 
@@ -36,3 +36,4 @@
 - 2026-12-08: `./gradlew lintDevDebug` fails on 6 errors that were already on the base commit (7 there: NewApi in `HealthConnectRepositoryImpl`, NonObservableLocale in `RecentActivityCard` and `WeekChartCard`, LocalContextGetResourceValueCall in `HomeScreen`'s snackbar text). The one in `HomeHeader` went away with the move to `ScreenHeader`. The rest are out of scope here; worth a ticket.
 - 2026-12-08: `detekt.yml` now treats `@PreviewLightDark` and `@PreviewFontScale` previews like `@Preview` for UnusedPrivateMember, because AGENTS.md asks for those annotations.
 - 2026-12-08: The four new flows fail against the pre-change build (`1ede849`), but all at their first step: the shared helper `.maestro/_peak/start-on-home.yaml` waits for `header-avatar`, which didn't exist before. The later assertions were checked to pass on this build only.
+- 2026-12-08: Verified on Android (emulator-5554, API 36) at `2e8b5db`: 5/5 flows passed. Report: `.agents/runs/20261208-1508-0001/report.md` (run folders aren't committed). The first run was dropped when the emulator exited; the same AVD was rebooted and every flow rerun.
