@@ -2,8 +2,51 @@
 
 ## About this project
 
-<!-- Project-specific rules go here, outside the kit's block: what the app does, who uses it,
-     where tickets and API docs live, conventions the kit doesn't cover. -->
+Peak is a native Android health dashboard (Kotlin, Compose, Hilt, Room, DataStore). It reads
+steps, sleep, heart rate, workouts and weight from Health Connect on the device. It has no
+backend: Retrofit and `BuildConfig.API_BASE_URL` exist but nothing calls them yet. Tickets live
+in `tickets/` (`TOM-<n>.md`); commits are `feat|fix|chore|test(TOM-<n>): …`.
+
+### Commands
+
+Run Gradle on JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`. The machine's
+default JDK (24) breaks detekt.
+
+| Task | Command |
+|---|---|
+| Build and install for development | `ANDROID_SERIAL=emulator-5554 ./gradlew installDevDebug` (ID `dev.tomislavmiksik.peak.dev`) |
+| Unit tests, lint | `./gradlew testDevDebugUnitTest detekt` |
+| Build for the flows | `ANDROID_SERIAL=emulator-5554 ./gradlew installProdRelease` |
+| Start the test data | None: no backend; `clearState: true` resets the app's data |
+| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak .maestro` |
+
+- Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
+  `.template`, gitignored) × build types `debug`, `release`. Release has R8 off
+  (`isMinifyEnabled = false`) and is signed with the local debug keystore.
+- Design values come from the `PeakTheme` tokens in `ui/theme`; the project's detekt rule
+  `HardcodedDesignValue` fails on `dp`, `sp` and `Color(…)` literals elsewhere.
+- On this machine, flows run on `emulator-5554` only. Never restart or kill adb: a phone may
+  be connected.
+
+### Flows
+
+- Test data: on the device only. `launchApp: clearState: true` wipes Room and DataStore, which
+  puts the app back on onboarding. Health Connect permissions and records survive
+  `clearState`: set permissions from the shell before a run
+  (`adb -s emulator-5554 shell pm grant|revoke dev.tomislavmiksik.peak android.permission.health.READ_STEPS`),
+  and say in the flow which state it expects. How to seed Health Connect records for flows
+  that check Home is still open.
+- Build: `prodRelease`, app ID `dev.tomislavmiksik.peak` (not debuggable; R8 off as in release).
+- Test IDs: `Modifier.testTag("<screen>-<element>")`, for example `onboarding-title`.
+  `MainActivity` sets `testTagsAsResourceId = true` on the root, so Maestro's `id:` sees them.
+
+### Decisions
+
+- 2026-12-08: Flows run against the existing `prodRelease`, not a new `e2e` build type, because
+  there is no backend to point a test build at. Revisit when the app gets one. (Agent's
+  recommendation during kit setup; not yet confirmed by the developer.)
+- 2026-12-08: No kit mock API; test data is on-device (Room, DataStore, Health Connect). Same
+  status.
 
 <!-- mobile-agent-kit:begin (managed by the kit's scripts/install; change it in the kit repository) -->
 <!-- mobile-agent-kit 0.5.0, pack android-native -->
