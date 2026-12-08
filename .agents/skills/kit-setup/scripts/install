@@ -1,0 +1,661 @@
+#!/usr/bin/env python3
+"""Install (or update) the mobile agent kit in an app project.
+
+  scripts/install --project ../my-app --pack react-native-expo
+  scripts/install --project ../my-app --pack react-native-expo --tools opencode,codex --mcp
+  scripts/install --project ../my-app --pack android-native --platforms android --no-mock-api
+
+What it writes into the project (see docs/harnesses.md):
+  AGENTS.md                 a managed block with the core and pack rules; your text outside it is kept
+  .agents/skills/<name>/    core and pack skills (read by opencode, Codex, Copilot, Cursor)
+  .agents/kit/              the kit's docs, and kit.lock.json (which kit version is installed)
+  .maestro/_shared/         go-back.yaml; with the kit's mock API, also the helpers that reset it, create and
+                            check records and make requests fail
+  .maestro/config.yaml      only if missing: run the flows in every subfolder, skip the helpers
+  openspec/schemas/mobile-agent-kit/   the kit's OpenSpec schema: which files a change has
+  openspec/config.yaml      only if missing: new changes use that schema
+  openspec/specs/, openspec/changes/archive/   empty folders OpenSpec expects (with .gitkeep)
+  .gitignore                ignores .agents/runs/ (reports, screenshots, logs)
+  with claude:  CLAUDE.md importing AGENTS.md, .claude/skills/ symlinks, and
+                .claude/settings.local.json in .gitignore
+  with --mcp:   Maestro's MCP server in each chosen tool's project config
+
+There is no kit command-line tool: the skills tell the agent which standard commands to
+run (Expo CLI, Gradle, Maestro, OpenSpec, adb, xcrun simctl).
+
+Settings, recorded in .agents/kit/kit.lock.json and kept on the next run unless given again:
+  --platforms     the platforms the app ships on; default: all of the pack's (packs/<pack>/pack.json)
+  --mock-api      whether the flows use the kit's mock API (mock-api/ with json-server); default: yes when
+                  the project has mock-api/seed.json
+OpenSpec: a JavaScript project (package.json) has it as a dev dependency and runs it with
+`npx --no-install`; this script says when it is missing. Other projects run an exact version with
+`npx --yes`. The managed block in AGENTS.md names the command.
+
+Re-run this script from a newer kit to update (`--project` is enough: the pack, platforms, tools and
+mock-API setting come from the lock file), and review the diff like any other change. The lock records
+a hash of every file the kit copied, so an update keeps a skill, helper or doc that was edited in
+the project and says so; --replace-edited replaces those too. CHANGELOG.md in the kit says what
+changed between versions.
+Python 3.9+, standard library only.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+# A copy of this script also ships in the kit-setup skill (scripts/sync-kit-setup makes it), next to
+# assets/kit/ with the files it applies. Run from there, the skills are installed by `npx skills` and
+# this script only applies the rest: the AGENTS.md block, the helpers, the schema and the settings.
+BUNDLED = HERE.parent / "assets/kit"
+SKILL_MODE = BUNDLED.is_dir()
+KIT = BUNDLED if SKILL_MODE else HERE.parent
+SKILLS_LOCK = "skills-lock.json"
+AGENT_IDS = {"opencode": "opencode", "claude": "claude-code", "codex": "codex", "copilot": "github-copilot",
+             "cursor": "cursor"}
+TOOLS = ("opencode", "claude", "codex", "copilot", "cursor")
+BEGIN = "<!-- mobile-agent-kit:begin (managed by the kit's scripts/install; change it in the kit repository) -->"
+END = "<!-- mobile-agent-kit:end -->"
+DOCS = ("process.md", "work-files.md", "testing.md", "mobile-primer.md", "harnesses.md")
+FLOW_ASSETS = KIT / "core/skills/maestro/assets"
+FLOW_HELPERS = ("go-back.yaml",)
+MOCK_API_HELPERS = ("reset-api.js", "create-record.js", "check-record.js", "fail-requests.js")
+PLATFORMS = ("android", "ios")
+PLATFORM_NAMES = {"android": "Android", "ios": "iOS"}
+GITIGNORE_LINES = (".agents/runs/",)
+CLAUDE_GITIGNORE_LINES = (".claude/settings.local.json",)
+OPENSPEC_SCHEMA = KIT / "core/openspec/schemas/mobile-agent-kit"
+OPENSPEC_PACKAGE = "@fission-ai/openspec"
+OPENSPEC_VERSION = "2.3.0"   # the exact version projects without package.json run; keep in step with the range
+OPENSPEC_RANGE = "^2.3"
+OPENSPEC_NPM = "OPENSPEC_TELEMETRY=0 npx --no-install openspec"
+OPENSPEC_PINNED = f"OPENSPEC_TELEMETRY=0 npx --yes {OPENSPEC_PACKAGE}@{OPENSPEC_VERSION}"
+OPENSPEC_CONFIG = """# OpenSpec settings. Created by the mobile agent kit; this file is the project's own.
+# New changes use the kit's schema, which the kit installs in openspec/schemas/mobile-agent-kit/.
+schema: mobile-agent-kit
+"""
+# Kit 0.1 shipped a command-line tool (mak) and pack scripts here; 0.2 replaced them with skills.
+STALE_KIT_PATHS = (".agents/kit/tools", ".agents/kit/bin", ".agents/kit/pack")
+
+
+class Installer:
+    def __init__(self, project: Path, pack: str, tools: list, mcp: bool, dry_run: bool,
+                 platforms: list | None = None, mock_api: bool | None = None, replace_edited: bool = False):
+        self.project, self.pack, self.tools, self.mcp, self.dry_run = project, pack, tools, mcp, dry_run
+        self.pack_dir = KIT / "packs" / pack
+        self.requested_platforms, self.requested_mock_api = platforms, mock_api
+        self.replace_edited = replace_edited
+        self.platforms, self.mock_api, self.openspec = [], False, OPENSPEC_NPM
+        self.actions = []
+        self.notes = []
+        self.previous = self.lock()          # the lock as the last install left it
+        self.files = {}                      # path -> sha256 of the kit's copy, for the new lock
+        self.kept = []                       # kit files edited in the project and kept
+        self.unrecorded = []                 # replaced without a hash to tell whether they were edited
+
+    # -- file helpers ---------------------------------------------------
+    def note(self, action: str, path: Path) -> None:
+        self.actions.append(f"{action:<9} {path.relative_to(self.project) if path.is_absolute() else path}")
+
+    def write(self, path: Path, text: str) -> None:
+        if path.exists() and path.read_text() == text:
+            return
+        self.note("update" if path.exists() else "create", path)
+        if not self.dry_run:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+    def copy_tree(self, source: Path, target: Path) -> None:
+        if same_tree(source, target):
+            return
+        self.note("replace" if target.exists() else "create", target)
+        if not self.dry_run:
+            if target.is_symlink() or target.is_file():
+                target.unlink()
+            elif target.exists():
+                shutil.rmtree(target)
+            shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
+
+    def copy_file(self, source: Path, target: Path, mode: int | None = None) -> None:
+        if target.exists() and target.read_bytes() == source.read_bytes():
+            return
+        self.note("update" if target.exists() else "create", target)
+        if not self.dry_run:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+            if mode:
+                target.chmod(mode)
+
+    def remove(self, path: Path) -> None:
+        if path.exists() or path.is_symlink():
+            self.note("remove", path)
+            if not self.dry_run:
+                if path.is_symlink() or path.is_file():
+                    path.unlink()
+                else:
+                    shutil.rmtree(path)
+
+    # -- kit-managed files: keep what the project edited --------------------
+    def rel(self, path: Path) -> str:
+        return path.relative_to(self.project).as_posix()
+
+    def managed_file(self, source: Path, target: Path) -> str | None:
+        """Copy one kit file. Returns create, update or kept, or None when it is already current.
+
+        The lock records the hash of what the kit copied. A file whose hash no longer matches was
+        edited in the project, and is kept unless --replace-edited is given."""
+        rel = self.rel(target)
+        new = sha256(source.read_bytes())
+        self.files[rel] = new
+        current = None if target.is_symlink() else read_bytes(target)
+        if current is not None and sha256(current) == new:
+            return None
+        if current is not None and not self.replace_edited:
+            recorded = self.previous.get("files", {}).get(rel)
+            if recorded is None and "files" not in self.previous and self.previous:
+                self.unrecorded.append(rel)          # installed before the lock kept hashes
+            elif recorded is None or sha256(current) != recorded:
+                self.kept.append(rel)                # edited here, or the project's own file
+                return "kept"
+        action = "update" if current is not None or target.is_symlink() else "create"
+        if not self.dry_run:
+            if target.is_symlink():
+                target.unlink()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        return action
+
+    def managed_remove(self, path: Path, stop: Path, kit_copy: bytes | None = None) -> str | None:
+        """Remove a file the kit installed and no longer ships, unless it was edited in the project."""
+        rel = self.rel(path)
+        current = read_bytes(path)
+        if current is None:
+            return None
+        recorded = self.previous.get("files", {}).get(rel)
+        if not self.replace_edited and sha256(current) != recorded and current != kit_copy:
+            if recorded is not None:
+                self.kept.append(rel)
+                self.files[rel] = recorded           # keep tracking it
+                return "kept"
+            return None                              # not the kit's: leave it
+        if not self.dry_run:
+            path.unlink()
+            parent = path.parent
+            while parent != stop.parent and parent.is_dir() and not any(parent.iterdir()):
+                parent.rmdir()
+                parent = parent.parent
+        return "remove"
+
+    def managed_tree(self, source: Path, target: Path) -> None:
+        """Copy a kit folder file by file, and remove files the kit no longer ships."""
+        existed = target.is_dir() and not target.is_symlink()
+        if target.is_symlink():
+            self.remove(target)
+        counts = {}
+        for path in sorted(source.rglob("*")):
+            if path.is_file() and path.name != ".DS_Store" and "__pycache__" not in path.parts and path.suffix != ".pyc":
+                action = self.managed_file(path, target / path.relative_to(source))
+                if action:
+                    counts[action] = counts.get(action, 0) + 1
+        self.retire(target, counts)
+        words = {"create": "new", "update": "changed", "remove": "removed"}
+        detail = ", ".join(f"{counts[k]} {w}" for k, w in words.items() if counts.get(k))
+        if detail:
+            self.actions.append(f"{'update' if existed else 'create':<9} {self.rel(target)}/ ({detail} file(s))")
+
+    def retire(self, target: Path, counts: dict | None = None) -> None:
+        """Remove the files under target that the last install recorded and this one doesn't ship."""
+        counts = {} if counts is None else counts
+        prefix = self.rel(target) + "/"
+        recorded = self.previous.get("files")
+        if recorded is None:
+            return
+        for rel in sorted(recorded):
+            if rel.startswith(prefix) and rel not in self.files:
+                action = self.managed_remove(self.project / rel, target)
+                if action:
+                    counts[action] = counts.get(action, 0) + 1
+
+    def managed_single(self, source: Path, target: Path) -> None:
+        action = self.managed_file(source, target)
+        if action in ("create", "update"):
+            self.note(action, target)
+
+    # -- steps ----------------------------------------------------------
+    def skills(self) -> list:
+        if SKILL_MODE:
+            return self.check_skills()
+        sources = sorted((KIT / "core/skills").glob("*/SKILL.md")) + sorted((self.pack_dir / "skills").glob("*/SKILL.md"))
+        names = [s.parent.name for s in sources]
+        if len(set(names)) != len(names):
+            raise SystemExit("install: a pack skill has the same name as a core skill")
+        previous = self.previous.get("skills", [])
+        for stale in sorted(set(previous) - set(names)):
+            folder = self.project / ".agents/skills" / stale
+            if "files" in self.previous:
+                counts = {}
+                self.retire(folder, counts)
+                if counts.get("remove"):
+                    self.actions.append(f"{'remove':<9} {self.rel(folder)}/")
+            else:
+                self.remove(folder)
+            self.remove(self.project / ".claude/skills" / stale)
+        for source in sources:
+            self.managed_tree(source.parent, self.project / ".agents/skills" / source.parent.name)
+        if not SKILL_MODE and "claude" not in self.tools and "claude" in self.previous.get("tools", []):
+            for name in names:
+                link = self.project / ".claude/skills" / name
+                if link.is_symlink():
+                    self.remove(link)
+            if (self.project / "CLAUDE.md").exists():
+                self.notes.append("claude was dropped from --tools, so the links in .claude/skills/ were removed; "
+                                  "CLAUDE.md is the project's file and was kept")
+        if "claude" in self.tools:
+            for name in names:
+                link = self.project / ".claude/skills" / name
+                target = Path("../../.agents/skills") / name
+                if link.is_symlink() and os.readlink(link) == str(target):
+                    continue
+                self.remove(link)
+                self.note("symlink", link)
+                if not self.dry_run:
+                    link.parent.mkdir(parents=True, exist_ok=True)
+                    link.symlink_to(target)
+        return names
+
+    def check_skills(self) -> list:
+        """Skill mode: the skills come from `npx skills`. Say which of the pack's skills are missing,
+        with the command that adds them from the same source and version as kit-setup."""
+        expected = json.loads((KIT / "skills.json").read_text())
+        names = expected["core"] + expected["packs"].get(self.pack, [])
+        missing = [n for n in names if not (self.project / ".agents/skills" / n / "SKILL.md").exists()]
+        if missing:
+            source = skills_lock_source(self.project)
+            agents = " ".join(f"-a {AGENT_IDS[t]}" for t in self.tools)
+            flags = " ".join(f"-s {n}" for n in missing)
+            self.notes.append("these kit skills aren't installed yet: " + ", ".join(missing) + ". Add them with: "
+                              f"DISABLE_TELEMETRY=1 npx skills add {source or '<kit repository>#<tag>'} {flags} {agents} -y")
+        return names
+
+    def kit_files(self) -> None:
+        for stale in STALE_KIT_PATHS:
+            self.remove(self.project / stale)
+        for doc in DOCS:
+            self.managed_single(KIT / "docs" / doc, self.project / ".agents/kit/docs" / doc)
+
+    def settings(self) -> None:
+        """Work out the platforms, whether the kit's mock API is used, and the OpenSpec command."""
+        previous = self.previous
+        pack_platforms = pack_settings(self.pack_dir).get("platforms", list(PLATFORMS))
+        platforms = self.requested_platforms or previous.get("platforms") or pack_platforms
+        unsupported = [p for p in platforms if p not in pack_platforms]
+        if unsupported:
+            raise SystemExit(f"install: pack {self.pack} doesn't support {', '.join(unsupported)} "
+                             f"(it supports {', '.join(pack_platforms)})")
+        self.platforms = [p for p in PLATFORMS if p in platforms]
+        if self.requested_mock_api is not None:
+            self.mock_api = self.requested_mock_api
+        elif "mockApi" in previous:
+            self.mock_api = previous["mockApi"]
+        elif (self.project / "mock-api/seed.json").exists():
+            self.mock_api = True
+        else:
+            # Before 0.4 every project got the helpers; keep them where flows may already use them.
+            self.mock_api = (self.project / ".maestro/_shared/reset-api.js").exists()
+        self.openspec = OPENSPEC_NPM if (self.project / "package.json").exists() else OPENSPEC_PINNED
+
+    def maestro_files(self) -> None:
+        shared = self.project / ".maestro/_shared"
+        for helper in FLOW_HELPERS:
+            self.managed_single(FLOW_ASSETS / helper, shared / helper)
+        for helper in MOCK_API_HELPERS:
+            path = shared / helper
+            if self.mock_api:
+                self.managed_single(FLOW_ASSETS / helper, path)
+            elif "files" not in self.previous and self.previous.get("mockApi"):
+                self.remove(path)                    # installed before the lock kept hashes
+            elif self.managed_remove(path, shared, kit_copy=(FLOW_ASSETS / helper).read_bytes()) == "remove":
+                self.note("remove", path)
+        config = self.project / ".maestro/config.yaml"
+        if not config.exists():
+            self.copy_file(FLOW_ASSETS / "config.yaml", config)
+        elif "helper" not in config.read_text():
+            self.notes.append(".maestro/config.yaml is yours, so it was left as it is; add `excludeTags: [helper]` "
+                              "to it, or the helpers in .maestro/_shared/ run as tests (see the maestro skill)")
+
+    def openspec_files(self) -> None:
+        root = self.project / "openspec"
+        self.managed_tree(OPENSPEC_SCHEMA, root / "schemas/mobile-agent-kit")
+        config = root / "config.yaml"
+        if not config.exists():
+            self.write(config, OPENSPEC_CONFIG)
+        else:
+            match = re.search(r"^schema:\s*['\"]?([\w-]+)", config.read_text(), re.MULTILINE)
+            if not match or match.group(1) != "mobile-agent-kit":
+                self.notes.append("openspec/config.yaml is yours, so it was left as it is. Its default schema isn't "
+                                  "mobile-agent-kit; the kit's skills pass --schema mobile-agent-kit when they create "
+                                  "a change, so kit changes still use the kit's schema")
+        for folder in ("specs", "changes/archive"):
+            if not (root / folder).exists():
+                self.write(root / folder / ".gitkeep", "")
+        package = self.project / "package.json"
+        try:
+            data = json.loads(package.read_text()) if package.exists() else {}
+        except ValueError:
+            data = {}
+        if package.exists() and OPENSPEC_PACKAGE not in {**data.get("dependencies", {}),
+                                                         **data.get("devDependencies", {})}:
+            self.notes.append(f"the skills run OpenSpec with npx; add it to the app: "
+                              f"npm install --save-dev {OPENSPEC_PACKAGE}@{OPENSPEC_RANGE} (needs Node 22.20 or later)")
+        old_changes = self.project / "changes"
+        if old_changes.is_dir() and any(re.match(r"\d{4}-", p.name) for p in old_changes.iterdir()):
+            self.notes.append("changes/ holds kit 0.2 change folders; the skills now use OpenSpec changes in "
+                              "openspec/changes/. See \"Coming from kit 0.2\" in .agents/kit/docs/work-files.md")
+
+    def settings_md(self) -> str:
+        names = [PLATFORM_NAMES[p] for p in self.platforms]
+        if len(names) == 1:
+            other = [PLATFORM_NAMES[p] for p in PLATFORMS if p not in self.platforms]
+            platforms = (f"{names[0]} only. Build, test and report on {names[0]} alone: there is no "
+                         f"{' or '.join(other)} check, no {' or '.join(other)} column in reports, "
+                         f"and nothing waits on {' or '.join(other)}.")
+        else:
+            platforms = " and ".join(names) + ". Every change is checked on each of them."
+        if self.mock_api:
+            mock = ("Yes: `mock-api/` (json-server), with the flow helpers that reset it, create and check "
+                    "records and make requests fail in `.maestro/_shared/`.")
+        else:
+            mock = ("No: the app has its own backend, and only `go-back.yaml` is in `.maestro/_shared/`. "
+                    "How flows get known test data is the developer's decision (skill `maestro`).")
+        if self.openspec == OPENSPEC_NPM:
+            openspec = (f"`{OPENSPEC_NPM} <command>`: the project's own copy (a dev dependency); "
+                        "`--no-install` makes npx fail instead of downloading the unrelated `openspec` package.")
+        else:
+            openspec = (f"`{OPENSPEC_PINNED} <command>`: this exact version, without adding it to the "
+                        "project. Needs Node.js 22.20 or later.")
+        return "\n".join([
+            "## Kit settings for this project",
+            "",
+            "Set by the kit's installer and recorded in `.agents/kit/kit.lock.json`. The skills follow them.",
+            "",
+            "| Setting | Value |",
+            "|---|---|",
+            f"| Platforms | {platforms} |",
+            f"| OpenSpec command | {openspec} `OPENSPEC_TELEMETRY=0` stops it sending usage data. |",
+            f"| Kit's mock API | {mock} |",
+        ])
+
+    def agents_md(self) -> None:
+        version = kit_version(self.project)
+        block = "\n".join([
+            BEGIN,
+            f"<!-- mobile-agent-kit {version['version']}, pack {self.pack} -->",
+            "",
+            self.settings_md(),
+            "",
+            (KIT / "core/rules.md").read_text().strip(),
+            "",
+            (self.pack_dir / "rules.md").read_text().strip(),
+            END,
+        ])
+        path = self.project / "AGENTS.md"
+        if path.exists():
+            text = path.read_text()
+            pattern = re.compile(re.escape(BEGIN.split(" (")[0]) + r".*?" + re.escape(END), re.DOTALL)
+            text = pattern.sub(lambda _: block, text) if pattern.search(text) else text.rstrip() + "\n\n" + block + "\n"
+        else:
+            text = ("# Agent rules\n\n## About this project\n\n"
+                    "<!-- Project-specific rules go here, outside the kit's block: what the app does, who uses it,\n"
+                    "     where tickets and API docs live, conventions the kit doesn't cover. -->\n\n" + block + "\n")
+        self.write(path, text)
+
+    def claude_md(self) -> None:
+        if "claude" not in self.tools:
+            if self.previous.get("tools") == self.tools:
+                return                               # said on the install that chose these tools
+            self.notes.append("Claude Code reads AGENTS.md only when no CLAUDE.md exists in this folder or any "
+                              "parent folder, so a CLAUDE.md in a parent folder hides the kit's rules. If anyone "
+                              "uses Claude Code here, rerun with claude in --tools to add a CLAUDE.md that "
+                              "imports AGENTS.md")
+            return
+        path = self.project / "CLAUDE.md"
+        if not path.exists():
+            self.write(path, "@AGENTS.md\n\n<!-- Claude Code reads AGENTS.md on its own only when no CLAUDE.md exists in this\n"
+                             "folder or a parent folder, so this file imports it. Keep rules in AGENTS.md. -->\n")
+        elif "@AGENTS.md" not in path.read_text():
+            self.write(path, "@AGENTS.md\n\n" + path.read_text())
+
+    def gitignore(self) -> None:
+        path = self.project / ".gitignore"
+        text = path.read_text() if path.exists() else ""
+        groups = [("mobile-agent-kit run output", GITIGNORE_LINES)]
+        if "claude" in self.tools:
+            groups.append(("Claude Code's personal permissions", CLAUDE_GITIGNORE_LINES))
+        for comment, lines in groups:
+            missing = [line for line in lines if line not in text.splitlines()
+                       and not ignored_by_git(self.project, line)]
+            if missing:
+                text += ("\n" if text and not text.endswith("\n") else "") + f"\n# {comment}\n" + "\n".join(missing) + "\n"
+        self.write(path, text)
+
+    def mcp_config(self) -> None:
+        if not self.mcp:
+            return
+        server = {"command": "maestro", "args": ["mcp"]}
+        targets = {
+            "claude": (".mcp.json", lambda c: c.setdefault("mcpServers", {}).setdefault("maestro", server)),
+            "cursor": (".cursor/mcp.json", lambda c: c.setdefault("mcpServers", {}).setdefault("maestro", server)),
+            "copilot": (".vscode/mcp.json", lambda c: c.setdefault("servers", {}).setdefault(
+                "maestro", {"type": "stdio", **server})),
+            "opencode": ("opencode.json", lambda c: (c.setdefault("$schema", "https://opencode.ai/config.json"),
+                                                     c.setdefault("mcp", {}).setdefault(
+                                                         "maestro", {"type": "local", "command": ["maestro", "mcp"],
+                                                                     "enabled": True}))),
+        }
+        for tool in self.tools:
+            if tool == "codex":
+                self.notes.append("Codex reads MCP servers from your user config; run: codex mcp add maestro -- maestro mcp")
+                continue
+            relative, add = targets[tool]
+            path = self.project / relative
+            try:
+                config = json.loads(path.read_text()) if path.exists() else {}
+            except ValueError:
+                self.notes.append(f"{relative} isn't plain JSON (comments?); add Maestro's MCP server by hand")
+                continue
+            add(config)
+            self.write(path, json.dumps(config, indent=2) + "\n")
+
+    def leftovers(self) -> None:
+        old_config = self.project / ".agents/kit.config.json"
+        if old_config.exists():
+            self.notes.append(".agents/kit.config.json isn't used any more (kit 0.2 has no mak tool); "
+                              "delete it once you've checked nothing else reads it")
+        if (self.project / ".agents/build").exists():
+            self.notes.append(".agents/build/ held kit 0.1's build output and can be deleted")
+
+    def lock(self) -> dict:
+        path = self.project / ".agents/kit/kit.lock.json"
+        try:
+            return json.loads(path.read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def run(self) -> None:
+        if not self.pack_dir.is_dir():
+            packs = ", ".join(p.name for p in sorted((KIT / "packs").iterdir()) if p.is_dir())
+            raise SystemExit(f"install: unknown pack {self.pack!r} (available: {packs})")
+        if not self.project.is_dir():
+            raise SystemExit(f"install: project folder not found: {self.project}")
+        self.settings()
+        names = self.skills()
+        self.kit_files()
+        self.maestro_files()
+        self.openspec_files()
+        self.agents_md()
+        self.claude_md()
+        self.gitignore()
+        self.mcp_config()
+        self.leftovers()
+        lock = dict(kit_version(self.project), pack=self.pack, platforms=self.platforms, mockApi=self.mock_api,
+                    openspec=self.openspec, tools=self.tools, skills=names,
+                    installed=dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+                    files=dict(sorted(self.files.items())))
+        previous = self.previous
+        if {k: v for k, v in previous.items() if k != "installed"} != {k: v for k, v in lock.items() if k != "installed"}:
+            self.write(self.project / ".agents/kit/kit.lock.json", json.dumps(lock, indent=2) + "\n")
+        prefix = "would " if self.dry_run else ""
+        print(f"install: {prefix}change {len(self.actions)} path(s) in {self.project}")
+        for action in self.actions:
+            print(f"  {action}")
+        if self.kept:
+            self.notes.append(f"{len(self.kept)} kit file(s) were edited in this project, so they were kept: "
+                              + ", ".join(self.kept) + ". Compare each with the kit's copy and carry your change "
+                              "over, or rerun with --replace-edited. Lasting project rules belong in AGENTS.md, "
+                              "outside the kit's block")
+        if self.unrecorded:
+            self.notes.append(f"{len(self.unrecorded)} kit file(s) were replaced although the last install kept no "
+                              "record of them (installs before 0.5 don't), so local edits can't be told apart; "
+                              "`git diff` shows whether any were lost")
+        old_version, new_version = self.previous.get("version"), lock["version"]
+        if old_version and old_version != new_version:
+            changelog = (".agents/skills/kit-setup/assets/kit/CHANGELOG.md" if SKILL_MODE else KIT / "CHANGELOG.md")
+            self.notes.append(f"kit {old_version} -> {new_version}: what changed is in {changelog}")
+        for note in self.notes:
+            print(f"  note: {note}")
+        if not self.dry_run and not self.previous:
+            print("\nNext: review the changes and commit them. Then open the project in your agent and ask it to "
+                  "set up the kit (skill kit-setup): it checks the settings and the machine, asks you about test "
+                  "data and a build for the flows, and ends with a smoke flow that passes.")
+        elif not self.dry_run:
+            print("\nNext: review the changes (git diff) and commit them.")
+
+
+def pack_settings(pack_dir: Path) -> dict:
+    path = pack_dir / "pack.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_bytes(path: Path) -> bytes | None:
+    return path.read_bytes() if path.is_file() else None
+
+
+def ignored_by_git(project: Path, relative: str) -> bool:
+    """True when the project's own .gitignore files already ignore the path. A personal global
+    excludes file doesn't count: teammates don't have it."""
+    try:
+        out = subprocess.run(["git", "-C", str(project), "-c", f"core.excludesFile={os.devnull}",
+                              "check-ignore", "-q", "--no-index", relative],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        return False
+    return out.returncode == 0
+
+
+def same_tree(source: Path, target: Path) -> bool:
+    """True when target is a real folder holding exactly the files of source, byte for byte."""
+    if target.is_symlink() or not target.is_dir():
+        return False
+
+    def files(root: Path) -> dict:
+        return {p.relative_to(root): p for p in root.rglob("*")
+                if p.is_file() and p.name != ".DS_Store" and "__pycache__" not in p.parts and p.suffix != ".pyc"}
+    mine, theirs = files(source), files(target)
+    return mine.keys() == theirs.keys() and all(mine[k].read_bytes() == theirs[k].read_bytes() for k in mine)
+
+
+def skills_lock_source(project: Path) -> str | None:
+    """The source and ref kit-setup was installed from, as `npx skills add` takes it."""
+    try:
+        entry = json.loads((project / SKILLS_LOCK).read_text())["skills"]["kit-setup"]
+    except (OSError, ValueError, KeyError):
+        return None
+    ref = entry.get("ref")
+    return entry.get("source", "") + (f"#{ref}" if ref else "")
+
+
+def kit_version(project: Path | None = None) -> dict:
+    version_file = KIT / "VERSION"
+    version = version_file.read_text().strip() if version_file.exists() else "unknown"
+    if SKILL_MODE:
+        try:
+            entry = json.loads((project / SKILLS_LOCK).read_text())["skills"]["kit-setup"]
+        except (OSError, ValueError, KeyError, TypeError):
+            entry = {}
+        return {"version": version, "commit": (entry.get("commit") or "")[:7] or None, "dirty": False}
+
+    def git(*args):
+        try:
+            out = subprocess.run(["git", "-C", str(KIT), *args], text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL)
+            return out.stdout.strip() if out.returncode == 0 else None
+        except FileNotFoundError:
+            return None
+    commit = git("rev-parse", "--short", "HEAD")
+    dirty = bool(git("status", "--porcelain"))
+    return {"version": version, "commit": commit, "dirty": dirty}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--project", required=True, help="the app's repository root")
+    parser.add_argument("--pack", help="platform pack, e.g. react-native-expo (default: the one already installed)")
+    parser.add_argument("--tools", help=f"agent tools the team uses (default: those already installed, "
+                        f"else all of {','.join(TOOLS)})")
+    parser.add_argument("--platforms", help=f"platforms the app ships on, e.g. android (default: the pack's, "
+                        f"or what the last install recorded; choose from {','.join(PLATFORMS)})")
+    parser.add_argument("--mock-api", dest="mock_api", action="store_true", default=None,
+                        help="the flows use the kit's mock API: install its helpers in .maestro/_shared/ "
+                             "(default: when the project has mock-api/seed.json)")
+    parser.add_argument("--no-mock-api", dest="mock_api", action="store_false",
+                        help="the app has its own backend: install only go-back.yaml in .maestro/_shared/")
+    parser.add_argument("--mcp", action="store_true", help="add Maestro's MCP server to each tool's project config")
+    parser.add_argument("--replace-edited", action="store_true",
+                        help="also replace kit files that were edited in the project (they are kept by default)")
+    parser.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
+    args = parser.parse_args(argv)
+    project = Path(args.project).resolve()
+    try:
+        previous = json.loads((project / ".agents/kit/kit.lock.json").read_text())
+    except (OSError, ValueError):
+        previous = {}
+    pack = args.pack or previous.get("pack")
+    if not pack:
+        raise SystemExit(f"install: give --pack; there is no earlier install in {project}")
+    if args.tools:
+        tools = [t.strip() for t in args.tools.split(",") if t.strip()]
+    elif previous.get("tools"):
+        tools = previous["tools"]
+    elif SKILL_MODE:
+        # `npx skills` linked .claude/skills/ only if Claude Code was chosen; the other tools share .agents/skills/.
+        tools = [t for t in TOOLS if t != "claude" or (project / ".claude/skills").is_dir()]
+    else:
+        tools = list(TOOLS)
+    unknown = [t for t in tools if t not in TOOLS]
+    if unknown:
+        raise SystemExit(f"install: unknown tool(s) {', '.join(unknown)}; choose from {', '.join(TOOLS)}")
+    platforms = None
+    if args.platforms:
+        platforms = [p.strip().lower() for p in args.platforms.split(",") if p.strip()]
+        unknown = [p for p in platforms if p not in PLATFORMS]
+        if unknown or not platforms:
+            raise SystemExit(f"install: unknown platform(s) {', '.join(unknown)}; choose from {', '.join(PLATFORMS)}")
+    Installer(project, pack, tools, args.mcp, args.dry_run, platforms=platforms, mock_api=args.mock_api,
+              replace_edited=args.replace_edited).run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

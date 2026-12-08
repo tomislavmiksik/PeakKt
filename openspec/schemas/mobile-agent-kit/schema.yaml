@@ -1,0 +1,143 @@
+# The mobile agent kit's OpenSpec schema: which files a change has, in which order, and
+# how to write each one. `scripts/install` copies it into a project as
+# openspec/schemas/mobile-agent-kit/. Change it in the kit, never in a project's copy.
+#
+# The kit's skills drive the process: write-change-spec writes a change,
+# implement-change builds it, verify-change checks it on the app's platforms. The
+# instructions below are what `openspec instructions <artifact> --change <name>` prints.
+name: mobile-agent-kit
+version: 1
+description: >-
+  Mobile agent kit changes: the ticket, a proposal with the decisions the developer
+  makes, specs whose scenarios are the acceptance criteria and name the Maestro flow
+  that checks each one, a design when needed, and tasks.
+artifacts:
+  - id: ticket
+    generates: ticket.md
+    description: The ticket, bug report or request the change comes from, word for word
+    template: ticket.md
+    instruction: |
+      Copy the ticket, bug report or request word for word under a line naming its
+      source: a tracker URL, a file path, or "asked in chat by <name>, <YYYY-MM-DD>".
+      Don't summarise or correct it here; the proposal and the specs interpret it.
+      If all you have is a link you can't open, ask for the text.
+    requires: []
+
+  - id: proposal
+    generates: proposal.md
+    description: Why the change is needed, what changes for the user, and the decisions the developer makes
+    template: proposal.md
+    instruction: |
+      Describe user-visible behaviour, not code. Follow the write-change-spec skill.
+
+      - Title: `# <NNNN> <Title>`, the number from the change's name.
+      - `Status: draft` until the developer agrees to the scenarios, then `agreed`.
+      - Capabilities: one per feature of the app, named like its folders
+        (`src/features/<feature>/`, `.maestro/<feature>/`), for example `items`.
+        Run `openspec list --specs` first and reuse an existing capability's exact
+        name; read it in full with `openspec show <capability> --type spec`. Each
+        capability listed needs a spec file. A change that changes no behaviour
+        (refactor, tooling) sets `skip_specs: true` in `.openspec.yaml` instead of
+        inventing a requirement.
+      - Decisions: choices that are the developer's to make (new permissions,
+        libraries and services, data kept on the device, identifiers, signing and
+        store settings, product behaviour the ticket leaves open), each with options,
+        a recommendation, what it means, and `Decided: open`. In a non-interactive
+        run, an option that is what the app already does may be built while the
+        decision stays open, if switching later changes neither the scenarios nor
+        the data the app stores. Write `Decided: open (built with <option>)`.
+      - Assumptions: small choices with an obvious default, made without asking.
+      - Open Questions: what blocks the work. Delete empty sections.
+    requires:
+      - ticket
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: The change's requirements, with scenarios that are its acceptance criteria
+    template: spec.md
+    instruction: |
+      Write one delta spec per capability the proposal lists, at
+      `specs/<capability>/spec.md`. The scenarios are the change's acceptance
+      criteria: the developer agrees to them, flows check them, and the verification
+      report has one row per scenario. Follow the write-change-spec skill for what
+      makes a good one.
+
+      - `### Requirement: <name>`, then one or two sentences with SHALL or MUST, at
+        most 500 characters. One behaviour per requirement; cases go in scenarios.
+      - `#### Scenario: <name>` (exactly four #) for every case the developer will
+        check: the main path, validation and errors, empty states, and every case the
+        ticket names. Scenario names are unique within the spec, because flows name
+        the scenario they check.
+      - Each scenario has these bullets, in this order: `- **GIVEN**` the starting
+        data, concrete (an item "Cable ties" with quantity 3); `- **WHEN**` what the
+        user does; `- **THEN**` what the user sees, with the values and where the
+        right values come from; optional `- **AND**` lines; and last `- **VERIFY**`
+        naming the check:
+        - flow `.maestro/<feature>/<what-it-checks>.yaml` (the file may not exist yet)
+        - manual (<why, for example: needs a real camera>)
+        - flow `.maestro/<feature>/<file>.yaml` on Android; manual on iOS (<why>),
+          in apps that ship on both
+      - Describe what someone sees on a device, never code or API calls. Every
+        platform the app ships on (the kit settings in AGENTS.md) unless the
+        behaviour really differs. An app on one platform never mentions the other.
+
+      Delta sections:
+      - `## ADDED Requirements` for new behaviour.
+      - `## MODIFIED Requirements` to change an existing requirement: copy its whole
+        block, every scenario and VERIFY line included, from
+        `openspec/specs/<capability>/spec.md`, keep the header exactly, then edit.
+        A partial copy loses the rest when the change is archived.
+      - `## REMOVED Requirements` with `**Reason**:` and `**Migration**:` lines.
+      - `## RENAMED Requirements` with `- FROM: ### Requirement: <old>` and
+        `- TO: ### Requirement: <new>`.
+      - A new capability's spec starts with `## Purpose`: what the capability is for,
+        at least 50 characters. A delta for an existing capability has no Purpose.
+
+      Check with `openspec validate <change> --strict`.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Screens and states, navigation, data and API, and the reasons behind technical choices
+    template: design.md
+    instruction: |
+      Write design.md only if the change adds a screen, changes navigation, adds API
+      calls, changes data kept on the device, or makes a technical choice someone may
+      later question. Otherwise skip it: `openspec status` then keeps listing it as
+      ready, and that's fine. Point to the proposal and specs instead of repeating
+      them. Questions that would change the specs or the tasks go to the developer
+      now, not under Risks.
+    requires:
+      - proposal
+
+  - id: tasks
+    generates: tasks.md
+    description: Small ordered steps, each with how to check it
+    template: tasks.md
+    instruction: |
+      Break the work into small ordered steps, each finishable in one sitting and
+      each saying how to check it. Only checkbox lines are tracked:
+      `## 1. <Group>` headings with `- [ ] 1.1 <step>` lines under them.
+
+      - Group by screen or area. A group adds the test IDs its screens need and
+        writes the flows its scenarios' VERIFY lines name, so a flow is written with
+        the screen it checks.
+      - The last group runs the project's checks (typecheck, lint) and verifies on
+        each platform the app ships on with the verify-change skill.
+      - A decision that goes against a rule in the project's AGENTS.md gets a task to
+        update that rule.
+      - Keep the `## Workflow follow-up` and `## Notes` sections from the template.
+        Their lines have no checkboxes, so they aren't tracked.
+    requires:
+      - specs
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Follow the implement-change skill. Work through tasks.md in order and tick each
+    task (`- [x]`) as soon as it is done. Keep dated notes under `## Notes`. Before
+    calling the change done, verify it on each platform the app ships on with the
+    verify-change skill. Archive only when every task is ticked and a person has approved the
+    verification report: `openspec archive` warns about open tasks but goes ahead.

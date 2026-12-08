@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "android-app": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "30dd90671a74d80692d0f2750b7a942afabe7c2fb5b4873f1b8ce5a23d8b85a0",
+      "ref": "v0.5.0",
+      "skillPath": "packs/android-native/skills/android-app/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "android-build-and-run": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "12b60483884ba4e3f818f54c63199297982310c709b2a87291b39ce7ef3a487a",
+      "ref": "v0.5.0",
+      "skillPath": "packs/android-native/skills/android-build-and-run/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "implement-change": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "95b1b8d36aba62d6dab16c37e8143580a2bca8276300310a615a36b5a7d47d81",
+      "ref": "v0.5.0",
+      "skillPath": "core/skills/implement-change/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "kit-setup": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "1e28a611392f25e6bd092b8ccb7a4722b6ae3c6b3ea4c72f778f35f1dbde0a97",
+      "ref": "v0.5.0",
+      "skillPath": "core/skills/kit-setup/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "maestro": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "da5babee935b423eeb2f9eb14e3aded63cf5c9071e3b802bd72b33fb9bbafb51",
+      "ref": "v0.5.0",
+      "skillPath": "core/skills/maestro/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "verify-change": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "51f5da7c2be8e329daf9d96964492e879b531bf6415611abc2a8292688f19156",
+      "ref": "v0.5.0",
+      "skillPath": "core/skills/verify-change/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    },
+    "write-change-spec": {
+      "commit": "953bc5ce23a83fc961459251937b0bf1f713e0aa",
+      "computedHash": "ca39a185363b7d065732ba482b9f2bb56c7106162f9e4a3cadd3ea438f29dfa7",
+      "ref": "v0.5.0",
+      "skillPath": "core/skills/write-change-spec/SKILL.md",
+      "source": "git@github.com:comsysto/mobile-agent-kit.git",
+      "sourceType": "git",
+      "sourceUrl": "git@github.com:comsysto/mobile-agent-kit.git"
+    }
+  },
+  "version": 2
+}
