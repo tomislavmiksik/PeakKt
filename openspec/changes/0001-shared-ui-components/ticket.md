@@ -1,6 +1,6 @@
 # Ticket
 
-Source: tickets/TOM-109.md
+Source: Linear TOM-109 (copied 2026-12-08)
 
 # TOM-109: UI: shared components (header, tabs, bottom nav, snackbar, pull to refresh, empty state)
 
