@@ -4,7 +4,7 @@ description: Turns a ticket, bug report or feature request into an OpenSpec chan
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
 ---
 
 # Write a change spec
@@ -47,11 +47,20 @@ Run OpenSpec with the command in the kit settings at the top of the kit's block 
 
 ## Steps
 
+Announce each step with a stage line, `[write-change-spec 2/6] Reading the screens the
+ticket touches` (the kit's rules, "Say where you are, and check in").
+
 1. **Get the ticket text.** If all you have is a link you can't open, ask for the text.
 2. **Understand the current behaviour.** Find the screens, API calls and flows the
    ticket touches, and the test IDs that already exist. `openspec list --specs` lists
    the app's capabilities (one per feature); read the ones the ticket touches with
    `openspec show <capability> --type spec`.
+
+   **Check in early** if the ticket can be read two ways, leaves out what happens in an
+   error or empty case, or asks for something you can't see or build yet (a design you
+   can't open, data no API returns). Ask those questions now, together, each with the
+   reading you recommend, before writing files that depend on the answers. A clear
+   ticket needs no questions here.
 3. **Create the change.** Its name is the next free four-digit number plus two to four
    lowercase words from the ticket title. Count archived changes too; their folder
    names start with a date. The first command prints the highest change so far (nothing
@@ -90,9 +99,10 @@ Run OpenSpec with the command in the kit settings at the top of the kit's block 
    grep -rh '^- \*\*VERIFY\*\*' openspec/changes/<name>/specs | wc -l
    ```
 
-6. **Check in with the developer.** Show them the decisions with your recommendations,
-   the scenarios and the open questions, and wait for their answers before
-   implementing. Then set `Status: agreed` in `proposal.md`. In a non-interactive run
+6. **Check in with the developer.** Show them, in one message: the scenarios (names and
+   THEN lines), the decisions with your recommendations, the assumptions you made, and
+   the open questions. Ask them to confirm or change each, and wait for their answers
+   before implementing. Then set `Status: agreed` in `proposal.md`. In a non-interactive run
    (CI, batch jobs), don't wait: leave `Status: draft` and write every assumption down.
 
 ## Decisions the developer makes

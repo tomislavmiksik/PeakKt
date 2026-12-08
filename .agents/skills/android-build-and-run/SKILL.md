@@ -4,7 +4,7 @@ description: Builds, installs and runs this kit's native Android apps (Kotlin, C
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
   pack: android-native
 ---
 

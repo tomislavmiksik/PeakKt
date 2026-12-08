@@ -4,7 +4,7 @@ description: Writes and runs Maestro end-to-end tests (YAML flows in .maestro/) 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
 ---
 
 # Maestro end-to-end tests

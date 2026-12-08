@@ -4,7 +4,7 @@ description: Implements an agreed OpenSpec change (openspec/changes/NNNN-slug/) 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
 ---
 
 # Implement a change
@@ -33,6 +33,16 @@ means every platform those settings list.
 4. **Work on a branch** named after the change: `change/0001-quantity-stepper`.
 
 ## Work through the tasks
+
+Announce each task with a stage line that counts tasks:
+`[implement-change 3/9] Add the quantity stepper buttons` (the kit's rules, "Say where you
+are, and check in"), and end it with one line: what changed, checks passed, the commit.
+
+**Check in after the first visible piece** of a change that adds or changes UI: once the
+first screen or component builds, show the developer a screenshot (or the previews) and
+ask whether it is going the right way before building the rest. Also check in whenever
+the plan changes: a task turns out bigger than written, the code doesn't work the way
+the spec assumed, or you would need to touch something outside the change.
 
 For each unticked task in `tasks.md`, in order (`openspec instructions apply --change
 <name> --json` lists them with their progress):

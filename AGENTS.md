@@ -5,7 +5,8 @@
 Peak is a native Android health dashboard (Kotlin, Compose, Hilt, Room, DataStore). It reads
 steps, sleep, heart rate, workouts and weight from Health Connect on the device. It has no
 backend: Retrofit and `BuildConfig.API_BASE_URL` exist but nothing calls them yet. Tickets live
-in `tickets/` (`TOM-<n>.md`); commits are `feat|fix|chore|test(TOM-<n>): …`.
+in Linear (team TOM, `TOM-<n>`); use the ticket's branch name from Linear, and commits are
+`feat|fix|chore|test(TOM-<n>): …`.
 
 ### Commands
 
@@ -49,7 +50,7 @@ default JDK (24) breaks detekt.
   status.
 
 <!-- mobile-agent-kit:begin (managed by the kit's scripts/install; change it in the kit repository) -->
-<!-- mobile-agent-kit 0.5.0, pack android-native -->
+<!-- mobile-agent-kit 0.5.1, pack android-native -->
 
 ## Kit settings for this project
 
@@ -102,6 +103,22 @@ decisions easy and the mobile-specific work safe.
 - **Mind the stores.** A permission or a new service also needs its paperwork: the iOS
   usage description, the Android manifest entry, and the stores' privacy forms. Missing
   pieces get apps rejected; raise them when the change is specified, not at release.
+
+### Say where you are, and check in
+
+- **Stage lines.** When a skill has numbered stages, start each with one line:
+  `[verify-change 3/5] Running 6 flows on emulator-5554`. End each with one line of
+  result ("6 of 6 passed, 58 s"). The developer should always know how far along you are.
+- **Before a slow command** (a first build, an emulator boot, a run of all flows), say
+  what it does and roughly how long it takes; afterwards, say the outcome in one line,
+  with the numbers (tasks, flows passed and failed, time).
+- **Check in at the points the skills name**, with one message that has everything you
+  need: what you found, the questions, your recommendation for each. Typical points:
+  a ticket that can be read two ways, the scenarios, the first screen built (with a
+  screenshot), and anything that changes the plan. Then wait. Ask when you are unsure
+  rather than guess, but never about what has an obvious answer.
+- **In a non-interactive run** nobody answers: keep the stage lines, take the
+  recommendation at each check-in, and list it as open in the hand-over.
 
 ### Work is written down as files
 

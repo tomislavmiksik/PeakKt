@@ -4,7 +4,7 @@ description: Checks a change or pull request on an Android emulator and an iOS s
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
 ---
 
 # Verify a change
@@ -37,6 +37,20 @@ settings; below, `openspec …` stands for it.
 - How to run flows and where their output goes: the `maestro` skill.
 
 ## Steps
+
+Report progress in five stages, each with a stage line (the kit's rules, "Say where you
+are, and check in"):
+
+| Stage | Steps | Example stage line |
+|---|---|---|
+| 1/5 | 1 to 3 | `[verify-change 1/5] Checking coverage: 6 scenarios, 6 flows` |
+| 2/5 | 4 and 5 | `[verify-change 2/5] Building and installing the test build (about 2 min)` |
+| 3/5 | 6 and 7 | `[verify-change 3/5] Running 6 flows on emulator-5554 (about 1 min)` |
+| 4/5 | 8 and 9 | `[verify-change 4/5] Checking screenshots against the scenarios` |
+| 5/5 | 10 and 11 | `[verify-change 5/5] Writing the report` |
+
+After running the flows, give the count for each platform at once ("Android: 5 of 6
+passed; `items/edit-notes` failed"), before the report is written.
 
 1. **Work out the expected outcome.** Read `ticket.md`, the specs and the diff. In
    three to six sentences of your own, write what should now be different on screen.
@@ -94,7 +108,9 @@ settings; below, `openspec …` stands for it.
 10. **Write `<run>/report.md`** from [assets/report.md](assets/report.md), following the
     rules below.
 11. **Hand over.** Tell the person the flow results for each platform, the scenarios
-    table, what needs attention and where the report is. Link the report under *Notes*
+    table, what needs attention and where the report is. Show them the screenshots of
+    the changed screens and ask them to look: flows check what they assert, and a person
+    sees what they don't. Link the report under *Notes*
     in the change's `tasks.md`. On a pull request, post the report as a comment.
     Share only the report, its screenshots and `junit.xml`, never the run folder
     itself: it also records what the flows typed, test passwords included (the

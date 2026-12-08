@@ -3,6 +3,20 @@
 What changed in each kit version, for the developer updating an app. Decisions are in
 `docs/decisions.md` (Dn).
 
+## 0.5.1 (2026-12-08)
+
+- **The agent says where it is** (D34). Skills with stages announce each one in a fixed
+  form, `[verify-change 3/5] Running 6 flows on emulator-5554`, and end it with a line of
+  result. Before a slow command the agent says what it does and about how long it takes.
+- **More check-ins** (D34): a ticket that can be read two ways is asked about before the
+  spec is written; the scenarios, decisions and assumptions come in one message to
+  confirm; after the first screen or component of a UI change, the agent shows it and
+  asks before building the rest; the hand-over asks the developer to look at the
+  screenshots; `kit-setup` confirms the pack and tools, and what it learned about the app.
+  A non-interactive run takes the recommendations and lists them as open.
+- `evals/watch` follows an unattended run's transcript: stage lines, tool calls, flow
+  results and a summary.
+
 ## 0.5.0 (2026-12-08)
 
 - **Install and update with `npx skills`** (D32). Apps get the kit's skills from a tagged
@@ -38,12 +52,18 @@ What changed in each kit version, for the developer updating an app. Decisions a
 
 ## 0.3.2
 
-- OpenSpec runs with `npx --no-install`; only a run's report, screenshots and
-  `junit.xml` are shared.
+- OpenSpec runs with `npx --no-install`, so npx never downloads the unrelated `openspec`
+  package.
+- Only a run's report, screenshots and `junit.xml` are shared, because Maestro's output
+  records what the flows typed.
 
 ## 0.3.1
 
-- Builds run one platform at a time; flows check saved values with `check-record.js`.
+Fixes from the first independent eval:
+
+- builds run one platform at a time;
+- flows check saved values with `check-record.js`;
+- an unattended run may build what the app already does while a decision stays open.
 
 ## 0.3.0
 
@@ -51,4 +71,6 @@ What changed in each kit version, for the developer updating an app. Decisions a
 
 ## 0.2.0
 
-- No kit command-line tool: skills plus the platforms' standard commands (D12 to D15).
+- No kit command-line tool: skills, the platforms' standard commands and a person's
+  approval (D12 to D15). 0.1 had its own tool, `mak`, which built the app, ran the tests
+  and computed a verdict.

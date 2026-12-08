@@ -1,6 +1,6 @@
 {
-  "version": "0.5.0",
-  "commit": "953bc5c",
+  "version": "0.5.1",
+  "commit": "f1cbc86",
   "dirty": false,
   "pack": "android-native",
   "platforms": [
@@ -21,7 +21,7 @@
     "android-app",
     "android-build-and-run"
   ],
-  "installed": "2026-12-08T14:45:23+01:00",
+  "installed": "2026-12-08T17:50:34+01:00",
   "files": {
     ".agents/kit/docs/harnesses.md": "b1e6b63b8ec69a3907ccd11492038373b7162447692726c63173d9533289fe5e",
     ".agents/kit/docs/mobile-primer.md": "e2985a83429c89550a1a42edfed4a168efcb002723b2c01c705c72fc751a3abf",

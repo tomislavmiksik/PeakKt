@@ -40,6 +40,22 @@ decisions easy and the mobile-specific work safe.
   usage description, the Android manifest entry, and the stores' privacy forms. Missing
   pieces get apps rejected; raise them when the change is specified, not at release.
 
+### Say where you are, and check in
+
+- **Stage lines.** When a skill has numbered stages, start each with one line:
+  `[verify-change 3/5] Running 6 flows on emulator-5554`. End each with one line of
+  result ("6 of 6 passed, 58 s"). The developer should always know how far along you are.
+- **Before a slow command** (a first build, an emulator boot, a run of all flows), say
+  what it does and roughly how long it takes; afterwards, say the outcome in one line,
+  with the numbers (tasks, flows passed and failed, time).
+- **Check in at the points the skills name**, with one message that has everything you
+  need: what you found, the questions, your recommendation for each. Typical points:
+  a ticket that can be read two ways, the scenarios, the first screen built (with a
+  screenshot), and anything that changes the plan. Then wait. Ask when you are unsure
+  rather than guess, but never about what has an obvious answer.
+- **In a non-interactive run** nobody answers: keep the stage lines, take the
+  recommendation at each check-in, and list it as open in the hand-over.
+
 ### Work is written down as files
 
 - Every change starts from a ticket and becomes an [OpenSpec](https://github.com/Fission-AI/OpenSpec)

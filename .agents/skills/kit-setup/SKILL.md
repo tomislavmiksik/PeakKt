@@ -4,7 +4,7 @@ description: Installs, updates and sets up the mobile agent kit in an app. Adds 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.0"
+  kit-version: "0.5.1"
 ---
 
 # Install, update and set up the kit
@@ -16,6 +16,10 @@ Commit all of it: everyone on the app, and CI, then works with the same kit vers
 
 Always set `DISABLE_TELEMETRY=1` for `npx skills`: it otherwise sends usage data and asks a
 public audit service about the skills.
+
+Announce each step with a stage line, for example
+`[kit-setup 3/6] Putting the setup decisions to you` (the kit's rules, which this skill
+installs, explain them under "Say where you are, and check in").
 
 Which part to do:
 
@@ -30,14 +34,15 @@ Which part to do:
 kit-setup itself is already here (that is how this skill was loaded). Read its source and
 version from `skills-lock.json` (`skills.kit-setup.source` and `.ref`); below,
 `<source>#<ref>` stands for them, for example
-`git@github.com:comsysto/mobile-agent-kit.git#v0.5.0`.
+`git@github.com:comsysto/mobile-agent-kit.git#v0.5.1`.
 
 1. **Find the pack and the agent tools.** Native Android (Kotlin, Gradle, no iOS app):
    `android-native`. Expo (`expo` in `package.json`): `react-native-expo`. Anything else:
    stop and tell the developer which packs exist. Agent tools: ask which ones the team
    uses, if the project doesn't show it (`.claude/`, `CLAUDE.md`, `opencode.json`,
    `.cursor/`). The `skills` agent names are `claude-code`, `opencode`, `codex`,
-   `github-copilot` and `cursor`.
+   `github-copilot` and `cursor`. Say which pack and tools you will use, in one line,
+   and let the developer correct it before you apply anything.
 2. **Apply the kit:**
 
    ```sh
@@ -115,7 +120,10 @@ Read, don't change. Write down what you find; it goes into `AGENTS.md` in step 4
 ### 3. Put the setup decisions to the developer
 
 Use the format in the `write-change-spec` skill: options, what each means in plain terms,
-a recommendation. Skip a question the project already answers.
+a recommendation. Skip a question the project already answers. Start the message with
+what you learned in step 2, in five or six lines, so the developer can correct a wrong
+reading of their app before it ends up in `AGENTS.md`. Ask all the questions in that one
+message, and wait.
 
 1. **Where the flows' test data comes from.** Flows need known data: a flow that checks
    "120 cable ties" needs a backend that has them.
