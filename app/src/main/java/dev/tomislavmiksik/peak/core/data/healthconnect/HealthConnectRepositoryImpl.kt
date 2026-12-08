@@ -25,6 +25,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Singleton
 
 /**
@@ -38,9 +39,14 @@ class HealthConnectRepositoryImpl @Inject constructor(
     private val clientWrapper: HealthConnectClientWrapper,
 ) : HealthConnectRepository {
 
+    // Health Connect throws a mix of SecurityException, RemoteException, IOException and
+    // IllegalStateException; any failed read falls back to the default.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> safeRead(default: T, block: suspend () -> T): T {
         return try {
             block()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("HealthConnect", "Read failed", e)
             default

@@ -10,6 +10,7 @@ import dev.tomislavmiksik.peak.ui.home.components.RecentActivity
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -51,6 +52,7 @@ class HomeViewModel @Inject constructor(
         fetchAllHealthData()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun fetchAllHealthData() {
         viewModelScope.launch {
             try {
@@ -66,6 +68,8 @@ class HomeViewModel @Inject constructor(
                         stepsByDate,
                     )
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.d("ERR", "fetchAllHealthData: ${e.message}", e)
                 sendAction(HomeAction.Internal.HealthDataError(e.message ?: "Unknown error"))

@@ -28,6 +28,8 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 fun ProgressScreen(
     modifier: Modifier = Modifier,
 ) {
+    // TODO(TOM-104): wire the photo picker to progress photos
+    @Suppress("UnusedPrivateProperty", "unused")
     val pickMedia =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
             uris ->
