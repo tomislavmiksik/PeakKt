@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.health.connect.client.PermissionController
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tomislavmiksik.peak.ui.platform.rootnav.RootNavScreen
@@ -42,7 +44,12 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             PeakTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                // Exposes Modifier.testTag values as resource IDs, so Maestro flows can select by them.
+                Scaffold(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { testTagsAsResourceId = true }
+                ) { innerPadding ->
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
