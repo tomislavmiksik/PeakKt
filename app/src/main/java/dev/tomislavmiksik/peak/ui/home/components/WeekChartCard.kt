@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.DaySteps
 import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -52,7 +52,7 @@ fun WeekChartCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.home_week_title), style = cardTitleStyle)
+            Text(stringResource(R.string.home_week_title), style = MaterialTheme.typography.titleMedium)
             week.changeVsLastWeekPercent?.let { change ->
                 Text(
                     text = stringResource(
@@ -91,7 +91,7 @@ fun WeekChartCard(
 private fun WeekBars(days: List<DaySteps>, goal: Long) {
     // Bars and the goal line share one plotting area, with the day labels below it, so a day
     // that hits the goal meets the line exactly at any font size.
-    val plotHeight = dimensionResource(R.dimen.home_chart_height) - dimensionResource(R.dimen.spacing_xl)
+    val plotHeight = dimensionResource(R.dimen.home_chart_height) - PeakSpacing.xl
     val goalSpace = dimensionResource(R.dimen.home_chart_goal_label_space)
     val minBar = dimensionResource(R.dimen.chart_bar_min_height)
     val barArea = plotHeight - goalSpace
@@ -101,9 +101,9 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
     val outline = MaterialTheme.colorScheme.outline
     val dash = dimensionResource(R.dimen.home_chart_dash)
     val lineWidth = dimensionResource(R.dimen.border_width_sm)
-    val goalLabelGap = dimensionResource(R.dimen.spacing_xxs)
+    val goalLabelGap = PeakSpacing.xxs
 
-    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))) {
+    Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,7 +163,7 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
                                         day.steps >= goal -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.primaryContainer
                                     },
-                                    shape = RoundedCornerShape(dimensionResource(R.dimen.home_chip_radius)),
+                                    shape = MaterialTheme.shapes.small,
                                 ),
                         )
                     }
@@ -210,7 +210,7 @@ private fun WeekChartCard_preview() {
                 week = buildWeekSteps(steps, today),
                 goal = 10_000,
                 onClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }

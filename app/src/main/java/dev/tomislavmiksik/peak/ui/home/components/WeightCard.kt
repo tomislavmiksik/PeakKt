@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.MonitorWeight
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /**
@@ -43,14 +43,13 @@ fun WeightCard(
         modifier = modifier,
         onClick = onClick,
         clickLabel = stringResource(R.string.home_weight_detail),
-        contentPadding = dimensionResource(R.dimen.home_card_padding_compact),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_lg)),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
         ) {
             Surface(
-                shape = RoundedCornerShape(dimensionResource(R.dimen.home_icon_radius)),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(dimensionResource(R.dimen.home_icon_container)),
@@ -61,7 +60,7 @@ fun WeightCard(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
             ) {
                 if (weight == null) {
                     Text(
@@ -132,7 +131,7 @@ private fun WeightCard_default_preview() {
             WeightCard(
                 weight = WeeklyWeight(averageKg = 94.1, changePercent = -0.7),
                 onClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)).fillMaxWidth(),
+                modifier = Modifier.padding(PeakSpacing.lg).fillMaxWidth(),
             )
         }
     }
@@ -146,7 +145,7 @@ private fun WeightCard_empty_preview() {
             WeightCard(
                 weight = null,
                 onClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }

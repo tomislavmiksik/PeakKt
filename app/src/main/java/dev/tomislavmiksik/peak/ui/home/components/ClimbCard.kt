@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -70,7 +70,7 @@ fun ClimbCard(
         ) {
             PrimaryAction(stringResource(R.string.home_hc_try_again), onConnectClick)
             TextButton(onClick = onOpenSettingsClick) {
-                Text(stringResource(R.string.home_hc_open_settings), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.home_hc_open_settings))
             }
         }
 
@@ -81,7 +81,7 @@ fun ClimbCard(
         ) {
             PrimaryAction(stringResource(R.string.home_hc_get), onGetHealthConnectClick)
             TextButton(onClick = onNotNowClick) {
-                Text(stringResource(R.string.home_hc_not_now), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.home_hc_not_now))
             }
         }
 
@@ -116,13 +116,14 @@ private fun ClimbProgress(
         modifier = modifier,
         onClick = onClick,
         clickLabel = stringResource(R.string.home_climb_steps_detail),
+        contentPadding = PeakSpacing.xl,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.home_climb_title), style = cardTitleStyle)
+            Text(stringResource(R.string.home_climb_title), style = MaterialTheme.typography.titleMedium)
             // Weighted and end-aligned: with large text the sync time wraps on its own side,
             // clear of the title.
             Text(
@@ -135,7 +136,7 @@ private fun ClimbProgress(
                 textAlign = TextAlign.End,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = dimensionResource(R.dimen.spacing_sm)),
+                    .padding(start = PeakSpacing.sm),
             )
         }
         Row(
@@ -147,8 +148,8 @@ private fun ClimbProgress(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = dimensionResource(R.dimen.spacing_sm)),
-                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+                    .padding(end = PeakSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
             ) {
                 Text(
                     text = state.steps.formatCount(),
@@ -165,16 +166,16 @@ private fun ClimbProgress(
                 )
             }
             Surface(
-                shape = RoundedCornerShape(dimensionResource(R.dimen.home_chip_radius)),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Text(
                     text = stringResource(R.string.home_climb_percent, percent),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(
-                        horizontal = dimensionResource(R.dimen.spacing_md),
-                        vertical = dimensionResource(R.dimen.spacing_xs),
+                        horizontal = PeakSpacing.md,
+                        vertical = PeakSpacing.xs,
                     ),
                 )
             }
@@ -206,19 +207,19 @@ private fun climbLine(state: ClimbUiState.Progress): String {
 
 @Composable
 private fun ClimbSkeleton(modifier: Modifier = Modifier) {
-    HomeCard(modifier = modifier) {
+    HomeCard(modifier = modifier, contentPadding = PeakSpacing.xl) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.home_climb_title), style = cardTitleStyle)
+            Text(stringResource(R.string.home_climb_title), style = MaterialTheme.typography.titleMedium)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(dimensionResource(R.dimen.spacing_md)),
+                    modifier = Modifier.size(PeakSpacing.md),
                     strokeWidth = dimensionResource(R.dimen.border_width_md),
                 )
                 Text(
@@ -256,9 +257,9 @@ private fun ClimbPrompt(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(dimensionResource(R.dimen.spacing_xs)),
+            .padding(PeakSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_lg)),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
     ) {
         TrailMountain(
             progress = 0f,
@@ -267,7 +268,7 @@ private fun ClimbPrompt(
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -284,9 +285,9 @@ private fun ClimbPrompt(
 private fun PrimaryAction(text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.height(dimensionResource(R.dimen.home_button_height)),
+        modifier = Modifier.height(PeakSpacing.touchTarget),
     ) {
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text)
     }
 }
 
@@ -301,7 +302,7 @@ private fun WaitingAction() {
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
         modifier = Modifier
-            .height(dimensionResource(R.dimen.home_button_height))
+            .height(PeakSpacing.touchTarget)
             .semantics { contentDescription = label },
     ) {
         CircularProgressIndicator(
@@ -312,7 +313,7 @@ private fun WaitingAction() {
         Text(
             text = label,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = dimensionResource(R.dimen.spacing_sm)),
+            modifier = Modifier.padding(start = PeakSpacing.sm),
         )
     }
 }
@@ -346,7 +347,7 @@ private fun ClimbPreview(state: ClimbUiState) {
                 onGetHealthConnectClick = {},
                 onNotNowClick = {},
                 onRetryClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }

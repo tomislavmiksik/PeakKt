@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Peak"
 include(":app")
+include(":detekt-rules")

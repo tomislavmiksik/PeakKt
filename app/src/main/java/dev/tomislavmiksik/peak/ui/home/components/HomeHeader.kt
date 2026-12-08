@@ -24,9 +24,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -44,10 +44,10 @@ fun HomeHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = dimensionResource(R.dimen.spacing_xl),
-                end = dimensionResource(R.dimen.padding_screen),
-                top = dimensionResource(R.dimen.spacing_lg),
-                bottom = dimensionResource(R.dimen.spacing_sm),
+                start = PeakSpacing.xl,
+                end = PeakSpacing.lg,
+                top = PeakSpacing.lg,
+                bottom = PeakSpacing.sm,
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -56,8 +56,8 @@ fun HomeHeader(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(end = dimensionResource(R.dimen.spacing_sm)),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+                .padding(end = PeakSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
         ) {
             Text(
                 text = today.format(DateTimeFormatter.ofPattern(DATE_PATTERN, Locale.getDefault())),
@@ -68,7 +68,7 @@ fun HomeHeader(
                 text = userName?.takeIf { it.isNotBlank() }
                     ?.let { stringResource(R.string.home_greeting, it.substringBefore(' ')) }
                     ?: stringResource(R.string.home_greeting_no_name),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() },
             )
         }
@@ -92,7 +92,7 @@ fun HomeHeader(
                 } else {
                     Text(
                         text = initials,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall,
                     )
                 }
             }

@@ -19,9 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import dev.tomislavmiksik.peak.ui.theme.errorDark
 
@@ -59,8 +59,8 @@ private fun ToneSnackbar(
 ) {
     Snackbar(
         modifier = modifier.padding(
-            horizontal = dimensionResource(R.dimen.padding_screen),
-            vertical = dimensionResource(R.dimen.spacing_sm),
+            horizontal = PeakSpacing.lg,
+            vertical = PeakSpacing.sm,
         ),
         action = actionLabel?.let {
             {
@@ -68,7 +68,6 @@ private fun ToneSnackbar(
                     Text(
                         text = it,
                         color = MaterialTheme.colorScheme.inversePrimary,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -76,7 +75,7 @@ private fun ToneSnackbar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm)),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
             when (tone) {
                 SnackbarTone.Success -> Icon(

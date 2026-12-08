@@ -32,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /** Sleep, Heart rate, Burned and Active. Each tile opens its own detail screen. */
@@ -42,7 +43,7 @@ fun TodayTilesGrid(
     modifier: Modifier = Modifier,
 ) {
     val noValue = stringResource(R.string.home_tile_no_value)
-    val gap = dimensionResource(R.dimen.spacing_md)
+    val gap = PeakSpacing.md
     val description = stringResource(R.string.home_tiles_description)
     Column(
         modifier = modifier.semantics { contentDescription = description },
@@ -136,13 +137,12 @@ private fun TodayTile(
         modifier = modifier,
         onClick = onClick,
         clickLabel = stringResource(R.string.home_tile_detail, label),
-        radius = dimensionResource(R.dimen.home_tile_radius),
-        contentPadding = dimensionResource(R.dimen.home_card_padding_compact),
-        verticalSpacing = dimensionResource(R.dimen.spacing_xs),
+        shape = MaterialTheme.shapes.large,
+        verticalSpacing = PeakSpacing.xs,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm)),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
             Icon(
                 imageVector = icon,
@@ -199,7 +199,7 @@ private fun TodayTilesGrid_default_preview() {
                     workouts = 1,
                 ),
                 onTileClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }
@@ -213,7 +213,7 @@ private fun TodayTilesGrid_noData_preview() {
             TodayTilesGrid(
                 tiles = TodayTiles.NoData,
                 onTileClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }

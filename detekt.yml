@@ -560,3 +560,11 @@ style:
     active: true
   WildcardImport:
     active: false
+
+# Peak's own rules (detekt-rules module)
+peak:
+  active: true
+  HardcodedDesignValue:
+    active: true
+    # ui/theme is where the tokens are defined.
+    excludes: ['**/ui/theme/**', '**/test/**', '**/androidTest/**']

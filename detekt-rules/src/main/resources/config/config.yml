@@ -1,0 +1,5 @@
+peak:
+  active: true
+  HardcodedDesignValue:
+    active: true
+    excludes: ['**/ui/theme/**', '**/test/**', '**/androidTest/**']
