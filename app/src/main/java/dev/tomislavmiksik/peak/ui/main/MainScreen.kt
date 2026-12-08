@@ -1,6 +1,5 @@
 package dev.tomislavmiksik.peak.ui.main
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,13 +20,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.ui.activity.ActivityScreen
+import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
+import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
+import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
+import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
+import androidx.navigation.NavController
+import androidx.navigation.toRoute
 import dev.tomislavmiksik.peak.ui.main.components.BottomNavBar
 import dev.tomislavmiksik.peak.ui.main.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.progress.ProgressScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
@@ -49,12 +53,16 @@ fun MainScreen(
             BottomNavBar(
                 currentDestination = selectedTab,
                 onDestinationSelected = { destination ->
-                    if (selectedTab != destination) {
-                        navController.navigate(destination.route) {
-                            popUpTo(navController.graph.findStartDestination().id)
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                    val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
+                    when {
+                        onTabRoot -> Unit
+                        // Profile and the detail placeholders sit on top of Home and count as the
+                        // Home tab, so going "to Home" from them means popping back to it.
+                        selectedTab == BottomNavDestination.Home &&
+                            destination == BottomNavDestination.Home ->
+                            navController.popBackStack(HomeRoute, inclusive = false)
+
+                        else -> navController.navigateToTab(destination)
                     }
                 }
             )
@@ -63,11 +71,20 @@ fun MainScreen(
         NavHost(
             navController = navController,
             startDestination = HomeRoute,
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
             enterTransition = { fadeIn(animationSpec = tween(150)) },
             exitTransition = { fadeOut(animationSpec = tween(150)) }
         ) {
             composable<HomeRoute> {
-                HomeScreen()
+                HomeScreen(
+                    onNavigate = { destination ->
+                        when (destination) {
+                            HomeDestination.Activity -> navController.navigateToTab(BottomNavDestination.Activity)
+                            HomeDestination.Profile -> navController.navigate(ProfileRoute)
+                            else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
+                        }
+                    },
+                )
             }
             composable<ActivityRoute> {
                 ActivityScreen()
@@ -75,8 +92,37 @@ fun MainScreen(
             composable<ProgressRoute> {
                 ProgressScreen()
             }
+            composable<ProfileRoute> {
+                ProfileScreen()
+            }
+            composable<PlaceholderRoute> { entry ->
+                PlaceholderScreen(
+                    kind = entry.toRoute<PlaceholderRoute>().kind,
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
     }
+}
+
+private fun NavController.navigateToTab(destination: BottomNavDestination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
+    HomeDestination.Steps -> PlaceholderKind.Steps
+    HomeDestination.Sleep -> PlaceholderKind.Sleep
+    HomeDestination.HeartRate -> PlaceholderKind.HeartRate
+    HomeDestination.Energy -> PlaceholderKind.Energy
+    HomeDestination.Weight -> PlaceholderKind.Weight
+    HomeDestination.Nutrition -> PlaceholderKind.Nutrition
+    HomeDestination.AddFood -> PlaceholderKind.AddFood
+    HomeDestination.Activity, HomeDestination.Profile ->
+        error("$this has a real screen and isn't routed to a placeholder")
 }
 
 //region Previews

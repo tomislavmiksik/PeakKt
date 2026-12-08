@@ -33,4 +33,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideMeasurementDao(database: PeakDatabase) = database.measurementDao()
+
+    @Provides
+    @Singleton
+    fun provideUserDao(database: PeakDatabase) = database.userDao()
 }

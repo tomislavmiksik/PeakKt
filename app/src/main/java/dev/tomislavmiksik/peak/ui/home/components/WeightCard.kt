@@ -1,0 +1,154 @@
+package dev.tomislavmiksik.peak.ui.home.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+
+/**
+ * Weekly average weight, or the "Log your weight" prompt when there are no weigh-ins this week.
+ * The pace chip ("On track") comes with the weight rules in TOM-102.
+ */
+@Composable
+fun WeightCard(
+    weight: WeeklyWeight?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HomeCard(
+        modifier = modifier,
+        onClick = onClick,
+        clickLabel = stringResource(R.string.home_weight_detail),
+        contentPadding = dimensionResource(R.dimen.home_card_padding_compact),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_lg)),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(dimensionResource(R.dimen.home_icon_radius)),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(dimensionResource(R.dimen.home_icon_container)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.MonitorWeight, contentDescription = null)
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs)),
+            ) {
+                if (weight == null) {
+                    Text(
+                        text = stringResource(R.string.home_weight_empty_title),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    Text(
+                        text = stringResource(R.string.home_weight_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.home_weight_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    WeightValue(weight)
+                }
+            }
+            if (weight == null) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeightValue(weight: WeeklyWeight) {
+    val change = weight.changePercent
+    // Whether a change is good depends on the user's goal; TOM-102 adds that judgement.
+    val changeColor = if (change != null && change < 0) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(
+        text = buildAnnotatedString {
+            append(stringResource(R.string.home_weight_value, weight.averageKg.formatDecimal()))
+            if (change != null) {
+                append(' ')
+                withStyle(
+                    SpanStyle(
+                        color = changeColor,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
+                    ),
+                ) {
+                    val sign = if (change > 0) "+" else "−"
+                    append(stringResource(R.string.home_weight_change, sign + kotlin.math.abs(change).formatDecimal()))
+                }
+            }
+        },
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
+    )
+}
+
+//region Previews
+@Preview(widthDp = 390)
+@Composable
+private fun WeightCard_default_preview() {
+    PeakTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WeightCard(
+                weight = WeeklyWeight(averageKg = 94.1, changePercent = -0.7),
+                onClick = {},
+                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)).fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun WeightCard_empty_preview() {
+    PeakTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WeightCard(
+                weight = null,
+                onClick = {},
+                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+            )
+        }
+    }
+}
+//endregion

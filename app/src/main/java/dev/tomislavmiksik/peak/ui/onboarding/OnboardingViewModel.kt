@@ -24,7 +24,8 @@ class OnboardingViewModel @Inject constructor(
     override fun handleAction(action: OnboardingAction) {
         when (action) {
             is OnboardingAction.RequestPermissions -> handleRequestPermissions()
-            is OnboardingAction.PermissionsResult -> handlePermissionsResult(action.granted)
+            // Whatever was granted, Home takes it from here: it shows the climb or asks again.
+            is OnboardingAction.PermissionsResult -> completeOnboarding()
             is OnboardingAction.Internal.HealthConnectAvailable -> handleHealthConnectAvailable(
                 action.available
             )
@@ -48,20 +49,18 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun handleRequestPermissions() {
-        sendEvent(OnboardingEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
+        if (state.isHealthConnectAvailable) {
+            sendEvent(OnboardingEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
+        } else {
+            // Without Health Connect there's nothing to ask; Home offers to install it.
+            completeOnboarding()
+        }
     }
 
-    private fun handlePermissionsResult(granted: Set<String>) {
+    private fun completeOnboarding() {
         viewModelScope.launch {
-            val hasAllPermissions = healthConnectRepository.hasAllPermissions()
-            if (hasAllPermissions || granted.isNotEmpty()) {
-                preferencesDataSource.setOnboardingCompleted(true)
-                sendEvent(OnboardingEvent.NavigateToDashboard)
-            } else {
-                mutableStateFlow.update {
-                    it.copy(errorMessage = "Permissions required to continue")
-                }
-            }
+            preferencesDataSource.setOnboardingCompleted(true)
+            sendEvent(OnboardingEvent.NavigateToDashboard)
         }
     }
 }
@@ -70,7 +69,6 @@ data class OnboardingState(
     val isLoading: Boolean = true,
     val isHealthConnectAvailable: Boolean = false,
     val isPermissionGranted: Boolean = false,
-    val errorMessage: String? = null
 )
 
 sealed class OnboardingEvent {

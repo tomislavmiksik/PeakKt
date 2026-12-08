@@ -27,14 +27,9 @@
     <dimen name="icon_md">32dp</dimen>
     <dimen name="icon_lg">80dp</dimen>
 
-    <!-- Calendar -->
-    <dimen name="calendar_day_size">28dp</dimen>
 
     <!-- Chart -->
-    <dimen name="chart_height">120dp</dimen>
-    <dimen name="chart_bar_width">24dp</dimen>
     <dimen name="chart_bar_min_height">4dp</dimen>
-    <dimen name="chart_bar_max_height">80dp</dimen>
 
     <!-- Corner Radius -->
     <dimen name="corner_radius_sm">4dp</dimen>
@@ -54,4 +49,32 @@
     <dimen name="onboarding_image_size">280dp</dimen>
     <dimen name="indicator_size">8dp</dimen>
     <dimen name="indicator_size_selected">10dp</dimen>
+
+    <!-- Home v1 (move to PeakSpacing / Shapes in TOM-108) -->
+    <dimen name="home_card_radius">24dp</dimen>
+    <dimen name="home_tile_radius">20dp</dimen>
+    <dimen name="home_chip_radius">8dp</dimen>
+    <dimen name="home_icon_radius">12dp</dimen>
+    <dimen name="home_card_padding">20dp</dimen>
+    <dimen name="home_card_padding_compact">16dp</dimen>
+    <dimen name="home_avatar_size">48dp</dimen>
+    <dimen name="home_button_height">48dp</dimen>
+    <dimen name="home_button_height_small">40dp</dimen>
+    <dimen name="home_icon_container">44dp</dimen>
+    <dimen name="home_icon_container_small">40dp</dimen>
+    <dimen name="home_tile_icon">18dp</dimen>
+    <dimen name="home_illustration_width">220dp</dimen>
+    <dimen name="home_progress_bar_height">6dp</dimen>
+    <dimen name="home_chart_height">134dp</dimen>
+    <dimen name="home_chart_bar_width">28dp</dimen>
+    <dimen name="home_chart_goal_label_space">32dp</dimen>
+    <dimen name="home_chart_dash">4dp</dimen>
+    <dimen name="home_trail_width">4dp</dimen>
+    <dimen name="home_trail_base_width">5dp</dimen>
+    <dimen name="home_trail_dots_width">2dp</dimen>
+    <dimen name="home_trail_marker_radius">7dp</dimen>
+    <dimen name="home_trail_marker_stroke">3dp</dimen>
+    <dimen name="home_skeleton_line">12dp</dimen>
+    <dimen name="home_skeleton_title">36dp</dimen>
+    <dimen name="home_skeleton_block">150dp</dimen>
 </resources>

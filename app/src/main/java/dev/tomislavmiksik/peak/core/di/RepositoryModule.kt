@@ -5,8 +5,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
+import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.measurement.MeasurementRepositoryImpl
+import dev.tomislavmiksik.peak.core.data.user.UserRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
+import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import javax.inject.Singleton
 
 @Module
@@ -17,5 +20,11 @@ object RepositoryModule {
     @Singleton
     fun provideMeasurementRepository(measurementDao: MeasurementDao): MeasurementRepository {
         return MeasurementRepositoryImpl(measurementDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUserRepository(userDao: UserDao): UserRepository {
+        return UserRepositoryImpl(userDao)
     }
 }

@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.data.healthconnect
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -32,7 +33,20 @@ class HealthConnectClientWrapper @Inject constructor(
         return HealthConnectClient.getSdkStatus(context)
     }
 
+    /** User-facing app name for [packageName], or null if it isn't installed. */
+    fun appLabel(packageName: String): String? {
+        val pm = context.packageManager
+        return try {
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
     companion object {
+        /** Without steps there's no climb, so this is what "connected" means for Peak. */
+        val STEPS_PERMISSION = HealthPermission.getReadPermission(StepsRecord::class)
+
         val PERMISSIONS = setOf(
             // Activity
             HealthPermission.getReadPermission(StepsRecord::class),
