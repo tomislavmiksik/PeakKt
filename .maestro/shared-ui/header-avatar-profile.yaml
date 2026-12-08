@@ -1,0 +1,19 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario (shared-ui): "Home header shows the date and greeting, and the avatar opens Profile"
+# Expects Health Connect permissions granted (see ../_peak/start-on-home.yaml), the emulator
+# in English, and the same date on the computer and the emulator (the date is computed here).
+- runFlow: ../_peak/start-on-home.yaml
+- runScript: today-header-date.js
+
+# Then: subtitle is today's date, title the greeting without a name
+- assertVisible: { id: header-subtitle, text: "${output.today}" }
+- assertVisible: { id: header-title, text: "Hi" }
+- takeScreenshot: header-home
+
+# When: tapping the avatar opens Profile
+- tapOn: { id: header-avatar }
+- assertVisible: { id: empty-state-title, text: "Profile" }
+- assertNotVisible: { id: header-avatar }
+- takeScreenshot: header-profile
