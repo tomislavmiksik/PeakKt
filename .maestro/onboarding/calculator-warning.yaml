@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Unlikely values show a warning but can still be saved (onboarding)
+# Expects no stored data (clearState) and the default block sizes. Later skips Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- assertVisible:
+    id: onboarding-calc-protein
+    text: "170"
+- assertVisible:
+    id: onboarding-calc-split-value
+    text: "75 / 25"
+
+# Before: the starting values show no warning
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-total
+- assertNotVisible:
+    id: onboarding-calc-warning
+
+# When: 9000 kcal
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-kcal
+    direction: UP
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "9000"
+- hideKeyboard
+
+# Then: 44 carb and 20 fat blocks, with the warning, and Save and start still enabled
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-warning
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "44" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "20" }
+- assertVisible:
+    id: onboarding-calc-warning
+    text: "These numbers are unusual.*"
+- assertVisible:
+    id: onboarding-calc-save
+    enabled: true
+- takeScreenshot: calculator-warning-9000

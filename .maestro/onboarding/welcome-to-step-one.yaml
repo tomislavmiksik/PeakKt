@@ -1,0 +1,85 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: A fresh install opens on Welcome, and Next opens step 1 (onboarding)
+# Expects no stored data: clearState wipes Room and DataStore. Doesn't depend on Health
+# Connect permissions.
+- launchApp:
+    clearState: true
+
+# Then: Welcome, with Next and Skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+      text: "A small climb every day"
+    timeout: 15000
+- assertVisible:
+    text: "Next"
+    childOf:
+      id: onboarding-next
+- assertVisible:
+    text: "Skip"
+    childOf:
+      id: onboarding-skip
+- takeScreenshot: welcome-to-step-one-welcome
+
+# And: Next opens step 1 with the five rows, Connect and Later
+- tapOn:
+    id: onboarding-next
+- assertVisible: "Step 1 of 2"
+- assertVisible:
+    id: onboarding-hc-title
+    text: "Connect to Health Connect"
+- assertVisible:
+    text: "Connect"
+    childOf:
+      id: onboarding-hc-connect
+- assertVisible:
+    text: "Later"
+    childOf:
+      id: onboarding-hc-later
+- assertVisible:
+    text: "Steps and distance"
+    childOf:
+      id: onboarding-hc-row-steps
+- assertVisible:
+    text: "Read"
+    childOf:
+      id: onboarding-hc-row-steps
+- assertVisible:
+    text: "Sleep"
+    childOf:
+      id: onboarding-hc-row-sleep
+- assertVisible:
+    text: "Read"
+    childOf:
+      id: onboarding-hc-row-sleep
+- assertVisible:
+    text: "Heart rate"
+    childOf:
+      id: onboarding-hc-row-heart-rate
+- assertVisible:
+    text: "Read"
+    childOf:
+      id: onboarding-hc-row-heart-rate
+- takeScreenshot: welcome-to-step-one-step-one
+- scrollUntilVisible:
+    element:
+      id: onboarding-hc-row-body
+- assertVisible:
+    text: "Workouts"
+    childOf:
+      id: onboarding-hc-row-workouts
+- assertVisible:
+    text: "Read"
+    childOf:
+      id: onboarding-hc-row-workouts
+- assertVisible:
+    text: "Weight and body fat"
+    childOf:
+      id: onboarding-hc-row-body
+- assertVisible:
+    text: "Read and write"
+    childOf:
+      id: onboarding-hc-row-body
+- takeScreenshot: welcome-to-step-one-rows

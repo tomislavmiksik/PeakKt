@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Allowing access goes on to the calculator, and Home shows the climb (onboarding)
+# Starts with every permission denied: Maestro's launchApp grants all of them unless told
+# otherwise, Health Connect's included, and clearState doesn't reset those.
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+
+# When: Connect, then allow all in Health Connect's permission screen
+- tapOn:
+    id: onboarding-hc-connect
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/title
+      text: "Allow Peak to access.*"
+    timeout: 15000
+- takeScreenshot: health-connect-allow-permission-screen
+- tapOn:
+    id: com.android.healthconnect.controller:id/switch_text
+- tapOn:
+    id: com.android.healthconnect.controller:id/primary_button_outline
+
+# Then: the calculator, after the permission screen closes
+- extendedWaitUntil:
+    visible: "Step 2 of 2"
+    timeout: 15000
+- assertVisible:
+    id: onboarding-calc-title
+
+# And: after Save and start, Home shows the climb and no connect prompt
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: "Today's climb"
+    timeout: 15000
+- assertNotVisible: "Your climb starts with Health Connect"
+- takeScreenshot: health-connect-allow-home
