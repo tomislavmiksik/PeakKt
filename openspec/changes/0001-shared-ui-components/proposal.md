@@ -76,8 +76,9 @@ from the PeakTheme tokens (TOM-108) keep every screen consistent.
   at the lookout" (Home climb card and Activity without Health Connect access);
   `illustration_hiker_start` (a man starting a hike) fits "Hiker setting out toward the
   summit" (Onboarding · Welcome). All three still use the accent #395B50, not #116B56.
-- Decided: open. Nothing depends on it yet: the slot is built and previewed with a stand-in
-  image, and no screen shows an illustration.
+- Decided: (c) for this change, by Tomislav Miksik, 2026-12-09. TOM-109 builds the slot
+  only; each screen's ticket adds its illustrations, picked from the canvas then, likely the
+  same treatment for all. Dark theme and the accent are settled with the first of them.
 
 ## Assumptions
 
