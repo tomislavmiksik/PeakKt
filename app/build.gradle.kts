@@ -107,6 +107,10 @@ android {
             )
         }
     }
+    sourceSets {
+        // Room's exported schemas, so MigrationTestHelper can build each old version.
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
     testOptions {
         // android.util.Log and friends return defaults in JVM unit tests instead of throwing.
         unitTests.isReturnDefaultValues = true
@@ -125,6 +129,12 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+ksp {
+    // Every database version's schema is kept in app/schemas/ and committed: migrations are
+    // written and tested against them.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 kotlin {

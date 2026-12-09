@@ -1,0 +1,69 @@
+# Tasks: 0002 Onboarding: welcome, Health Connect and block calculator
+
+## 1. Data: regimen and day types in Room
+
+- [x] 1.1 Export Room schemas (`room.schemaLocation`), and commit version 3's schema as
+      built from `main` before any entity changes
+- [ ] 1.2 `Regimen` and `DayType` entities, `RegimenDao`, database version 4,
+      `MIGRATION_3_4`; the exported 4.json matches the migration's SQL
+- [ ] 1.3 Migration test (version 3 data with a user and a measurement survives 3 → 4);
+      runs with `connectedDevDebugAndroidTest` on emulator-5554
+- [ ] 1.4 `RegimenRepository` (domain) and its Room implementation, bound in Hilt; unit test
+      of the save and the defaults
+- [ ] 1.5 `BlockCalculator.suggest` with unit tests: canvas (7/5/2, ~1700), protein 200
+      (8/5/2, ~1800), rest 1500 (7/4/2, ~1600), 9000 kcal (warning, 44 and 20 blocks),
+      protein over calories and empty calories (errors)
+
+## 2. Health Connect permissions
+
+- [ ] 2.1 Manifest: `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, each with a comment
+      giving the reason; add them to `HealthConnectClientWrapper.PERMISSIONS`
+- [ ] 2.2 Check that Home's "connected" still needs only steps (unit test or existing test)
+
+## 3. Onboarding screens
+
+- [ ] 3.1 `OnboardingState` and `OnboardingViewModel` with steps, Back, Connect, Later,
+      the permission result, the inputs per tab, warnings, Save and start and Manual; unit
+      tests for each action
+- [ ] 3.2 Welcome step, as on the canvas, with its previews (light/dark, font scale)
+- [ ] 3.3 Health Connect step (`illustration_climber_rope`), with previews (including
+      Connect disabled while waiting)
+- [ ] 3.4 Calculator step (`illustration_hiker_summit`), with previews (training, rest,
+      error, warning)
+- [ ] 3.5 `PlaceholderKind.MyRegimen`, and opening it on top of Home after Manual
+- [ ] 3.6 Test IDs from design.md; first screen built: screenshot to the developer
+- [ ] 3.7 Step 1 without Health Connect ("Get Health Connect"), once that decision is made
+
+## 4. Flows
+
+- [ ] 4.1 Update `.maestro/smoke/app-starts.yaml` (Welcome's new title) and
+      `.maestro/_peak/start-on-home.yaml` (Next, Later, Save and start), because the
+      behaviour they walk through changed; in their own commit saying so
+- [ ] 4.2 `.maestro/onboarding/welcome-to-step-one.yaml`
+- [ ] 4.3 `.maestro/onboarding/health-connect-allow.yaml`, `health-connect-deny.yaml`,
+      `health-connect-later.yaml` (revoke permissions with adb before each; say so at the
+      top of the flow)
+- [ ] 4.4 `.maestro/onboarding/calculator-suggestion.yaml`, `calculator-invalid.yaml`,
+      `calculator-warning.yaml`
+- [ ] 4.5 `.maestro/onboarding/calculator-manual.yaml`, `back-between-steps.yaml`
+- [ ] 4.6 Each new flow passes, and fails against the current `main` build
+
+## 5. Checks and verification
+
+- [ ] 5.1 `./gradlew testDevDebugUnitTest detekt` passes
+- [ ] 5.2 Verify on Android, emulator-5554 (verify-change skill), including the manual
+      update check; link the report under Notes
+- [ ] 5.3 TOM-98: comment that `regimen` and `day_type` exist in Room and that it extends
+      them; TOM-104: comment that the weight and body fat write permissions are requested
+- [ ] 5.4 Before the next release: update Google Play's Health Connect declaration for the
+      three new permissions (developer)
+
+## Workflow follow-up
+
+- When every task is ticked and a person has approved the verification report, archive the change (implement-change skill).
+
+## Notes
+
+- 2026-12-09: Spec drafted from TOM-111 and the canvas. Decisions made by Tomislav the
+  same day (Room, write weight + body fat, placeholder for Manual, calculator method with
+  stored block sizes, hiker illustrations for now). Open: step 1 without Health Connect.
