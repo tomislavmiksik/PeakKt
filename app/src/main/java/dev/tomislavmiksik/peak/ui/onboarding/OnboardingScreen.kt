@@ -1,34 +1,33 @@
-@file:OptIn(ExperimentalFoundationApi::class)
-
 package dev.tomislavmiksik.peak.ui.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,259 +35,252 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
-import dev.tomislavmiksik.peak.ui.theme.PeakTheme
-import kotlinx.coroutines.launch
 
-private data class OnboardingPageData(
-    @DrawableRes val imageRes: Int,
-    @StringRes val titleRes: Int,
-    @StringRes val descriptionRes: Int,
-)
-
-private val onboardingPages = listOf(
-    OnboardingPageData(
-        imageRes = R.drawable.illustration_hiker_start,
-        titleRes = R.string.onboarding_page1_title,
-        descriptionRes = R.string.onboarding_page1_description
-    ),
-    OnboardingPageData(
-        imageRes = R.drawable.illustration_climber_rope,
-        titleRes = R.string.onboarding_page2_title,
-        descriptionRes = R.string.onboarding_page2_description
-    ),
-    OnboardingPageData(
-        imageRes = R.drawable.illustration_hiker_summit,
-        titleRes = R.string.onboarding_page3_title,
-        descriptionRes = R.string.onboarding_page3_description
-    )
-)
+/** Welcome plus the two steps after it; the dots on Welcome count all three. */
+private const val WELCOME_DOTS = 3
+internal const val STEP_COUNT = 2
 
 @Composable
-fun OnboardingScreen(
+fun OnboardingRouteScreen(
+    onNavigateToHome: () -> Unit,
+    onNavigateToMyRegimen: () -> Unit,
+    onLaunchPermissionRequest: (Set<String>) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OnboardingViewModel = hiltViewModel(),
-    onNavigateToDashboard: () -> Unit,
-    onLaunchPermissionRequest: (Set<String>) -> Unit,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
     EventsEffect(viewModel) { event ->
         when (event) {
-            is OnboardingEvent.NavigateToDashboard -> onNavigateToDashboard()
             is OnboardingEvent.LaunchPermissionRequest -> onLaunchPermissionRequest(event.permissions)
+            OnboardingEvent.NavigateToHome -> onNavigateToHome()
+            OnboardingEvent.NavigateToMyRegimen -> onNavigateToMyRegimen()
         }
     }
 
-    OnboardingContent(
-        state = state,
-        onRequestPermissions = { viewModel.trySendAction(OnboardingAction.RequestPermissions) },
-        modifier = modifier
-    )
+    OnboardingScreen(state = state, onAction = viewModel::trySendAction, modifier = modifier)
 }
 
 @Composable
-private fun OnboardingContent(
+fun OnboardingScreen(
     state: OnboardingState,
-    onRequestPermissions: () -> Unit,
+    onAction: (OnboardingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when {
-        state.isLoading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
+    // Back goes to the previous step; on Welcome the system handles it and leaves the app.
+    BackHandler(enabled = state.step != OnboardingStep.Welcome) { onAction(OnboardingAction.Back) }
 
-        // Without Health Connect, onboarding still finishes; Home shows how to get it.
-        else -> {
-            OnboardingPager(
-                onRequestPermissions = onRequestPermissions,
-                modifier = modifier
-            )
-        }
-    }
-}
-
-@Composable
-private fun OnboardingPager(
-    onRequestPermissions: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val pagerState = rememberPagerState(pageCount = { onboardingPages.size })
-    val coroutineScope = rememberCoroutineScope()
-
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(PeakSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            if (pagerState.currentPage < onboardingPages.size - 1) {
-                TextButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(onboardingPages.size - 1)
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.onboarding_skip))
-                }
-            } else {
-                Spacer(modifier = Modifier.height(PeakSpacing.xxl))
-            }
+        when (state.step) {
+            OnboardingStep.Welcome -> WelcomeStep(onAction)
+            OnboardingStep.HealthConnect -> HealthConnectStep(state, onAction)
+            OnboardingStep.Calculator -> CalculatorStep(state, onAction)
         }
+    }
+}
 
-        HorizontalPager(
-            state = pagerState,
+/**
+ * The frame every step shares: [content] scrolls, [actions] stay at the bottom (and above the
+ * keyboard, through the safe-drawing insets).
+ */
+@Composable
+internal fun OnboardingStepFrame(
+    actions: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-        ) { page ->
-            OnboardingPage(
-                pageData = onboardingPages[page],
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-        Spacer(modifier = Modifier.height(PeakSpacing.lg))
-        PageIndicator(
-            pagerState = pagerState,
-            pageCount = onboardingPages.size
+                .verticalScroll(rememberScrollState()),
+            content = content,
         )
-
-        Spacer(modifier = Modifier.height(PeakSpacing.xl))
-        if (pagerState.currentPage < onboardingPages.size - 1) {
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.onboarding_next))
-            }
-        } else {
-            Button(
-                onClick = onRequestPermissions,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.onboarding_get_started))
-            }
-        }
-        Spacer(modifier = Modifier.height(PeakSpacing.lg))
-    }
-}
-
-@Composable
-private fun OnboardingPage(
-    pageData: OnboardingPageData,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = PeakSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Image(
-            painter = painterResource(pageData.imageRes),
-            contentDescription = null,
-            modifier = Modifier.size(dimensionResource(R.dimen.onboarding_image_size))
-        )
-
-        Spacer(modifier = Modifier.height(PeakSpacing.xxl))
-
         Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Top
-        ) {
-            Text(
-                text = stringResource(pageData.titleRes),
-                modifier = Modifier.testTag("onboarding-title"),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(PeakSpacing.lg))
-
-            Text(
-                text = stringResource(pageData.descriptionRes),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Start,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-        }
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+            content = actions,
+        )
     }
 }
 
 @Composable
-private fun PageIndicator(
-    pagerState: PagerState,
-    pageCount: Int,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)
+private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
+    OnboardingStepFrame(
+        actions = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WelcomeDots()
+                Button(
+                    onClick = { onAction(OnboardingAction.Next) },
+                    modifier = Modifier
+                        .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
+                        .testTag("onboarding-next"),
+                ) {
+                    Text(stringResource(R.string.onboarding_next))
+                }
+            }
+        },
     ) {
-        repeat(pageCount) { index ->
-            val isSelected = pagerState.currentPage == index
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(
+                onClick = { onAction(OnboardingAction.Next) },
+                modifier = Modifier
+                    .padding(PeakSpacing.sm)
+                    .testTag("onboarding-skip"),
+            ) {
+                Text(stringResource(R.string.onboarding_skip))
+            }
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = PeakSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.illustration_hiker_start),
+                contentDescription = stringResource(R.string.onboarding_welcome_illustration),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(dimensionResource(R.dimen.onboarding_welcome_illustration)),
+            )
+            Spacer(Modifier.height(PeakSpacing.lg))
+            Text(
+                text = stringResource(R.string.onboarding_brand),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_welcome_title),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .testTag("onboarding-title"),
+            )
+            Text(
+                text = stringResource(R.string.onboarding_welcome_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Position only: the dots aren't buttons, and Welcome doesn't swipe. */
+@Composable
+private fun WelcomeDots() {
+    val description = stringResource(R.string.onboarding_step, 1, WELCOME_DOTS)
+    Row(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        repeat(WELCOME_DOTS) { index ->
             Box(
                 modifier = Modifier
-                    .size(dimensionResource(R.dimen.indicator_size))
-                    .clip(CircleShape)
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    .height(dimensionResource(R.dimen.onboarding_dot))
+                    .width(
+                        dimensionResource(
+                            if (index == 0) R.dimen.onboarding_dot_active_width else R.dimen.onboarding_dot
+                        )
                     )
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(
+                        if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    ),
             )
         }
+    }
+}
+
+/** Progress bar, illustration, "Step n of 2", title and body: the top of steps 1 and 2. */
+@Composable
+internal fun StepHeader(
+    step: Int,
+    @DrawableRes illustration: Int,
+    title: String,
+    body: String,
+    titleTestTag: String,
+) {
+    Column(
+        modifier = Modifier.padding(start = PeakSpacing.xl, end = PeakSpacing.xl, top = PeakSpacing.xl),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+            repeat(STEP_COUNT) { index ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(dimensionResource(R.dimen.onboarding_progress_height))
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(
+                            if (index < step) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
+                        ),
+                )
+            }
+        }
+        Image(
+            painter = painterResource(illustration),
+            // Decorative: the title and body next to it say what the step is about.
+            contentDescription = null,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = PeakSpacing.sm)
+                .width(dimensionResource(R.dimen.onboarding_step_illustration_width))
+                .height(dimensionResource(R.dimen.onboarding_step_illustration_height)),
+        )
+        Text(
+            text = stringResource(R.string.onboarding_step, step, STEP_COUNT),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .semantics { heading() }
+                .testTag(titleTestTag),
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 //region Previews
-@Preview(showBackground = true)
+@PreviewLightDark
+@PreviewFontScale
 @Composable
-private fun OnboardingContent_preview() {
-    PeakTheme {
-        OnboardingContent(
-            state = OnboardingState(
-                isLoading = false,
-                isHealthConnectAvailable = true,
-            ),
-            onRequestPermissions = {}
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun OnboardingContent_loading_preview() {
-    PeakTheme {
-        OnboardingContent(
-            state = OnboardingState(
-                isLoading = true,
-                isHealthConnectAvailable = true,
-            ),
-            onRequestPermissions = {}
-        )
-    }
+private fun OnboardingWelcomePreview() = PeakPreview {
+    OnboardingScreen(state = OnboardingState(isLoading = false), onAction = {})
 }
 //endregion

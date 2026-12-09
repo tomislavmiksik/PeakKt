@@ -124,8 +124,9 @@ that calculator, the nutrition features coming next have no targets to show.
 - Options: (a) unDraw "connected" and "healthy options" with dark-theme copies; (b) reuse
   the app's hiker illustrations; (c) empty slots.
 - Recommended: (a).
-- Decided: (b) for now, by Tomislav Miksik, 2026-12-09: `illustration_climber_rope` on
-  step 1 and `illustration_hiker_summit` on step 2, until he picks the unDraw ones.
+- Decided: (a), by Tomislav Miksik, 2026-12-09: he added `illustration_connect` (step 1)
+  and `illustration_blocks` (step 2), accent #116B56. Both are decorative (no TalkBack
+  description); there is no dark-theme copy yet, as for the hiker illustrations.
 
 ### What does step 1 offer when Health Connect isn't on the phone?
 

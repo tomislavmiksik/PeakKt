@@ -22,15 +22,15 @@
 
 ## 3. Onboarding screens
 
-- [ ] 3.1 `OnboardingState` and `OnboardingViewModel` with steps, Back, Connect, Later,
+- [x] 3.1 `OnboardingState` and `OnboardingViewModel` with steps, Back, Connect, Later,
       the permission result, the inputs per tab, warnings, Save and start and Manual; unit
       tests for each action
-- [ ] 3.2 Welcome step, as on the canvas, with its previews (light/dark, font scale)
-- [ ] 3.3 Health Connect step (`illustration_climber_rope`), with previews (including
+- [x] 3.2 Welcome step, as on the canvas, with its previews (light/dark, font scale)
+- [x] 3.3 Health Connect step (`illustration_connect`), with previews (including
       Connect disabled while waiting)
-- [ ] 3.4 Calculator step (`illustration_hiker_summit`), with previews (training, rest,
+- [x] 3.4 Calculator step (`illustration_blocks`), with previews (training, rest,
       error, warning)
-- [ ] 3.5 `PlaceholderKind.MyRegimen`, and opening it on top of Home after Manual
+- [x] 3.5 `PlaceholderKind.MyRegimen`, and opening it on top of Home after Manual
 - [ ] 3.6 Test IDs from design.md; first screen built: screenshot to the developer
 - [ ] 3.7 Step 1 without Health Connect ("Get Health Connect"), once that decision is made
 

@@ -15,9 +15,16 @@
     <dimen name="border_width_md">2dp</dimen>
 
     <!-- Onboarding -->
-    <dimen name="onboarding_image_size">280dp</dimen>
-    <dimen name="indicator_size">8dp</dimen>
-    <dimen name="indicator_size_selected">10dp</dimen>
+    <dimen name="onboarding_welcome_illustration">300dp</dimen>
+    <dimen name="onboarding_step_illustration_width">200dp</dimen>
+    <dimen name="onboarding_step_illustration_height">140dp</dimen>
+    <dimen name="onboarding_dot">8dp</dimen>
+    <dimen name="onboarding_dot_active_width">24dp</dimen>
+    <dimen name="onboarding_progress_height">4dp</dimen>
+    <dimen name="onboarding_permission_icon">40dp</dimen>
+    <dimen name="onboarding_permission_glyph">20dp</dimen>
+    <dimen name="onboarding_button_height">52dp</dimen>
+    <dimen name="onboarding_number_field_width">88dp</dimen>
 
     <!-- Shared components (ui/base/components) -->
     <dimen name="header_avatar_size">48dp</dimen>

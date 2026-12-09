@@ -7,10 +7,13 @@ import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
+import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +56,22 @@ class FakeMeasurementRepository : MeasurementRepository {
     var weights: List<Measurement> = emptyList()
     override suspend fun getMeasurementData(type: MeasurementType) =
         weights.filter { it.type == type }
+}
+
+/** Regimen kept in memory; set [failSaves] to make saving throw as a broken database would. */
+class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRepository {
+    private val storedSizes = MutableStateFlow(sizes)
+    private val storedTargets = MutableStateFlow<List<DayTargets>>(emptyList())
+    var failSaves = false
+
+    override val blockSizes: Flow<BlockSizes> = storedSizes
+    override val dayTargets: Flow<List<DayTargets>> = storedTargets
+
+    override suspend fun save(blockSizes: BlockSizes, targets: List<DayTargets>) {
+        if (failSaves) throw android.database.sqlite.SQLiteException("disk I/O error")
+        storedSizes.value = blockSizes
+        storedTargets.value = targets
+    }
 }
 
 class FakeUserRepository : UserRepository {

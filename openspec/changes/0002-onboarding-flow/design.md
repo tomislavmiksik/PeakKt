@@ -29,12 +29,12 @@ Test IDs (`onboarding-…`):
 | Welcome title (kept from today) | `onboarding-title` |
 | Next, Skip | `onboarding-next`, `onboarding-skip` |
 | Step 1 title, Connect, Later | `onboarding-hc-title`, `onboarding-hc-connect`, `onboarding-hc-later` |
-| Step 1 rows | `onboarding-hc-row-steps`, `-sleep`, `-heart-rate`, `-workouts`, `-weight` |
+| Step 1 rows | `onboarding-hc-row-steps`, `-sleep`, `-heart-rate`, `-workouts`, `-body` |
 | Step 2 title | `onboarding-calc-title` |
-| Tabs | `onboarding-calc-tab-training`, `onboarding-calc-tab-rest` |
-| Inputs | `onboarding-calc-kcal`, `onboarding-calc-protein`, `onboarding-calc-split` |
-| Suggestion | `onboarding-calc-protein-blocks`, `-carb-blocks`, `-fat-blocks` (count and grams), `onboarding-calc-total` |
-| Error | `onboarding-calc-error` |
+| Tabs (`PeakTabs`, by index) | `onboarding-calc-tab-0` (training), `onboarding-calc-tab-1` (rest) |
+| Inputs | `onboarding-calc-kcal`, `onboarding-calc-protein`, `onboarding-calc-split` (slider), `onboarding-calc-split-value` |
+| Suggestion | `onboarding-calc-protein-blocks`, `-carb-blocks`, `-fat-blocks` (counts), `onboarding-calc-protein-grams`, `-carb-grams`, `-fat-grams`, `onboarding-calc-total`, `onboarding-calc-warning` |
+| Error | `onboarding-calc-error` (invalid inputs), `onboarding-calc-save-failed` |
 | Buttons | `onboarding-calc-manual`, `onboarding-calc-save` |
 
 ## Navigation

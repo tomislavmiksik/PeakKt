@@ -17,26 +17,59 @@
     <string name="health_connect_permissions_required">Health permissions required</string>
     <string name="health_connect_grant_permissions">Grant Permissions</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_welcome">Welcome to Peak</string>
-    <string name="onboarding_subtitle">Your personal health dashboard</string>
-    <string name="onboarding_description">Peak connects to Health Connect to display your steps, sleep, heart rate, workouts, and weight with beautiful visualizations.</string>
-    <string name="onboarding_connect_health_data">Connect Health Data</string>
-    <string name="onboarding_next">Next</string>
-    <string name="onboarding_get_started">Get Started</string>
+    <!-- Onboarding (TOM-111) -->
     <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_brand">Peak</string>
+    <string name="onboarding_welcome_title">A small climb every day</string>
+    <string name="onboarding_welcome_body">Steps, sleep, heart rate, workouts, weight and nutrition in one place. Data comes from Health Connect and stays on your device.</string>
+    <string name="onboarding_welcome_illustration">A hiker setting out toward the summit</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
 
-    <!-- Onboarding Page 1 - Track Activity -->
-    <string name="onboarding_page1_title">Track Your Activity</string>
-    <string name="onboarding_page1_description">Monitor your daily steps, distance walked, and calories burned throughout the day.</string>
+    <string name="onboarding_hc_title">Connect to Health Connect</string>
+    <string name="onboarding_hc_body">Peak reads data your watch, Hevy and other apps already record. Nothing is sent to a server.</string>
+    <string name="onboarding_hc_steps">Steps and distance</string>
+    <string name="onboarding_hc_steps_use">Daily climb and weekly overview</string>
+    <string name="onboarding_hc_sleep">Sleep</string>
+    <string name="onboarding_hc_sleep_use">Duration and bedtime</string>
+    <string name="onboarding_hc_heart_rate">Heart rate</string>
+    <string name="onboarding_hc_heart_rate_use">Resting and during cardio</string>
+    <string name="onboarding_hc_workouts">Workouts</string>
+    <string name="onboarding_hc_workouts_use">Strength and cardio, e.g. from Hevy</string>
+    <string name="onboarding_hc_body_measurements">Weight and body fat</string>
+    <string name="onboarding_hc_body_measurements_use">Weekly average and progress</string>
+    <string name="onboarding_hc_read">Read</string>
+    <string name="onboarding_hc_read_write">Read and write</string>
+    <string name="onboarding_hc_note">You can change permissions any time in Profile or in Health Connect settings.</string>
+    <string name="onboarding_hc_connect">Connect</string>
+    <string name="onboarding_hc_later">Later</string>
 
-    <!-- Onboarding Page 2 - Monitor Health -->
-    <string name="onboarding_page2_title">Monitor Your Health</string>
-    <string name="onboarding_page2_description">Keep track of your sleep patterns, heart rate, and overall wellness metrics.</string>
-
-    <!-- Onboarding Page 3 - Connect -->
-    <string name="onboarding_page3_title">Connect Health Data</string>
-    <string name="onboarding_page3_description">Link with Health Connect to sync all your health data in one place.</string>
+    <string name="onboarding_calc_title">How many blocks do you need?</string>
+    <string name="onboarding_calc_body">Enter calories and protein and Peak suggests blocks for each day type. You can change everything later in My regimen.</string>
+    <string name="onboarding_calc_training">Training day</string>
+    <string name="onboarding_calc_rest">Rest day</string>
+    <string name="onboarding_calc_calories">Calories</string>
+    <string name="onboarding_calc_protein">Protein</string>
+    <string name="onboarding_calc_unit_kcal">kcal</string>
+    <string name="onboarding_calc_unit_g">g</string>
+    <string name="onboarding_calc_split">Remainder: carbs / fat</string>
+    <string name="onboarding_calc_split_value">%1$d / %2$d</string>
+    <string name="onboarding_calc_more_fat">More fat</string>
+    <string name="onboarding_calc_more_carbs">More carbs</string>
+    <string name="onboarding_calc_suggestion_training">Suggestion for a training day</string>
+    <string name="onboarding_calc_suggestion_rest">Suggestion for a rest day</string>
+    <string name="onboarding_calc_protein_blocks">protein blocks</string>
+    <string name="onboarding_calc_carb_blocks">carb blocks</string>
+    <string name="onboarding_calc_fat_blocks">fat blocks</string>
+    <string name="onboarding_calc_grams">%1$d g</string>
+    <string name="onboarding_calc_total">Works out to about ~%1$d kcal, with ~%2$d%% hidden macros (fat in meat, protein in grains).</string>
+    <string name="onboarding_calc_warning">These numbers are unusual. Check them before you save; you can still go on.</string>
+    <string name="onboarding_calc_missing_calories">Enter your daily calories.</string>
+    <string name="onboarding_calc_missing_protein">Enter your daily protein.</string>
+    <string name="onboarding_calc_protein_over_calories">Protein alone is more than the calories. Lower the protein or raise the calories.</string>
+    <string name="onboarding_calc_save_failed">Couldn’t save your blocks. Try again.</string>
+    <string name="onboarding_calc_manual">Manual</string>
+    <string name="onboarding_calc_save">Save and start</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -195,4 +228,5 @@
     <string name="placeholder_energy">Energy</string>
     <string name="placeholder_weight">Weight</string>
     <string name="placeholder_add_food">Add food</string>
+    <string name="placeholder_my_regimen">My regimen</string>
 </resources>

@@ -40,12 +40,15 @@ val BottomNavDestination.route: Any
         BottomNavDestination.Progress -> ProgressRoute
     }
 
-fun NavGraphBuilder.mainGraph() {
+fun NavGraphBuilder.mainGraph(
+    openOnStart: PlaceholderKind? = null,
+    onOpenedOnStart: () -> Unit = {},
+) {
     navigation<MainGraph>(
         startDestination = MainRoute,
     ) {
         composable<MainRoute> {
-            MainScreen()
+            MainScreen(openOnStart = openOnStart, onOpenedOnStart = onOpenedOnStart)
         }
     }
 }
