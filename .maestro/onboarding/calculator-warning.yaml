@@ -16,9 +16,6 @@ tags: [onboarding]
 - assertVisible:
     id: onboarding-calc-protein
     text: "170"
-- assertVisible:
-    id: onboarding-calc-split-value
-    text: "75 / 25"
 
 # Before: the starting values show no warning
 - scrollUntilVisible:

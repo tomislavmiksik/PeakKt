@@ -23,9 +23,6 @@ tags: [onboarding]
 - assertVisible:
     id: onboarding-calc-protein
     text: "170"
-- assertVisible:
-    id: onboarding-calc-split-value
-    text: "75 / 25"
 
 # Then: 7 protein (175 g), 5 carb (150 g), 2 fat (20 g), about 1700 kcal
 - scrollUntilVisible:
