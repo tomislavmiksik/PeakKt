@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.FloorsClimbedRecord
@@ -60,6 +61,10 @@ class HealthConnectClientWrapper @Inject constructor(
             // Vitals
             HealthPermission.getReadPermission(HeartRateRecord::class),
             HealthPermission.getReadPermission(WeightRecord::class),
+            // Body measurements: read and written (TOM-104 writes them); body fat is optional
+            HealthPermission.getWritePermission(WeightRecord::class),
+            HealthPermission.getReadPermission(BodyFatRecord::class),
+            HealthPermission.getWritePermission(BodyFatRecord::class),
         )
     }
 }

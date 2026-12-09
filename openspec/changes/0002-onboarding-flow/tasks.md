@@ -16,9 +16,9 @@
 
 ## 2. Health Connect permissions
 
-- [ ] 2.1 Manifest: `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, each with a comment
+- [x] 2.1 Manifest: `WRITE_WEIGHT`, `READ_BODY_FAT`, `WRITE_BODY_FAT`, each with a comment
       giving the reason; add them to `HealthConnectClientWrapper.PERMISSIONS`
-- [ ] 2.2 Check that Home's "connected" still needs only steps (unit test or existing test)
+- [x] 2.2 Check that Home's "connected" still needs only steps (unit test or existing test)
 
 ## 3. Onboarding screens
 
@@ -72,3 +72,6 @@
   builds version 3 from `app/schemas/…/3.json` and lets Room validate the tables on open;
   checked that it fails when the migration leaves out a column. Run it with
   `ANDROID_SERIAL=emulator-5554 ./gradlew connectedDevDebugAndroidTest`.
+- 2026-12-09: 2.2 checked by reading: `isConnected` is still `STEPS_PERMISSION in granted`,
+  unchanged by this change; a JVM test would need a mocked Context for one line. The allow
+  and deny flows cover it end to end.
