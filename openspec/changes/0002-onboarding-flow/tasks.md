@@ -47,7 +47,7 @@
 - [x] 4.5 `.maestro/onboarding/calculator-manual.yaml`, `back-between-steps.yaml`
 - [x] 4.6 Each new flow passes, and fails against the current `main` build
 
-- [ ] 4.7 Back on Welcome and Home asks before leaving (decided 2026-12-09): handler, flows
+- [x] 4.7 Back on Welcome and Home asks before leaving (decided 2026-12-09): handler, flows
       `.maestro/onboarding/back-to-exit.yaml` and `.maestro/shared-ui/back-to-exit-home.yaml`
 
 ## 5. Checks and verification
@@ -98,3 +98,6 @@
   Scaffold consumes its insets); `PeakTabs`' pill slides between segments.
 - 2026-12-09: Verification report: `.agents/runs/20261209-1438-0002-verify/report.md` (commit 5d3783a; 14/14 flows, 2 manual
   scenarios checked on the emulator, missing Health Connect still manual).
+- 2026-12-09: After the report: status bar icons follow the theme (39f4778), and Back on
+  Welcome and Home asks before leaving (4ae4fad, decided by Tomislav). Full suite again:
+  16 of 16 flows passed. Both Back flows fail on the build without the change.
