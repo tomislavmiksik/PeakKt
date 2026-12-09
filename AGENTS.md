@@ -43,6 +43,10 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-09: Back on the app's first screen (Welcome, and Home after onboarding) asks first:
+  "Press back again to exit", and a second Back within 2 seconds leaves
+  (`ui/base/ExitConfirmBackHandler.kt`). This intercepts Back on purpose, which turns off
+  predictive back's animation on those two screens. (Tomislav, TOM-111.)
 - 2026-12-08: Flows run against the existing `prodRelease`, not a new `e2e` build type, because
   there is no backend to point a test build at. Revisit when the app gets one. (Agent's
   recommendation during kit setup; not yet confirmed by the developer.)

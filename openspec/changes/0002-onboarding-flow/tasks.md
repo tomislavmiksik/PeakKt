@@ -47,6 +47,9 @@
 - [x] 4.5 `.maestro/onboarding/calculator-manual.yaml`, `back-between-steps.yaml`
 - [x] 4.6 Each new flow passes, and fails against the current `main` build
 
+- [ ] 4.7 Back on Welcome and Home asks before leaving (decided 2026-12-09): handler, flows
+      `.maestro/onboarding/back-to-exit.yaml` and `.maestro/shared-ui/back-to-exit-home.yaml`
+
 ## 5. Checks and verification
 
 - [x] 5.1 `./gradlew testDevDebugUnitTest detekt` passes

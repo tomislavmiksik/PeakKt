@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.ExitConfirmBackHandler
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -89,8 +90,9 @@ fun OnboardingScreen(
     onAction: (OnboardingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Back goes to the previous step; on Welcome the system handles it and leaves the app.
+    // Back goes to the previous step; on Welcome it asks before leaving the app.
     BackHandler(enabled = state.step != OnboardingStep.Welcome) { onAction(OnboardingAction.Back) }
+    ExitConfirmBackHandler(enabled = state.step == OnboardingStep.Welcome)
 
     Box(
         modifier = modifier

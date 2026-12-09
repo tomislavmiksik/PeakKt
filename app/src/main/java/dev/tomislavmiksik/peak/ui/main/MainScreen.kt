@@ -28,6 +28,7 @@ import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
 import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
 import androidx.navigation.NavController
 import androidx.navigation.toRoute
+import dev.tomislavmiksik.peak.ui.base.ExitConfirmBackHandler
 import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.base.components.PeakBottomNav
 import dev.tomislavmiksik.peak.ui.nutrition.NutritionScreen
@@ -59,6 +60,9 @@ fun MainScreen(
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
+
+    // Home is the first screen: Back there asks before leaving. Elsewhere navigation handles it.
+    ExitConfirmBackHandler(enabled = currentDestination?.hasRoute<HomeRoute>() == true)
 
     Scaffold(
         modifier = modifier,

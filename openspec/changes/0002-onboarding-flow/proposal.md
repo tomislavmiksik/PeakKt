@@ -147,6 +147,15 @@ the system.
 - Means: (b) no permission; it uses Health Connect's own Play Store link.
 - Decided: (b), Tomislav, 2026-12-09
 
+### What does Back do on the app's first screen?
+
+- Options: (a) leave the app at once, as Android does by default; (b) the first Back shows
+  "Press back again to exit", a second within 2 seconds leaves; (c) a "Leave Peak?" dialog.
+- Recommended: (b), if leaving by accident is a problem; it costs one extra gesture and
+  turns off Android's predictive back animation on Welcome and Home.
+- Means: no permission; a change to the agreed "Back between steps" requirement.
+- Decided: (b), on Welcome and Home, Tomislav, 2026-12-09
+
 ## Assumptions
 
 - Both tabs start at the canvas's values: 1700 kcal, 170 g protein, 75/25 carbs/fat. Save

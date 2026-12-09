@@ -43,8 +43,9 @@ Test IDs (`onboarding-…`):
 - The step lives in the ViewModel, not as separate navigation destinations: the
   permission result comes back through `MainActivity`'s launcher to this ViewModel, and
   the calculator's inputs survive configuration changes in one place. A `BackHandler`,
-  enabled only on steps 1 and 2, moves back a step; on Welcome it is off, so predictive
-  back leaves the app as today.
+  enabled only on steps 1 and 2, moves back a step. On Welcome, and on Home in the main
+  graph, `ExitConfirmBackHandler` (`ui/base/`) asks first: a Toast "Press back again to
+  exit", and a second Back within 2 seconds finishes the activity.
 - Save and start: write the targets to Room, then the "onboarding completed" flag to
   DataStore, then `RootNavViewModel` switches to the main graph (as today).
 - Manual: set the flag, switch to the main graph, and open `PlaceholderKind.MyRegimen` on

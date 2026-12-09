@@ -146,8 +146,9 @@ phone: the profile, measurements and progress photos.
 
 ### Requirement: Back between steps
 
-System Back SHALL go to the previous step, and on Welcome SHALL leave the app as Android
-does by default.
+System Back SHALL go to the previous step. On Welcome, and on Home after onboarding, the
+first Back SHALL show "Press back again to exit" and keep the app open; a second Back within
+2 seconds SHALL leave the app.
 
 #### Scenario: Back from step 2 returns to step 1, then Welcome
 
@@ -156,3 +157,19 @@ does by default.
 - **THEN** step 1 ("Connect to Health Connect") shows, then Welcome ("A small climb every
   day")
 - **VERIFY** flow `.maestro/onboarding/back-between-steps.yaml`
+
+#### Scenario: Back on Welcome asks before leaving the app
+
+- **GIVEN** a fresh install on Welcome
+- **WHEN** the person presses Back once, then again right away
+- **THEN** after the first Back, Welcome is still showing with "Press back again to exit"
+- **AND** after the second, the app has closed
+- **VERIFY** flow `.maestro/onboarding/back-to-exit.yaml`
+
+#### Scenario: Back on Home asks before leaving the app
+
+- **GIVEN** onboarding finished, Home showing
+- **WHEN** the person presses Back once, then again right away
+- **THEN** after the first Back, Home is still showing with "Press back again to exit"
+- **AND** after the second, the app has closed
+- **VERIFY** flow `.maestro/shared-ui/back-to-exit-home.yaml`

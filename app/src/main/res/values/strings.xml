@@ -8,6 +8,7 @@
     <string name="common_error">Something went wrong</string>
     <string name="common_retry">Retry</string>
     <string name="common_coming_soon">Coming soon</string>
+    <string name="common_press_back_again_to_exit">Press back again to exit</string>
     <string name="common_add">Add</string>
 
     <!-- Health Connect -->
