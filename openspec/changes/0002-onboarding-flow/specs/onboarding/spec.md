@@ -68,13 +68,15 @@ block calculator, and Home SHALL afterwards show the state that matches the acce
 ### Requirement: Block suggestion
 
 The calculator SHALL suggest protein, carb and fat blocks for the selected day type from
-the calories, protein and carbs/fat split entered, and SHALL update the suggestion as they
-change.
+the calories and protein entered, splitting what is left 75 / 25 between carbs and fat, and
+SHALL update the suggestion as they change. The person SHALL be able to set the carb and
+fat blocks by hand with − and + on their tiles; the grams and total follow, and Reset to
+suggestion brings the suggested counts back.
 
 #### Scenario: The canvas's values suggest 7, 5 and 2 blocks, and the suggestion follows the inputs
 
 - **GIVEN** step 2 on a fresh install, Training day selected, with the starting values
-  1700 kcal, 170 g protein and 75 / 25
+  1700 kcal and 170 g protein
 - **WHEN** the screen shows, then the person changes protein to 200
 - **THEN** it first shows 7 protein blocks (175 g), 5 carb blocks (150 g), 2 fat blocks
   (20 g) and about 1700 kcal
@@ -83,6 +85,17 @@ change.
 - **AND** on Rest day with 1500 kcal and 170 g protein, 7, 4 and 2 blocks and about
   1600 kcal
 - **VERIFY** flow `.maestro/onboarding/calculator-suggestion.yaml`
+
+#### Scenario: Carb and fat blocks can be set by hand, and Reset brings back the suggestion
+
+- **GIVEN** step 2 on a fresh install, Training day, with the suggestion 7, 5 and 2
+- **WHEN** the person taps + on carbs and − on fat
+- **THEN** it shows 7 protein blocks, 6 carb blocks (180 g), 1 fat block (10 g) and about
+  1700 kcal; one more + on carbs shows 7 carb blocks (210 g) and about 1900 kcal
+- **AND** Reset to suggestion shows 5 and 2 again and goes away
+- **AND** changing calories or protein also starts over from the suggestion, and Save and
+  start stores the counts shown
+- **VERIFY** flow `.maestro/onboarding/calculator-adjust.yaml`
 
 #### Scenario: Protein worth more than the calories disables Save and start
 

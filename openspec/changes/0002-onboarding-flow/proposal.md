@@ -22,9 +22,10 @@ that calculator, the nutrition features coming next have no targets to show.
     denies, onboarding goes on to step 2.
   - Later goes to step 2 without asking.
 - **Block calculator (step 2 of 2):** Training day and Rest day tabs. Each tab has
-  calories, protein and a carbs/fat split slider. Under them, a card suggests protein,
-  carb and fat blocks for that day type, with grams, and the calories the blocks work out
-  to. The suggestion updates as the person types.
+  calories and protein. Under them, a card suggests protein, carb and fat blocks for that
+  day type, with grams, and the calories the blocks work out to. The suggestion updates as
+  the person types. The carb and fat tiles have − and + to set their blocks by hand, and
+  Reset to suggestion undoes that.
   - **Save and start** stores both day types' block counts and opens Home.
   - **Manual** finishes onboarding without saving blocks and opens My regimen. That screen
     isn't built yet (TOM-118), so it shows a "coming soon" placeholder; Back from there
@@ -108,8 +109,8 @@ that calculator, the nutrition features coming next have no targets to show.
 ### How does the calculator turn calories and protein into blocks?
 
 - Options: (a) the canvas's method: protein blocks = protein ÷ protein block size; the
-  calories left after protein (4 kcal/g), minus 15% for hidden macros, are split by the
-  slider into carbs (4 kcal/g) and fat (9 kcal/g); each count rounds to the nearest whole
+  calories left after protein (4 kcal/g), minus 15% for hidden macros, are split 75 / 25
+  into carbs (4 kcal/g) and fat (9 kcal/g); each count rounds to the nearest whole
   block; the total is the blocks' calories plus 15%, rounded to the nearest 100 kcal;
   (b) the same without the 15%.
 - Recommended: (a); it reproduces the canvas (1700 / 170 / 75 gives 7, 5, 2).
@@ -156,11 +157,22 @@ the system.
 - Means: no permission; a change to the agreed "Back between steps" requirement.
 - Decided: (b), on Welcome and Home, Tomislav, 2026-12-09
 
+### How are carbs and fat set by hand?
+
+- Options: (a) − and + on the carb and fat tiles, the slider kept; (b) gram fields for
+  carbs and fat instead of the slider; (c) both.
+- Recommended: (a).
+- Decided: (a), Tomislav, 2026-12-09. Then, as three kinds of input were confusing, the
+  carbs/fat slider was removed: the suggestion always starts at 75 / 25 and the steppers
+  sit inside the tiles (Tomislav, 2026-12-09). The 75 / 25 still goes into the stored
+  calculator inputs.
+
 ## Assumptions
 
 - Both tabs start at the canvas's values: 1700 kcal, 170 g protein, 75/25 carbs/fat. Save
   and start stores both day types, whether or not the person opened the Rest day tab.
-- The slider goes from 40/60 to 90/10 carbs/fat in steps of 5, as on the canvas.
+- Carb and fat blocks set by hand go from 0 to 40. Changing calories or protein, or Reset
+  to suggestion, drops them. Each day type keeps its own.
 - Calories accept 1 to 9999 and protein 1 to 999, whole numbers. The keyboard is the
   number pad.
 - The "check these numbers" warning shows when calories are under 1200 or over 5000,

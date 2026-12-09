@@ -33,7 +33,8 @@ Test IDs (`onboarding-…`):
 | Step 1 rows | `onboarding-hc-row-steps`, `-sleep`, `-heart-rate`, `-workouts`, `-body` |
 | Step 2 title | `onboarding-calc-title` |
 | Tabs (`PeakTabs`, by index) | `onboarding-calc-tab-0` (training), `onboarding-calc-tab-1` (rest) |
-| Inputs | `onboarding-calc-kcal`, `onboarding-calc-protein`, `onboarding-calc-split` (slider), `onboarding-calc-split-value` |
+| Inputs | `onboarding-calc-kcal`, `onboarding-calc-protein` |
+| Steppers | `onboarding-calc-carb-decrease`, `-increase`, `onboarding-calc-fat-decrease`, `-increase`, `onboarding-calc-reset` |
 | Suggestion | `onboarding-calc-protein-blocks`, `-carb-blocks`, `-fat-blocks` (counts), `onboarding-calc-protein-grams`, `-carb-grams`, `-fat-grams`, `onboarding-calc-total`, `onboarding-calc-warning` |
 | Error | `onboarding-calc-error` (invalid inputs), `onboarding-calc-save-failed` |
 | Buttons | `onboarding-calc-manual`, `onboarding-calc-save` |

@@ -107,3 +107,9 @@
   (`.agents/runs/20261209-1522-0002-final/`): emulator-5556 1 of 1; emulator-5554 16 of 16
   on the rerun. The first emulator-5554 run broke off (DeviceServerDiedException, then the
   emulator crashed) while both emulators and a build ran at once: run one emulator at a time.
+- 2026-12-09: Tomislav's review: step 1's Connect and Later are one row at the end of the page
+  (32e6f35). Carb and fat blocks are set with − and + inside their tiles, and the carbs/fat
+  slider is gone, so there are two kinds of input, not three; the suggestion card is a calm
+  grey instead of mint. New flow `calculator-adjust`. Back from Home was checked and never
+  shows onboarding: what looked like it was the dev build's task coming forward when the
+  release build closed.
