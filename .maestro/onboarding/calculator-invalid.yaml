@@ -47,9 +47,12 @@ tags: [onboarding]
     id: onboarding-calc-kcal
 - eraseText: 5
 - hideKeyboard
+# The field is there and empty: no text at all, not even a leftover "0"
 - assertVisible:
     id: onboarding-calc-kcal
-    text: ""
+- assertNotVisible:
+    id: onboarding-calc-kcal
+    text: ".+"
 - scrollUntilVisible:
     element:
       id: onboarding-calc-error
