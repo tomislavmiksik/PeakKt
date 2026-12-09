@@ -27,8 +27,9 @@ import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
 import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
 import androidx.navigation.NavController
 import androidx.navigation.toRoute
-import dev.tomislavmiksik.peak.ui.main.components.BottomNavBar
-import dev.tomislavmiksik.peak.ui.main.components.BottomNavDestination
+import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
+import dev.tomislavmiksik.peak.ui.base.components.PeakBottomNav
+import dev.tomislavmiksik.peak.ui.nutrition.NutritionScreen
 import dev.tomislavmiksik.peak.ui.progress.ProgressScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -42,6 +43,7 @@ fun MainScreen(
 
     val selectedTab = when {
         currentDestination?.hasRoute<ActivityRoute>() == true -> BottomNavDestination.Activity
+        currentDestination?.hasRoute<NutritionRoute>() == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
@@ -50,9 +52,9 @@ fun MainScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            BottomNavBar(
-                currentDestination = selectedTab,
-                onDestinationSelected = { destination ->
+            PeakBottomNav(
+                current = selectedTab,
+                onSelect = { destination ->
                     val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
                     when {
                         onTabRoot -> Unit
@@ -80,6 +82,7 @@ fun MainScreen(
                     onNavigate = { destination ->
                         when (destination) {
                             HomeDestination.Activity -> navController.navigateToTab(BottomNavDestination.Activity)
+                            HomeDestination.Nutrition -> navController.navigateToTab(BottomNavDestination.Nutrition)
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
                             else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
                         }
@@ -88,6 +91,9 @@ fun MainScreen(
             }
             composable<ActivityRoute> {
                 ActivityScreen()
+            }
+            composable<NutritionRoute> {
+                NutritionScreen()
             }
             composable<ProgressRoute> {
                 ProgressScreen()
@@ -119,9 +125,8 @@ private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
     HomeDestination.HeartRate -> PlaceholderKind.HeartRate
     HomeDestination.Energy -> PlaceholderKind.Energy
     HomeDestination.Weight -> PlaceholderKind.Weight
-    HomeDestination.Nutrition -> PlaceholderKind.Nutrition
     HomeDestination.AddFood -> PlaceholderKind.AddFood
-    HomeDestination.Activity, HomeDestination.Profile ->
+    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile ->
         error("$this has a real screen and isn't routed to a placeholder")
 }
 
@@ -133,9 +138,9 @@ private fun MainScreen_preview() {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                BottomNavBar(
-                    currentDestination = BottomNavDestination.Home,
-                    onDestinationSelected = {}
+                PeakBottomNav(
+                    current = BottomNavDestination.Home,
+                    onSelect = {}
                 )
             }
         ) { innerPadding ->

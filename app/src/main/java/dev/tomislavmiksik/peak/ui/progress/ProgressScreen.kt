@@ -2,27 +2,14 @@ package dev.tomislavmiksik.peak.ui.progress
 
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.ui.base.components.PeakBox
-import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
-import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import dev.tomislavmiksik.peak.ui.base.components.EmptyState
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 
 @Composable
 fun ProgressScreen(
@@ -42,55 +29,21 @@ fun ProgressScreen(
             }
         }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(PeakSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = stringResource(R.string.progress_title),
-            style = MaterialTheme.typography.headlineLarge
-        )
-        Text(
-            text = stringResource(R.string.common_coming_soon),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ProgressContent(modifier = modifier)
+}
+
+@Composable
+private fun ProgressContent(modifier: Modifier = Modifier) {
+    EmptyState(
+        title = stringResource(R.string.progress_title),
+        body = stringResource(R.string.common_coming_soon),
+        modifier = modifier,
+    )
 }
 
 //region Previews
-@Preview(showBackground = true)
+// Previews the content: the photo picker launcher needs an activity, which previews don't have.
+@PreviewLightDark
 @Composable
-private fun ProgressScreen_preview() {
-    PeakTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(PeakSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            PeakBox {
-                IconButton(onClick = {}) {
-                    Icon(
-                        imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = "picker"
-                    )
-                }
-            }
-            Text(
-                text = "Progress",
-                style = MaterialTheme.typography.headlineLarge
-            )
-            Text(
-                text = "Coming soon",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+private fun ProgressScreenPreview() = PeakPreview { ProgressContent() }
 //endregion

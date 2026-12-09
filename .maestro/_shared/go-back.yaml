@@ -1,0 +1,22 @@
+# Goes back one screen on Android and iOS.
+# Android uses the system back button. iOS has none: the back button at the top left of
+# the navigation bar is labelled with the previous screen's title, so pass that title.
+# Usage in a flow:
+#   - runFlow:
+#       file: ../_shared/go-back.yaml
+#       env:
+#         BACK_TO: Inventory
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ${BACK_TO}

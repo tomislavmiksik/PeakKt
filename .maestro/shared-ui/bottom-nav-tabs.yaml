@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenarios (shared-ui): "Each tab opens its screen", "Home's nutrition card opens the Nutrition tab"
+# Expects Health Connect permissions granted (see ../_peak/start-on-home.yaml); no meals logged.
+- runFlow: ../_peak/start-on-home.yaml
+
+# Given: four tabs in order, Home selected
+# (the label sits inside the tagged tab, hence containsDescendants)
+- assertVisible: { id: nav-home, selected: true, containsDescendants: [ { text: "Home" } ] }
+- assertVisible: { id: nav-activity, selected: false, containsDescendants: [ { text: "Activity" } ], rightOf: { id: nav-home } }
+- assertVisible: { id: nav-nutrition, selected: false, containsDescendants: [ { text: "Nutrition" } ], rightOf: { id: nav-activity } }
+- assertVisible: { id: nav-progress, selected: false, containsDescendants: [ { text: "Progress" } ], rightOf: { id: nav-nutrition } }
+- takeScreenshot: bottom-nav-home
+
+# When: Activity -> its "Coming soon" empty state, tab selected
+- tapOn: { id: nav-activity }
+- assertVisible: { id: empty-state-title, text: "Activity" }
+- assertVisible: { id: empty-state-body, text: "Coming soon" }
+- assertVisible: { id: nav-activity, selected: true }
+- assertVisible: { id: nav-home, selected: false }
+- takeScreenshot: bottom-nav-activity
+
+# Nutrition
+- tapOn: { id: nav-nutrition }
+- assertVisible: { id: empty-state-title, text: "Nutrition" }
+- assertVisible: { id: empty-state-body, text: "Coming soon" }
+- assertVisible: { id: nav-nutrition, selected: true }
+- assertVisible: { id: nav-activity, selected: false }
+- takeScreenshot: bottom-nav-nutrition
+
+# Progress
+- tapOn: { id: nav-progress }
+- assertVisible: { id: empty-state-title, text: "Progress" }
+- assertVisible: { id: empty-state-body, text: "Coming soon" }
+- assertVisible: { id: nav-progress, selected: true }
+- assertVisible: { id: nav-nutrition, selected: false }
+- takeScreenshot: bottom-nav-progress
+
+# Home again: its content, not an empty state
+- tapOn: { id: nav-home }
+- assertVisible: "Today's climb"
+- assertNotVisible: { id: empty-state-title }
+- assertVisible: { id: nav-home, selected: true }
+
+# Home's "Nutrition today" card switches to the Nutrition tab
+- scrollUntilVisible:
+    element: "Nutrition today"
+    direction: DOWN
+- tapOn: "Nutrition today"
+- assertVisible: { id: empty-state-title, text: "Nutrition" }
+- assertVisible: { id: nav-nutrition, selected: true }
+- assertVisible: { id: nav-home, selected: false }
+- takeScreenshot: bottom-nav-nutrition-from-card

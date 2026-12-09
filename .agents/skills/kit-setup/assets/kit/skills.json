@@ -1,0 +1,19 @@
+{
+  "core": [
+    "implement-change",
+    "kit-setup",
+    "maestro",
+    "verify-change",
+    "write-change-spec"
+  ],
+  "packs": {
+    "android-native": [
+      "android-app",
+      "android-build-and-run"
+    ],
+    "react-native-expo": [
+      "expo-app",
+      "expo-build-and-run"
+    ]
+  }
+}

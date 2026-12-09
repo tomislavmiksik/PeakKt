@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,17 +54,17 @@ private data class OnboardingPageData(
 
 private val onboardingPages = listOf(
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_one,
+        imageRes = R.drawable.illustration_hiker_start,
         titleRes = R.string.onboarding_page1_title,
         descriptionRes = R.string.onboarding_page1_description
     ),
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_two,
+        imageRes = R.drawable.illustration_climber_rope,
         titleRes = R.string.onboarding_page2_title,
         descriptionRes = R.string.onboarding_page2_description
     ),
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_three,
+        imageRes = R.drawable.illustration_hiker_summit,
         titleRes = R.string.onboarding_page3_title,
         descriptionRes = R.string.onboarding_page3_description
     )
@@ -218,6 +219,7 @@ private fun OnboardingPage(
         ) {
             Text(
                 text = stringResource(pageData.titleRes),
+                modifier = Modifier.testTag("onboarding-title"),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground

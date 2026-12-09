@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [FEATURE]
+---
+# Scenario: <scenario name from the spec> (<capability>)
+- runScript: ../_shared/reset-api.js
+- runScript:
+    file: ../_shared/create-record.js
+    env:
+      COLLECTION: COLLECTION_NAME
+      BODY: '{"name": "Example"}'
+- launchApp:
+    clearState: true
+# When: <what the user does>
+- tapOn:
+    id: SCREEN-ELEMENT
+# Then: <what the user sees>
+- extendedWaitUntil:
+    visible:
+      id: SCREEN-RESULT
+    timeout: 10000
+- takeScreenshot: FLOW-FILE-NAME-WHAT
+# And, when the scenario saves something: the backend has it too
+- runScript:
+    file: ../_shared/check-record.js
+    env:
+      COLLECTION: COLLECTION_NAME
+      ID: ${output.recordId}
+      FIELD: FIELD_NAME
+      EXPECTED: "EXPECTED_VALUE"

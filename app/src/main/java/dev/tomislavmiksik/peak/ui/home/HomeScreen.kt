@@ -10,19 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,14 +33,16 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.HeaderAction
+import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
+import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
+import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
+import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.home.components.ClimbCard
-import dev.tomislavmiksik.peak.ui.home.components.HomeHeader
-import dev.tomislavmiksik.peak.ui.home.components.HomeSnackbar
 import dev.tomislavmiksik.peak.ui.home.components.NutritionCard
 import dev.tomislavmiksik.peak.ui.home.components.RecentActivityCard
-import dev.tomislavmiksik.peak.ui.home.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.home.components.TodayTilesGrid
-import dev.tomislavmiksik.peak.ui.home.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.home.components.WeekChartCard
 import dev.tomislavmiksik.peak.ui.home.components.WeightCard
 import dev.tomislavmiksik.peak.ui.home.components.homeHorizontalPadding
@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
@@ -117,7 +118,6 @@ fun HomeScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeContent(
     state: HomeState,
@@ -127,7 +127,7 @@ private fun HomeContent(
 ) {
     val navigate = { destination: HomeDestination -> onAction(HomeAction.Navigate(destination)) }
     Box(modifier = modifier.fillMaxSize()) {
-        PullToRefreshBox(
+        PeakPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = { onAction(HomeAction.Refresh) },
             modifier = Modifier.fillMaxSize(),
@@ -138,10 +138,17 @@ private fun HomeContent(
                 verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
             ) {
                 item(key = "header") {
-                    HomeHeader(
-                        today = state.today,
-                        userName = state.userName,
-                        onAvatarClick = { navigate(HomeDestination.Profile) },
+                    ScreenHeader(
+                        subtitle = state.today.format(
+                            DateTimeFormatter.ofPattern(HEADER_DATE_PATTERN, LocalConfiguration.current.locales[0]),
+                        ),
+                        title = state.userName?.takeIf { it.isNotBlank() }
+                            ?.let { stringResource(R.string.home_greeting, it.substringBefore(' ')) }
+                            ?: stringResource(R.string.home_greeting_no_name),
+                        action = HeaderAction.Avatar(
+                            userName = state.userName,
+                            onClick = { navigate(HomeDestination.Profile) },
+                        ),
                     )
                 }
                 item(key = "climb") {
@@ -205,10 +212,10 @@ private fun HomeContent(
                 }
             }
         }
-        SnackbarHost(
+        PeakSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
-        ) { HomeSnackbar(it) }
+        )
     }
 }
 
@@ -249,6 +256,7 @@ private fun Context.openHealthConnectInstall() {
     }
 }
 
+private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
 private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
 private const val PLAY_STORE_PACKAGE = "com.android.vending"
 

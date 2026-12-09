@@ -1,0 +1,39 @@
+{
+  "version": "0.5.1",
+  "commit": "f1cbc86",
+  "dirty": false,
+  "pack": "android-native",
+  "platforms": [
+    "android"
+  ],
+  "mockApi": false,
+  "openspec": "OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@2.3.0",
+  "tools": [
+    "opencode",
+    "claude"
+  ],
+  "skills": [
+    "implement-change",
+    "kit-setup",
+    "maestro",
+    "verify-change",
+    "write-change-spec",
+    "android-app",
+    "android-build-and-run"
+  ],
+  "installed": "2026-12-08T17:50:34+01:00",
+  "files": {
+    ".agents/kit/docs/harnesses.md": "b1e6b63b8ec69a3907ccd11492038373b7162447692726c63173d9533289fe5e",
+    ".agents/kit/docs/mobile-primer.md": "e2985a83429c89550a1a42edfed4a168efcb002723b2c01c705c72fc751a3abf",
+    ".agents/kit/docs/process.md": "939291ef7232355693530a73d9c1a4719ad3dc2f93aa00ea6b9deb3aab5d6b2b",
+    ".agents/kit/docs/testing.md": "b565201247fa804620aa7517d7b06dabf2daf1044e98117c4b53ddb4d33cc42e",
+    ".agents/kit/docs/work-files.md": "3b3f9d60045e6203f73974be35204769d5f03f00f98a225564dbb39b2574591e",
+    ".maestro/_shared/go-back.yaml": "b09bc86e07866c04357eafe23ee8f0fc286ff06984bf7d6f903c57123ca60241",
+    "openspec/schemas/mobile-agent-kit/schema.yaml": "af683957a460cac38929231b15774a7ceaa456ce1ce44ae03e957abadc314051",
+    "openspec/schemas/mobile-agent-kit/templates/design.md": "1be8289896e7b2ffc01edf66f6e2d9f9a16d5b8cb11778b5a0c970a265602047",
+    "openspec/schemas/mobile-agent-kit/templates/proposal.md": "ab1c70cff827aaa72e5127f7a76d4e4777cbbaf58b973ece0b4981b45f3f4bd7",
+    "openspec/schemas/mobile-agent-kit/templates/spec.md": "f72d8c2f80093ee35a502add2ce17162b0f69ab61a82cc5674d791739c588f55",
+    "openspec/schemas/mobile-agent-kit/templates/tasks.md": "e44f64007d2db6ea12604e99c86674b4bdbaaba5f3074ba070a89dfb231919cb",
+    "openspec/schemas/mobile-agent-kit/templates/ticket.md": "98b2b39b4c7a1afe99bb4f5e3da8325de9ebb607dba2d489a97da60812140426"
+  }
+}

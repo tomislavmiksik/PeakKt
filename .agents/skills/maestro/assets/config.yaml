@@ -1,0 +1,6 @@
+# Maestro workspace config: `maestro test .maestro` runs every flow in the subfolders.
+# Shared helpers in _shared/ are tagged `helper`, so they only run when a flow calls them.
+flows:
+  - "**"
+excludeTags:
+  - helper

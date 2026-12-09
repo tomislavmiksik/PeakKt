@@ -1,0 +1,3 @@
+# OpenSpec settings. Created by the mobile agent kit; this file is the project's own.
+# New changes use the kit's schema, which the kit installs in openspec/schemas/mobile-agent-kit/.
+schema: mobile-agent-kit
