@@ -1,15 +1,15 @@
 appId: ${APP_ID}
 tags: [smoke]
 ---
-# Scenario: A fresh install opens on the first onboarding page (smoke)
+# Scenario: A fresh install opens on Welcome (smoke)
 # Expects no stored data: clearState wipes Room and DataStore, so onboarding shows.
 # Health Connect permissions are not touched by clearState; this flow doesn't depend on them.
 - launchApp:
     clearState: true
-# Then: the first page's title shows, after the Health Connect availability check
+# Then: Welcome's title shows
 - extendedWaitUntil:
     visible:
       id: onboarding-title
-      text: "Track Your Activity"
+      text: "A small climb every day"
     timeout: 15000
 - takeScreenshot: app-starts-onboarding

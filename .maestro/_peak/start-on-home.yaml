@@ -1,8 +1,7 @@
-# Fresh install, through onboarding, to Home.
-# Expects Health Connect permissions already granted on the device (they survive clearState):
-#   adb -s emulator-5554 shell pm grant dev.tomislavmiksik.peak android.permission.health.READ_STEPS
-#   (and the other READ_* permissions in the manifest). Without them, "Get Started" opens
-#   Health Connect's permission screen and the wait for Home below fails.
+# Fresh install, through onboarding, to Home: Next, Later, then Save and start with the
+# calculator's starting values.
+# launchApp grants every permission the app declares by default, Health Connect's included,
+# so Home shows as connected. Later skips Health Connect's permission screen.
 # Usage in a flow:
 #   - runFlow: ../_peak/start-on-home.yaml
 appId: ${APP_ID}
@@ -14,8 +13,12 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
     visible:
       id: onboarding-title
     timeout: 15000
-- tapOn: "Skip"
-- tapOn: "Get Started"
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- tapOn:
+    id: onboarding-calc-save
 - extendedWaitUntil:
     visible:
       id: header-avatar
