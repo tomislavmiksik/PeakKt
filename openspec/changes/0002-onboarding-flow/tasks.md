@@ -101,3 +101,9 @@
 - 2026-12-09: After the report: status bar icons follow the theme (39f4778), and Back on
   Welcome and Home asks before leaving (4ae4fad, decided by Tomislav). Full suite again:
   16 of 16 flows passed. Both Back flows fail on the build without the change.
+- 2026-12-09: Report follow-ups done. Calculator fields select the number on tap and fit at
+  200% text (7cae941); calculator-invalid now checks the field is really empty (896377a);
+  scenario 5 has a flow on the Android 13 emulator peak_api33 (520bf2c). Final run
+  (`.agents/runs/20261209-1522-0002-final/`): emulator-5556 1 of 1; emulator-5554 16 of 16
+  on the rerun. The first emulator-5554 run broke off (DeviceServerDiedException, then the
+  emulator crashed) while both emulators and a build ran at once: run one emulator at a time.
