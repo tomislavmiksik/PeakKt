@@ -4,13 +4,13 @@
 
 - [x] 1.1 Export Room schemas (`room.schemaLocation`), and commit version 3's schema as
       built from `main` before any entity changes
-- [ ] 1.2 `Regimen` and `DayType` entities, `RegimenDao`, database version 4,
+- [x] 1.2 `Regimen` and `DayType` entities, `RegimenDao`, database version 4,
       `MIGRATION_3_4`; the exported 4.json matches the migration's SQL
-- [ ] 1.3 Migration test (version 3 data with a user and a measurement survives 3 → 4);
+- [x] 1.3 Migration test (version 3 data with a user and a measurement survives 3 → 4);
       runs with `connectedDevDebugAndroidTest` on emulator-5554
-- [ ] 1.4 `RegimenRepository` (domain) and its Room implementation, bound in Hilt; unit test
+- [x] 1.4 `RegimenRepository` (domain) and its Room implementation, bound in Hilt; unit test
       of the save and the defaults
-- [ ] 1.5 `BlockCalculator.suggest` with unit tests: canvas (7/5/2, ~1700), protein 200
+- [x] 1.5 `BlockCalculator.suggest` with unit tests: canvas (7/5/2, ~1700), protein 200
       (8/5/2, ~1800), rest 1500 (7/4/2, ~1600), 9000 kcal (warning, 44 and 20 blocks),
       protein over calories and empty calories (errors)
 
@@ -67,3 +67,8 @@
 - 2026-12-09: Spec drafted from TOM-111 and the canvas. Decisions made by Tomislav the
   same day (Room, write weight + body fat, placeholder for Manual, calculator method with
   stored block sizes, hiker illustrations for now). Open: step 1 without Health Connect.
+- 2026-12-09: The migration test doesn't use `MigrationTestHelper`: room-testing 2.8.5 needs
+  kotlinx.serialization 1.8.1+, and the app pins 1.7.3 (AbstractMethodError at runtime). It
+  builds version 3 from `app/schemas/…/3.json` and lets Room validate the tables on open;
+  checked that it fails when the migration leaves out a column. Run it with
+  `ANDROID_SERIAL=emulator-5554 ./gradlew connectedDevDebugAndroidTest`.

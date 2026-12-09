@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.tomislavmiksik.peak.core.data.local.ALL_MIGRATIONS
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
 import javax.inject.Singleton
 
@@ -21,7 +22,9 @@ object DatabaseModule {
             context,
             PeakDatabase::class.java,
             "phoenix_database"
-        ).fallbackToDestructiveMigration()
+        ).addMigrations(*ALL_MIGRATIONS)
+            // Only for version jumps without a migration above; real migrations win (TOM-97).
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
 
@@ -37,4 +40,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideUserDao(database: PeakDatabase) = database.userDao()
+
+    @Provides
+    @Singleton
+    fun provideRegimenDao(database: PeakDatabase) = database.regimenDao()
 }

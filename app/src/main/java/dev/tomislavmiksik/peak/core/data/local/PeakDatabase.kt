@@ -7,10 +7,13 @@ import dev.tomislavmiksik.peak.core.data.local.converters.Converters
 import dev.tomislavmiksik.peak.core.data.local.dao.HealthSnapshotDao
 import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
 import dev.tomislavmiksik.peak.core.data.local.dao.ProgressPhotoDao
+import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
+import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.ProgressPhoto
+import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 
 @Database(
@@ -19,8 +22,10 @@ import dev.tomislavmiksik.peak.core.data.local.entity.User
         User::class,
         ProgressPhoto::class,
         Measurement::class,
+        Regimen::class,
+        DayType::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(
@@ -31,5 +36,6 @@ abstract class PeakDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun measurementDao(): MeasurementDao
     abstract fun progressPhotoDao(): ProgressPhotoDao
+    abstract fun regimenDao(): RegimenDao
 
 }
