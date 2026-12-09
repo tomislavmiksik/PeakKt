@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlinx.coroutines.launch
 
@@ -128,7 +129,7 @@ private fun OnboardingPager(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(dimensionResource(R.dimen.spacing_lg)),
+            .padding(PeakSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
@@ -147,7 +148,7 @@ private fun OnboardingPager(
                     Text(stringResource(R.string.onboarding_skip))
                 }
             } else {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xxl)))
+                Spacer(modifier = Modifier.height(PeakSpacing.xxl))
             }
         }
 
@@ -162,13 +163,13 @@ private fun OnboardingPager(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_lg)))
+        Spacer(modifier = Modifier.height(PeakSpacing.lg))
         PageIndicator(
             pagerState = pagerState,
             pageCount = onboardingPages.size
         )
 
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xl)))
+        Spacer(modifier = Modifier.height(PeakSpacing.xl))
         if (pagerState.currentPage < onboardingPages.size - 1) {
             Button(
                 onClick = {
@@ -188,7 +189,7 @@ private fun OnboardingPager(
                 Text(stringResource(R.string.onboarding_get_started))
             }
         }
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_lg)))
+        Spacer(modifier = Modifier.height(PeakSpacing.lg))
     }
 }
 
@@ -198,7 +199,7 @@ private fun OnboardingPage(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = dimensionResource(R.dimen.spacing_lg)),
+        modifier = modifier.padding(horizontal = PeakSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -208,7 +209,7 @@ private fun OnboardingPage(
             modifier = Modifier.size(dimensionResource(R.dimen.onboarding_image_size))
         )
 
-        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xxl)))
+        Spacer(modifier = Modifier.height(PeakSpacing.xxl))
 
         Column(
             modifier = Modifier.weight(1f),
@@ -222,7 +223,7 @@ private fun OnboardingPage(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_lg)))
+            Spacer(modifier = Modifier.height(PeakSpacing.lg))
 
             Text(
                 text = stringResource(pageData.descriptionRes),
@@ -243,7 +244,7 @@ private fun PageIndicator(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)
     ) {
         repeat(pageCount) { index ->
             val isSelected = pagerState.currentPage == index

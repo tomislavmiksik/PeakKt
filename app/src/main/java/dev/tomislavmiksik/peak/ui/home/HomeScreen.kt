@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.health.connect.client.HealthConnectClient
@@ -52,6 +51,7 @@ import dev.tomislavmiksik.peak.ui.home.model.HealthConnection
 import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
 import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -134,8 +134,8 @@ private fun HomeContent(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_lg)),
-                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md)),
+                contentPadding = PaddingValues(bottom = PeakSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
             ) {
                 item(key = "header") {
                     HomeHeader(

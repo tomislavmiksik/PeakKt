@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -35,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
 import dev.tomislavmiksik.peak.ui.home.model.NutritionToday
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.text.DecimalFormat
 
@@ -54,14 +54,14 @@ fun NutritionCard(
         HomeCard(
             modifier = modifier,
             onClick = onClick,
-            verticalSpacing = dimensionResource(R.dimen.spacing_md),
+            verticalSpacing = PeakSpacing.md,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.home_nutrition_title), style = cardTitleStyle)
+                Text(stringResource(R.string.home_nutrition_title), style = MaterialTheme.typography.titleMedium)
                 nutrition?.let {
                     Text(
                         text = it.dayTypeLabel,
@@ -87,8 +87,7 @@ fun NutritionCard(
                 )
                 Text(
                     text = stringResource(R.string.home_nutrition_log_first),
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = dimensionResource(R.dimen.spacing_xs)),
+                    modifier = Modifier.padding(start = PeakSpacing.xs),
                 )
             }
         }
@@ -101,7 +100,7 @@ fun NutritionCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.home_nutrition_title), style = cardTitleStyle)
+            Text(stringResource(R.string.home_nutrition_title), style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = nutrition.windowEnd
@@ -118,7 +117,7 @@ fun NutritionCard(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_protein),
                 blocks = nutrition.protein,
@@ -150,7 +149,7 @@ private fun MacroColumn(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
     ) {
         Text(
             text = label,
@@ -171,7 +170,7 @@ private fun MacroColumn(
             },
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
         )
-        val shape = RoundedCornerShape(dimensionResource(R.dimen.home_progress_bar_height))
+        val shape = MaterialTheme.shapes.extraSmall
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -219,7 +218,7 @@ private fun NutritionCard_default_preview() {
                 ),
                 onClick = {},
                 onLogFirstMealClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }
@@ -234,7 +233,7 @@ private fun NutritionCard_empty_preview() {
                 nutrition = null,
                 onClick = {},
                 onLogFirstMealClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }

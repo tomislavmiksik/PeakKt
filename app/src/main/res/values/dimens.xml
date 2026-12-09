@@ -1,45 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Spacing - Extra Small -->
-    <dimen name="spacing_xxs">2dp</dimen>
-    <dimen name="spacing_xs">4dp</dimen>
-
-    <!-- Spacing - Small -->
-    <dimen name="spacing_sm">8dp</dimen>
-    <dimen name="spacing_md">12dp</dimen>
-
-    <!-- Spacing - Standard -->
-    <dimen name="spacing_lg">16dp</dimen>
-    <dimen name="spacing_xl">24dp</dimen>
-
-    <!-- Spacing - Large -->
-    <dimen name="spacing_xxl">32dp</dimen>
-    <dimen name="spacing_xxxl">48dp</dimen>
-
-    <!-- Padding -->
-    <dimen name="padding_screen">16dp</dimen>
-    <dimen name="padding_card">12dp</dimen>
-    <dimen name="padding_component">8dp</dimen>
-    <dimen name="padding_bottom_nav">100dp</dimen>
+    <!-- Only one-off component sizes live here. Spacing is PeakSpacing, radii are MaterialTheme.shapes. -->
 
     <!-- Icon Sizes -->
     <dimen name="icon_sm">24dp</dimen>
     <dimen name="icon_md">32dp</dimen>
     <dimen name="icon_lg">80dp</dimen>
 
-
     <!-- Chart -->
     <dimen name="chart_bar_min_height">4dp</dimen>
-
-    <!-- Corner Radius -->
-    <dimen name="corner_radius_sm">4dp</dimen>
-    <dimen name="corner_radius_md">6dp</dimen>
-    <dimen name="corner_radius_lg">8dp</dimen>
-
-    <!-- Elevation -->
-    <dimen name="elevation_sm">4dp</dimen>
-    <dimen name="elevation_md">6dp</dimen>
-    <dimen name="elevation_lg">8dp</dimen>
 
     <!-- Border -->
     <dimen name="border_width_sm">1dp</dimen>
@@ -50,15 +19,8 @@
     <dimen name="indicator_size">8dp</dimen>
     <dimen name="indicator_size_selected">10dp</dimen>
 
-    <!-- Home v1 (move to PeakSpacing / Shapes in TOM-108) -->
-    <dimen name="home_card_radius">24dp</dimen>
-    <dimen name="home_tile_radius">20dp</dimen>
-    <dimen name="home_chip_radius">8dp</dimen>
-    <dimen name="home_icon_radius">12dp</dimen>
-    <dimen name="home_card_padding">20dp</dimen>
-    <dimen name="home_card_padding_compact">16dp</dimen>
+    <!-- Home -->
     <dimen name="home_avatar_size">48dp</dimen>
-    <dimen name="home_button_height">48dp</dimen>
     <dimen name="home_button_height_small">40dp</dimen>
     <dimen name="home_icon_container">44dp</dimen>
     <dimen name="home_icon_container_small">40dp</dimen>

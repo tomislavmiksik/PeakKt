@@ -8,14 +8,12 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-
-@Immutable
-data class ExtendedColorScheme(
-    val customColor1: ColorFamily,
-)
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -253,78 +251,86 @@ private val highContrastDarkColorScheme = darkColorScheme(
     surfaceContainerHighest = surfaceContainerHighestDarkHighContrast,
 )
 
-val extendedLight = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1Light,
-        onCustomColor1Light,
-        customColor1ContainerLight,
-        onCustomColor1ContainerLight,
-    ),
-)
-
-val extendedDark = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1Dark,
-        onCustomColor1Dark,
-        customColor1ContainerDark,
-        onCustomColor1ContainerDark,
-    ),
-)
-
-val extendedLightMediumContrast = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1LightMediumContrast,
-        onCustomColor1LightMediumContrast,
-        customColor1ContainerLightMediumContrast,
-        onCustomColor1ContainerLightMediumContrast,
-    ),
-)
-
-val extendedLightHighContrast = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1LightHighContrast,
-        onCustomColor1LightHighContrast,
-        customColor1ContainerLightHighContrast,
-        onCustomColor1ContainerLightHighContrast,
-    ),
-)
-
-val extendedDarkMediumContrast = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1DarkMediumContrast,
-        onCustomColor1DarkMediumContrast,
-        customColor1ContainerDarkMediumContrast,
-        onCustomColor1ContainerDarkMediumContrast,
-    ),
-)
-
-val extendedDarkHighContrast = ExtendedColorScheme(
-    customColor1 = ColorFamily(
-        customColor1DarkHighContrast,
-        onCustomColor1DarkHighContrast,
-        customColor1ContainerDarkHighContrast,
-        onCustomColor1ContainerDarkHighContrast,
-    ),
-)
-
+/**
+ * One macro's colours: [color] for a full block and the +1 button, [container] for its tag and the
+ * +½ button, [track] for an empty block.
+ */
 @Immutable
 data class ColorFamily(
     val color: Color,
     val onColor: Color,
-    val colorContainer: Color,
-    val onColorContainer: Color,
+    val container: Color,
+    val onContainer: Color,
+    val track: Color,
 )
 
-val unspecified_scheme = ColorFamily(
-    Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified
+/**
+ * Colours outside the M3 scheme. They stay fixed even if dynamic colour is ever turned on, so the
+ * macros always read the same.
+ */
+@Immutable
+data class ExtendedColorScheme(
+    val macroProtein: ColorFamily,
+    val macroCarb: ColorFamily,
+    val macroFat: ColorFamily,
 )
+
+val extendedLight = ExtendedColorScheme(
+    macroProtein = ColorFamily(
+        color = primaryLight,
+        onColor = onPrimaryLight,
+        container = primaryContainerLight,
+        onContainer = onPrimaryContainerLight,
+        track = macroProteinTrackLight,
+    ),
+    macroCarb = ColorFamily(
+        color = macroCarbLight,
+        onColor = onMacroCarbLight,
+        container = macroCarbContainerLight,
+        onContainer = onMacroCarbContainerLight,
+        track = macroCarbTrackLight,
+    ),
+    macroFat = ColorFamily(
+        color = macroFatLight,
+        onColor = onMacroFatLight,
+        container = macroFatContainerLight,
+        onContainer = onMacroFatContainerLight,
+        track = macroFatTrackLight,
+    ),
+)
+
+val extendedDark = ExtendedColorScheme(
+    macroProtein = ColorFamily(
+        color = primaryDark,
+        onColor = onPrimaryDark,
+        container = primaryContainerDark,
+        onContainer = onPrimaryContainerDark,
+        track = macroProteinTrackDark,
+    ),
+    macroCarb = ColorFamily(
+        color = macroCarbDark,
+        onColor = onMacroCarbDark,
+        container = macroCarbContainerDark,
+        onContainer = onMacroCarbContainerDark,
+        track = macroCarbTrackDark,
+    ),
+    macroFat = ColorFamily(
+        color = macroFatDark,
+        onColor = onMacroFatDark,
+        container = macroFatContainerDark,
+        onContainer = onMacroFatContainerDark,
+        track = macroFatTrackDark,
+    ),
+)
+
+val LocalExtendedColors = staticCompositionLocalOf { extendedLight }
 
 @Composable
 fun PeakTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
+    // Off on purpose: the macro colours have to stay stable next to the scheme.
     dynamicColor: Boolean = false,
-    content: @Composable() () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -336,10 +342,25 @@ fun PeakTheme(
         else -> lightScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalExtendedColors provides if (darkTheme) extendedDark else extendedLight,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }
 
+/**
+ * Peak's additions to [MaterialTheme]. Colours and type of the M3 scheme still come from
+ * [MaterialTheme]; spacing comes from [PeakSpacing].
+ */
+object PeakTheme {
+    /** Macro colours for protein, carbs and fat. */
+    val extendedColors: ExtendedColorScheme
+        @Composable @ReadOnlyComposable
+        get() = LocalExtendedColors.current
+}

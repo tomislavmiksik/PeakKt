@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
@@ -36,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.Duration
 import java.time.LocalDate
@@ -51,7 +51,7 @@ fun RecentActivityCard(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
 ) {
-    HomeCard(modifier = modifier, verticalSpacing = dimensionResource(R.dimen.spacing_sm)) {
+    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -59,14 +59,14 @@ fun RecentActivityCard(
         ) {
             Text(
                 text = stringResource(R.string.home_recent_title),
-                style = cardTitleStyle,
+                style = MaterialTheme.typography.titleMedium,
                 // Weighted so the heading wraps before it squeezes the All button.
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
             )
             TextButton(onClick = onAllClick) {
-                Text(stringResource(R.string.home_recent_all), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.home_recent_all))
             }
         }
         if (sessions.isEmpty()) {
@@ -94,13 +94,13 @@ private fun SessionRow(session: ExerciseSession, today: LocalDate) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = dimensionResource(R.dimen.home_button_height))
-            .padding(vertical = dimensionResource(R.dimen.spacing_md)),
+            .heightIn(min = PeakSpacing.touchTarget)
+            .padding(vertical = PeakSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md)),
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
         Surface(
-            shape = RoundedCornerShape(dimensionResource(R.dimen.home_icon_radius)),
+            shape = MaterialTheme.shapes.medium,
             color = style.container,
             contentColor = style.content,
             modifier = Modifier.size(dimensionResource(R.dimen.home_icon_container_small)),
@@ -238,7 +238,7 @@ private fun RecentActivityCard_default_preview() {
                 ),
                 onAllClick = {},
                 today = today,
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }
@@ -252,7 +252,7 @@ private fun RecentActivityCard_empty_preview() {
             RecentActivityCard(
                 sessions = emptyList(),
                 onAllClick = {},
-                modifier = Modifier.padding(dimensionResource(R.dimen.padding_screen)),
+                modifier = Modifier.padding(PeakSpacing.lg),
             )
         }
     }
