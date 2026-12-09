@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -19,10 +20,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -30,8 +37,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -64,11 +73,11 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
+                // Manual takes the width its label needs; Save and start takes the rest.
                 OutlinedButton(
                     onClick = { onAction(OnboardingAction.Manual) },
                     enabled = !state.isSaving,
                     modifier = Modifier
-                        .weight(1f)
                         .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
                         .testTag("onboarding-calc-manual"),
                 ) {
@@ -78,7 +87,7 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
                     onClick = { onAction(OnboardingAction.Save) },
                     enabled = state.canSave,
                     modifier = Modifier
-                        .weight(2f)
+                        .weight(1f)
                         .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
                         .testTag("onboarding-calc-save"),
                 ) {
@@ -164,15 +173,33 @@ private fun NumberRow(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
+        // The field's own copy of the text with its selection, so a tap can select the whole
+        // number: typing then replaces it instead of landing in the middle of "1700".
+        var field by remember { mutableStateOf(TextFieldValue(value)) }
+        var selectAllOnNextChange by remember { mutableStateOf(false) }
+        if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+        val fontScale = LocalDensity.current.fontScale
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field,
+            onValueChange = { changed ->
+                field = if (selectAllOnNextChange && changed.text == field.text) {
+                    // The tap that focused the field places the cursor; select everything instead.
+                    changed.copy(selection = TextRange(0, changed.text.length))
+                } else {
+                    changed
+                }
+                selectAllOnNextChange = false
+                if (changed.text != value) onValueChange(changed.text)
+            },
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
             shape = MaterialTheme.shapes.small,
             modifier = Modifier
-                .width(dimensionResource(R.dimen.onboarding_number_field_width))
+                // Grows with the text size, less than the text does: four digits still fit at 200%
+                // and the label next to it keeps its line.
+                .width(dimensionResource(R.dimen.onboarding_number_field_width) * fieldGrowth(fontScale))
+                .onFocusChanged { if (it.isFocused) selectAllOnNextChange = true }
                 .semantics { contentDescription = "$label, $unit" }
                 .testTag(testTag),
         )
@@ -180,10 +207,18 @@ private fun NumberRow(
             text = unit,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(PeakSpacing.xxl),
+            maxLines = 1,
+            softWrap = false,
+            // Wide enough for "kcal" at any text size, so both fields line up.
+            modifier = Modifier.widthIn(min = PeakSpacing.xxl * fontScale.coerceAtLeast(1f)),
         )
     }
 }
+
+/** 1 at normal text size, 1.3 at 200%. */
+private fun fieldGrowth(fontScale: Float) = 1f + (fontScale.coerceAtLeast(1f) - 1f) * FIELD_GROWTH_PER_SCALE
+
+private const val FIELD_GROWTH_PER_SCALE = 0.3f
 
 @Composable
 private fun SplitSlider(carbShare: Int, onChange: (Int) -> Unit) {
