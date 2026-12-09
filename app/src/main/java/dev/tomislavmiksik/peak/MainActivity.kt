@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +54,10 @@ class MainActivity : ComponentActivity() {
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            // Marks the system bars as handled, so screens that pad for
+                            // WindowInsets.safeDrawing only add what's left (the keyboard).
+                            .consumeWindowInsets(innerPadding),
                         color = MaterialTheme.colorScheme.background
                     ) {
                         RootNavScreen(
