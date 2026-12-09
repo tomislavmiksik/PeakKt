@@ -1,5 +1,9 @@
 package dev.tomislavmiksik.peak.ui.base.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.Role
@@ -41,16 +49,43 @@ fun PeakTabs(
     modifier: Modifier = Modifier,
     testTagPrefix: String = "tabs",
 ) {
+    // The pill slides from one segment to the other: 0f is under the first, 1f under the second.
+    val pillPosition by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tabs-pill",
+    )
+    val pillColor = MaterialTheme.colorScheme.surfaceContainerLowest
+    val pillInset = PeakSpacing.xs
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .drawBehind {
+                val inset = pillInset.toPx()
+                val segmentWidth = size.width / 2
+                val pillHeight = size.height - 2 * inset
+                drawRoundRect(
+                    color = pillColor,
+                    topLeft = Offset(segmentWidth * pillPosition + inset, inset),
+                    size = Size(segmentWidth - 2 * inset, pillHeight),
+                    cornerRadius = CornerRadius(pillHeight / 2),
+                )
+            }
             .selectableGroup(),
     ) {
         listOf(first, second).forEachIndexed { index, label ->
             val selected = index == selectedIndex
-            // The whole track height is tappable (48dp); the pill inside it is drawn smaller.
+            val labelColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                label = "tabs-label",
+            )
+            // The whole track height is tappable (48dp); the pill drawn behind it is smaller.
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -61,32 +96,20 @@ fun PeakTabs(
                         role = Role.Tab,
                     )
                     .testTag("$testTagPrefix-$index")
-                    .padding(PeakSpacing.xs),
+                    .padding(pillInset),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = dimensionResource(R.dimen.tabs_segment_height))
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .background(
-                            if (selected) {
-                                MaterialTheme.colorScheme.surfaceContainerLowest
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                        )
                         .padding(horizontal = PeakSpacing.md, vertical = PeakSpacing.sm),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        color = labelColor,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
