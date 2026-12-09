@@ -128,7 +128,7 @@ private fun EmptyStateTextOnlyPreview() = PeakPreview {
     EmptyState(title = "Nutrition", body = "Coming soon")
 }
 
-/** The illustration is a stand-in until the unDraw picks are decided (change 0001, Decisions). */
+/** Uses the app's climber illustration; which screen gets which picture is in change 0001, Decisions. */
 @PreviewLightDark
 @PreviewFontScale
 @Composable
@@ -136,7 +136,7 @@ private fun EmptyStateFullPreview() = PeakPreview {
     EmptyState(
         title = "No workouts yet",
         body = "Workouts you record in Health Connect apps show up here.",
-        illustration = painterResource(R.drawable.onboarding_two),
+        illustration = painterResource(R.drawable.illustration_climber_rope),
         primaryAction = EmptyStateAction("Open Health Connect") {},
         secondaryAction = EmptyStateAction("Not now") {},
     )
@@ -148,7 +148,7 @@ private fun EmptyStateErrorPreview() = PeakPreview {
     EmptyState(
         title = "Couldn’t load your data",
         body = "Health Connect didn’t answer. Check that it’s installed and try again.",
-        illustration = painterResource(R.drawable.onboarding_three),
+        illustration = painterResource(R.drawable.illustration_hiker_summit),
         primaryAction = EmptyStateAction("Retry") {},
     )
 }
@@ -157,7 +157,7 @@ private fun EmptyStateErrorPreview() = PeakPreview {
 @Composable
 private fun IllustrationPreview() = PeakPreview {
     Illustration(
-        painter = painterResource(R.drawable.onboarding_one),
+        painter = painterResource(R.drawable.illustration_hiker_start),
         modifier = Modifier.padding(PeakSpacing.lg),
     )
 }

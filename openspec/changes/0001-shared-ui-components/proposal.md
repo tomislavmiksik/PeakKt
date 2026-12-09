@@ -69,6 +69,13 @@ from the PeakTheme tokens (TOM-108) keep every screen consistent.
 - Means: no permission, library or store paperwork; a few kB per illustration in the APK.
   Someone has to pick the illustration for each moment from the canvas, which this run
   couldn't open.
+- In the app already (renamed 2026-12-09 for reuse, still shown in onboarding):
+  `illustration_climber_rope` (a woman on a climbing rope on the mountainside, looking back
+  with a smile) fits the canvas's "Climber on the way up" (Progress · first day);
+  `illustration_hiker_summit` (a man on the peak looking at the horizon) fits "Hiker waiting
+  at the lookout" (Home climb card and Activity without Health Connect access);
+  `illustration_hiker_start` (a man starting a hike) fits "Hiker setting out toward the
+  summit" (Onboarding · Welcome). All three still use the accent #395B50, not #116B56.
 - Decided: open. Nothing depends on it yet: the slot is built and previewed with a stand-in
   image, and no screen shows an illustration.
 

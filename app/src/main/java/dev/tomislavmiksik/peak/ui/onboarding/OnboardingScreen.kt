@@ -54,17 +54,17 @@ private data class OnboardingPageData(
 
 private val onboardingPages = listOf(
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_one,
+        imageRes = R.drawable.illustration_hiker_start,
         titleRes = R.string.onboarding_page1_title,
         descriptionRes = R.string.onboarding_page1_description
     ),
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_two,
+        imageRes = R.drawable.illustration_climber_rope,
         titleRes = R.string.onboarding_page2_title,
         descriptionRes = R.string.onboarding_page2_description
     ),
     OnboardingPageData(
-        imageRes = R.drawable.onboarding_three,
+        imageRes = R.drawable.illustration_hiker_summit,
         titleRes = R.string.onboarding_page3_title,
         descriptionRes = R.string.onboarding_page3_description
     )
