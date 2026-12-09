@@ -49,8 +49,8 @@
 
 ## 5. Checks and verification
 
-- [ ] 5.1 `./gradlew testDevDebugUnitTest detekt` passes
-- [ ] 5.2 Verify on Android, emulator-5554 (verify-change skill), including the manual
+- [x] 5.1 `./gradlew testDevDebugUnitTest detekt` passes
+- [x] 5.2 Verify on Android, emulator-5554 (verify-change skill), including the manual
       update check; link the report under Notes
 - [ ] 5.3 TOM-98: comment that `regimen` and `day_type` exist in Room and that it extends
       them; TOM-104: comment that the weight and body fat write permissions are requested
@@ -93,3 +93,5 @@
 - 2026-12-09: Tomislav's review on the emulator: the step progress bar is pinned above the
   scrolling content; onboarding no longer pads for the system bars twice (MainActivity's
   Scaffold consumes its insets); `PeakTabs`' pill slides between segments.
+- 2026-12-09: Verification report: `.agents/runs/20261209-1438-0002-verify/report.md` (commit 5d3783a; 14/14 flows, 2 manual
+  scenarios checked on the emulator, missing Health Connect still manual).
