@@ -20,6 +20,10 @@ tags: [onboarding, no-health-connect]
       id: onboarding-hc-missing
       text: "Health Connect isn.t installed"
     timeout: 10000
+# The buttons sit at the end of the page, below the notice and the rows
+- scrollUntilVisible:
+    element:
+      id: onboarding-hc-get
 - assertVisible:
     text: "Get Health Connect"
     childOf:
