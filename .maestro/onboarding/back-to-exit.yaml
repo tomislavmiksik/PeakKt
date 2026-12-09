@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Back on Welcome asks before leaving the app (onboarding)
+# Expects no stored data (clearState). Doesn't depend on Health Connect permissions.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+
+# When: Back once
+- back
+
+# Then: Welcome is still showing, with the hint
+- assertVisible:
+    id: onboarding-title
+    text: "A small climb every day"
+- assertVisible: "Press back again to exit"
+- takeScreenshot: back-to-exit-welcome-hint
+
+# And: Back again right away leaves the app
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: onboarding-title
+    timeout: 5000
+- takeScreenshot: back-to-exit-welcome-closed
