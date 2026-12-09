@@ -31,7 +31,7 @@
 - [x] 3.4 Calculator step (`illustration_blocks`), with previews (training, rest,
       error, warning)
 - [x] 3.5 `PlaceholderKind.MyRegimen`, and opening it on top of Home after Manual
-- [ ] 3.6 Test IDs from design.md; first screen built: screenshot to the developer
+- [x] 3.6 Test IDs from design.md; first screen built: screenshot to the developer
 - [ ] 3.7 Step 1 without Health Connect ("Get Health Connect"), once that decision is made
 
 ## 4. Flows
@@ -75,3 +75,7 @@
 - 2026-12-09: 2.2 checked by reading: `isConnected` is still `STEPS_PERMISSION in granted`,
   unchanged by this change; a JVM test would need a mocked Context for one line. The allow
   and deny flows cover it end to end.
+- 2026-12-09: Screens shown to Tomislav on emulator-5554 (dev debug build); waiting for his
+  go-ahead before the flows. If `installDevDebug` fails in `kspDevDebugKotlin` with "Number
+  of loaded files in snapshots differs", rerun once with `-Pksp.incremental=false` (stale
+  KSP cache, not the code).
