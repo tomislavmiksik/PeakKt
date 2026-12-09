@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -94,28 +93,7 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
     val isMissing = !state.isLoading && !state.isHealthConnectAvailable
     OnboardingStepFrame(
         progressStep = 1,
-        actions = {
-            Button(
-                onClick = { onAction(OnboardingAction.Connect) },
-                // Disabled while Health Connect's screen is open, so a second tap can't open it twice.
-                enabled = !state.isLoading && !state.isRequestingPermissions,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
-                    .testTag(if (isMissing) "onboarding-hc-get" else "onboarding-hc-connect"),
-            ) {
-                Text(stringResource(if (isMissing) R.string.onboarding_hc_get else R.string.onboarding_hc_connect))
-            }
-            TextButton(
-                onClick = { onAction(OnboardingAction.Later) },
-                enabled = !state.isRequestingPermissions,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("onboarding-hc-later"),
-            ) {
-                Text(stringResource(R.string.onboarding_hc_later))
-            }
-        },
+        actions = null,
     ) {
         StepHeader(
             step = 1,
@@ -156,6 +134,30 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        // At the end of the page, not pinned: one compact row, Later then the main action.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = PeakSpacing.lg, end = PeakSpacing.lg, bottom = PeakSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { onAction(OnboardingAction.Later) },
+                enabled = !state.isRequestingPermissions,
+                modifier = Modifier.testTag("onboarding-hc-later"),
+            ) {
+                Text(stringResource(R.string.onboarding_hc_later))
+            }
+            Button(
+                onClick = { onAction(OnboardingAction.Connect) },
+                // Disabled while Health Connect's screen is open, so a second tap can't open it twice.
+                enabled = !state.isLoading && !state.isRequestingPermissions,
+                modifier = Modifier.testTag(if (isMissing) "onboarding-hc-get" else "onboarding-hc-connect"),
+            ) {
+                Text(stringResource(if (isMissing) R.string.onboarding_hc_get else R.string.onboarding_hc_connect))
+            }
         }
     }
 }

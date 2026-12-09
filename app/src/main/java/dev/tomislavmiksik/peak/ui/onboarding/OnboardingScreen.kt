@@ -114,7 +114,8 @@ fun OnboardingScreen(
  */
 @Composable
 internal fun OnboardingStepFrame(
-    actions: @Composable ColumnScope.() -> Unit,
+    // Pinned below the scrolling content; null when the step keeps its buttons in the page.
+    actions: (@Composable ColumnScope.() -> Unit)?,
     modifier: Modifier = Modifier,
     progressStep: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -129,13 +130,15 @@ internal fun OnboardingStepFrame(
                 .verticalScroll(rememberScrollState()),
             content = content,
         )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-            content = actions,
-        )
+        if (actions != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                content = actions,
+            )
+        }
     }
 }
 
