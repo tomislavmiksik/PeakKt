@@ -55,7 +55,7 @@
 - [x] 5.1 `./gradlew testDevDebugUnitTest detekt` passes
 - [x] 5.2 Verify on Android, emulator-5554 (verify-change skill), including the manual
       update check; link the report under Notes
-- [ ] 5.3 TOM-98: comment that `regimen` and `day_type` exist in Room and that it extends
+- [x] 5.3 TOM-98: comment that `regimen` and `day_type` exist in Room and that it extends
       them; TOM-104: comment that the weight and body fat write permissions are requested
 - [ ] 5.4 Before the next release: update Google Play's Health Connect declaration for the
       three new permissions (developer)
