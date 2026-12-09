@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario (shared-ui): "A detail screen that isn't designed yet shows the empty state"
+# Expects Health Connect permissions granted (see ../_peak/start-on-home.yaml).
+- runFlow: ../_peak/start-on-home.yaml
+
+# When: tap the Sleep tile
+- tapOn: "Sleep"
+
+# Then: the full-screen empty state for Sleep
+- assertVisible: { id: empty-state-title, text: "Sleep" }
+- assertVisible: { id: empty-state-body, text: "This screen isn.t designed yet\\." }
+- assertNotVisible: { id: empty-state-primary }
+- takeScreenshot: empty-state-sleep
+
+# And: Back returns to Home
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Home
+- assertVisible: { id: header-title, text: "Hi" }
+- assertNotVisible: { id: empty-state-title }

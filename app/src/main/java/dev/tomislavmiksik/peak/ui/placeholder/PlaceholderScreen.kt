@@ -1,6 +1,5 @@
 package dev.tomislavmiksik.peak.ui.placeholder
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,16 +7,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.EmptyState
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
-import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 @Composable
 fun PlaceholderScreen(
@@ -25,40 +23,30 @@ fun PlaceholderScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(PeakSpacing.lg),
-    ) {
-        IconButton(onClick = onBack) {
+    Column(modifier = modifier.fillMaxSize()) {
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier
+                .padding(PeakSpacing.sm)
+                .testTag("placeholder-back"),
+        ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.common_back),
             )
         }
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(
-                PeakSpacing.sm,
-                Alignment.CenterVertically,
-            ),
-        ) {
-            Text(
-                text = stringResource(kind.title),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = stringResource(R.string.placeholder_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EmptyState(
+            title = stringResource(kind.title),
+            body = stringResource(R.string.placeholder_body),
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
-@Preview(showBackground = true)
+//region Previews
+@PreviewLightDark
 @Composable
-private fun PlaceholderScreen_preview() {
-    PeakTheme { PlaceholderScreen(kind = PlaceholderKind.Steps, onBack = {}) }
+private fun PlaceholderScreenPreview() = PeakPreview {
+    PlaceholderScreen(kind = PlaceholderKind.Steps, onBack = {})
 }
+//endregion

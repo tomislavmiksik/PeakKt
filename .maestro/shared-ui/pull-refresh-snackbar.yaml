@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario (shared-ui): "Pull to refresh on Home ends with a success snackbar"
+# Expects Health Connect permissions granted (see ../_peak/start-on-home.yaml), so the re-sync
+# succeeds. The spinner itself is too brief on the emulator to assert (that scenario is manual).
+- runFlow: ../_peak/start-on-home.yaml
+# The first sync has finished once the climb card says when it last synced.
+- extendedWaitUntil:
+    visible: "Health Connect · .*"
+    timeout: 15000
+- assertNotVisible: { id: snackbar-message }
+
+# When: pull Home down
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 600
+
+# Then: the success snackbar
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Updated just now" }
+    timeout: 10000
+- assertVisible: { id: snackbar-icon-success }
+- assertNotVisible: { id: snackbar-icon-error }
+- assertNotVisible: { id: snackbar-action }
+- takeScreenshot: pull-refresh-snackbar-success

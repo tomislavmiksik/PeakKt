@@ -19,8 +19,13 @@
     <dimen name="indicator_size">8dp</dimen>
     <dimen name="indicator_size_selected">10dp</dimen>
 
+    <!-- Shared components (ui/base/components) -->
+    <dimen name="header_avatar_size">48dp</dimen>
+    <dimen name="snackbar_icon_size">18dp</dimen>
+    <dimen name="tabs_segment_height">40dp</dimen>
+    <dimen name="empty_state_illustration_width">200dp</dimen>
+
     <!-- Home -->
-    <dimen name="home_avatar_size">48dp</dimen>
     <dimen name="home_button_height_small">40dp</dimen>
     <dimen name="home_icon_container">44dp</dimen>
     <dimen name="home_icon_container_small">40dp</dimen>

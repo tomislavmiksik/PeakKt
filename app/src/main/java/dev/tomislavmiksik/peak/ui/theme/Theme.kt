@@ -273,6 +273,8 @@ data class ExtendedColorScheme(
     val macroProtein: ColorFamily,
     val macroCarb: ColorFamily,
     val macroFat: ColorFamily,
+    /** Error icon on an `inverseSurface` (snackbars): the error colour of the opposite theme. */
+    val inverseError: Color,
 )
 
 val extendedLight = ExtendedColorScheme(
@@ -297,6 +299,7 @@ val extendedLight = ExtendedColorScheme(
         onContainer = onMacroFatContainerLight,
         track = macroFatTrackLight,
     ),
+    inverseError = errorDark,
 )
 
 val extendedDark = ExtendedColorScheme(
@@ -321,6 +324,7 @@ val extendedDark = ExtendedColorScheme(
         onContainer = onMacroFatContainerDark,
         track = macroFatTrackDark,
     ),
+    inverseError = errorLight,
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { extendedLight }
