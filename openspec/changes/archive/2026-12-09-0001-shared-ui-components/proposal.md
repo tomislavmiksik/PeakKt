@@ -1,7 +1,7 @@
 # 0001 Shared UI components
 
 Ticket: [ticket.md](ticket.md)
-Status: draft
+Status: agreed (Tomislav Miksik, 2026-12-09)
 
 ## Why
 
