@@ -114,9 +114,12 @@ fun OnboardingScreen(
 internal fun OnboardingStepFrame(
     actions: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    progressStep: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
+        // Pinned above the scrolling content, so the step stays in view.
+        if (progressStep != null) StepProgress(progressStep)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -225,7 +228,35 @@ private fun WelcomeDots() {
     }
 }
 
-/** Progress bar, illustration, "Step n of 2", title and body: the top of steps 1 and 2. */
+/** The progress bar of steps 1 and 2: one segment per step, filled up to [step]. */
+@Composable
+private fun StepProgress(step: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PeakSpacing.xl, end = PeakSpacing.xl, top = PeakSpacing.xl, bottom = PeakSpacing.sm)
+            .testTag("onboarding-progress"),
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        repeat(STEP_COUNT) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(dimensionResource(R.dimen.onboarding_progress_height))
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(
+                        if (index < step) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        }
+                    ),
+            )
+        }
+    }
+}
+
+/** Illustration, "Step n of 2", title and body: the top of steps 1 and 2's scrolling content. */
 @Composable
 internal fun StepHeader(
     step: Int,
@@ -235,26 +266,9 @@ internal fun StepHeader(
     titleTestTag: String,
 ) {
     Column(
-        modifier = Modifier.padding(start = PeakSpacing.xl, end = PeakSpacing.xl, top = PeakSpacing.xl),
+        modifier = Modifier.padding(horizontal = PeakSpacing.xl),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            repeat(STEP_COUNT) { index ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(dimensionResource(R.dimen.onboarding_progress_height))
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(
-                            if (index < step) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            }
-                        ),
-                )
-            }
-        }
         Image(
             painter = painterResource(illustration),
             // Decorative: the title and body next to it say what the step is about.

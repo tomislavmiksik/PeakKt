@@ -93,6 +93,7 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
     // Until the check finishes, show Connect (disabled): the usual case on Android 14 and later.
     val isMissing = !state.isLoading && !state.isHealthConnectAvailable
     OnboardingStepFrame(
+        progressStep = 1,
         actions = {
             Button(
                 onClick = { onAction(OnboardingAction.Connect) },

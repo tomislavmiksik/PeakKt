@@ -51,6 +51,7 @@ private const val PERCENT = 100
 @Composable
 internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
     OnboardingStepFrame(
+        progressStep = 2,
         actions = {
             if (state.saveFailed) {
                 Text(
