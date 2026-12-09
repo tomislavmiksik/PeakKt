@@ -91,14 +91,35 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `without Health Connect, Connect goes straight to the calculator`() = runTest(dispatcher) {
+    fun `without Health Connect, the main button opens Google Play and step 1 stays`() = runTest(dispatcher) {
         healthConnect.available = false
         val (viewModel, events) = createViewModel()
 
         send(viewModel, OnboardingAction.Next, OnboardingAction.Connect)
 
+        assertFalse(viewModel.state.isHealthConnectAvailable)
+        assertEquals(OnboardingStep.HealthConnect, viewModel.state.step)
+        assertEquals(listOf(OnboardingEvent.OpenHealthConnectInstall), events)
+
+        send(viewModel, OnboardingAction.Later)
         assertEquals(OnboardingStep.Calculator, viewModel.state.step)
-        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `back from Google Play with Health Connect installed, Connect asks for permissions`() = runTest(dispatcher) {
+        healthConnect.available = false
+        val (viewModel, events) = createViewModel()
+        send(viewModel, OnboardingAction.Next, OnboardingAction.Connect)
+
+        healthConnect.available = true
+        send(viewModel, OnboardingAction.Resumed)
+        send(viewModel, OnboardingAction.Connect)
+
+        assertTrue(viewModel.state.isHealthConnectAvailable)
+        assertEquals(
+            listOf(OnboardingEvent.OpenHealthConnectInstall, OnboardingEvent.LaunchPermissionRequest(setOf("steps"))),
+            events,
+        )
     }
 
     @Test

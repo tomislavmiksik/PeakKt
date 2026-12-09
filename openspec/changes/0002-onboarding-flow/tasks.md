@@ -32,7 +32,7 @@
       error, warning)
 - [x] 3.5 `PlaceholderKind.MyRegimen`, and opening it on top of Home after Manual
 - [x] 3.6 Test IDs from design.md; first screen built: screenshot to the developer
-- [ ] 3.7 Step 1 without Health Connect ("Get Health Connect"), once that decision is made
+- [x] 3.7 Step 1 without Health Connect ("Get Health Connect"), once that decision is made
 
 ## 4. Flows
 
@@ -79,3 +79,6 @@
   go-ahead before the flows. If `installDevDebug` fails in `kspDevDebugKotlin` with "Number
   of loaded files in snapshots differs", rerun once with `-Pksp.incremental=false` (stale
   KSP cache, not the code).
+- 2026-12-09: Missing Health Connect decided as (b). The Play Store helper moved from Home to
+  `ui/base/HealthConnectInstall.kt`, so both screens use the same link. The scenario stays
+  manual: emulator-5554 is Android 14+, where Health Connect is part of the system.

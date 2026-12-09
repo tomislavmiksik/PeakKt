@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Info
@@ -89,6 +90,8 @@ private val permissionRows = listOf(
 
 @Composable
 internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    // Until the check finishes, show Connect (disabled): the usual case on Android 14 and later.
+    val isMissing = !state.isLoading && !state.isHealthConnectAvailable
     OnboardingStepFrame(
         actions = {
             Button(
@@ -98,9 +101,9 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
-                    .testTag("onboarding-hc-connect"),
+                    .testTag(if (isMissing) "onboarding-hc-get" else "onboarding-hc-connect"),
             ) {
-                Text(stringResource(R.string.onboarding_hc_connect))
+                Text(stringResource(if (isMissing) R.string.onboarding_hc_get else R.string.onboarding_hc_connect))
             }
             TextButton(
                 onClick = { onAction(OnboardingAction.Later) },
@@ -120,6 +123,7 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
             body = stringResource(R.string.onboarding_hc_body),
             titleTestTag = "onboarding-hc-title",
         )
+        if (isMissing) MissingNotice()
         Column(
             modifier = Modifier
                 .padding(start = PeakSpacing.lg, end = PeakSpacing.lg, top = PeakSpacing.xl)
@@ -150,6 +154,40 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
                 text = stringResource(R.string.onboarding_hc_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Health Connect isn't installed (Android 11 to 13) or needs an update. */
+@Composable
+private fun MissingNotice() {
+    Row(
+        modifier = Modifier
+            .padding(start = PeakSpacing.lg, end = PeakSpacing.lg, top = PeakSpacing.xl)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(PeakSpacing.lg)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Download,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
+            Text(
+                text = stringResource(R.string.onboarding_hc_missing_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.testTag("onboarding-hc-missing"),
+            )
+            Text(
+                text = stringResource(R.string.onboarding_hc_missing_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
     }
@@ -220,7 +258,25 @@ private fun PermissionRow.colors(): Pair<Color, Color> = when (name) {
 @Composable
 private fun HealthConnectStepPreview() = PeakPreview {
     OnboardingScreen(
-        state = OnboardingState(isLoading = false, step = OnboardingStep.HealthConnect),
+        state = OnboardingState(
+            isLoading = false,
+            step = OnboardingStep.HealthConnect,
+            isHealthConnectAvailable = true,
+        ),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun HealthConnectStepMissingPreview() = PeakPreview {
+    OnboardingScreen(
+        state = OnboardingState(
+            isLoading = false,
+            step = OnboardingStep.HealthConnect,
+            isHealthConnectAvailable = false,
+        ),
         onAction = {},
     )
 }
@@ -232,6 +288,7 @@ private fun HealthConnectStepWaitingPreview() = PeakPreview {
         state = OnboardingState(
             isLoading = false,
             step = OnboardingStep.HealthConnect,
+            isHealthConnectAvailable = true,
             isRequestingPermissions = true,
         ),
         onAction = {},

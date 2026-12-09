@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -42,10 +43,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
 /** Welcome plus the two steps after it; the dots on Welcome count all three. */
@@ -61,12 +64,19 @@ fun OnboardingRouteScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.trySendAction(OnboardingAction.Resumed)
+        onPauseOrDispose {}
+    }
 
     EventsEffect(viewModel) { event ->
         when (event) {
             is OnboardingEvent.LaunchPermissionRequest -> onLaunchPermissionRequest(event.permissions)
             OnboardingEvent.NavigateToHome -> onNavigateToHome()
             OnboardingEvent.NavigateToMyRegimen -> onNavigateToMyRegimen()
+            OnboardingEvent.OpenHealthConnectInstall -> context.openHealthConnectInstall()
         }
     }
 

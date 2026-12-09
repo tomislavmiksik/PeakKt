@@ -43,6 +43,9 @@
     <string name="onboarding_hc_note">You can change permissions any time in Profile or in Health Connect settings.</string>
     <string name="onboarding_hc_connect">Connect</string>
     <string name="onboarding_hc_later">Later</string>
+    <string name="onboarding_hc_get">Get Health Connect</string>
+    <string name="onboarding_hc_missing_title">Health Connect isn\'t installed</string>
+    <string name="onboarding_hc_missing_body">Get it from Google Play, then come back here to connect. You can also go on without it and connect later.</string>
 
     <string name="onboarding_calc_title">How many blocks do you need?</string>
     <string name="onboarding_calc_body">Enter calories and protein and Peak suggests blocks for each day type. You can change everything later in My regimen.</string>

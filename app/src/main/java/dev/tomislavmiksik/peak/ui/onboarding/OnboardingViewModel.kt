@@ -29,10 +29,7 @@ class OnboardingViewModel @Inject constructor(
 ) {
 
     init {
-        viewModelScope.launch {
-            val available = healthConnectRepository.isAvailable()
-            sendAction(OnboardingAction.Internal.HealthConnectAvailable(available))
-        }
+        checkHealthConnect()
         viewModelScope.launch {
             // For drawing the suggestion only. Save reads them again and reports a failure, so a
             // failed read here never ends up stored as targets.
@@ -64,6 +61,8 @@ class OnboardingViewModel @Inject constructor(
             is OnboardingAction.SplitChanged -> updateInputs { it.copy(carbShare = action.carbShare) }
             OnboardingAction.Save -> save()
             OnboardingAction.Manual -> finish(OnboardingEvent.NavigateToMyRegimen)
+            // Back from Google Play: Health Connect may be installed now.
+            OnboardingAction.Resumed -> checkHealthConnect()
             is OnboardingAction.Internal.HealthConnectAvailable -> mutableStateFlow.update {
                 it.copy(isLoading = false, isHealthConnectAvailable = action.available)
             }
@@ -75,6 +74,13 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.Internal.SaveFailed -> mutableStateFlow.update {
                 it.copy(isSaving = false, saveFailed = true)
             }
+        }
+    }
+
+    private fun checkHealthConnect() {
+        viewModelScope.launch {
+            val available = healthConnectRepository.isAvailable()
+            sendAction(OnboardingAction.Internal.HealthConnectAvailable(available))
         }
     }
 
@@ -96,8 +102,9 @@ class OnboardingViewModel @Inject constructor(
                 mutableStateFlow.update { it.copy(isRequestingPermissions = true) }
                 sendEvent(OnboardingEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
             }
-            // Without Health Connect there's nothing to ask; Home offers to install it.
-            else -> goTo(OnboardingStep.Calculator)
+            // Missing or out of date: the button reads "Get Health Connect" and opens Google Play.
+            // The step stays; Resumed checks again when the person comes back.
+            else -> sendEvent(OnboardingEvent.OpenHealthConnectInstall)
         }
     }
 
@@ -212,6 +219,7 @@ sealed class OnboardingEvent {
     data class LaunchPermissionRequest(val permissions: Set<String>) : OnboardingEvent()
     data object NavigateToHome : OnboardingEvent()
     data object NavigateToMyRegimen : OnboardingEvent()
+    data object OpenHealthConnectInstall : OnboardingEvent()
 }
 
 sealed class OnboardingAction {
@@ -226,6 +234,7 @@ sealed class OnboardingAction {
     data class SplitChanged(val carbShare: Int) : OnboardingAction()
     data object Save : OnboardingAction()
     data object Manual : OnboardingAction()
+    data object Resumed : OnboardingAction()
 
     sealed class Internal : OnboardingAction() {
         data class HealthConnectAvailable(val available: Boolean) : Internal()

@@ -1,7 +1,7 @@
 # 0002 Onboarding: welcome, Health Connect and block calculator
 
 Ticket: [ticket.md](ticket.md)
-Status: agreed (2026-12-09, except the decision on a phone without Health Connect)
+Status: agreed (2026-12-09)
 
 ## Why
 
@@ -145,7 +145,7 @@ the system.
   "Physical activity" permission, and the app's screens would need a second data source;
   it belongs in a separate ticket if wanted.
 - Means: (b) no permission; it uses Health Connect's own Play Store link.
-- Decided: open (scenario written for (b); built last)
+- Decided: (b), Tomislav, 2026-12-09
 
 ## Assumptions
 
@@ -158,8 +158,9 @@ the system.
   protein is under 50 g or over 300 g, or any suggested count is over 15 blocks.
 - If the app is closed during onboarding, it starts again at Welcome. Nothing is stored
   until the last step.
-- Without Health Connect on the device, Connect goes straight to step 2, as "Get Started"
-  does today. Home then shows "Health Connect isn't installed".
+- "Get Health Connect" is also what step 1 shows when Health Connect is installed but needs
+  an update (Android reports both the same way to Peak); the Play Store page then offers
+  Update. Step 1 checks again each time Peak comes back to the front.
 - Welcome keeps `illustration_hiker_start` and the test ID `onboarding-title` on its title,
   so the existing flows keep finding it.
 - The 15% for hidden macros is a fixed number, not a setting.

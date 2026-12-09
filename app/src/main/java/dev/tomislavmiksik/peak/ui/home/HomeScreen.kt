@@ -3,7 +3,6 @@ package dev.tomislavmiksik.peak.ui.home
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +37,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
+import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.home.components.ClimbCard
 import dev.tomislavmiksik.peak.ui.home.components.NutritionCard
@@ -236,29 +236,7 @@ private fun Context.openHealthConnectSettings() {
     }
 }
 
-private fun Context.openHealthConnectInstall() {
-    val uri = Uri.parse(
-        "market://details?id=$HEALTH_CONNECT_PACKAGE&url=healthconnect%3A%2F%2Fonboarding",
-    )
-    try {
-        startActivity(
-            Intent(Intent.ACTION_VIEW, uri)
-                .setPackage(PLAY_STORE_PACKAGE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    } catch (_: ActivityNotFoundException) {
-        startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
-
 private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
-private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
-private const val PLAY_STORE_PACKAGE = "com.android.vending"
 
 //region Previews
 private val previewToday = LocalDate.of(2026, 12, 1)

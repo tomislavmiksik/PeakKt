@@ -29,6 +29,7 @@ Test IDs (`onboarding-…`):
 | Welcome title (kept from today) | `onboarding-title` |
 | Next, Skip | `onboarding-next`, `onboarding-skip` |
 | Step 1 title, Connect, Later | `onboarding-hc-title`, `onboarding-hc-connect`, `onboarding-hc-later` |
+| Step 1 without Health Connect | `onboarding-hc-get` (in place of `onboarding-hc-connect`), `onboarding-hc-missing` |
 | Step 1 rows | `onboarding-hc-row-steps`, `-sleep`, `-heart-rate`, `-workouts`, `-body` |
 | Step 2 title | `onboarding-calc-title` |
 | Tabs (`PeakTabs`, by index) | `onboarding-calc-tab-0` (training), `onboarding-calc-tab-1` (rest) |
