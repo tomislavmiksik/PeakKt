@@ -56,10 +56,6 @@
     <string name="onboarding_calc_protein">Protein</string>
     <string name="onboarding_calc_unit_kcal">kcal</string>
     <string name="onboarding_calc_unit_g">g</string>
-    <string name="onboarding_calc_split">Remainder: carbs / fat</string>
-    <string name="onboarding_calc_split_value">%1$d / %2$d</string>
-    <string name="onboarding_calc_more_fat">More fat</string>
-    <string name="onboarding_calc_more_carbs">More carbs</string>
     <string name="onboarding_calc_suggestion_training">Suggestion for a training day</string>
     <string name="onboarding_calc_suggestion_rest">Suggestion for a rest day</string>
     <string name="onboarding_calc_protein_blocks">protein blocks</string>
@@ -72,6 +68,11 @@
     <string name="onboarding_calc_missing_protein">Enter your daily protein.</string>
     <string name="onboarding_calc_protein_over_calories">Protein alone is more than the calories. Lower the protein or raise the calories.</string>
     <string name="onboarding_calc_save_failed">Couldn’t save your blocks. Try again.</string>
+    <string name="onboarding_calc_fewer_carb_blocks">Fewer carb blocks</string>
+    <string name="onboarding_calc_more_carb_blocks">More carb blocks</string>
+    <string name="onboarding_calc_fewer_fat_blocks">Fewer fat blocks</string>
+    <string name="onboarding_calc_more_fat_blocks">More fat blocks</string>
+    <string name="onboarding_calc_reset">Reset to suggestion</string>
     <string name="onboarding_calc_manual">Manual</string>
     <string name="onboarding_calc_save">Save and start</string>
 

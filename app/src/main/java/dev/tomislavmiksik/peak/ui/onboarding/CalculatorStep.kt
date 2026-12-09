@@ -3,22 +3,30 @@ package dev.tomislavmiksik.peak.ui.onboarding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,7 +123,7 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
         Spacer(Modifier.height(PeakSpacing.md))
         InputsCard(state.currentInputs, onAction)
         Spacer(Modifier.height(PeakSpacing.md))
-        SuggestionCard(state.selectedDay, state.suggestion)
+        SuggestionCard(state.selectedDay, state.suggestion, state.currentInputs.isAdjusted, onAction)
         Spacer(Modifier.height(PeakSpacing.sm))
     }
 }
@@ -146,8 +154,6 @@ private fun InputsCard(inputs: DayInputs, onAction: (OnboardingAction) -> Unit) 
             testTag = "onboarding-calc-protein",
             imeAction = ImeAction.Done,
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        SplitSlider(inputs.carbShare) { onAction(OnboardingAction.SplitChanged(it)) }
     }
 }
 
@@ -221,57 +227,24 @@ private fun fieldGrowth(fontScale: Float) = 1f + (fontScale.coerceAtLeast(1f) - 
 private const val FIELD_GROWTH_PER_SCALE = 0.3f
 
 @Composable
-private fun SplitSlider(carbShare: Int, onChange: (Int) -> Unit) {
-    val range = DayInputs.MIN_CARB_SHARE..DayInputs.MAX_CARB_SHARE
-    Column(
-        modifier = Modifier.padding(vertical = PeakSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = stringResource(R.string.onboarding_calc_split),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.onboarding_calc_split_value, carbShare, PERCENT - carbShare),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("onboarding-calc-split-value"),
-            )
-        }
-        Slider(
-            value = carbShare.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            // Steps between the ends: 40, 45, … 90.
-            steps = (range.last - range.first) / DayInputs.CARB_SHARE_STEP - 1,
-            modifier = Modifier.testTag("onboarding-calc-split"),
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = stringResource(R.string.onboarding_calc_more_fat),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(R.string.onboarding_calc_more_carbs),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SuggestionCard(day: BuiltInDayType, suggestion: BlockSuggestion) {
+private fun SuggestionCard(
+    day: BuiltInDayType,
+    suggestion: BlockSuggestion,
+    isAdjusted: Boolean,
+    onAction: (OnboardingAction) -> Unit,
+) {
     val invalid = suggestion is BlockSuggestion.Invalid
     Column(
         modifier = Modifier
             .padding(horizontal = PeakSpacing.lg)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(
-                if (invalid) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+                // A calm surface: the tiles and their macro colours carry the emphasis.
+                if (invalid) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
             )
             .padding(PeakSpacing.xl)
             // Read out again when the numbers change as the person types.
@@ -288,13 +261,18 @@ private fun SuggestionCard(day: BuiltInDayType, suggestion: BlockSuggestion) {
                     .testTag("onboarding-calc-error"),
             )
 
-            is BlockSuggestion.Valid -> ValidSuggestion(day, suggestion)
+            is BlockSuggestion.Valid -> ValidSuggestion(day, suggestion, isAdjusted, onAction)
         }
     }
 }
 
 @Composable
-private fun ValidSuggestion(day: BuiltInDayType, suggestion: BlockSuggestion.Valid) {
+private fun ValidSuggestion(
+    day: BuiltInDayType,
+    suggestion: BlockSuggestion.Valid,
+    isAdjusted: Boolean,
+    onAction: (OnboardingAction) -> Unit,
+) {
     val colors = PeakTheme.extendedColors
     Text(
         text = stringResource(
@@ -304,9 +282,12 @@ private fun ValidSuggestion(day: BuiltInDayType, suggestion: BlockSuggestion.Val
             }
         ),
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
         BlockTile(
             count = suggestion.proteinBlocks,
             grams = suggestion.proteinGrams,
@@ -322,7 +303,15 @@ private fun ValidSuggestion(day: BuiltInDayType, suggestion: BlockSuggestion.Val
             color = colors.macroCarb.color,
             testTag = "onboarding-calc-carb",
             modifier = Modifier.weight(1f),
-        )
+        ) {
+            BlockStepper(
+                count = suggestion.carbBlocks,
+                decreaseLabel = stringResource(R.string.onboarding_calc_fewer_carb_blocks),
+                increaseLabel = stringResource(R.string.onboarding_calc_more_carb_blocks),
+                onChange = { onAction(OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, it)) },
+                testTag = "onboarding-calc-carb",
+            )
+        }
         BlockTile(
             count = suggestion.fatBlocks,
             grams = suggestion.fatGrams,
@@ -330,7 +319,15 @@ private fun ValidSuggestion(day: BuiltInDayType, suggestion: BlockSuggestion.Val
             color = colors.macroFat.color,
             testTag = "onboarding-calc-fat",
             modifier = Modifier.weight(1f),
-        )
+        ) {
+            BlockStepper(
+                count = suggestion.fatBlocks,
+                decreaseLabel = stringResource(R.string.onboarding_calc_fewer_fat_blocks),
+                increaseLabel = stringResource(R.string.onboarding_calc_more_fat_blocks),
+                onChange = { onAction(OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, it)) },
+                testTag = "onboarding-calc-fat",
+            )
+        }
     }
     Text(
         text = stringResource(
@@ -339,9 +336,17 @@ private fun ValidSuggestion(day: BuiltInDayType, suggestion: BlockSuggestion.Val
             (BlockCalculator.HIDDEN_MACRO_SHARE * PERCENT).roundToInt(),
         ),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag("onboarding-calc-total"),
     )
+    if (isAdjusted) {
+        TextButton(
+            onClick = { onAction(OnboardingAction.ResetBlocks) },
+            modifier = Modifier.testTag("onboarding-calc-reset"),
+        ) {
+            Text(stringResource(R.string.onboarding_calc_reset))
+        }
+    }
     if (suggestion.isUnlikely) {
         Text(
             text = stringResource(R.string.onboarding_calc_warning),
@@ -365,9 +370,12 @@ private fun BlockTile(
     color: Color,
     testTag: String,
     modifier: Modifier = Modifier,
+    adjust: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
+            // Tiles in a row share the tallest one's height, so the steppers line up.
+            .fillMaxHeight()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(PeakSpacing.md),
@@ -390,6 +398,49 @@ private fun BlockTile(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("$testTag-grams"),
         )
+        if (adjust != null) {
+            Spacer(Modifier.weight(1f))
+            adjust()
+        }
+    }
+}
+
+/**
+ * − and + under a tile's count. The buttons are drawn small to fit a third of the width;
+ * Material keeps each one's touch target at 48dp, and each has its own label for TalkBack.
+ */
+@Composable
+private fun BlockStepper(
+    count: Int,
+    decreaseLabel: String,
+    increaseLabel: String,
+    onChange: (delta: Int) -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = PeakSpacing.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        FilledTonalIconButton(
+            onClick = { onChange(-1) },
+            enabled = count > 0,
+            modifier = Modifier
+                .size(PeakSpacing.xxl)
+                .testTag("$testTag-decrease"),
+        ) {
+            Icon(Icons.Outlined.Remove, contentDescription = decreaseLabel)
+        }
+        FilledTonalIconButton(
+            onClick = { onChange(1) },
+            enabled = count < DayInputs.MAX_ADJUSTED_BLOCKS,
+            modifier = Modifier
+                .size(PeakSpacing.xxl)
+                .testTag("$testTag-increase"),
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = increaseLabel)
+        }
     }
 }
 
@@ -435,6 +486,13 @@ private fun CalculatorProteinOverCaloriesPreview() = PeakPreview {
 @Composable
 private fun CalculatorUnlikelyPreview() = PeakPreview {
     OnboardingScreen(state = calculatorState(inputs = DayInputs(kcal = "9000")), onAction = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CalculatorAdjustedPreview() = PeakPreview {
+    OnboardingScreen(state = calculatorState(inputs = DayInputs(carbBlocks = 6, fatBlocks = 1)), onAction = {})
 }
 
 @PreviewLightDark

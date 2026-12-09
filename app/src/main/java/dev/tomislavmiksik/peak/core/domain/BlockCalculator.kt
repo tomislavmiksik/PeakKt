@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.domain
 
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import kotlin.math.roundToInt
 
 /**
@@ -52,15 +53,28 @@ object BlockCalculator {
         val proteinBlocks = (proteinGrams.toDouble() / sizes.proteinGrams).roundToInt()
         val carbBlocks = (carbGrams / sizes.carbGrams).roundToInt()
         val fatBlocks = (fatGrams / sizes.fatGrams).roundToInt()
+        return withBlocks(CalculatorInputs(kcal, proteinGrams, carbShare), proteinBlocks, carbBlocks, fatBlocks, sizes)
+    }
 
+    /**
+     * Grams, total and the unusual-values check for given block counts: the suggestion's own, or
+     * carb and fat counts the person adjusted by hand. [entered] is what was typed, for the check.
+     */
+    fun withBlocks(
+        entered: CalculatorInputs,
+        proteinBlocks: Int,
+        carbBlocks: Int,
+        fatBlocks: Int,
+        sizes: BlockSizes,
+    ): BlockSuggestion.Valid {
         val blockKcal = proteinBlocks * sizes.proteinGrams * KCAL_PER_GRAM_PROTEIN +
             carbBlocks * sizes.carbGrams * KCAL_PER_GRAM_CARBS +
             fatBlocks * sizes.fatGrams * KCAL_PER_GRAM_FAT
         val totalKcal = (blockKcal * (1 + HIDDEN_MACRO_SHARE) / TOTAL_ROUNDING_KCAL).roundToInt() *
             TOTAL_ROUNDING_KCAL
 
-        val unlikely = kcal !in LIKELY_MIN_KCAL..LIKELY_MAX_KCAL ||
-            proteinGrams !in LIKELY_MIN_PROTEIN_GRAMS..LIKELY_MAX_PROTEIN_GRAMS ||
+        val unlikely = entered.kcal !in LIKELY_MIN_KCAL..LIKELY_MAX_KCAL ||
+            entered.proteinGrams !in LIKELY_MIN_PROTEIN_GRAMS..LIKELY_MAX_PROTEIN_GRAMS ||
             maxOf(proteinBlocks, carbBlocks, fatBlocks) > LIKELY_MAX_BLOCKS
 
         return BlockSuggestion.Valid(

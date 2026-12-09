@@ -192,6 +192,54 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `carb and fat blocks set by hand change the total and are what Save stores`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+
+        send(
+            viewModel,
+            OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1),
+            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, -1),
+            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, 1),
+            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, 1),
+        )
+
+        val shown = viewModel.state.suggestion as BlockSuggestion.Valid
+        assertEquals(7 to 6, shown.proteinBlocks to shown.carbBlocks)
+        assertEquals(3, shown.fatBlocks)
+        assertEquals(180 to 30, shown.carbGrams to shown.fatGrams)
+        // (700 + 720 + 270) kcal of blocks plus 15 %, to the nearest 100.
+        assertEquals(1900, shown.totalKcal)
+        assertTrue(viewModel.state.currentInputs.isAdjusted)
+
+        send(viewModel, OnboardingAction.Save)
+        assertEquals(
+            DayTargets("training", 7, 6, 3, CalculatorInputs(1700, 170, 75)),
+            regimen.dayTargets.first().first(),
+        )
+    }
+
+    @Test
+    fun `a new input or Reset brings back the suggestion, and blocks don't go below zero`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        fun carbs() = (viewModel.state.suggestion as BlockSuggestion.Valid).carbBlocks
+        fun fat() = (viewModel.state.suggestion as BlockSuggestion.Valid).fatBlocks
+
+        send(viewModel, OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1), OnboardingAction.ProteinChanged("200"))
+        assertEquals(5, carbs())
+        assertFalse(viewModel.state.currentInputs.isAdjusted)
+
+        send(viewModel, OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1), OnboardingAction.ResetBlocks)
+        assertEquals(5, carbs())
+
+        send(viewModel, *Array(4) { OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, -1) })
+        assertEquals(0, fat())
+
+        // Each day type keeps its own: Rest day is untouched.
+        send(viewModel, OnboardingAction.SelectDay(BuiltInDayType.Rest))
+        assertFalse(viewModel.state.currentInputs.isAdjusted)
+    }
+
+    @Test
     fun `stored block sizes are used for the suggestion and the save`() = runTest(dispatcher) {
         val sizes = BlockSizes(proteinGrams = 20, carbGrams = 25, fatGrams = 5)
         val custom = FakeRegimenRepository(sizes)

@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Carb and fat blocks can be set by hand, and Reset brings back the suggestion (onboarding)
+# Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g. Later skips
+# Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+
+# Given: the suggestion for the starting values, 7 / 5 / 2, no reset link
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-fat-decrease
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "2" }
+- assertNotVisible:
+    id: onboarding-calc-reset
+
+# When: one more carb block, one fewer fat block
+- tapOn:
+    id: onboarding-calc-carb-increase
+- tapOn:
+    id: onboarding-calc-fat-decrease
+
+# Then: 6 carb blocks (180 g), 1 fat block (10 g), protein unchanged, the total follows
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "7" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "1" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "10 g" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-total
+- assertVisible: { id: onboarding-calc-total, text: ".*about ~1700 kcal.*" }
+- tapOn:
+    id: onboarding-calc-carb-increase
+# 7 / 7 / 1: (700 + 840 + 90) kcal plus 15 % is 1875, about 1900
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "7" }
+- assertVisible: { id: onboarding-calc-total, text: ".*about ~1900 kcal.*" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-reset
+- takeScreenshot: calculator-adjust-adjusted
+
+# And: Reset to suggestion brings back 5 and 2, and the link goes away
+- tapOn:
+    id: onboarding-calc-reset
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "2" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-total
+- assertVisible: { id: onboarding-calc-total, text: ".*about ~1700 kcal.*" }
+- assertNotVisible:
+    id: onboarding-calc-reset
+- takeScreenshot: calculator-adjust-reset

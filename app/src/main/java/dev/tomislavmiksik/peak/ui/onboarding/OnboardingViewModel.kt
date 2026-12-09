@@ -58,7 +58,8 @@ class OnboardingViewModel @Inject constructor(
                 it.copy(proteinGrams = action.text.digitsOnly(PROTEIN_DIGITS))
             }
 
-            is OnboardingAction.SplitChanged -> updateInputs { it.copy(carbShare = action.carbShare) }
+            is OnboardingAction.AdjustBlocks -> adjustBlocks(action.macro, action.delta)
+            OnboardingAction.ResetBlocks -> updateDay { it.copy(carbBlocks = null, fatBlocks = null) }
             OnboardingAction.Save -> save()
             OnboardingAction.Manual -> finish(OnboardingEvent.NavigateToMyRegimen)
             // Back from Google Play: Health Connect may be installed now.
@@ -108,8 +109,23 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    private fun updateInputs(change: (DayInputs) -> DayInputs) = mutableStateFlow.update {
+    /** A new calorie, protein or split value: the suggestion starts over, without hand-set blocks. */
+    private fun updateInputs(change: (DayInputs) -> DayInputs) =
+        updateDay { change(it).copy(carbBlocks = null, fatBlocks = null) }
+
+    private fun updateDay(change: (DayInputs) -> DayInputs) = mutableStateFlow.update {
         it.copy(inputs = it.inputs + (it.selectedDay to change(it.inputs.getValue(it.selectedDay))), saveFailed = false)
+    }
+
+    private fun adjustBlocks(macro: AdjustableMacro, delta: Int) {
+        val shown = state.suggestion as? BlockSuggestion.Valid ?: return
+        val range = 0..DayInputs.MAX_ADJUSTED_BLOCKS
+        updateDay {
+            when (macro) {
+                AdjustableMacro.Carbs -> it.copy(carbBlocks = (shown.carbBlocks + delta).coerceIn(range))
+                AdjustableMacro.Fat -> it.copy(fatBlocks = (shown.fatBlocks + delta).coerceIn(range))
+            }
+        }
     }
 
     private fun save() {
@@ -139,12 +155,8 @@ class OnboardingViewModel @Inject constructor(
             proteinGrams = requireNotNull(inputs.proteinGrams.toIntOrNull()),
             carbShare = inputs.carbShare,
         )
-        val blocks = BlockCalculator.suggest(
-            calculatorInputs.kcal,
-            calculatorInputs.proteinGrams,
-            calculatorInputs.carbShare,
-            sizes,
-        ) as BlockSuggestion.Valid
+        // What the screen shows, hand-set carb and fat blocks included.
+        val blocks = inputs.suggestion(sizes) as BlockSuggestion.Valid
         return DayTargets(day.id, blocks.proteinBlocks, blocks.carbBlocks, blocks.fatBlocks, calculatorInputs)
     }
 
@@ -170,20 +182,41 @@ private fun String.digitsOnly(maxLength: Int) = filter(Char::isDigit).take(maxLe
 
 enum class OnboardingStep { Welcome, HealthConnect, Calculator }
 
-/** What the person typed for one day type; text, so a field can be empty while editing. */
+/**
+ * What the person entered for one day type; text, so a field can be empty while editing.
+ * [carbBlocks] and [fatBlocks] are counts set by hand with the steppers, null while the
+ * suggestion's own count stands.
+ */
 data class DayInputs(
     val kcal: String = DEFAULT_KCAL,
     val proteinGrams: String = DEFAULT_PROTEIN,
     val carbShare: Int = DEFAULT_CARB_SHARE,
+    val carbBlocks: Int? = null,
+    val fatBlocks: Int? = null,
 ) {
+    val isAdjusted: Boolean get() = carbBlocks != null || fatBlocks != null
+
+    /** The calculator's suggestion, with the hand-set carb and fat counts in place of its own. */
+    fun suggestion(sizes: BlockSizes): BlockSuggestion {
+        val kcalValue = kcal.toIntOrNull()
+        val proteinValue = proteinGrams.toIntOrNull()
+        val suggested = BlockCalculator.suggest(kcalValue, proteinValue, carbShare, sizes)
+        if (suggested !is BlockSuggestion.Valid || !isAdjusted) return suggested
+        return BlockCalculator.withBlocks(
+            entered = CalculatorInputs(requireNotNull(kcalValue), requireNotNull(proteinValue), carbShare),
+            proteinBlocks = suggested.proteinBlocks,
+            carbBlocks = carbBlocks ?: suggested.carbBlocks,
+            fatBlocks = fatBlocks ?: suggested.fatBlocks,
+            sizes = sizes,
+        )
+    }
+
     companion object {
         // The canvas's starting values.
         const val DEFAULT_KCAL = "1700"
         const val DEFAULT_PROTEIN = "170"
         const val DEFAULT_CARB_SHARE = 75
-        const val MIN_CARB_SHARE = 40
-        const val MAX_CARB_SHARE = 90
-        const val CARB_SHARE_STEP = 5
+        const val MAX_ADJUSTED_BLOCKS = 40
     }
 }
 
@@ -204,16 +237,11 @@ data class OnboardingState(
 
     val canSave: Boolean get() = !isSaving && suggestion is BlockSuggestion.Valid
 
-    fun suggestionFor(day: BuiltInDayType): BlockSuggestion {
-        val dayInputs = inputs.getValue(day)
-        return BlockCalculator.suggest(
-            kcal = dayInputs.kcal.toIntOrNull(),
-            proteinGrams = dayInputs.proteinGrams.toIntOrNull(),
-            carbShare = dayInputs.carbShare,
-            sizes = blockSizes,
-        )
-    }
+    fun suggestionFor(day: BuiltInDayType): BlockSuggestion = inputs.getValue(day).suggestion(blockSizes)
 }
+
+/** The macros whose blocks can be set by hand; protein follows the protein entered. */
+enum class AdjustableMacro { Carbs, Fat }
 
 sealed class OnboardingEvent {
     data class LaunchPermissionRequest(val permissions: Set<String>) : OnboardingEvent()
@@ -231,7 +259,8 @@ sealed class OnboardingAction {
     data class SelectDay(val day: BuiltInDayType) : OnboardingAction()
     data class CaloriesChanged(val text: String) : OnboardingAction()
     data class ProteinChanged(val text: String) : OnboardingAction()
-    data class SplitChanged(val carbShare: Int) : OnboardingAction()
+    data class AdjustBlocks(val macro: AdjustableMacro, val delta: Int) : OnboardingAction()
+    data object ResetBlocks : OnboardingAction()
     data object Save : OnboardingAction()
     data object Manual : OnboardingAction()
     data object Resumed : OnboardingAction()
