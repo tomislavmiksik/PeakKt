@@ -62,8 +62,8 @@ block calculator, and Home SHALL afterwards show the state that matches the acce
   Connect", which opens Health Connect in Google Play
 - **AND** Later opens step 2, and after Save and start Home shows "Health Connect isn't
   installed"
-- **VERIFY** manual (needs an Android 13 or older device or image without Health Connect;
-  emulator-5554 runs Android 14+, where it is part of the system)
+- **VERIFY** flow `.maestro/onboarding/health-connect-missing.yaml` on emulator-5556
+  (`peak_api33`, Android 13 without Health Connect; tagged `no-health-connect`)
 
 ### Requirement: Block suggestion
 

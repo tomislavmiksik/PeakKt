@@ -19,15 +19,17 @@ default JDK (24) breaks detekt.
 | Unit tests, lint | `./gradlew testDevDebugUnitTest detekt` |
 | Build for the flows | `ANDROID_SERIAL=emulator-5554 ./gradlew installProdRelease` |
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
-| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak .maestro` |
+| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak --exclude-tags no-health-connect .maestro` |
+| Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.tomislavmiksik.peak --include-tags no-health-connect .maestro` |
 
 - Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
   `.template`, gitignored) × build types `debug`, `release`. Release has R8 off
   (`isMinifyEnabled = false`) and is signed with the local debug keystore.
 - Design values come from the `PeakTheme` tokens in `ui/theme`; the project's detekt rule
   `HardcodedDesignValue` fails on `dp`, `sp` and `Color(…)` literals elsewhere.
-- On this machine, flows run on `emulator-5554` only. Never restart or kill adb: a phone may
-  be connected.
+- On this machine, flows run on `emulator-5554`, and those tagged `no-health-connect` on
+  `emulator-5556` (`peak_api33`, Android 13, no Health Connect). Never restart or kill adb:
+  a phone may be connected.
 
 ### Flows
 

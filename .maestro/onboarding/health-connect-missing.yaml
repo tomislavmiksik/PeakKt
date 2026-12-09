@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+tags: [onboarding, no-health-connect]
+---
+# Scenario: Without Health Connect, step 1 offers to get it and Later still goes on (onboarding)
+# Runs only on a device without Health Connect: Android 13 or older, Health Connect not
+# installed (the emulator peak_api33, emulator-5556). Other runs exclude the tag
+# no-health-connect; see AGENTS.md.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+
+# Then: step 1 says Health Connect isn't installed, and the main button is Get Health Connect
+- extendedWaitUntil:
+    visible:
+      id: onboarding-hc-missing
+      text: "Health Connect isn.t installed"
+    timeout: 10000
+- assertVisible:
+    text: "Get Health Connect"
+    childOf:
+      id: onboarding-hc-get
+- assertNotVisible:
+    id: onboarding-hc-connect
+- takeScreenshot: health-connect-missing-step-one
+
+# And: Get Health Connect leaves Peak for Google Play (the store app, or the browser without it)
+- tapOn:
+    id: onboarding-hc-get
+- extendedWaitUntil:
+    notVisible:
+      id: onboarding-hc-title
+    timeout: 10000
+- takeScreenshot: health-connect-missing-play
+
+# And: back in Peak, still on step 1; Later opens step 2
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: onboarding-hc-get
+    timeout: 10000
+- tapOn:
+    id: onboarding-hc-later
+- assertVisible: "Step 2 of 2"
+
+# And: after Save and start, Home says Health Connect isn't installed
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: "Health Connect isn.t installed"
+    timeout: 15000
+- takeScreenshot: health-connect-missing-home
