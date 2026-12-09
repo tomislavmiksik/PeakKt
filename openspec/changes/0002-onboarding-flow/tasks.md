@@ -36,17 +36,16 @@
 
 ## 4. Flows
 
-- [ ] 4.1 Update `.maestro/smoke/app-starts.yaml` (Welcome's new title) and
+- [x] 4.1 Update `.maestro/smoke/app-starts.yaml` (Welcome's new title) and
       `.maestro/_peak/start-on-home.yaml` (Next, Later, Save and start), because the
       behaviour they walk through changed; in their own commit saying so
-- [ ] 4.2 `.maestro/onboarding/welcome-to-step-one.yaml`
-- [ ] 4.3 `.maestro/onboarding/health-connect-allow.yaml`, `health-connect-deny.yaml`,
-      `health-connect-later.yaml` (revoke permissions with adb before each; say so at the
-      top of the flow)
-- [ ] 4.4 `.maestro/onboarding/calculator-suggestion.yaml`, `calculator-invalid.yaml`,
+- [x] 4.2 `.maestro/onboarding/welcome-to-step-one.yaml`
+- [x] 4.3 `.maestro/onboarding/health-connect-allow.yaml`, `health-connect-deny.yaml`,
+      `health-connect-later.yaml` (each starts with `permissions: { all: deny }`; see Notes)
+- [x] 4.4 `.maestro/onboarding/calculator-suggestion.yaml`, `calculator-invalid.yaml`,
       `calculator-warning.yaml`
-- [ ] 4.5 `.maestro/onboarding/calculator-manual.yaml`, `back-between-steps.yaml`
-- [ ] 4.6 Each new flow passes, and fails against the current `main` build
+- [x] 4.5 `.maestro/onboarding/calculator-manual.yaml`, `back-between-steps.yaml`
+- [x] 4.6 Each new flow passes, and fails against the current `main` build
 
 ## 5. Checks and verification
 
@@ -82,3 +81,15 @@
 - 2026-12-09: Missing Health Connect decided as (b). The Play Store helper moved from Home to
   `ui/base/HealthConnectInstall.kt`, so both screens use the same link. The scenario stays
   manual: emulator-5554 is Android 14+, where Health Connect is part of the system.
+- 2026-12-09: Maestro's `launchApp` grants every permission the app declares unless told
+  otherwise, Health Connect's included, so revoking them from the shell beforehand does
+  nothing. The Health Connect flows launch with `permissions: { all: deny }` instead.
+  AGENTS.md updated to match.
+- 2026-12-09: Full run on emulator-5554 (prodRelease): 14 of 14 flows passed, about 3.5 min
+  (`.agents/runs/20261209-1406-0002/`). Against `main`'s build all 9 onboarding flows fail
+  (8 at `onboarding-next`, which main doesn't have; `welcome-to-step-one` at the new title).
+  With a wrong expected value, `calculator-suggestion` (6 protein blocks) and
+  `health-connect-deny` ("Today's climb") fail at that check.
+- 2026-12-09: Tomislav's review on the emulator: the step progress bar is pinned above the
+  scrolling content; onboarding no longer pads for the system bars twice (MainActivity's
+  Scaffold consumes its insets); `PeakTabs`' pill slides between segments.

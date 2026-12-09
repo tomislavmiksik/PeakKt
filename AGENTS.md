@@ -32,11 +32,11 @@ default JDK (24) breaks detekt.
 ### Flows
 
 - Test data: on the device only. `launchApp: clearState: true` wipes Room and DataStore, which
-  puts the app back on onboarding. Health Connect permissions and records survive
-  `clearState`: set permissions from the shell before a run
-  (`adb -s emulator-5554 shell pm grant|revoke dev.tomislavmiksik.peak android.permission.health.READ_STEPS`),
-  and say in the flow which state it expects. How to seed Health Connect records for flows
-  that check Home is still open.
+  puts the app back on onboarding. Health Connect permissions survive `clearState`, but
+  `launchApp` grants every permission the app declares by default, Health Connect's
+  included, so flows start connected. A flow that needs them denied (to reach Health
+  Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
+  Health Connect records for flows that check Home is still open.
 - Build: `prodRelease`, app ID `dev.tomislavmiksik.peak` (not debuggable; R8 off as in release).
 - Test IDs: `Modifier.testTag("<screen>-<element>")`, for example `onboarding-title`.
   `MainActivity` sets `testTagsAsResourceId = true` on the root, so Maestro's `id:` sees them.

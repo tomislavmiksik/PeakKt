@@ -45,8 +45,8 @@ Test IDs (`onboarding-…`):
   the calculator's inputs survive configuration changes in one place. A `BackHandler`,
   enabled only on steps 1 and 2, moves back a step; on Welcome it is off, so predictive
   back leaves the app as today.
-- Save and start: write the targets and the "onboarding completed" flag in one DataStore
-  edit, then `RootNavViewModel` switches to the main graph (as today).
+- Save and start: write the targets to Room, then the "onboarding completed" flag to
+  DataStore, then `RootNavViewModel` switches to the main graph (as today).
 - Manual: set the flag, switch to the main graph, and open `PlaceholderKind.MyRegimen` on
   top of Home, so Back from it lands on Home.
 
