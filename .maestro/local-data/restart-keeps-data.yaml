@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [local-data]
+---
+# Scenario: After onboarding, a restart opens Home, not Welcome (local-data)
+# Starts connected: launchApp grants Health Connect's permissions by default.
+- runFlow: ../_peak/start-on-home.yaml
+- extendedWaitUntil:
+    visible: "Today's climb"
+    timeout: 15000
+
+# When: stopped and started again, without clearing the app's data
+- stopApp
+- launchApp
+
+# Then: Home, not Welcome
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertVisible: "Today's climb"
+- assertNotVisible:
+    id: onboarding-title
+- takeScreenshot: restart-keeps-data-home

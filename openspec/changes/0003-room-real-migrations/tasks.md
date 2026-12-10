@@ -5,12 +5,12 @@
 - [x] 1.1 `PeakDatabase`: add `autoMigrations = [AutoMigration(from = 3, to = 4)]`; delete `MIGRATION_3_4` and leave `ALL_MIGRATIONS` empty with its doc comment updated; build passes and `app/schemas/…/4.json` is unchanged
 - [x] 1.2 `DatabaseModule`: remove `fallbackToDestructiveMigration`, rename the file to `peak_database`
 - [x] 1.3 `DatastoreModule`: rename the file to `peak_preferences`
-- [ ] 1.4 `MigrationTest`: still passes against the auto-migration (`connectedDevDebugAndroidTest` on emulator-5554)
-- [ ] 1.5 Write `.maestro/local-data/restart-keeps-data.yaml`; it passes, and fails if the app wipes its data on start
+- [x] 1.4 `MigrationTest`: still passes against the auto-migration (`connectedDevDebugAndroidTest` on emulator-5554)
+- [x] 1.5 Write `.maestro/local-data/restart-keeps-data.yaml`; it passes, and fails if the app wipes its data on start
 
 ## 2. Checks and verification
 
-- [ ] 2.1 `./gradlew testDevDebugUnitTest detekt` pass
+- [x] 2.1 `./gradlew testDevDebugUnitTest detekt` pass
 - [ ] 2.2 Check the manual scenario on emulator-5554: install the `main` build, onboard, install this build, see Welcome
 - [ ] 2.3 Verify on Android (verify-change skill); link the report under Notes
 
@@ -21,3 +21,5 @@
 ## Notes
 
 - 2026-12-10: Decisions taken in chat with Tomislav; see proposal.md.
+- 2026-12-10: `MigrationTest` passed on emulator-5554 against the auto-migration (1 of 1). It builds Room without a fallback, so a missing migration fails it.
+- 2026-12-10: `restart-keeps-data.yaml` passes; it fails against a build that names the DataStore file anew on each start (checked, then reverted). Onboarding completion lives in DataStore, so this flow covers preferences; Room data across versions is covered by `MigrationTest`.
