@@ -112,6 +112,15 @@ the blocks' total. Typing new calories SHALL start the split over.
 - **AND** Save and start stays enabled
 - **VERIFY** flow `.maestro/onboarding/calculator-warning.yaml`
 
+#### Scenario: The warning reads as a notice, not an error
+
+- **GIVEN** step 2 with Training day at 1700 kcal
+- **WHEN** the person enters 9000 kcal, in light and in dark theme
+- **THEN** the warning shows on a light neutral box like the macro tiles, with an info icon
+  and text in the normal text colour, not in red or pink
+- **VERIFY** manual (Maestro can't check colours: review the `calculator-warning-9000`
+  screenshot and the calculator's previews in light and dark)
+
 ### Requirement: Finishing onboarding
 
 Save and start SHALL store the block counts for both day types, with the block sizes used,
