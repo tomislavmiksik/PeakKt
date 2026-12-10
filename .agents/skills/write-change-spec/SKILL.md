@@ -4,7 +4,7 @@ description: Turns a ticket, bug report or feature request into an OpenSpec chan
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.1"
+  kit-version: "0.5.2"
 ---
 
 # Write a change spec

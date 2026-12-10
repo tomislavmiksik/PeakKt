@@ -4,7 +4,7 @@ description: How to write code in this kit's native Android apps (Kotlin, Jetpac
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.1"
+  kit-version: "0.5.2"
   pack: android-native
 ---
 

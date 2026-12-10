@@ -1,10 +1,10 @@
 ---
 name: implement-change
-description: Implements an agreed OpenSpec change (openspec/changes/NNNN-slug/) in a mobile app task by task, keeping tasks.md current, adding stable test IDs, writing the Maestro flows its scenarios name, verifying on the app's platforms (Android, iOS or both), and archiving the change once a person approves it. Use when asked to build, fix or continue a change that has spec scenarios, or to pick up a change someone else started.
+description: Implements an agreed OpenSpec change (openspec/changes/NNNN-slug/) in a mobile app task by task, keeping tasks.md current, adding stable test IDs, writing the Maestro flows its scenarios name, verifying on the app's platforms (Android, iOS or both), and archiving the change before its pull request opens. Use when asked to build, fix or continue a change that has spec scenarios, or to pick up a change someone else started.
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.1"
+  kit-version: "0.5.2"
 ---
 
 # Implement a change
@@ -64,12 +64,14 @@ For each unticked task in `tasks.md`, in order (`openspec instructions apply --c
   weren't met: a wrong value or a missing update, not only a missing screen.
 - Commit your work, then verify it on the app's platforms with the `verify-change` skill
   before you call the change done. Link the report under *Notes* in `tasks.md`, and hand
-  it to the developer for review.
+  it to the developer.
 
-## Archive the approved change
+## Archive before the pull request
 
-When every task is ticked and a person has approved the verification report, archive
-the change:
+Archive the change as the last commit before its pull request opens, once the
+verification report is written and linked in `tasks.md`. Not after approval: a reviewer
+who approves a pull request won't think to call an agent again, so a step left for after
+approval gets forgotten, and the app's specs fall behind its code.
 
 ```sh
 openspec archive 0001-quantity-stepper --yes
@@ -80,8 +82,18 @@ does now, with each scenario's VERIFY line. It moves the change folder to
 `openspec/changes/archive/<date>-0001-quantity-stepper/`. Commit both:
 `0001: archive the change`.
 
-- `archive` only warns about unticked tasks and goes ahead, so check `tasks.md` first.
-- Approval is a person's: in a non-interactive run, don't archive.
+- `archive` only warns about unticked tasks and goes ahead, so check `tasks.md` first. A
+  task that isn't code (a store form before release, say) can stay open with a dated
+  note saying why and whose it is.
+- The pull request then shows the specs as they will be on the main branch, so the
+  reviewer approves the specs and the code together. A rejected pull request never
+  merges, so its archive never reaches the main branch.
+- **Changes asked for in review** go into `openspec/specs/<capability>/spec.md` directly,
+  together with the code and flows, and `openspec validate --specs --strict` passes. The
+  archived folder stays as the record of what was agreed. A change of direction big
+  enough to need new decisions is a new change (`write-change-spec`).
+- If the project has the kit's CI check (`ci/github/openspec-archived.yml`), a pull
+  request that still has an unarchived change fails it.
 
 ## Rules
 
@@ -111,4 +123,4 @@ does now, with each scenario's VERIFY line. It moves the change folder to
 - [ ] Every scenario that isn't manual has its flows, and they pass on each platform.
 - [ ] Every flow passes on each platform, the report is linked in `tasks.md`, and the
       developer has it for review.
-- [ ] Once a person approves: the change is archived and the archive is committed.
+- [ ] The change is archived and the archive is committed before the pull request opens.

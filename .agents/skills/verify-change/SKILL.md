@@ -4,7 +4,7 @@ description: Checks a change or pull request on an Android emulator and an iOS s
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.1"
+  kit-version: "0.5.2"
 ---
 
 # Verify a change

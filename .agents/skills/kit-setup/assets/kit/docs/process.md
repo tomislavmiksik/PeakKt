@@ -79,8 +79,8 @@ After discovery, a rewrite continues like a new app: spec, plan, then changes.
 
 ### Ongoing iteration
 
-Ticket → OpenSpec change → code and flows → pull request → verification report →
-review → archive the change → merge.
+Ticket → OpenSpec change → code and flows → verification report → archive the change →
+pull request → review → merge.
 
 ## The loop for one change
 
@@ -103,15 +103,17 @@ review → archive the change → merge.
    - explores the changed screens;
    - writes `report.md`, which shows each scenario with its result on each platform and
      screenshots as evidence.
-6. **Open the pull request.** The report goes into the PR as a comment. CI (planned) runs
+6. **Archive and open the pull request.** `openspec archive` merges the change's specs
+   into `openspec/specs/` and moves its folder to `openspec/changes/archive/`; that is the
+   last commit before the pull request opens (D35). The report goes into the PR as a
+   comment. CI (planned) runs
    the same flows and sets a status through the git host's adapter.
 7. **Review.** A person reviews the code and the report and approves the pull request,
    or sends it back. General AI code review is left to PR-Agent or similar tools; this
    kit doesn't rebuild it.
-8. **Archive and merge.** Once the pull request is approved, `openspec archive` merges
-   the change's specs into `openspec/specs/` and moves its folder to
-   `openspec/changes/archive/`. The archive is committed to the branch, which then
-   merges (`implement-change` skill).
+8. **Merge.** Once the pull request is approved, it merges. The change was archived
+   before the PR opened, so nothing is left to do after approval. Changes asked for in
+   review go into `openspec/specs/` directly, with the code (`implement-change` skill).
 
 ## Who decides what
 

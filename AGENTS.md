@@ -66,7 +66,7 @@ default JDK (24) breaks detekt.
   status.
 
 <!-- mobile-agent-kit:begin (managed by the kit's scripts/install; change it in the kit repository) -->
-<!-- mobile-agent-kit 0.5.1, pack android-native -->
+<!-- mobile-agent-kit 0.5.2, pack android-native -->
 
 ## Kit settings for this project
 
@@ -151,8 +151,10 @@ decisions easy and the mobile-specific work safe.
   is an option that is what the app already does (skill `write-change-spec`).
 - `tasks.md` is the shared task list. Tick items off as you finish them and leave dated
   notes for whoever picks the change up next.
-- Once a person approves a change, archiving it merges its specs into `openspec/specs/`,
-  the description of what the app does now (skill `implement-change`).
+- Archive the change before you open its pull request, not after approval: archiving
+  merges its specs into `openspec/specs/`, the description of what the app does now, and
+  the reviewer then sees that diff. After approving, a reviewer has nothing left to ask an
+  agent for (skill `implement-change`).
 - New apps and rewrites keep product-level files in `product/` (`spec.md`, `plan.md`).
 
 ### Testing comes first
