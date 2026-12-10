@@ -118,3 +118,6 @@
   the calories field takes the blocks' total (to the nearest 10). The protein field and
   Reset are gone. Scenarios 6 to 9 rewritten, with their flows; 8 was renamed "Empty calories
   disable Save and start", since protein over calories can no longer happen.
+- 2026-12-10: Verification for the PR: `.agents/runs/20261210-1124-0002-pr/report.md` (commit d1b6d29). emulator-5554
+  17 of 17 flows, emulator-5556 1 of 1, unit tests 43 of 43, detekt passed. Waiting for
+  Tomislav's review.
