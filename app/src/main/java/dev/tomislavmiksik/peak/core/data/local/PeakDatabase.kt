@@ -5,17 +5,29 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import dev.tomislavmiksik.peak.core.data.local.converters.Converters
+import dev.tomislavmiksik.peak.core.data.local.converters.NutritionConverters
+import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
+import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
+import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
 import dev.tomislavmiksik.peak.core.data.local.dao.HealthSnapshotDao
 import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
 import dev.tomislavmiksik.peak.core.data.local.dao.ProgressPhotoDao
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
+import dev.tomislavmiksik.peak.core.data.local.dao.SavedMealDao
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
+import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
+import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.Food
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.ProgressPhoto
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 
 @Database(
     entities = [
@@ -25,16 +37,25 @@ import dev.tomislavmiksik.peak.core.data.local.entity.User
         Measurement::class,
         Regimen::class,
         DayType::class,
+        Food::class,
+        BlockLog::class,
+        SavedMeal::class,
+        SavedMealItem::class,
+        WeekSchedule::class,
+        DailyTarget::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
         AutoMigration(from = 3, to = 4),
+        // Only adds the nutrition tables (TOM-98).
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @TypeConverters(
     Converters::class,
+    NutritionConverters::class,
 )
 abstract class PeakDatabase : RoomDatabase() {
     abstract fun healthSnapshotDao(): HealthSnapshotDao
@@ -42,5 +63,10 @@ abstract class PeakDatabase : RoomDatabase() {
     abstract fun measurementDao(): MeasurementDao
     abstract fun progressPhotoDao(): ProgressPhotoDao
     abstract fun regimenDao(): RegimenDao
+    abstract fun foodDao(): FoodDao
+    abstract fun blockLogDao(): BlockLogDao
+    abstract fun savedMealDao(): SavedMealDao
+    abstract fun weekScheduleDao(): WeekScheduleDao
+    abstract fun dailyTargetDao(): DailyTargetDao
 
 }

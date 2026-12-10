@@ -9,6 +9,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.ALL_MIGRATIONS
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
+import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
+import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
+import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
+import dev.tomislavmiksik.peak.core.data.local.dao.SavedMealDao
+import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import javax.inject.Singleton
 
 @Module
@@ -43,4 +48,24 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideRegimenDao(database: PeakDatabase) = database.regimenDao()
+
+    @Provides
+    @Singleton
+    fun provideFoodDao(database: PeakDatabase): FoodDao = database.foodDao()
+
+    @Provides
+    @Singleton
+    fun provideBlockLogDao(database: PeakDatabase): BlockLogDao = database.blockLogDao()
+
+    @Provides
+    @Singleton
+    fun provideSavedMealDao(database: PeakDatabase): SavedMealDao = database.savedMealDao()
+
+    @Provides
+    @Singleton
+    fun provideWeekScheduleDao(database: PeakDatabase): WeekScheduleDao = database.weekScheduleDao()
+
+    @Provides
+    @Singleton
+    fun provideDailyTargetDao(database: PeakDatabase): DailyTargetDao = database.dailyTargetDao()
 }

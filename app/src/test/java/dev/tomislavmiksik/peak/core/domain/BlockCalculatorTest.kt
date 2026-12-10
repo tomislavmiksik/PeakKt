@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.core.domain
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -70,5 +71,14 @@ class BlockCalculatorTest {
         val missing = BlockSuggestion.Invalid(InvalidInput.MissingCalories)
         assertEquals(missing, BlockCalculator.suggest(null, sizes))
         assertEquals(missing, BlockCalculator.suggest(0, sizes))
+    }
+
+    @Test
+    fun `grams become blocks with the current block size`() {
+        assertEquals(2.0, BlockCalculator.toBlocks(50.0, sizes.proteinGrams)!!, 1e-9)
+        assertEquals(1.5, BlockCalculator.toBlocks(45.0, sizes.carbGrams)!!, 1e-9)
+        assertEquals(0.4, BlockCalculator.toBlocks(4.0, sizes.fatGrams)!!, 1e-9)
+        // A 0 g block size gives no value instead of a division by zero.
+        assertNull(BlockCalculator.toBlocks(50.0, 0))
     }
 }
