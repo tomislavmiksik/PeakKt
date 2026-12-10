@@ -14,6 +14,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -124,7 +125,11 @@ class NutritionDaoTest {
             today,
         )
 
-        assertEquals(50.0, db.blockLogDao().observeEntries(today).first().single().proteinG, 1e-9)
+        val proteinG = db.blockLogDao().observeEntries(today).first().single().proteinG
+        assertEquals(50.0, proteinG, 1e-9)
+        // Shown with the stored (new) block size: 50 g / 20 g = 2.5 blocks.
+        val blockGrams = db.regimenDao().observeRegimen().first()!!.proteinBlockGrams
+        assertEquals(2.5, BlockCalculator.toBlocks(proteinG, blockGrams)!!, 1e-9)
     }
 
     @Test
