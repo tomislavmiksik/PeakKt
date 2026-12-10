@@ -78,6 +78,8 @@ class BlockCalculatorTest {
         assertEquals(2.0, BlockCalculator.toBlocks(50.0, sizes.proteinGrams)!!, 1e-9)
         assertEquals(1.5, BlockCalculator.toBlocks(45.0, sizes.carbGrams)!!, 1e-9)
         assertEquals(0.4, BlockCalculator.toBlocks(4.0, sizes.fatGrams)!!, 1e-9)
+        // After the protein block size changes to 20 g, the same 50 g shows as 2.5 blocks.
+        assertEquals(2.5, BlockCalculator.toBlocks(50.0, 20)!!, 1e-9)
         // A 0 g block size gives no value instead of a division by zero.
         assertNull(BlockCalculator.toBlocks(50.0, 0))
     }

@@ -32,8 +32,10 @@ interface SavedMealDao {
     @Delete
     suspend fun delete(meal: SavedMeal)
 
-    @Transaction
-    @Query("SELECT * FROM saved_meal ORDER BY name")
+    /**
+     * Meals by name, each with its items ordered by position (a `@Relation` can't sort, so the
+     * items are sorted here). Not a Room query itself: it wraps [observeMealsWithItemsRaw].
+     */
     fun observeMealsWithItems(): Flow<List<MealWithItems>> =
         observeMealsWithItemsRaw().map { meals ->
             meals.map { it.copy(items = it.items.sortedBy { item -> item.position }) }
