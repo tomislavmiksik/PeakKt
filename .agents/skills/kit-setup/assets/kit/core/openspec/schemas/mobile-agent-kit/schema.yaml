@@ -139,5 +139,6 @@ apply:
     Follow the implement-change skill. Work through tasks.md in order and tick each
     task (`- [x]`) as soon as it is done. Keep dated notes under `## Notes`. Before
     calling the change done, verify it on each platform the app ships on with the
-    verify-change skill. Archive only when every task is ticked and a person has approved the
-    verification report: `openspec archive` warns about open tasks but goes ahead.
+    verify-change skill. Archive before the pull request opens, once every task is ticked (or
+    left open with a dated reason) and the report is linked: `openspec archive` warns about
+    open tasks but goes ahead.

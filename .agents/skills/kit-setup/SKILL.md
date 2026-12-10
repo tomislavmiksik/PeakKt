@@ -4,7 +4,7 @@ description: Installs, updates and sets up the mobile agent kit in an app. Adds 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.1"
+  kit-version: "0.5.2"
 ---
 
 # Install, update and set up the kit

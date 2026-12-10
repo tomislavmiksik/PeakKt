@@ -13,7 +13,7 @@
 
 ## Workflow follow-up
 
-- When every task is ticked and a person has approved the verification report, archive the change (implement-change skill).
+- Once every task is ticked and the report is linked, archive the change before opening the pull request (implement-change skill).
 
 ## Notes
 

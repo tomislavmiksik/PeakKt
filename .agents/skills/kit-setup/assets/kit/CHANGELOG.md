@@ -3,6 +3,19 @@
 What changed in each kit version, for the developer updating an app. Decisions are in
 `docs/decisions.md` (Dn).
 
+## 0.5.2 (2026-12-10)
+
+- **The change is archived before its pull request opens, not after approval** (D35).
+  After approving, a reviewer won't think to call an agent again, so the archive was
+  getting forgotten. The pull request now shows the specs as they will be in
+  `openspec/specs/`, and nothing is left to do after approval. Changes asked for in review
+  go into `openspec/specs/` directly. Updated: the rules, `implement-change`, the OpenSpec
+  schema and `tasks.md` template, `process.md`, `work-files.md`.
+- New optional CI check, `ci/github/openspec-archived.yml`: fails a pull request that
+  still has an unarchived change.
+- **Apps updating:** finish any change waiting for approval the old way (archive it before
+  merging), then follow the new order.
+
 ## 0.5.1 (2026-12-08)
 
 - **The agent says where it is** (D34). Skills with stages announce each one in a fixed

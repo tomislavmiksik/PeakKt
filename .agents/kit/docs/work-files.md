@@ -28,7 +28,7 @@ openspec/
       specs/items/spec.md      requirements and scenarios: the acceptance criteria
       design.md                optional: screens, data, API, technical choices
       tasks.md                 the shared task list for this change
-    archive/                   approved changes, such as 2026-12-03-0001-quantity-stepper/
+    archive/                   finished changes, such as 2026-12-03-0001-quantity-stepper/
 .maestro/                      end-to-end flows (see testing.md)
 .agents/runs/                  verification runs: report, screenshots, logs (not committed)
 ```
@@ -237,7 +237,7 @@ the checkbox lines; the last two sections have none.
 
 ## Workflow follow-up
 
-- When every task is ticked and a person has approved the verification report, archive the change.
+- Once every task is ticked and the report is linked, archive the change before opening the pull request.
 
 ## Notes
 
@@ -246,9 +246,11 @@ the checkbox lines; the last two sections have none.
 
 ## Archive
 
-Once a person approves the change, `openspec archive <name> --yes` merges its specs into
-`openspec/specs/` and moves the folder to `openspec/changes/archive/<date>-<name>/`. The
-archive is committed to the change's branch before it merges. `openspec/specs/` is then
+Before the change's pull request opens, `openspec archive <name> --yes` merges its specs
+into `openspec/specs/` and moves the folder to `openspec/changes/archive/<date>-<name>/`.
+The archive is the last commit before the pull request, so the reviewer sees the specs as
+they will be and nothing is left to do after approval (D35). Changes asked for in review
+go into `openspec/specs/` directly. `openspec/specs/` is then
 the description of what the app does now, with each scenario's VERIFY line pointing at
 the flow that checks it.
 
