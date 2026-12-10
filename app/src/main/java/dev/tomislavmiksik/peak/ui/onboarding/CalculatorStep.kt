@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
@@ -289,17 +290,29 @@ private fun ValidSuggestion(
         modifier = Modifier.testTag("onboarding-calc-note"),
     )
     if (suggestion.isUnlikely) {
-        Text(
-            text = stringResource(R.string.onboarding_calc_warning),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
+        // A notice, not an error: the person can still save (TOM-120). Same look as the macro
+        // tiles, with the info icon of Health Connect's note.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.errorContainer)
-                .padding(PeakSpacing.md)
-                .testTag("onboarding-calc-warning"),
-        )
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .padding(PeakSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+            )
+            Text(
+                text = stringResource(R.string.onboarding_calc_warning),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("onboarding-calc-warning"),
+            )
+        }
     }
 }
 
@@ -474,6 +487,7 @@ private fun CalculatorMissingCaloriesPreview() = PeakPreview {
 }
 
 @PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun CalculatorUnlikelyPreview() = PeakPreview {
     OnboardingScreen(state = calculatorState(inputs = DayInputs(kcal = "9000")), onAction = {})
