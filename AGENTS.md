@@ -40,6 +40,9 @@ default JDK (24) breaks detekt.
   Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
   Health Connect records for flows that check Home is still open.
 - Build: `prodRelease`, app ID `dev.tomislavmiksik.peak` (not debuggable; R8 off as in release).
+- Close the dev build before a run (`adb -s emulator-5554 shell am force-stop
+  dev.tomislavmiksik.peak.dev`). When a flow leaves the release app, Android brings the dev
+  build's task forward, and if that copy is on Home the Back-to-exit flows see its Home and fail.
 - Test IDs: `Modifier.testTag("<screen>-<element>")`, for example `onboarding-title`.
   `MainActivity` sets `testTagsAsResourceId = true` on the root, so Maestro's `id:` sees them.
 

@@ -22,16 +22,15 @@ that calculator, the nutrition features coming next have no targets to show.
     denies, onboarding goes on to step 2.
   - Later goes to step 2 without asking.
 - **Block calculator (step 2 of 2):** Training day and Rest day tabs. Each tab has
-  calories and protein. Under them, a card suggests protein, carb and fat blocks for that
-  day type, with grams, and the calories the blocks work out to. The suggestion updates as
-  the person types. The carb and fat tiles have − and + to set their blocks by hand, and
-  Reset to suggestion undoes that.
+  one field, the day's calories. Under it, a card suggests protein, carb and fat blocks for
+  that day type, with grams, and updates as the person types. Each tile has − and + to set
+  its blocks by hand; the calories field then shows the blocks' total.
   - **Save and start** stores both day types' block counts and opens Home.
   - **Manual** finishes onboarding without saving blocks and opens My regimen. That screen
     isn't built yet (TOM-118), so it shows a "coming soon" placeholder; Back from there
     goes to Home.
-  - Calories or protein left empty or zero, or protein worth more calories than the total,
-    shows a message and disables Save and start.
+  - Calories left empty or zero show a message and disable Save and start, as do no blocks
+    at all.
   - Values that are possible but unlikely (a typo such as 9000 kcal, or 50 blocks of
     something) show a warning to check them; Save and start still works.
 - System Back goes to the previous step; Back on Welcome leaves the app, as it does today.
@@ -106,7 +105,7 @@ that calculator, the nutrition features coming next have no targets to show.
 - Recommended: (a).
 - Decided: (a), by Tomislav Miksik, 2026-12-09.
 
-### How does the calculator turn calories and protein into blocks?
+### How does the calculator turn calories into blocks?
 
 - Options: (a) the canvas's method: protein blocks = protein ÷ protein block size; the
   calories left after protein (4 kcal/g), minus 15% for hidden macros, are split 75 / 25
@@ -118,7 +117,7 @@ that calculator, the nutrition features coming next have no targets to show.
   25 g, carbs 30 g, fat 10 g, and the calculator reads them from there; the screen to
   change them is My regimen (TOM-105, TOM-118).
 - Decided: (a), with block sizes read from the stored regimen, by Tomislav Miksik,
-  2026-12-09.
+  2026-12-09. Replaced on 2026-12-10 by "Calories only, every block adjustable" below.
 
 ### Illustrations for the two steps
 
@@ -164,19 +163,35 @@ the system.
 - Recommended: (a).
 - Decided: (a), Tomislav, 2026-12-09. Then, as three kinds of input were confusing, the
   carbs/fat slider was removed: the suggestion always starts at 75 / 25 and the steppers
-  sit inside the tiles (Tomislav, 2026-12-09). The 75 / 25 still goes into the stored
-  calculator inputs.
+  sit inside the tiles (Tomislav, 2026-12-09). Replaced on 2026-12-10, below.
+
+### Calories only, every block adjustable
+
+- Context: entering calories and protein, then adjusting only carbs and fat, still felt
+  like too many controls. Tomislav, 2026-12-10: enter only the calories, make all three
+  block counts adjustable, and let the calories follow the blocks.
+- How the protein starts. Options: (a) 40% of calories (reproduces the canvas's 7 / 5 / 2);
+  (b) from body weight in Health Connect; (c) a fixed 30 / 40 / 30 split of calories.
+  Recommended: (a). Decided: (c), Tomislav, 2026-12-10. The split applies after the 15%
+  hidden-macro share, so the blocks add up close to the calories typed: 1700 kcal gives
+  4 / 5 / 5, worth 1670 kcal.
+- What − and + do to the calories. Options: (a) the field takes the blocks' total;
+  (b) only a total line under the tiles changes. Recommended: (a). Decided: (a),
+  Tomislav, 2026-12-10. The total is the blocks' calories plus 15%, to the nearest 10 kcal.
+- Means: the protein field, Reset to suggestion and the "works out to about" line go; a
+  note says the calories include the hidden macros. Stored calculator inputs: the calories
+  field, the protein the blocks hold, and 40 (the carbs' percent of the split). No schema
+  change.
 
 ## Assumptions
 
-- Both tabs start at the canvas's values: 1700 kcal, 170 g protein, 75/25 carbs/fat. Save
-  and start stores both day types, whether or not the person opened the Rest day tab.
-- Carb and fat blocks set by hand go from 0 to 40. Changing calories or protein, or Reset
-  to suggestion, drops them. Each day type keeps its own.
-- Calories accept 1 to 9999 and protein 1 to 999, whole numbers. The keyboard is the
-  number pad.
-- The "check these numbers" warning shows when calories are under 1200 or over 5000,
-  protein is under 50 g or over 300 g, or any suggested count is over 15 blocks.
+- Both tabs start at 1700 kcal. Save and start stores both day types, whether or not the
+  person opened the Rest day tab.
+- Blocks set by hand go down to 0, and up as long as the total fits the field's four
+  digits (9999 kcal). Typing calories drops them. Each day type keeps its own.
+- Calories accept 1 to 9999, whole numbers. The keyboard is the number pad.
+- The "check these numbers" warning shows when the blocks' total is under 1200 or over
+  5000 kcal, or any count is over 15 blocks.
 - If the app is closed during onboarding, it starts again at Welcome. Nothing is stored
   until the last step.
 - "Get Health Connect" is also what step 1 shows when Health Connect is installed but needs

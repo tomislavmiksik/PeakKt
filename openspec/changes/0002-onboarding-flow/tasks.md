@@ -113,3 +113,8 @@
   grey instead of mint. New flow `calculator-adjust`. Back from Home was checked and never
   shows onboarding: what looked like it was the dev build's task coming forward when the
   release build closed.
+- 2026-12-10: Tomislav's review: the calculator takes only calories. It splits them
+  30 / 40 / 30 after the 15% hidden share (1700 kcal → 4 / 5 / 5), every tile has − and +, and
+  the calories field takes the blocks' total (to the nearest 10). The protein field and
+  Reset are gone. Scenarios 6 to 9 rewritten, with their flows; 8 was renamed "Empty calories
+  disable Save and start", since protein over calories can no longer happen.
