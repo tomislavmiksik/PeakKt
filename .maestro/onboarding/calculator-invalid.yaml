@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 tags: [onboarding]
 ---
-# Scenario: Protein worth more than the calories disables Save and start (onboarding)
+# Scenario: Empty calories disable Save and start (onboarding)
 # Expects no stored data (clearState). Later skips Health Connect.
 - launchApp:
     clearState: true
@@ -17,32 +17,7 @@ tags: [onboarding]
     id: onboarding-calc-kcal
     text: "1700"
 
-# When: 450 g protein (1800 kcal) against 1700 kcal
-- tapOn:
-    id: onboarding-calc-protein
-- eraseText: 5
-- inputText: "450"
-- hideKeyboard
-
-# Then: the protein message, and Save and start is disabled
-- scrollUntilVisible:
-    element:
-      id: onboarding-calc-error
-- assertVisible:
-    id: onboarding-calc-error
-    text: "Protein alone is more than the calories.*"
-- assertNotVisible:
-    id: onboarding-calc-total
-- assertVisible:
-    id: onboarding-calc-save
-    enabled: false
-- takeScreenshot: calculator-invalid-protein
-
-# And: with calories empty, the message asks for calories and Save stays disabled
-- scrollUntilVisible:
-    element:
-      id: onboarding-calc-kcal
-    direction: UP
+# When: the calories are cleared
 - tapOn:
     id: onboarding-calc-kcal
 - eraseText: 5
@@ -53,12 +28,16 @@ tags: [onboarding]
 - assertNotVisible:
     id: onboarding-calc-kcal
     text: ".+"
+
+# Then: the message asks for calories, no blocks show, and Save and start is disabled
 - scrollUntilVisible:
     element:
       id: onboarding-calc-error
 - assertVisible:
     id: onboarding-calc-error
     text: "Enter your daily calories."
+- assertNotVisible:
+    id: onboarding-calc-protein-blocks
 - assertVisible:
     id: onboarding-calc-save
     enabled: false

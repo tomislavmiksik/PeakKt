@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 tags: [onboarding]
 ---
-# Scenario: The canvas's values suggest 7, 5 and 2 blocks, and the suggestion follows the inputs (onboarding)
+# Scenario: 1700 kcal suggests 4, 5 and 5 blocks, and the suggestion follows the calories (onboarding)
 # Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g. Later
 # skips Health Connect, so permissions don't matter.
 - launchApp:
@@ -16,46 +16,47 @@ tags: [onboarding]
     id: onboarding-hc-later
 - assertVisible: "Step 2 of 2"
 
-# Given: Training day with the starting values
+# Given: Training day with the starting 1700 kcal, and no protein field any more
 - assertVisible:
     id: onboarding-calc-kcal
     text: "1700"
-- assertVisible:
-    id: onboarding-calc-protein
-    text: "170"
+- assertNotVisible: "Protein"
 
-# Then: 7 protein (175 g), 5 carb (150 g), 2 fat (20 g), about 1700 kcal
+# Then: 30 / 40 / 30 of 1700 kcal less 15 % hidden macros: 4 protein (100 g), 5 carb
+# (150 g), 5 fat (50 g)
 - scrollUntilVisible:
     element:
-      id: onboarding-calc-total
-- assertVisible: { id: onboarding-calc-protein-blocks, text: "7" }
-- assertVisible: { id: onboarding-calc-protein-grams, text: "175 g" }
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "100 g" }
 - assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
 - assertVisible: { id: onboarding-calc-carb-grams, text: "150 g" }
-- assertVisible: { id: onboarding-calc-fat-blocks, text: "2" }
-- assertVisible: { id: onboarding-calc-fat-grams, text: "20 g" }
-- assertVisible: { id: onboarding-calc-total, text: ".*about ~1700 kcal.*" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "50 g" }
 - takeScreenshot: calculator-suggestion-start
 
-# And: protein 200 gives 8 protein (200 g), 5 carb, 2 fat, about 1800 kcal
+# And: 2000 kcal gives 5 protein (125 g), 6 carb (180 g), 6 fat (60 g)
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-kcal
+    direction: UP
 - tapOn:
-    id: onboarding-calc-protein
+    id: onboarding-calc-kcal
 - eraseText: 5
-- inputText: "200"
+- inputText: "2000"
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: onboarding-calc-total
-- assertVisible: { id: onboarding-calc-protein-blocks, text: "8" }
-- assertVisible: { id: onboarding-calc-protein-grams, text: "200 g" }
-- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
-- assertVisible: { id: onboarding-calc-carb-grams, text: "150 g" }
-- assertVisible: { id: onboarding-calc-fat-blocks, text: "2" }
-- assertVisible: { id: onboarding-calc-fat-grams, text: "20 g" }
-- assertVisible: { id: onboarding-calc-total, text: ".*about ~1800 kcal.*" }
-- takeScreenshot: calculator-suggestion-protein-200
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "125 g" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "60 g" }
+- takeScreenshot: calculator-suggestion-2000
 
-# And: Rest day at 1500 kcal and 170 g gives 7, 4 and 2 blocks, about 1600 kcal
+# And: Rest day keeps its own 1700; at 1500 kcal it gives 4, 4 and 4 blocks
 - scrollUntilVisible:
     element:
       id: onboarding-calc-tab-1
@@ -63,8 +64,8 @@ tags: [onboarding]
 - tapOn:
     id: onboarding-calc-tab-1
 - assertVisible:
-    id: onboarding-calc-protein
-    text: "170"
+    id: onboarding-calc-kcal
+    text: "1700"
 - tapOn:
     id: onboarding-calc-kcal
 - eraseText: 5
@@ -72,10 +73,9 @@ tags: [onboarding]
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: onboarding-calc-total
+      id: onboarding-calc-note
 - assertVisible: "Suggestion for a rest day"
-- assertVisible: { id: onboarding-calc-protein-blocks, text: "7" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
 - assertVisible: { id: onboarding-calc-carb-blocks, text: "4" }
-- assertVisible: { id: onboarding-calc-fat-blocks, text: "2" }
-- assertVisible: { id: onboarding-calc-total, text: ".*about ~1600 kcal.*" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "4" }
 - takeScreenshot: calculator-suggestion-rest
