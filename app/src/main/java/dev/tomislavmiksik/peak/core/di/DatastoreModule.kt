@@ -22,7 +22,7 @@ object DatastoreModule {
     fun providePreferencesDatastore(@ApplicationContext context: Context): DataStore<Preferences> {
         return PreferenceDataStoreFactory.create(
             produceFile = {
-                context.preferencesDataStoreFile("phoenix_preferences")
+                context.preferencesDataStoreFile("peak_preferences")
             }
         )
     }

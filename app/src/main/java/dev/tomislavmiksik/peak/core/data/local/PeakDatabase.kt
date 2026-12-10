@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.core.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -26,7 +27,11 @@ import dev.tomislavmiksik.peak.core.data.local.entity.User
         DayType::class,
     ],
     version = 4,
-    exportSchema = true
+    exportSchema = true,
+    autoMigrations = [
+        // Only adds the regimen and day_type tables (TOM-111).
+        AutoMigration(from = 3, to = 4),
+    ],
 )
 @TypeConverters(
     Converters::class,
