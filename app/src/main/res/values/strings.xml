@@ -49,30 +49,27 @@
     <string name="onboarding_hc_missing_body">Get it from Google Play, then come back here to connect. You can also go on without it and connect later.</string>
 
     <string name="onboarding_calc_title">How many blocks do you need?</string>
-    <string name="onboarding_calc_body">Enter calories and protein and Peak suggests blocks for each day type. You can change everything later in My regimen.</string>
+    <string name="onboarding_calc_body">Enter your daily calories and Peak suggests blocks for each day type. Change any block with − and +, and the calories follow. You can change everything later in My regimen.</string>
     <string name="onboarding_calc_training">Training day</string>
     <string name="onboarding_calc_rest">Rest day</string>
     <string name="onboarding_calc_calories">Calories</string>
-    <string name="onboarding_calc_protein">Protein</string>
     <string name="onboarding_calc_unit_kcal">kcal</string>
-    <string name="onboarding_calc_unit_g">g</string>
     <string name="onboarding_calc_suggestion_training">Suggestion for a training day</string>
     <string name="onboarding_calc_suggestion_rest">Suggestion for a rest day</string>
     <string name="onboarding_calc_protein_blocks">protein blocks</string>
     <string name="onboarding_calc_carb_blocks">carb blocks</string>
     <string name="onboarding_calc_fat_blocks">fat blocks</string>
     <string name="onboarding_calc_grams">%1$d g</string>
-    <string name="onboarding_calc_total">Works out to about ~%1$d kcal, with ~%2$d%% hidden macros (fat in meat, protein in grains).</string>
+    <string name="onboarding_calc_hidden_macros">Calories include ~%1$d%% hidden macros (fat in meat, protein in grains). Whole blocks can land a little off what you typed.</string>
     <string name="onboarding_calc_warning">These numbers are unusual. Check them before you save; you can still go on.</string>
     <string name="onboarding_calc_missing_calories">Enter your daily calories.</string>
-    <string name="onboarding_calc_missing_protein">Enter your daily protein.</string>
-    <string name="onboarding_calc_protein_over_calories">Protein alone is more than the calories. Lower the protein or raise the calories.</string>
     <string name="onboarding_calc_save_failed">Couldn’t save your blocks. Try again.</string>
+    <string name="onboarding_calc_fewer_protein_blocks">Fewer protein blocks</string>
+    <string name="onboarding_calc_more_protein_blocks">More protein blocks</string>
     <string name="onboarding_calc_fewer_carb_blocks">Fewer carb blocks</string>
     <string name="onboarding_calc_more_carb_blocks">More carb blocks</string>
     <string name="onboarding_calc_fewer_fat_blocks">Fewer fat blocks</string>
     <string name="onboarding_calc_more_fat_blocks">More fat blocks</string>
-    <string name="onboarding_calc_reset">Reset to suggestion</string>
     <string name="onboarding_calc_manual">Manual</string>
     <string name="onboarding_calc_save">Save and start</string>
 

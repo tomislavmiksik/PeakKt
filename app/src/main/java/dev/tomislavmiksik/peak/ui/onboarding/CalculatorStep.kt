@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,13 +21,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -123,7 +122,7 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
         Spacer(Modifier.height(PeakSpacing.md))
         InputsCard(state.currentInputs, onAction)
         Spacer(Modifier.height(PeakSpacing.md))
-        SuggestionCard(state.selectedDay, state.suggestion, state.currentInputs.isAdjusted, onAction)
+        SuggestionCard(state, onAction)
         Spacer(Modifier.height(PeakSpacing.sm))
     }
 }
@@ -143,15 +142,6 @@ private fun InputsCard(inputs: DayInputs, onAction: (OnboardingAction) -> Unit) 
             value = inputs.kcal,
             onValueChange = { onAction(OnboardingAction.CaloriesChanged(it)) },
             testTag = "onboarding-calc-kcal",
-            imeAction = ImeAction.Next,
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-        NumberRow(
-            label = stringResource(R.string.onboarding_calc_protein),
-            unit = stringResource(R.string.onboarding_calc_unit_g),
-            value = inputs.proteinGrams,
-            onValueChange = { onAction(OnboardingAction.ProteinChanged(it)) },
-            testTag = "onboarding-calc-protein",
             imeAction = ImeAction.Done,
         )
     }
@@ -227,12 +217,8 @@ private fun fieldGrowth(fontScale: Float) = 1f + (fontScale.coerceAtLeast(1f) - 
 private const val FIELD_GROWTH_PER_SCALE = 0.3f
 
 @Composable
-private fun SuggestionCard(
-    day: BuiltInDayType,
-    suggestion: BlockSuggestion,
-    isAdjusted: Boolean,
-    onAction: (OnboardingAction) -> Unit,
-) {
+private fun SuggestionCard(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    val suggestion = state.suggestion
     val invalid = suggestion is BlockSuggestion.Invalid
     Column(
         modifier = Modifier
@@ -261,22 +247,21 @@ private fun SuggestionCard(
                     .testTag("onboarding-calc-error"),
             )
 
-            is BlockSuggestion.Valid -> ValidSuggestion(day, suggestion, isAdjusted, onAction)
+            is BlockSuggestion.Valid -> ValidSuggestion(state, suggestion, onAction)
         }
     }
 }
 
 @Composable
 private fun ValidSuggestion(
-    day: BuiltInDayType,
+    state: OnboardingState,
     suggestion: BlockSuggestion.Valid,
-    isAdjusted: Boolean,
     onAction: (OnboardingAction) -> Unit,
 ) {
     val colors = PeakTheme.extendedColors
     Text(
         text = stringResource(
-            when (day) {
+            when (state.selectedDay) {
                 BuiltInDayType.Training -> R.string.onboarding_calc_suggestion_training
                 BuiltInDayType.Rest -> R.string.onboarding_calc_suggestion_rest
             }
@@ -288,65 +273,21 @@ private fun ValidSuggestion(
         modifier = Modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
     ) {
-        BlockTile(
-            count = suggestion.proteinBlocks,
-            grams = suggestion.proteinGrams,
-            label = stringResource(R.string.onboarding_calc_protein_blocks),
-            color = colors.macroProtein.color,
-            testTag = "onboarding-calc-protein",
-            modifier = Modifier.weight(1f),
-        )
-        BlockTile(
-            count = suggestion.carbBlocks,
-            grams = suggestion.carbGrams,
-            label = stringResource(R.string.onboarding_calc_carb_blocks),
-            color = colors.macroCarb.color,
-            testTag = "onboarding-calc-carb",
-            modifier = Modifier.weight(1f),
-        ) {
-            BlockStepper(
-                count = suggestion.carbBlocks,
-                decreaseLabel = stringResource(R.string.onboarding_calc_fewer_carb_blocks),
-                increaseLabel = stringResource(R.string.onboarding_calc_more_carb_blocks),
-                onChange = { onAction(OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, it)) },
-                testTag = "onboarding-calc-carb",
-            )
-        }
-        BlockTile(
-            count = suggestion.fatBlocks,
-            grams = suggestion.fatGrams,
-            label = stringResource(R.string.onboarding_calc_fat_blocks),
-            color = colors.macroFat.color,
-            testTag = "onboarding-calc-fat",
-            modifier = Modifier.weight(1f),
-        ) {
-            BlockStepper(
-                count = suggestion.fatBlocks,
-                decreaseLabel = stringResource(R.string.onboarding_calc_fewer_fat_blocks),
-                increaseLabel = stringResource(R.string.onboarding_calc_more_fat_blocks),
-                onChange = { onAction(OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, it)) },
-                testTag = "onboarding-calc-fat",
-            )
+        with(suggestion) {
+            MacroTile(Macro.Protein, proteinBlocks, proteinGrams, colors.macroProtein.color, state, onAction)
+            MacroTile(Macro.Carbs, carbBlocks, carbGrams, colors.macroCarb.color, state, onAction)
+            MacroTile(Macro.Fat, fatBlocks, fatGrams, colors.macroFat.color, state, onAction)
         }
     }
     Text(
         text = stringResource(
-            R.string.onboarding_calc_total,
-            suggestion.totalKcal,
+            R.string.onboarding_calc_hidden_macros,
             (BlockCalculator.HIDDEN_MACRO_SHARE * PERCENT).roundToInt(),
         ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("onboarding-calc-total"),
+        modifier = Modifier.testTag("onboarding-calc-note"),
     )
-    if (isAdjusted) {
-        TextButton(
-            onClick = { onAction(OnboardingAction.ResetBlocks) },
-            modifier = Modifier.testTag("onboarding-calc-reset"),
-        ) {
-            Text(stringResource(R.string.onboarding_calc_reset))
-        }
-    }
     if (suggestion.isUnlikely) {
         Text(
             text = stringResource(R.string.onboarding_calc_warning),
@@ -358,6 +299,57 @@ private fun ValidSuggestion(
                 .background(MaterialTheme.colorScheme.errorContainer)
                 .padding(PeakSpacing.md)
                 .testTag("onboarding-calc-warning"),
+        )
+    }
+}
+
+/** One macro's tile with its − and +. */
+@Composable
+private fun RowScope.MacroTile(
+    macro: Macro,
+    count: Int,
+    grams: Int,
+    color: Color,
+    state: OnboardingState,
+    onAction: (OnboardingAction) -> Unit,
+) {
+    val testTag = when (macro) {
+        Macro.Protein -> "onboarding-calc-protein"
+        Macro.Carbs -> "onboarding-calc-carb"
+        Macro.Fat -> "onboarding-calc-fat"
+    }
+    val labels = when (macro) {
+        Macro.Protein -> listOf(
+            R.string.onboarding_calc_protein_blocks,
+            R.string.onboarding_calc_fewer_protein_blocks,
+            R.string.onboarding_calc_more_protein_blocks,
+        )
+        Macro.Carbs -> listOf(
+            R.string.onboarding_calc_carb_blocks,
+            R.string.onboarding_calc_fewer_carb_blocks,
+            R.string.onboarding_calc_more_carb_blocks,
+        )
+        Macro.Fat -> listOf(
+            R.string.onboarding_calc_fat_blocks,
+            R.string.onboarding_calc_fewer_fat_blocks,
+            R.string.onboarding_calc_more_fat_blocks,
+        )
+    }.map { stringResource(it) }
+    BlockTile(
+        count = count,
+        grams = grams,
+        label = labels[0],
+        color = color,
+        testTag = testTag,
+        modifier = Modifier.weight(1f),
+    ) {
+        BlockStepper(
+            decreaseLabel = labels[1],
+            increaseLabel = labels[2],
+            canDecrease = state.canAdjust(macro, -1),
+            canIncrease = state.canAdjust(macro, 1),
+            onChange = { onAction(OnboardingAction.AdjustBlocks(macro, it)) },
+            testTag = testTag,
         )
     }
 }
@@ -411,9 +403,10 @@ private fun BlockTile(
  */
 @Composable
 private fun BlockStepper(
-    count: Int,
     decreaseLabel: String,
     increaseLabel: String,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
     onChange: (delta: Int) -> Unit,
     testTag: String,
 ) {
@@ -425,7 +418,7 @@ private fun BlockStepper(
     ) {
         FilledTonalIconButton(
             onClick = { onChange(-1) },
-            enabled = count > 0,
+            enabled = canDecrease,
             modifier = Modifier
                 .size(PeakSpacing.xxl)
                 .testTag("$testTag-decrease"),
@@ -434,7 +427,7 @@ private fun BlockStepper(
         }
         FilledTonalIconButton(
             onClick = { onChange(1) },
-            enabled = count < DayInputs.MAX_ADJUSTED_BLOCKS,
+            enabled = canIncrease,
             modifier = Modifier
                 .size(PeakSpacing.xxl)
                 .testTag("$testTag-increase"),
@@ -446,8 +439,6 @@ private fun BlockStepper(
 
 private fun InvalidInput.message(): Int = when (this) {
     InvalidInput.MissingCalories -> R.string.onboarding_calc_missing_calories
-    InvalidInput.MissingProtein -> R.string.onboarding_calc_missing_protein
-    InvalidInput.ProteinOverCalories -> R.string.onboarding_calc_protein_over_calories
 }
 
 //region Previews
@@ -478,8 +469,8 @@ private fun CalculatorRestPreview() = PeakPreview {
 
 @PreviewLightDark
 @Composable
-private fun CalculatorProteinOverCaloriesPreview() = PeakPreview {
-    OnboardingScreen(state = calculatorState(inputs = DayInputs(proteinGrams = "450")), onAction = {})
+private fun CalculatorMissingCaloriesPreview() = PeakPreview {
+    OnboardingScreen(state = calculatorState(inputs = DayInputs(kcal = "")), onAction = {})
 }
 
 @PreviewLightDark
@@ -492,7 +483,10 @@ private fun CalculatorUnlikelyPreview() = PeakPreview {
 @PreviewFontScale
 @Composable
 private fun CalculatorAdjustedPreview() = PeakPreview {
-    OnboardingScreen(state = calculatorState(inputs = DayInputs(carbBlocks = 6, fatBlocks = 1)), onAction = {})
+    OnboardingScreen(
+        state = calculatorState(inputs = DayInputs(kcal = "1920", counts = BlockCounts(5, 6, 5))),
+        onAction = {},
+    )
 }
 
 @PreviewLightDark

@@ -122,38 +122,35 @@ class OnboardingViewModelTest {
         )
     }
 
+    private fun OnboardingViewModel.counts() =
+        (state.suggestion as BlockSuggestion.Valid).let { listOf(it.proteinBlocks, it.carbBlocks, it.fatBlocks) }
+
     @Test
-    fun `the suggestion follows the inputs of the selected day type`() = runTest(dispatcher) {
+    fun `the suggestion follows the calories of the selected day type`() = runTest(dispatcher) {
         val (viewModel, _) = createViewModel()
 
-        val training = viewModel.state.suggestion as BlockSuggestion.Valid
-        assertEquals(listOf(7, 5, 2), listOf(training.proteinBlocks, training.carbBlocks, training.fatBlocks))
+        assertEquals(listOf(4, 5, 5), viewModel.counts())
 
         send(viewModel, OnboardingAction.SelectDay(BuiltInDayType.Rest), OnboardingAction.CaloriesChanged("1500"))
-        val rest = viewModel.state.suggestion as BlockSuggestion.Valid
-        assertEquals(listOf(7, 4, 2), listOf(rest.proteinBlocks, rest.carbBlocks, rest.fatBlocks))
+        assertEquals(listOf(4, 4, 4), viewModel.counts())
         assertEquals("1700", viewModel.state.inputs.getValue(BuiltInDayType.Training).kcal)
     }
 
     @Test
-    fun `inputs keep digits only, up to 4 for calories and 3 for protein`() = runTest(dispatcher) {
+    fun `calories keep digits only, up to 4`() = runTest(dispatcher) {
         val (viewModel, _) = createViewModel()
 
-        send(viewModel, OnboardingAction.CaloriesChanged("12a345"), OnboardingAction.ProteinChanged("1 2 3 4"))
+        send(viewModel, OnboardingAction.CaloriesChanged("12a345"))
 
         assertEquals("1234", viewModel.state.currentInputs.kcal)
-        assertEquals("123", viewModel.state.currentInputs.proteinGrams)
     }
 
     @Test
-    fun `protein over calories or empty calories can't be saved`() = runTest(dispatcher) {
+    fun `empty calories can't be saved`() = runTest(dispatcher) {
         val (viewModel, _) = createViewModel()
 
-        send(viewModel, OnboardingAction.ProteinChanged("450"))
-        assertEquals(BlockSuggestion.Invalid(InvalidInput.ProteinOverCalories), viewModel.state.suggestion)
-        assertFalse(viewModel.state.canSave)
-
         send(viewModel, OnboardingAction.CaloriesChanged(""))
+
         assertEquals(BlockSuggestion.Invalid(InvalidInput.MissingCalories), viewModel.state.suggestion)
         assertFalse(viewModel.state.canSave)
     }
@@ -181,8 +178,8 @@ class OnboardingViewModelTest {
 
         assertEquals(
             listOf(
-                DayTargets("training", 7, 5, 2, CalculatorInputs(1700, 170, 75)),
-                DayTargets("rest", 7, 4, 2, CalculatorInputs(1500, 170, 75)),
+                DayTargets("training", 4, 5, 5, CalculatorInputs(1700, 100, 40)),
+                DayTargets("rest", 4, 4, 4, CalculatorInputs(1500, 100, 40)),
             ),
             regimen.dayTargets.first(),
         )
@@ -192,51 +189,64 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `carb and fat blocks set by hand change the total and are what Save stores`() = runTest(dispatcher) {
+    fun `each block set by hand moves the calories, and Save stores what is shown`() = runTest(dispatcher) {
         val (viewModel, _) = createViewModel()
 
-        send(
-            viewModel,
-            OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1),
-            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, -1),
-            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, 1),
-            OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, 1),
-        )
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Protein, 1))
+        assertEquals(listOf(5, 5, 5), viewModel.counts())
+        // (500 + 600 + 450) kcal plus 15 %, to the nearest 10.
+        assertEquals("1780", viewModel.state.currentInputs.kcal)
 
-        val shown = viewModel.state.suggestion as BlockSuggestion.Valid
-        assertEquals(7 to 6, shown.proteinBlocks to shown.carbBlocks)
-        assertEquals(3, shown.fatBlocks)
-        assertEquals(180 to 30, shown.carbGrams to shown.fatGrams)
-        // (700 + 720 + 270) kcal of blocks plus 15 %, to the nearest 100.
-        assertEquals(1900, shown.totalKcal)
-        assertTrue(viewModel.state.currentInputs.isAdjusted)
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Carbs, 1))
+        assertEquals("1920", viewModel.state.currentInputs.kcal)
+
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Fat, -1))
+        assertEquals(listOf(5, 6, 4), viewModel.counts())
+        assertEquals("1820", viewModel.state.currentInputs.kcal)
 
         send(viewModel, OnboardingAction.Save)
         assertEquals(
-            DayTargets("training", 7, 6, 3, CalculatorInputs(1700, 170, 75)),
+            DayTargets("training", 5, 6, 4, CalculatorInputs(1820, 125, 40)),
             regimen.dayTargets.first().first(),
         )
     }
 
     @Test
-    fun `a new input or Reset brings back the suggestion, and blocks don't go below zero`() = runTest(dispatcher) {
+    fun `typing calories starts the split over, and each day type keeps its own blocks`() = runTest(dispatcher) {
         val (viewModel, _) = createViewModel()
-        fun carbs() = (viewModel.state.suggestion as BlockSuggestion.Valid).carbBlocks
-        fun fat() = (viewModel.state.suggestion as BlockSuggestion.Valid).fatBlocks
 
-        send(viewModel, OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1), OnboardingAction.ProteinChanged("200"))
-        assertEquals(5, carbs())
-        assertFalse(viewModel.state.currentInputs.isAdjusted)
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Protein, 1), OnboardingAction.CaloriesChanged("2000"))
+        assertEquals(listOf(5, 6, 6), viewModel.counts())
+        assertEquals(null, viewModel.state.currentInputs.counts)
 
-        send(viewModel, OnboardingAction.AdjustBlocks(AdjustableMacro.Carbs, 1), OnboardingAction.ResetBlocks)
-        assertEquals(5, carbs())
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Fat, 1), OnboardingAction.SelectDay(BuiltInDayType.Rest))
+        assertEquals(listOf(4, 5, 5), viewModel.counts())
+        send(viewModel, OnboardingAction.SelectDay(BuiltInDayType.Training))
+        assertEquals(listOf(5, 6, 7), viewModel.counts())
+    }
 
-        send(viewModel, *Array(4) { OnboardingAction.AdjustBlocks(AdjustableMacro.Fat, -1) })
-        assertEquals(0, fat())
+    @Test
+    fun `blocks stop at zero and below 10000 kcal, and no blocks can't be saved`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
 
-        // Each day type keeps its own: Rest day is untouched.
-        send(viewModel, OnboardingAction.SelectDay(BuiltInDayType.Rest))
-        assertFalse(viewModel.state.currentInputs.isAdjusted)
+        send(viewModel, *Array(6) { OnboardingAction.AdjustBlocks(Macro.Fat, -1) })
+        assertEquals(listOf(4, 5, 0), viewModel.counts())
+        assertFalse(viewModel.state.canAdjust(Macro.Fat, -1))
+
+        send(
+            viewModel,
+            *Array(4) { OnboardingAction.AdjustBlocks(Macro.Protein, -1) },
+            *Array(5) { OnboardingAction.AdjustBlocks(Macro.Carbs, -1) },
+        )
+        assertEquals("0", viewModel.state.currentInputs.kcal)
+        assertFalse(viewModel.state.canSave)
+
+        // 26 / 29 / 29 blocks make 9990 kcal: one more protein block would need five digits.
+        send(viewModel, OnboardingAction.CaloriesChanged("9999"))
+        assertEquals(listOf(26, 29, 29), viewModel.counts())
+        assertFalse(viewModel.state.canAdjust(Macro.Protein, 1))
+        send(viewModel, OnboardingAction.AdjustBlocks(Macro.Protein, 1))
+        assertEquals("9999", viewModel.state.currentInputs.kcal)
     }
 
     @Test
@@ -246,10 +256,10 @@ class OnboardingViewModelTest {
         val viewModel = OnboardingViewModel(healthConnect, custom, preferences)
         advanceUntilIdle()
 
-        assertEquals(9, (viewModel.stateFlow.value.suggestion as BlockSuggestion.Valid).proteinBlocks)
+        assertEquals(6, (viewModel.stateFlow.value.suggestion as BlockSuggestion.Valid).proteinBlocks)
         send(viewModel, OnboardingAction.Save)
         assertEquals(sizes, custom.blockSizes.first())
-        assertEquals(9, custom.dayTargets.first().first().proteinBlocks)
+        assertEquals(6, custom.dayTargets.first().first().proteinBlocks)
     }
 
     @Test

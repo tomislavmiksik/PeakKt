@@ -18,7 +18,11 @@ enum class BuiltInDayType(val id: String) {
     Rest("rest"),
 }
 
-/** What the person entered in the block calculator. [carbShare] is the carbs' percent of the remainder. */
+/**
+ * The block calculator's state when saved: the calories field, the protein the blocks hold, and
+ * [carbShare], the carbs' percent of the calories in the split it started from (40, of the
+ * 30 / 40 / 30 split).
+ */
 data class CalculatorInputs(
     val kcal: Int,
     val proteinGrams: Int,

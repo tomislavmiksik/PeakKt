@@ -53,13 +53,12 @@ class OnboardingViewModel @Inject constructor(
             }
 
             is OnboardingAction.SelectDay -> mutableStateFlow.update { it.copy(selectedDay = action.day) }
-            is OnboardingAction.CaloriesChanged -> updateInputs { it.copy(kcal = action.text.digitsOnly(KCAL_DIGITS)) }
-            is OnboardingAction.ProteinChanged -> updateInputs {
-                it.copy(proteinGrams = action.text.digitsOnly(PROTEIN_DIGITS))
+            // New calories: the split starts over.
+            is OnboardingAction.CaloriesChanged -> updateDay {
+                DayInputs(kcal = action.text.digitsOnly(KCAL_DIGITS))
             }
 
             is OnboardingAction.AdjustBlocks -> adjustBlocks(action.macro, action.delta)
-            OnboardingAction.ResetBlocks -> updateDay { it.copy(carbBlocks = null, fatBlocks = null) }
             OnboardingAction.Save -> save()
             OnboardingAction.Manual -> finish(OnboardingEvent.NavigateToMyRegimen)
             // Back from Google Play: Health Connect may be installed now.
@@ -109,28 +108,20 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    /** A new calorie, protein or split value: the suggestion starts over, without hand-set blocks. */
-    private fun updateInputs(change: (DayInputs) -> DayInputs) =
-        updateDay { change(it).copy(carbBlocks = null, fatBlocks = null) }
-
     private fun updateDay(change: (DayInputs) -> DayInputs) = mutableStateFlow.update {
         it.copy(inputs = it.inputs + (it.selectedDay to change(it.inputs.getValue(it.selectedDay))), saveFailed = false)
     }
 
-    private fun adjustBlocks(macro: AdjustableMacro, delta: Int) {
-        val shown = state.suggestion as? BlockSuggestion.Valid ?: return
-        val range = 0..DayInputs.MAX_ADJUSTED_BLOCKS
-        updateDay {
-            when (macro) {
-                AdjustableMacro.Carbs -> it.copy(carbBlocks = (shown.carbBlocks + delta).coerceIn(range))
-                AdjustableMacro.Fat -> it.copy(fatBlocks = (shown.fatBlocks + delta).coerceIn(range))
-            }
-        }
+    /** One block more or fewer; the calories field takes the blocks' new total. */
+    private fun adjustBlocks(macro: Macro, delta: Int) {
+        val counts = state.currentInputs.countsAfter(macro, delta, state.blockSizes) ?: return
+        val total = BlockCalculator.totalKcal(counts.protein, counts.carbs, counts.fat, state.blockSizes)
+        updateDay { DayInputs(kcal = total.toString(), counts = counts) }
     }
 
     private fun save() {
         if (state.isSaving) return
-        val invalidDay = BuiltInDayType.entries.firstOrNull { state.suggestionFor(it) !is BlockSuggestion.Valid }
+        val invalidDay = BuiltInDayType.entries.firstOrNull { !state.suggestionFor(it).hasBlocks() }
         if (invalidDay != null) {
             // The current tab is valid (Save is enabled), so this is the other one: show its error.
             mutableStateFlow.update { it.copy(selectedDay = invalidDay) }
@@ -150,13 +141,14 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun targetsFor(day: BuiltInDayType, inputs: DayInputs, sizes: BlockSizes): DayTargets {
-        val calculatorInputs = CalculatorInputs(
-            kcal = requireNotNull(inputs.kcal.toIntOrNull()),
-            proteinGrams = requireNotNull(inputs.proteinGrams.toIntOrNull()),
-            carbShare = inputs.carbShare,
-        )
-        // What the screen shows, hand-set carb and fat blocks included.
+        // What the screen shows, hand-set blocks included.
         val blocks = inputs.suggestion(sizes) as BlockSuggestion.Valid
+        val calculatorInputs = CalculatorInputs(
+            // The calories field: what was typed, or the blocks' total after − and +.
+            kcal = requireNotNull(inputs.kcal.toIntOrNull()),
+            proteinGrams = blocks.proteinGrams,
+            carbShare = BlockCalculator.CARB_PERCENT,
+        )
         return DayTargets(day.id, blocks.proteinBlocks, blocks.carbBlocks, blocks.fatBlocks, calculatorInputs)
     }
 
@@ -174,7 +166,6 @@ class OnboardingViewModel @Inject constructor(
 
     private companion object {
         const val KCAL_DIGITS = 4
-        const val PROTEIN_DIGITS = 3
     }
 }
 
@@ -182,41 +173,48 @@ private fun String.digitsOnly(maxLength: Int) = filter(Char::isDigit).take(maxLe
 
 enum class OnboardingStep { Welcome, HealthConnect, Calculator }
 
+/** Protein, carb and fat block counts. */
+data class BlockCounts(val protein: Int, val carbs: Int, val fat: Int) {
+    fun of(macro: Macro) = when (macro) {
+        Macro.Protein -> protein
+        Macro.Carbs -> carbs
+        Macro.Fat -> fat
+    }
+
+    fun plus(macro: Macro, delta: Int) = when (macro) {
+        Macro.Protein -> copy(protein = protein + delta)
+        Macro.Carbs -> copy(carbs = carbs + delta)
+        Macro.Fat -> copy(fat = fat + delta)
+    }
+}
+
 /**
- * What the person entered for one day type; text, so a field can be empty while editing.
- * [carbBlocks] and [fatBlocks] are counts set by hand with the steppers, null while the
- * suggestion's own count stands.
+ * One day type's calculator: the calories as text, so the field can be empty while editing, and
+ * [counts] once the person has set blocks with − and +. Until then the blocks are the
+ * suggestion for the calories.
  */
 data class DayInputs(
     val kcal: String = DEFAULT_KCAL,
-    val proteinGrams: String = DEFAULT_PROTEIN,
-    val carbShare: Int = DEFAULT_CARB_SHARE,
-    val carbBlocks: Int? = null,
-    val fatBlocks: Int? = null,
+    val counts: BlockCounts? = null,
 ) {
-    val isAdjusted: Boolean get() = carbBlocks != null || fatBlocks != null
+    fun suggestion(sizes: BlockSizes): BlockSuggestion = when (counts) {
+        null -> BlockCalculator.suggest(kcal.toIntOrNull(), sizes)
+        else -> BlockCalculator.withBlocks(counts.protein, counts.carbs, counts.fat, sizes)
+    }
 
-    /** The calculator's suggestion, with the hand-set carb and fat counts in place of its own. */
-    fun suggestion(sizes: BlockSizes): BlockSuggestion {
-        val kcalValue = kcal.toIntOrNull()
-        val proteinValue = proteinGrams.toIntOrNull()
-        val suggested = BlockCalculator.suggest(kcalValue, proteinValue, carbShare, sizes)
-        if (suggested !is BlockSuggestion.Valid || !isAdjusted) return suggested
-        return BlockCalculator.withBlocks(
-            entered = CalculatorInputs(requireNotNull(kcalValue), requireNotNull(proteinValue), carbShare),
-            proteinBlocks = suggested.proteinBlocks,
-            carbBlocks = carbBlocks ?: suggested.carbBlocks,
-            fatBlocks = fatBlocks ?: suggested.fatBlocks,
-            sizes = sizes,
-        )
+    /**
+     * The counts after one step, or null when the step isn't possible: no blocks yet, below
+     * zero, or a total the calories field can't hold.
+     */
+    fun countsAfter(macro: Macro, delta: Int, sizes: BlockSizes): BlockCounts? {
+        val shown = suggestion(sizes) as? BlockSuggestion.Valid ?: return null
+        val next = BlockCounts(shown.proteinBlocks, shown.carbBlocks, shown.fatBlocks).plus(macro, delta)
+        val total = BlockCalculator.totalKcal(next.protein, next.carbs, next.fat, sizes)
+        return next.takeIf { it.of(macro) >= 0 && total <= BlockCalculator.MAX_KCAL }
     }
 
     companion object {
-        // The canvas's starting values.
         const val DEFAULT_KCAL = "1700"
-        const val DEFAULT_PROTEIN = "170"
-        const val DEFAULT_CARB_SHARE = 75
-        const val MAX_ADJUSTED_BLOCKS = 40
     }
 }
 
@@ -235,13 +233,17 @@ data class OnboardingState(
 
     val suggestion: BlockSuggestion get() = suggestionFor(selectedDay)
 
-    val canSave: Boolean get() = !isSaving && suggestion is BlockSuggestion.Valid
+    val canSave: Boolean get() = !isSaving && suggestion.hasBlocks()
 
     fun suggestionFor(day: BuiltInDayType): BlockSuggestion = inputs.getValue(day).suggestion(blockSizes)
+
+    fun canAdjust(macro: Macro, delta: Int): Boolean = currentInputs.countsAfter(macro, delta, blockSizes) != null
 }
 
-/** The macros whose blocks can be set by hand; protein follows the protein entered. */
-enum class AdjustableMacro { Carbs, Fat }
+/** Something to save: valid, and at least one block. */
+internal fun BlockSuggestion.hasBlocks() = this is BlockSuggestion.Valid && totalKcal > 0
+
+enum class Macro { Protein, Carbs, Fat }
 
 sealed class OnboardingEvent {
     data class LaunchPermissionRequest(val permissions: Set<String>) : OnboardingEvent()
@@ -258,9 +260,7 @@ sealed class OnboardingAction {
     data class PermissionsResult(val granted: Set<String>) : OnboardingAction()
     data class SelectDay(val day: BuiltInDayType) : OnboardingAction()
     data class CaloriesChanged(val text: String) : OnboardingAction()
-    data class ProteinChanged(val text: String) : OnboardingAction()
-    data class AdjustBlocks(val macro: AdjustableMacro, val delta: Int) : OnboardingAction()
-    data object ResetBlocks : OnboardingAction()
+    data class AdjustBlocks(val macro: Macro, val delta: Int) : OnboardingAction()
     data object Save : OnboardingAction()
     data object Manual : OnboardingAction()
     data object Resumed : OnboardingAction()
