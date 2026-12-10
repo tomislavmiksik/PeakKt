@@ -1,7 +1,7 @@
 # 0005 Nutrition: Room schema for foods, logs, saved meals and targets
 
 Ticket: [ticket.md](ticket.md)
-Status: draft
+Status: agreed (Tomislav, 2026-12-10)
 
 ## Why
 
