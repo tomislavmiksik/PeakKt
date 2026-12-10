@@ -9,10 +9,13 @@ import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 
 class RegimenRepositoryImpl @Inject constructor(
     private val regimenDao: RegimenDao,
+    private val clock: Clock,
 ) : RegimenRepository {
 
     override val blockSizes: Flow<BlockSizes> =
@@ -29,6 +32,8 @@ class RegimenRepositoryImpl @Inject constructor(
                 fatBlockGrams = blockSizes.fatGrams,
             ),
             dayTypes = targets.mapIndexed { index, it -> it.toEntity(sortOrder = index) },
+            // A regimen saved today also rewrites today's target, not past days' (TOM-98).
+            today = LocalDate.now(clock),
         )
     }
 }

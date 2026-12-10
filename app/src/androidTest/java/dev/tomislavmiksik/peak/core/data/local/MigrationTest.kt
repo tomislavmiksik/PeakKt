@@ -7,22 +7,33 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.Food
+import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
 
 /**
- * Builds a version 3 database from its exported schema (app/schemas, packaged as test assets),
- * then opens it with the app's Room setup. Room validates every table against the version 4
- * schema when it opens a migrated database, so a wrong migration fails here.
+ * Builds an old database from its exported schema (app/schemas, packaged as test assets), then
+ * opens it with the app's Room setup. Room validates every table against the current schema when
+ * it opens a migrated database, so a wrong migration fails here.
  *
  * Not `MigrationTestHelper`: room-testing needs a newer kotlinx.serialization than the app pins.
  */
@@ -44,8 +55,8 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate3To4_keepsUserAndMeasurements_andAddsRegimenTables() = runBlocking {
-        createVersion3 { db ->
+    fun migrate3ToCurrent_keepsUserAndMeasurements_andAddsRegimenTables() = runBlocking {
+        createVersion(3) { db ->
             db.execSQL(
                 "INSERT INTO user (id, name, goalSteps, goalCalories, goalActiveMinutes, " +
                     "weightUnit, lengthUnit, createdAt) VALUES (1, 'Ana', 9000, 500, 30, 'KG', 'CM', 0)"
@@ -56,9 +67,7 @@ class MigrationTest {
             )
         }
 
-        val db = Room.databaseBuilder(context, PeakDatabase::class.java, dbName)
-            .addMigrations(*ALL_MIGRATIONS)
-            .build()
+        val db = openAppDatabase()
         try {
             // Data from version 3 is still there, so the database was migrated, not wiped.
             assertEquals("Ana", db.userDao().getUserSync()?.name)
@@ -68,6 +77,7 @@ class MigrationTest {
             db.regimenDao().save(
                 Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10),
                 listOf(DayType(DayType.TRAINING, null, 7, 5, 2, 1700, 170, 75, 0)),
+                LocalDate.of(2026, 12, 10),
             )
             assertEquals(25, db.regimenDao().observeRegimen().first()?.proteinBlockGrams)
             assertEquals(
@@ -79,14 +89,101 @@ class MigrationTest {
         }
     }
 
-    private fun createVersion3(seed: (SupportSQLiteDatabase) -> Unit) {
+    @Test
+    fun migrate4To5_keepsTheRegimen_andAddsNutritionTables() = runBlocking {
+        createVersion(4) { db ->
+            db.execSQL(
+                "INSERT INTO user (id, name, goalSteps, goalCalories, goalActiveMinutes, " +
+                    "weightUnit, lengthUnit, createdAt) VALUES (1, 'Ana', 9000, 500, 30, 'KG', 'CM', 0)"
+            )
+            db.execSQL(
+                "INSERT INTO regimen (id, proteinBlockGrams, carbBlockGrams, fatBlockGrams) " +
+                    "VALUES (1, 25, 30, 10)"
+            )
+            db.execSQL(
+                "INSERT INTO day_type (id, name, proteinBlocks, carbBlocks, fatBlocks, calcKcal, " +
+                    "calcProteinGrams, calcCarbShare, sortOrder) " +
+                    "VALUES ('training', NULL, 7, 5, 2, 1700, 170, 75, 0)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            // The version 4 data is unchanged, so the database was migrated, not wiped.
+            assertEquals("Ana", db.userDao().getUserSync()?.name)
+            val regimen = db.regimenDao().observeRegimen().first()
+            assertEquals(25, regimen?.proteinBlockGrams)
+            assertEquals(30, regimen?.carbBlockGrams)
+            assertEquals(10, regimen?.fatBlockGrams)
+            val training = db.regimenDao().observeDayTypes().first().single()
+            assertEquals(DayType.TRAINING, training.id)
+            assertEquals(
+                listOf(7, 5, 2),
+                listOf(training.proteinBlocks, training.carbBlocks, training.fatBlocks),
+            )
+
+            // The new nutrition tables can be written and read back.
+            exerciseNutritionTables(db)
+        } finally {
+            db.close()
+        }
+    }
+
+    private suspend fun exerciseNutritionTables(db: PeakDatabase) {
+        val today = LocalDate.of(2026, 12, 10)
+        db.foodDao().upsert(
+            Food(
+                name = "Skyr",
+                kcalPer100g = 60.0,
+                proteinPer100g = 11.0,
+                carbPer100g = 0.0,
+                fatPer100g = 0.5,
+                source = FoodSource.CUSTOM,
+            )
+        )
+        val foodId = db.foodDao().searchByName("Skyr").first().single().id
+        db.blockLogDao().insert(
+            BlockLog(
+                date = today,
+                timestamp = Instant.ofEpochMilli(1),
+                proteinG = 16.5,
+                carbG = 0.0,
+                fatG = 0.0,
+                foodId = foodId,
+                foodGrams = 150.0,
+            )
+        )
+        val mealId = db.savedMealDao().insertMealWithItems(
+            SavedMeal(name = "Breakfast"),
+            listOf(
+                SavedMealItem(
+                    mealId = 0, position = 0, foodId = foodId, foodGrams = 150.0,
+                    proteinG = 16.5, carbG = 0.0, fatG = 0.0,
+                ),
+            ),
+        )
+        db.weekScheduleDao().set(WeekSchedule(DayOfWeek.MONDAY, DayType.TRAINING))
+        db.dailyTargetDao().insertIfAbsent(DailyTarget(today, DayType.TRAINING, 7, 5, 2, 25, 30, 10))
+
+        assertEquals(16.5, db.blockLogDao().observeDayTotals(today).first().proteinG, 1e-9)
+        assertNotNull(db.savedMealDao().observeMealsWithItems().first().single { it.meal.id == mealId })
+        assertEquals(DayType.TRAINING, db.weekScheduleDao().observeAll().first().single().dayTypeId)
+        assertEquals(7, db.dailyTargetDao().observeByDate(today).first()?.proteinBlocks)
+    }
+
+    private fun openAppDatabase(): PeakDatabase =
+        Room.databaseBuilder(context, PeakDatabase::class.java, dbName)
+            .addMigrations(*ALL_MIGRATIONS)
+            .build()
+
+    private fun createVersion(version: Int, seed: (SupportSQLiteDatabase) -> Unit) {
         val schema = instrumentation.context.assets
-            .open("dev.tomislavmiksik.peak.core.data.local.PeakDatabase/3.json")
+            .open("dev.tomislavmiksik.peak.core.data.local.PeakDatabase/$version.json")
             .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
 
         val config = SupportSQLiteOpenHelper.Configuration.builder(context)
             .name(dbName)
-            .callback(object : SupportSQLiteOpenHelper.Callback(3) {
+            .callback(object : SupportSQLiteOpenHelper.Callback(version) {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     val entities = schema.getJSONArray("entities")
                     for (i in 0 until entities.length()) {
