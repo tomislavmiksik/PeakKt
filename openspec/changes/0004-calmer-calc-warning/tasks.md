@@ -19,3 +19,4 @@
 
 - 2026-12-10: Numbered 0004 because 0003 is the TOM-97 change on its own branch.
 - 2026-12-10: `calculator-warning` passed on emulator-5554 in light and dark (run `.agents/runs/20261210-1347-0004/`); screenshots show the neutral notice, no red.
+- 2026-12-10: Tomislav approved the look and made muted notices the design-system norm; recorded under Decisions in AGENTS.md.

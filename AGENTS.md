@@ -48,6 +48,12 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-10: Muted colours are the norm. Notices and soft warnings (the person can go on)
+  use neutral surfaces from the theme (`surfaceContainerLowest` or `surfaceContainerLow`),
+  an `Icons.Outlined.Info` in `onSurfaceVariant` and text in `onSurface`, as the block
+  calculator's "unusual numbers" note and Health Connect's note on step 1 do. The `error`
+  colours are only for real errors (a save that failed, input that blocks going on). No
+  vibrant accents for emphasis. (Tomislav, TOM-120.)
 - 2026-12-10: Archive the OpenSpec change before opening its pull request, not after
   approval: a reviewer won't think to call an agent again once they approve. The PR then
   shows the final `openspec/specs/`; changes asked for in review go into `openspec/specs/`
