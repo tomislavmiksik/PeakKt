@@ -48,6 +48,13 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-10: Archive the OpenSpec change before opening its pull request, not after
+  approval: a reviewer won't think to call an agent again once they approve. The PR then
+  shows the final `openspec/specs/`; changes asked for in review go into `openspec/specs/`
+  (and the code) directly. The workflow `.github/workflows/openspec-archived.yml` fails a PR
+  that still has an unarchived change. This replaces the kit's "archive once a person
+  approves" (skills `implement-change` and `verify-change`, kit's `process.md` step 8) for
+  this project. (Tomislav.)
 - 2026-12-09: Back on the app's first screen (Welcome, and Home after onboarding) asks first:
   "Press back again to exit", and a second Back within 2 seconds leaves
   (`ui/base/ExitConfirmBackHandler.kt`). This intercepts Back on purpose, which turns off

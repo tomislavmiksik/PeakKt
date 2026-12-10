@@ -1,0 +1,26 @@
+# Every OpenSpec change is archived before its pull request is opened (AGENTS.md, Decisions,
+# 2026-12-10), so the PR shows the final openspec/specs/ and nothing is left to do after
+# approval. This fails a pull request that still has an unarchived change.
+name: OpenSpec changes archived
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  archived:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No unarchived change in openspec/changes/
+        run: |
+          left=$(find openspec/changes -mindepth 1 -maxdepth 1 -type d ! -name archive -printf '%f\n' 2>/dev/null)
+          if [ -n "$left" ]; then
+            echo "::error::Unarchived OpenSpec change(s): $left"
+            echo "Archive before the PR is reviewed:"
+            echo "  OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@2.3.0 archive <name> --yes"
+            exit 1
+          fi
+          echo "All OpenSpec changes are archived."
