@@ -16,6 +16,12 @@
     <!-- Health Connect Permissions - Vitals -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <!-- Body measurements (TOM-111, decided 2026-12-09): weight and body fat are read for the
+         weekly average and Progress, and written when the person logs them in Peak (TOM-104),
+         so other apps see them too. Body fat is optional: Home needs only steps. -->
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
+    <uses-permission android:name="android.permission.health.WRITE_BODY_FAT" />
     <!-- Health Connect Permissions - Background/History -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />

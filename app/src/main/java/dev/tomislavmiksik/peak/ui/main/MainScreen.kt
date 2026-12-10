@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -27,6 +28,7 @@ import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
 import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
 import androidx.navigation.NavController
 import androidx.navigation.toRoute
+import dev.tomislavmiksik.peak.ui.base.ExitConfirmBackHandler
 import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.base.components.PeakBottomNav
 import dev.tomislavmiksik.peak.ui.nutrition.NutritionScreen
@@ -36,8 +38,19 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
+    openOnStart: PlaceholderKind? = null,
+    onOpenedOnStart: () -> Unit = {},
 ) {
     val navController = rememberNavController()
+
+    // Opened on top of Home, so Back from it lands on Home. Cleared once shown, so it isn't
+    // opened again when the activity is recreated.
+    LaunchedEffect(openOnStart) {
+        if (openOnStart != null) {
+            navController.navigate(PlaceholderRoute(openOnStart))
+            onOpenedOnStart()
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -47,6 +60,9 @@ fun MainScreen(
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
+
+    // Home is the first screen: Back there asks before leaving. Elsewhere navigation handles it.
+    ExitConfirmBackHandler(enabled = currentDestination?.hasRoute<HomeRoute>() == true)
 
     Scaffold(
         modifier = modifier,

@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Every block can be set by hand, and the calories follow (onboarding)
+# Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g (100, 120
+# and 90 kcal a block). Later skips Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+
+# Given: the suggestion for 1700 kcal, 4 / 5 / 5
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-fat-increase
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "5" }
+
+# When: one more protein block
+- tapOn:
+    id: onboarding-calc-protein-increase
+# Then: 5 protein blocks (125 g); (500 + 600 + 450) kcal plus 15 % is 1782.5, so 1780
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "125 g" }
+- assertVisible: { id: onboarding-calc-kcal, text: "1780" }
+
+# And: one more carb block gives 1920 kcal, one fewer fat block 1820
+- tapOn:
+    id: onboarding-calc-carb-increase
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- assertVisible: { id: onboarding-calc-kcal, text: "1920" }
+- tapOn:
+    id: onboarding-calc-fat-decrease
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "40 g" }
+- assertVisible: { id: onboarding-calc-kcal, text: "1820" }
+- takeScreenshot: calculator-adjust-adjusted
+
+# And: typing calories starts the split over
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1700"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-fat-increase
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "5" }
+- takeScreenshot: calculator-adjust-retyped

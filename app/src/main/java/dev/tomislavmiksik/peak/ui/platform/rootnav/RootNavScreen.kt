@@ -15,6 +15,7 @@ import dev.tomislavmiksik.peak.ui.main.MainGraph
 import dev.tomislavmiksik.peak.ui.main.mainGraph
 import dev.tomislavmiksik.peak.ui.onboarding.OnboardingGraph
 import dev.tomislavmiksik.peak.ui.onboarding.onboardingGraph
+import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
 
 @Composable
 fun RootNavScreen(
@@ -23,6 +24,7 @@ fun RootNavScreen(
     viewModel: RootNavViewModel = hiltViewModel(),
 ) {
     val rootNavState by viewModel.rootNavState.collectAsStateWithLifecycle()
+    val openOnStart by viewModel.openOnStart.collectAsStateWithLifecycle()
 
     when (rootNavState) {
         RootNavState.Loading -> {
@@ -37,8 +39,10 @@ fun RootNavScreen(
         RootNavState.Onboarding -> {
             RootNavHost(
                 startDestination = OnboardingGraph,
-                onOnboardingComplete = { viewModel.onOnboardingComplete() },
+                onOnboardingComplete = viewModel::onOnboardingComplete,
                 onLaunchPermissionRequest = onLaunchPermissionRequest,
+                openOnStart = null,
+                onOpenedOnStart = {},
                 modifier = modifier,
             )
         }
@@ -48,6 +52,8 @@ fun RootNavScreen(
                 startDestination = MainGraph,
                 onOnboardingComplete = { },
                 onLaunchPermissionRequest = onLaunchPermissionRequest,
+                openOnStart = openOnStart,
+                onOpenedOnStart = viewModel::onOpenedOnStart,
                 modifier = modifier,
             )
         }
@@ -57,8 +63,10 @@ fun RootNavScreen(
 @Composable
 private fun RootNavHost(
     startDestination: Any,
-    onOnboardingComplete: () -> Unit,
+    onOnboardingComplete: (openOnStart: PlaceholderKind?) -> Unit,
     onLaunchPermissionRequest: (Set<String>, (Set<String>) -> Unit) -> Unit,
+    openOnStart: PlaceholderKind?,
+    onOpenedOnStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -72,6 +80,6 @@ private fun RootNavHost(
             onOnboardingComplete = onOnboardingComplete,
             onLaunchPermissionRequest = onLaunchPermissionRequest,
         )
-        mainGraph()
+        mainGraph(openOnStart = openOnStart, onOpenedOnStart = onOpenedOnStart)
     }
 }

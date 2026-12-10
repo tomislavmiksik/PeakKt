@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Manual opens My regimen, and Back goes to Home (onboarding)
+# Expects no stored data (clearState). Later skips Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+
+# When: Manual
+- tapOn:
+    id: onboarding-calc-manual
+
+# Then: the My regimen placeholder
+- extendedWaitUntil:
+    visible:
+      id: empty-state-title
+      text: "My regimen"
+    timeout: 15000
+- assertVisible:
+    id: empty-state-body
+    text: "This screen isn.t designed yet\\."
+- takeScreenshot: calculator-manual-my-regimen
+
+# And: Back opens Home
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Home
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertNotVisible:
+    id: empty-state-title
+- takeScreenshot: calculator-manual-home
+
+# And: started again, the app opens on Home
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertNotVisible:
+    id: onboarding-title

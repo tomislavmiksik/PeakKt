@@ -1,0 +1,81 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: 1700 kcal suggests 4, 5 and 5 blocks, and the suggestion follows the calories (onboarding)
+# Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g. Later
+# skips Health Connect, so permissions don't matter.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- assertVisible: "Step 2 of 2"
+
+# Given: Training day with the starting 1700 kcal, and no protein field any more
+- assertVisible:
+    id: onboarding-calc-kcal
+    text: "1700"
+- assertNotVisible: "Protein"
+
+# Then: 30 / 40 / 30 of 1700 kcal less 15 % hidden macros: 4 protein (100 g), 5 carb
+# (150 g), 5 fat (50 g)
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "100 g" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "150 g" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "50 g" }
+- takeScreenshot: calculator-suggestion-start
+
+# And: 2000 kcal gives 5 protein (125 g), 6 carb (180 g), 6 fat (60 g)
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-kcal
+    direction: UP
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "2000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "125 g" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "60 g" }
+- takeScreenshot: calculator-suggestion-2000
+
+# And: Rest day keeps its own 1700; at 1500 kcal it gives 4, 4 and 4 blocks
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-tab-1
+    direction: UP
+- tapOn:
+    id: onboarding-calc-tab-1
+- assertVisible:
+    id: onboarding-calc-kcal
+    text: "1700"
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1500"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: "Suggestion for a rest day"
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "4" }
+- takeScreenshot: calculator-suggestion-rest

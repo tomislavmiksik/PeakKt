@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Later skips the permission screen (onboarding)
+# Scenario: Save and start stores both day types' blocks (onboarding), its relaunch part
+# Starts with every permission denied (see health-connect-allow.yaml).
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+
+# When: Later
+- tapOn:
+    id: onboarding-hc-later
+
+# Then: the calculator, without Health Connect's permission screen
+- assertVisible: "Step 2 of 2"
+- assertVisible:
+    id: onboarding-calc-title
+- assertNotVisible:
+    id: com.android.healthconnect.controller:id/title
+- takeScreenshot: health-connect-later-calculator
+
+# And: after Save and start, Home asks to connect
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: "Your climb starts with Health Connect"
+    timeout: 15000
+- takeScreenshot: health-connect-later-home
+
+# And: started again, the app opens on Home, not onboarding
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertNotVisible:
+    id: onboarding-title
+- takeScreenshot: health-connect-later-relaunch

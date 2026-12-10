@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario: Back on Home asks before leaving the app (onboarding)
+# Through onboarding with Later (see ../_peak/start-on-home.yaml).
+- runFlow: ../_peak/start-on-home.yaml
+
+# When: Back once on Home
+- back
+
+# Then: Home is still showing, with the hint
+- assertVisible:
+    id: header-avatar
+- assertVisible: "Press back again to exit"
+- takeScreenshot: back-to-exit-home-hint
+
+# And: Back again right away leaves the app
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: header-avatar
+    timeout: 5000
+- takeScreenshot: back-to-exit-home-closed

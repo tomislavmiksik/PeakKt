@@ -19,30 +19,46 @@ default JDK (24) breaks detekt.
 | Unit tests, lint | `./gradlew testDevDebugUnitTest detekt` |
 | Build for the flows | `ANDROID_SERIAL=emulator-5554 ./gradlew installProdRelease` |
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
-| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak .maestro` |
+| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak --exclude-tags no-health-connect .maestro` |
+| Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.tomislavmiksik.peak --include-tags no-health-connect .maestro` |
 
 - Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
   `.template`, gitignored) × build types `debug`, `release`. Release has R8 off
   (`isMinifyEnabled = false`) and is signed with the local debug keystore.
 - Design values come from the `PeakTheme` tokens in `ui/theme`; the project's detekt rule
   `HardcodedDesignValue` fails on `dp`, `sp` and `Color(…)` literals elsewhere.
-- On this machine, flows run on `emulator-5554` only. Never restart or kill adb: a phone may
-  be connected.
+- On this machine, flows run on `emulator-5554`, and those tagged `no-health-connect` on
+  `emulator-5556` (`peak_api33`, Android 13, no Health Connect). Never restart or kill adb:
+  a phone may be connected.
 
 ### Flows
 
 - Test data: on the device only. `launchApp: clearState: true` wipes Room and DataStore, which
-  puts the app back on onboarding. Health Connect permissions and records survive
-  `clearState`: set permissions from the shell before a run
-  (`adb -s emulator-5554 shell pm grant|revoke dev.tomislavmiksik.peak android.permission.health.READ_STEPS`),
-  and say in the flow which state it expects. How to seed Health Connect records for flows
-  that check Home is still open.
+  puts the app back on onboarding. Health Connect permissions survive `clearState`, but
+  `launchApp` grants every permission the app declares by default, Health Connect's
+  included, so flows start connected. A flow that needs them denied (to reach Health
+  Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
+  Health Connect records for flows that check Home is still open.
 - Build: `prodRelease`, app ID `dev.tomislavmiksik.peak` (not debuggable; R8 off as in release).
+- Close the dev build before a run (`adb -s emulator-5554 shell am force-stop
+  dev.tomislavmiksik.peak.dev`). When a flow leaves the release app, Android brings the dev
+  build's task forward, and if that copy is on Home the Back-to-exit flows see its Home and fail.
 - Test IDs: `Modifier.testTag("<screen>-<element>")`, for example `onboarding-title`.
   `MainActivity` sets `testTagsAsResourceId = true` on the root, so Maestro's `id:` sees them.
 
 ### Decisions
 
+- 2026-12-10: Archive the OpenSpec change before opening its pull request, not after
+  approval: a reviewer won't think to call an agent again once they approve. The PR then
+  shows the final `openspec/specs/`; changes asked for in review go into `openspec/specs/`
+  (and the code) directly. The workflow `.github/workflows/openspec-archived.yml` fails a PR
+  that still has an unarchived change. This replaces the kit's "archive once a person
+  approves" (skills `implement-change` and `verify-change`, kit's `process.md` step 8) for
+  this project. (Tomislav.)
+- 2026-12-09: Back on the app's first screen (Welcome, and Home after onboarding) asks first:
+  "Press back again to exit", and a second Back within 2 seconds leaves
+  (`ui/base/ExitConfirmBackHandler.kt`). This intercepts Back on purpose, which turns off
+  predictive back's animation on those two screens. (Tomislav, TOM-111.)
 - 2026-12-08: Flows run against the existing `prodRelease`, not a new `e2e` build type, because
   there is no backend to point a test build at. Revisit when the app gets one. (Agent's
   recommendation during kit setup; not yet confirmed by the developer.)

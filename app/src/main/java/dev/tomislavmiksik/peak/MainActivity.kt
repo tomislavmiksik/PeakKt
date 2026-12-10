@@ -2,9 +2,9 @@ package dev.tomislavmiksik.peak
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +32,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                android.graphics.Color.WHITE,
-                android.graphics.Color.WHITE
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                android.graphics.Color.WHITE,
-                android.graphics.Color.WHITE
-            )
-        )
+        // The default styles follow the system's light or dark setting, as PeakTheme does: dark
+        // icons on the light theme, light icons on the dark one.
+        enableEdgeToEdge()
         setContent {
             PeakTheme {
                 // Exposes Modifier.testTag values as resource IDs, so Maestro flows can select by them.
@@ -53,7 +46,10 @@ class MainActivity : ComponentActivity() {
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            // Marks the system bars as handled, so screens that pad for
+                            // WindowInsets.safeDrawing only add what's left (the keyboard).
+                            .consumeWindowInsets(innerPadding),
                         color = MaterialTheme.colorScheme.background
                     ) {
                         RootNavScreen(

@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Empty calories disable Save and start (onboarding)
+# Expects no stored data (clearState). Later skips Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- assertVisible:
+    id: onboarding-calc-kcal
+    text: "1700"
+
+# When: the calories are cleared
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- hideKeyboard
+# The field is there and empty: no text at all, not even a leftover "0"
+- assertVisible:
+    id: onboarding-calc-kcal
+- assertNotVisible:
+    id: onboarding-calc-kcal
+    text: ".+"
+
+# Then: the message asks for calories, no blocks show, and Save and start is disabled
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-error
+- assertVisible:
+    id: onboarding-calc-error
+    text: "Enter your daily calories."
+- assertNotVisible:
+    id: onboarding-calc-protein-blocks
+- assertVisible:
+    id: onboarding-calc-save
+    enabled: false
+- takeScreenshot: calculator-invalid-calories

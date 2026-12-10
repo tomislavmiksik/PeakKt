@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Denying access goes on to the calculator, and Home asks again (onboarding)
+# Starts with every permission denied (see health-connect-allow.yaml).
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+
+# When: Connect, then Don't allow
+- tapOn:
+    id: onboarding-hc-connect
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/secondary_button
+      text: "Don't allow"
+    timeout: 15000
+- tapOn:
+    id: com.android.healthconnect.controller:id/secondary_button
+
+# Then: the calculator
+- extendedWaitUntil:
+    visible: "Step 2 of 2"
+    timeout: 15000
+- assertVisible:
+    id: onboarding-calc-title
+
+# And: after Save and start, Home asks to connect
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: "Your climb starts with Health Connect"
+    timeout: 15000
+- assertVisible: "Connect Health Connect"
+- assertNotVisible: "Today's climb"
+- takeScreenshot: health-connect-deny-home
