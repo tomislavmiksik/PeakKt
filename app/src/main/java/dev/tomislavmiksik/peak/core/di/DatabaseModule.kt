@@ -21,10 +21,9 @@ object DatabaseModule {
         return Room.databaseBuilder(
             context,
             PeakDatabase::class.java,
-            "phoenix_database"
+            // Renamed from "phoenix_database" in TOM-97; the old file is no longer read.
+            "peak_database"
         ).addMigrations(*ALL_MIGRATIONS)
-            // Only for version jumps without a migration above; real migrations win (TOM-97).
-            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
 

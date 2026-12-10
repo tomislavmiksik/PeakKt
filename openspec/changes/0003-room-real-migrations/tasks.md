@@ -2,9 +2,9 @@
 
 ## 1. Database and preferences
 
-- [ ] 1.1 `PeakDatabase`: add `autoMigrations = [AutoMigration(from = 3, to = 4)]`; delete `MIGRATION_3_4` and leave `ALL_MIGRATIONS` empty with its doc comment updated; build passes and `app/schemas/…/4.json` is unchanged
-- [ ] 1.2 `DatabaseModule`: remove `fallbackToDestructiveMigration`, rename the file to `peak_database`
-- [ ] 1.3 `DatastoreModule`: rename the file to `peak_preferences`
+- [x] 1.1 `PeakDatabase`: add `autoMigrations = [AutoMigration(from = 3, to = 4)]`; delete `MIGRATION_3_4` and leave `ALL_MIGRATIONS` empty with its doc comment updated; build passes and `app/schemas/…/4.json` is unchanged
+- [x] 1.2 `DatabaseModule`: remove `fallbackToDestructiveMigration`, rename the file to `peak_database`
+- [x] 1.3 `DatastoreModule`: rename the file to `peak_preferences`
 - [ ] 1.4 `MigrationTest`: still passes against the auto-migration (`connectedDevDebugAndroidTest` on emulator-5554)
 - [ ] 1.5 Write `.maestro/local-data/restart-keeps-data.yaml`; it passes, and fails if the app wipes its data on start
 
