@@ -11,7 +11,7 @@
 ## 2. Checks and verification
 
 - [x] 2.1 `./gradlew testDevDebugUnitTest detekt` pass
-- [ ] 2.2 Check the manual scenario on emulator-5554: install the `main` build, onboard, install this build, see Welcome
+- [x] 2.2 Check the manual scenario on emulator-5554: install the `main` build, onboard, install this build, see Welcome
 - [ ] 2.3 Verify on Android (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
@@ -23,3 +23,4 @@
 - 2026-12-10: Decisions taken in chat with Tomislav; see proposal.md.
 - 2026-12-10: `MigrationTest` passed on emulator-5554 against the auto-migration (1 of 1). It builds Room without a fallback, so a missing migration fails it.
 - 2026-12-10: `restart-keeps-data.yaml` passes; it fails against a build that names the DataStore file anew on each start (checked, then reverted). Onboarding completion lives in DataStore, so this flow covers preferences; Room data across versions is covered by `MigrationTest`.
+- 2026-12-10: Manual scenario "Updating an install that used the old file names starts at onboarding" checked on emulator-5554: main's prodRelease onboarded, this build installed over it with `adb install -r`, Welcome showed; after onboarding again a restart opened Home (screenshots in the 0003-manual run folder).
