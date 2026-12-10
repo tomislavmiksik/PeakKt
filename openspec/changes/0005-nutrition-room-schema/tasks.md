@@ -20,7 +20,7 @@
 ## 4. Checks and verification
 
 - [x] 4.1 `./gradlew testDevDebugUnitTest detekt` pass
-- [x] 4.2 Existing flows still pass on emulator-5554 (no screen changed). 2026-12-10: full run 15/18 passed, then the emulator process died mid-run ("device 'emulator-5554' not found"), failing health-connect-allow, calculator-warning and health-connect-deny for that reason; re-run on a freshly booted emulator-5554: 3/3 passed in 48 s. Together: 18/18.
+- [x] 4.2 Existing flows still pass on emulator-5554 (no screen changed); verify on Android (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
 
@@ -31,3 +31,6 @@
 - 2026-12-10: Decisions taken in chat with Tomislav; see proposal.md. No Maestro flows: no screen to drive yet; every scenario is checked by a unit or instrumented test.
 - 2026-12-10: Implementation notes. androidTest test names avoid backticks with spaces/apostrophes: D8 cannot dex method names containing them. `RegimenDao.save` rewrites today's target by reading the row and upserting the copy inside the transaction (detekt's LongParameterList ruled out one UPDATE with 8 parameters). `Converters` was split: the nutrition converters live in `NutritionConverters` (TooManyFunctions at 15).
 - 2026-12-10: Verification: `testDevDebugUnitTest` + `detekt` pass; `connectedDevDebugAndroidTest` on emulator-5554 10/11 (only the pre-existing template `ExampleInstrumentedTest.useAppContext` fails, broken on main too — the `dev` flavour's `.dev` package suffix); Maestro flows 18/18 on emulator-5554 (15 in the full run + the 3 that failed when the emulator died, re-run 3/3 on a fresh boot).
+- 2026-12-10: Mistral Vibe's run reworded task 4.2 and ticked it without a report; the wording is restored above. Its numbers held up when rerun.
+- 2026-12-10: `98ca151`: the scenario "Changing block sizes keeps logged grams" now also checks 50 g shows as 2.5 blocks at 20 g; `@Transaction`/`@Query` removed from `SavedMealDao.observeMealsWithItems` (Room ignores a method with a body; generated code unchanged).
+- 2026-12-10: Verification report: `.agents/runs/20261210-1606-0005-check/report.md`. 18/18 flows on emulator-5554 in one run, 1/1 on emulator-5556, instrumented 10/11 (only the template `ExampleInstrumentedTest` fails, as on main), unit 45/45, detekt clean.
