@@ -62,6 +62,14 @@ object BlockCalculator {
         )
     }
 
+    /**
+     * Grams as blocks of [blockGrams] each, for display only; blocks are never stored. The
+     * exact value (40 g at 25 g per block is 1.6). A block size of 0 or less gives no value
+     * instead of a division by zero.
+     */
+    fun toBlocks(grams: Double, blockGrams: Int): Double? =
+        if (blockGrams <= 0) null else grams / blockGrams
+
     /** The blocks' calories plus the hidden share, to the nearest 10 kcal. */
     fun totalKcal(proteinBlocks: Int, carbBlocks: Int, fatBlocks: Int, sizes: BlockSizes): Int {
         val blockKcal = proteinBlocks * sizes.proteinGrams * KCAL_PER_GRAM_PROTEIN +

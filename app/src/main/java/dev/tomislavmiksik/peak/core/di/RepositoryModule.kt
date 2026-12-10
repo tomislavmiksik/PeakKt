@@ -13,6 +13,7 @@ import dev.tomislavmiksik.peak.core.data.user.UserRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
+import java.time.Clock
 import javax.inject.Singleton
 
 @Module
@@ -33,7 +34,7 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideRegimenRepository(regimenDao: RegimenDao): RegimenRepository {
-        return RegimenRepositoryImpl(regimenDao)
+    fun provideRegimenRepository(regimenDao: RegimenDao, clock: Clock): RegimenRepository {
+        return RegimenRepositoryImpl(regimenDao, clock)
     }
 }
