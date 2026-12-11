@@ -2,6 +2,11 @@ package dev.tomislavmiksik.peak.ui.home.model
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -73,18 +78,39 @@ data class TodayTiles(
     }
 }
 
-/** Block counts for Nutrition today. Filled once the nutrition data layer exists (TOM-98). */
+/** Block counts for Home's Nutrition today card. */
 data class NutritionToday(
-    val dayTypeLabel: String,
+    val dayKind: DayKind,
     val windowEnd: String?,
     val protein: MacroBlocks,
     val carbs: MacroBlocks,
     val fat: MacroBlocks,
 ) {
-    val isEmpty: Boolean get() = protein.eaten + carbs.eaten + fat.eaten == 0f
+    val isEmpty: Boolean get() = protein.eaten + carbs.eaten + fat.eaten == 0.0
 }
 
-data class MacroBlocks(val eaten: Float, val target: Float)
+/** Home's card for [NutritionDay]; null when there is no target to count against yet. */
+fun NutritionDay.toNutritionToday(): NutritionToday? {
+    val targets = targets ?: return null
+    fun blocks(macro: Macro) = MacroBlocks(
+        eaten = BlockCalculator.toBlocks(eaten[macro], targets.gramsPerBlock(macro)) ?: 0.0,
+        target = targets[macro],
+    )
+    return NutritionToday(
+        dayKind = when (dayTypeId) {
+            BuiltInDayType.Training.id -> DayKind.Training
+            BuiltInDayType.Rest.id -> DayKind.Rest
+            else -> DayKind.Other
+        },
+        // The eating window comes with My regimen (TOM-118).
+        windowEnd = null,
+        protein = blocks(Macro.Protein),
+        carbs = blocks(Macro.Carb),
+        fat = blocks(Macro.Fat),
+    )
+}
+
+data class MacroBlocks(val eaten: Double, val target: Int)
 
 data class DaySteps(
     val date: LocalDate,
