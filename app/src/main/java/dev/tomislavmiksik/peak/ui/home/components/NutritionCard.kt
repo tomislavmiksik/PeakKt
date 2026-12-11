@@ -2,10 +2,8 @@ package dev.tomislavmiksik.peak.ui.home.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,12 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.tomislavmiksik.peak.ui.theme.ColorFamily
+import dev.tomislavmiksik.peak.ui.nutrition.components.colors
+import dev.tomislavmiksik.peak.ui.nutrition.components.Pips
+import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -129,21 +129,21 @@ fun NutritionCard(
                 label = stringResource(R.string.home_nutrition_protein),
                 blocks = nutrition.protein,
                 tag = "home-nutrition-protein",
-                color = MaterialTheme.colorScheme.primary,
+                colors = Macro.Protein.colors(),
                 modifier = Modifier.weight(1f),
             )
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_carbs),
                 blocks = nutrition.carbs,
                 tag = "home-nutrition-carb",
-                color = MaterialTheme.colorScheme.tertiary,
+                colors = Macro.Carb.colors(),
                 modifier = Modifier.weight(1f),
             )
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_fat),
                 blocks = nutrition.fat,
                 tag = "home-nutrition-fat",
-                color = MaterialTheme.colorScheme.secondary,
+                colors = Macro.Fat.colors(),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -154,7 +154,7 @@ fun NutritionCard(
 private fun MacroColumn(
     label: String,
     blocks: MacroBlocks,
-    color: Color,
+    colors: ColorFamily,
     tag: String,
     modifier: Modifier = Modifier,
 ) {
@@ -182,24 +182,10 @@ private fun MacroColumn(
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
             modifier = Modifier.testTag(tag),
         )
-        val shape = MaterialTheme.shapes.extraSmall
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimensionResource(R.dimen.home_progress_bar_height))
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            val fraction = if (blocks.target > 0) (blocks.eaten / blocks.target).toFloat().coerceIn(0f, 1f) else 0f
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction)
-                    .background(color),
-            )
-        }
+        // The same pips as Nutrition today: one per block, striped past the goal.
+        Pips(eaten = blocks.eaten, target = blocks.target, colors = colors)
         Text(
-            text = stringResource(R.string.home_nutrition_block_size, blocks.gramsPerBlock),
+            text = stringResource(R.string.nutrition_block_size, blocks.gramsPerBlock),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("$tag-size"),
