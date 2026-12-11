@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: A day with nothing logged shows zero against the target (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- assertVisible: { id: nutrition-day-chip-label, text: "Training day" }
+- assertVisible: { id: nutrition-estimate, text: "~0 / 1670 kcal · 0 g protein" }
+- assertVisible: { id: nutrition-protein-count, text: "0 / 4" }
+- assertVisible: { id: nutrition-protein-left, text: "4 to go" }
+- assertVisible: { id: nutrition-protein-minus, enabled: false }
+- assertVisible: { id: nutrition-carb-count, text: "0 / 5" }
+- assertVisible: { id: nutrition-carb-left, text: "5 to go" }
+- assertVisible: { id: nutrition-carb-minus, enabled: false }
+- takeScreenshot: first-day-blocks
+- scrollUntilVisible:
+    element: { id: nutrition-fat-minus }
+- assertVisible: { id: nutrition-fat-count, text: "0 / 5" }
+- assertVisible: { id: nutrition-fat-left, text: "5 to go" }
+- assertVisible: { id: nutrition-fat-minus, enabled: false }
+- scrollUntilVisible:
+    element: { id: nutrition-quicklog-empty }
+- assertVisible:
+    id: nutrition-quicklog-empty
+    text: "Save meals you eat often and log them here in one tap."
+- scrollUntilVisible:
+    element: { id: nutrition-logged-empty }
+- assertVisible: { id: nutrition-logged-empty, text: "Nothing logged yet" }
+- takeScreenshot: first-day-logged

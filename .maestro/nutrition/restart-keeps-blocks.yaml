@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: A restart keeps today's blocks (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-fat-half }
+- extendedWaitUntil:
+    visible: { id: nutrition-fat-count, text: "½ / 5" }
+    timeout: 5000
+
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 15000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 10000
+- assertVisible: { id: nutrition-fat-count, text: "½ / 5" }
+- takeScreenshot: restart-keeps-blocks

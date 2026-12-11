@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: +1 and +½ add blocks and update the estimate (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-carb-half }
+- extendedWaitUntil:
+    visible: { id: nutrition-carb-count, text: "½ / 5" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- assertVisible: { id: nutrition-protein-left, text: "3 to go" }
+- assertVisible: { id: nutrition-carb-left, text: "4½ to go" }
+# 25 g protein and 15 g carbs
+- assertVisible: { id: nutrition-estimate, text: "~180 / 1670 kcal · 25 g protein" }
+- takeScreenshot: log-blocks-rows
+- scrollUntilVisible:
+    element: { id: nutrition-logged-buttons-blocks }
+- assertVisible: { id: nutrition-logged-buttons, containsDescendants: [ { text: "Added with buttons" } ] }
+- assertVisible: { id: nutrition-logged-buttons-blocks, text: "1 P · ½ C" }
+- assertNotVisible: { id: nutrition-logged-empty }
+- takeScreenshot: log-blocks-logged
