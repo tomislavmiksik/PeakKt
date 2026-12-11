@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: − takes back half a block, down to zero (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- tapOn: { id: nutrition-protein-minus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "½ / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-left, text: "3½ to go" }
+- takeScreenshot: minus-half
+- tapOn: { id: nutrition-protein-minus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-minus, enabled: false }
+- scrollUntilVisible:
+    element: { id: nutrition-logged-empty }
+- assertVisible: { id: nutrition-logged-empty, text: "Nothing logged yet" }
+- takeScreenshot: minus-zero
