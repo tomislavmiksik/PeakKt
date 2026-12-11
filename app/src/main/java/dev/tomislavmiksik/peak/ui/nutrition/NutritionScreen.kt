@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -119,6 +121,11 @@ private fun NutritionContent(
 ) {
     val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
     val content = state.content
+    val addFood = stringResource(R.string.nutrition_add_food)
+    val listState = rememberLazyListState()
+    val fabExpanded by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -129,14 +136,23 @@ private fun NutritionContent(
             if (content is NutritionContent.Loaded) {
                 ExtendedFloatingActionButton(
                     onClick = { onAction(NutritionAction.AddFoodClick) },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.nutrition_add_food)) },
+                    // Shrinks to its icon once the list scrolls, so it covers less of the cards.
+                    expanded = fabExpanded,
+                    // Collapsed, the icon carries the label for TalkBack.
+                    icon = {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = addFood.takeUnless { fabExpanded },
+                        )
+                    },
+                    text = { Text(addFood) },
                     modifier = Modifier.testTag("nutrition-add-food"),
                 )
             }
         },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),

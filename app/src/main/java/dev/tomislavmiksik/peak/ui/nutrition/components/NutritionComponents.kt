@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -76,11 +82,25 @@ fun DayChip(
     AssistChip(
         onClick = onClick,
         label = { Text(text = label, modifier = Modifier.testTag("nutrition-day-chip-label")) },
+        leadingIcon = {
+            Icon(
+                imageVector = dayKind.icon,
+                contentDescription = null,
+                modifier = Modifier.size(AssistChipDefaults.IconSize),
+            )
+        },
         modifier = modifier
             .testTag("nutrition-day-chip")
             .semantics { onClick(label = action) { onClick(); true } },
     )
 }
+
+private val DayKind.icon: ImageVector
+    get() = when (this) {
+        DayKind.Training -> Icons.Outlined.FitnessCenter
+        DayKind.Rest -> Icons.Outlined.SelfImprovement
+        DayKind.Other -> Icons.Outlined.Event
+    }
 
 @Composable
 fun DayKind.label(): String = stringResource(
