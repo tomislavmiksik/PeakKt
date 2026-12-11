@@ -95,6 +95,7 @@ fun NutritionDay.toNutritionToday(): NutritionToday? {
     fun blocks(macro: Macro) = MacroBlocks(
         eaten = BlockCalculator.toBlocks(eaten[macro], targets.gramsPerBlock(macro)) ?: 0.0,
         target = targets[macro],
+        gramsPerBlock = targets.gramsPerBlock(macro),
     )
     return NutritionToday(
         dayKind = when (dayTypeId) {
@@ -110,7 +111,7 @@ fun NutritionDay.toNutritionToday(): NutritionToday? {
     )
 }
 
-data class MacroBlocks(val eaten: Double, val target: Int)
+data class MacroBlocks(val eaten: Double, val target: Int, val gramsPerBlock: Int)
 
 data class DaySteps(
     val date: LocalDate,
