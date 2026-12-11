@@ -26,7 +26,7 @@
 ## 4. Checks and verification
 
 - [x] 4.1 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
-- [ ] 4.2 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
+- [x] 4.2 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
 
 ## Workflow follow-up
 
@@ -40,3 +40,4 @@
 - 2026-12-11: `BlockCalculator.estimateKcal` works in whole percent: 100 kcal × 1.15 in doubles is 114.999…, which rounded to 110 instead of 120.
 - 2026-12-11: On the emulator a fresh Friday install said "Monday's training moved to today": days before the first use counted as missed. The plan now starts at the first stored target (`DailyTargetDao.observeFirstDate`). New scenario "Days before the app was first used don't count" added, pending the developer's OK.
 - 2026-12-11: Home's Nutrition card uses the same pips and macro colours as Nutrition today (striped past the goal), and both screens say "1 block = 25 g" (Tomislav: "follow as much of the design as possible").
+- 2026-12-11: Verified on Android at 7205adc: 27/27 flows passed (emulator-5554 and, for no-health-connect, emulator-5556). Report: `.agents/runs/20261211-1536-0006/report.md` (not committed). Advisory: the Add food button covers the end of the Logged today row until the list is scrolled to the end.
