@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.home
 
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,6 +10,7 @@ import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
+import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
@@ -19,13 +21,17 @@ import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
 import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.buildWeeklyWeight
+import dev.tomislavmiksik.peak.ui.home.model.toNutritionToday
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -39,6 +45,7 @@ class HomeViewModel @Inject constructor(
     private val healthConnectRepository: HealthConnectRepository,
     private val measurementRepository: MeasurementRepository,
     userRepository: UserRepository,
+    nutritionRepository: NutritionRepository,
     private val clock: Clock,
 ) : BaseViewModel<HomeState, HomeEvent, HomeAction>(
     initialState = HomeState(today = LocalDate.now(clock)),
@@ -54,6 +61,12 @@ class HomeViewModel @Inject constructor(
     init {
         userRepository.user
             .onEach { trySendAction(HomeAction.Internal.UserLoaded(it)) }
+            .launchIn(viewModelScope)
+        nutritionRepository.today
+            .map { it.toNutritionToday() }
+            // A failed read leaves the card as it was; Nutrition today shows the error and Retry.
+            .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
+            .onEach { trySendAction(HomeAction.Internal.NutritionLoaded(it)) }
             .launchIn(viewModelScope)
     }
 
@@ -72,6 +85,7 @@ class HomeViewModel @Inject constructor(
             }
 
             is HomeAction.Internal.WeightLoaded -> update { copy(weight = action.weight) }
+            is HomeAction.Internal.NutritionLoaded -> update { copy(nutrition = action.nutrition) }
             is HomeAction.Internal.StatusLoaded -> handleStatus(action)
             is HomeAction.Internal.DataLoaded -> handleDataLoaded(action)
             is HomeAction.Internal.SyncFailed -> handleSyncFailed(action)
@@ -295,7 +309,7 @@ data class HomeState(
     val week: WeekSteps? = null,
     val weight: WeeklyWeight? = null,
     val recentSessions: List<ExerciseSession> = emptyList(),
-    /** Stays null until the nutrition data layer lands (TOM-98, TOM-100). */
+    /** Today's blocks; null until read, or when no day type is saved yet. */
     val nutrition: NutritionToday? = null,
 ) {
     val climb: ClimbUiState
@@ -360,6 +374,7 @@ sealed class HomeAction {
     sealed class Internal : HomeAction() {
         data class UserLoaded(val user: User) : Internal()
         data class WeightLoaded(val weight: WeeklyWeight?) : Internal()
+        data class NutritionLoaded(val nutrition: NutritionToday?) : Internal()
 
         /** [generation] identifies the sync that produced a result; stale ones are ignored. */
         data class StatusLoaded(

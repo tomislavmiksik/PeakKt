@@ -19,7 +19,7 @@
 
 ## 3. Home card
 
-- [ ] 3.1 `HomeViewModel` maps `NutritionRepository.today` to `NutritionToday`; Home's card uses `BlockFormat`; over-goal preview
+- [x] 3.1 `HomeViewModel` maps `NutritionRepository.today` to `NutritionToday`; Home's card uses `BlockFormat`; over-goal preview
 - [ ] 3.2 Flow `.maestro/nutrition/home-card.yaml`
 - [ ] 3.3 Update `.maestro/shared-ui/bottom-nav-tabs.yaml` for the modified scenarios (Nutrition shows "Blocks today"), in its own commit saying why
 
