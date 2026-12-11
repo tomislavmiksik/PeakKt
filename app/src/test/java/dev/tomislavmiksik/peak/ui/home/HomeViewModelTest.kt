@@ -250,9 +250,9 @@ class HomeViewModelTest {
 
         val card = requireNotNull(viewModel.stateFlow.value.nutrition)
         assertEquals(DayKind.Training, card.dayKind)
-        assertEquals(MacroBlocks(1.0, 4), card.protein)
-        assertEquals(MacroBlocks(0.0, 5), card.carbs)
-        assertEquals(MacroBlocks(0.5, 5), card.fat)
+        assertEquals(MacroBlocks(1.0, 4, 25), card.protein)
+        assertEquals(MacroBlocks(0.0, 5, 30), card.carbs)
+        assertEquals(MacroBlocks(0.5, 5, 10), card.fat)
         assertFalse(card.isEmpty)
     }
 

@@ -198,6 +198,12 @@ private fun MacroColumn(
                     .background(color),
             )
         }
+        Text(
+            text = stringResource(R.string.home_nutrition_block_size, blocks.gramsPerBlock),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("$tag-size"),
+        )
     }
 }
 
@@ -212,9 +218,9 @@ private fun NutritionCard_default_preview() {
                 nutrition = NutritionToday(
                     dayKind = DayKind.Training,
                     windowEnd = "17:30",
-                    protein = MacroBlocks(eaten = 4.0, target = 7),
-                    carbs = MacroBlocks(eaten = 3.0, target = 5),
-                    fat = MacroBlocks(eaten = 1.5, target = 2),
+                    protein = MacroBlocks(eaten = 4.0, target = 7, gramsPerBlock = 25),
+                    carbs = MacroBlocks(eaten = 3.0, target = 5, gramsPerBlock = 30),
+                    fat = MacroBlocks(eaten = 1.5, target = 2, gramsPerBlock = 10),
                 ),
                 onClick = {},
                 onLogFirstMealClick = {},
@@ -233,9 +239,9 @@ private fun NutritionCard_overGoal_preview() {
                 nutrition = NutritionToday(
                     dayKind = DayKind.Rest,
                     windowEnd = null,
-                    protein = MacroBlocks(eaten = 5.0, target = 4),
-                    carbs = MacroBlocks(eaten = 0.5, target = 4),
-                    fat = MacroBlocks(eaten = 1.6, target = 4),
+                    protein = MacroBlocks(eaten = 5.0, target = 4, gramsPerBlock = 25),
+                    carbs = MacroBlocks(eaten = 0.5, target = 4, gramsPerBlock = 30),
+                    fat = MacroBlocks(eaten = 1.6, target = 4, gramsPerBlock = 10),
                 ),
                 onClick = {},
                 onLogFirstMealClick = {},
