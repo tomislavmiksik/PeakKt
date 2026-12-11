@@ -39,3 +39,4 @@
 - 2026-12-11: The button entry is the day's quick add with no food (`BlockLogDao.findButtonEntry`). TOM-117 must log saved meals' quick adds so they can't be taken for it (a meal id or source column). Writes go through a small `Transactor` so repository tests run without Room.
 - 2026-12-11: `BlockCalculator.estimateKcal` works in whole percent: 100 kcal × 1.15 in doubles is 114.999…, which rounded to 110 instead of 120.
 - 2026-12-11: On the emulator a fresh Friday install said "Monday's training moved to today": days before the first use counted as missed. The plan now starts at the first stored target (`DailyTargetDao.observeFirstDate`). New scenario "Days before the app was first used don't count" added, pending the developer's OK.
+- 2026-12-11: Home's Nutrition card uses the same pips and macro colours as Nutrition today (striped past the goal), and both screens say "1 block = 25 g" (Tomislav: "follow as much of the design as possible").

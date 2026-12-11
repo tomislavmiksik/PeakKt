@@ -13,7 +13,7 @@ Assumptions (no red over-goal pips, no regimen icon, no window chip).
 2. Day chip: "Training day" / "Rest day" (`nutrition-day-chip`), and under it the
    moved-training notice when today's training was moved (`nutrition-moved-notice`).
 3. Blocks today card: title, estimate (`nutrition-estimate`), and a row per macro `p|c|f`:
-   label, "1 = 25 g", pips, count "1 / 4" (`nutrition-<m>-count`), "3 to go"
+   label, "1 block = 25 g", pips, count "1 / 4" (`nutrition-<m>-count`), "3 to go"
    (`nutrition-<m>-left`), buttons `nutrition-<m>-minus`, `-half`, `-plus`.
 4. Quick log: title and the empty text (`nutrition-quicklog-empty`).
 5. Logged today: the "Added with buttons" row (`nutrition-logged-buttons`, its blocks in
