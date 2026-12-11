@@ -1,6 +1,5 @@
 package dev.tomislavmiksik.peak.ui.base.components
 
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -17,8 +16,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 
 /**
- * The bottom bar: Home, Activity, Nutrition, Progress. Draws no insets of its own; the
- * `Scaffold` that hosts it pads it above the system navigation bar.
+ * The bottom bar: Home, Activity, Nutrition, Progress. Its colour runs down behind the system
+ * navigation bar, and its items sit above it (NavigationBar's default window insets).
  */
 @Composable
 fun PeakBottomNav(
@@ -29,7 +28,6 @@ fun PeakBottomNav(
     NavigationBar(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        windowInsets = WindowInsets(0),
     ) {
         BottomNavDestination.entries.forEach { destination ->
             val label = stringResource(destination.labelRes)

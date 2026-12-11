@@ -4,9 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -41,14 +45,19 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
-                        .semantics { testTagsAsResourceId = true }
+                        .semantics { testTagsAsResourceId = true },
+                    // Top and sides only: the bottom bar draws its colour behind the system
+                    // navigation bar and pads itself, and onboarding pads for safeDrawing.
+                    contentWindowInsets = WindowInsets.systemBars
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ) { innerPadding ->
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
-                            // Marks the system bars as handled, so screens that pad for
-                            // WindowInsets.safeDrawing only add what's left (the keyboard).
+                            // Marks the status bar as handled, so screens that pad for
+                            // WindowInsets.safeDrawing only add what's left (the navigation bar
+                            // and the keyboard).
                             .consumeWindowInsets(innerPadding),
                         color = MaterialTheme.colorScheme.background
                     ) {
