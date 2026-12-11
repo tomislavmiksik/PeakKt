@@ -125,6 +125,16 @@ schedule the plan SHALL alternate Training and Rest from Monday.
 - **THEN** Tuesday is Training
 - **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
 
+#### Scenario: Days before the app was first used don't count
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training, and the app installed and
+  first opened on Friday
+- **WHEN** the user opens Nutrition today that Friday
+- **THEN** the chip shows "Training day" and no moved-training notice shows
+- **AND** installed on a Tuesday with no schedule, the chip shows "Rest day"
+- **VERIFY** manual (checked by the unit tests `DayTypePlannerTest` and
+  `NutritionRepositoryImplTest`: Maestro can't pick the install's weekday)
+
 #### Scenario: A moved training is explained on Nutrition today
 
 - **GIVEN** a schedule with Monday, Wednesday and Friday Training, and Monday missed

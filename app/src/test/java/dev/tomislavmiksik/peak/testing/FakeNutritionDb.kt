@@ -68,6 +68,8 @@ class FakeNutritionDb {
         override fun observeRange(from: LocalDate, to: LocalDate): Flow<List<DailyTarget>> =
             targets.map { all -> all.values.filter { it.date in from..to }.sortedBy { it.date } }
 
+        override fun observeFirstDate(): Flow<LocalDate?> = targets.map { it.keys.minOrNull() }
+
         override suspend fun insertIfAbsent(target: DailyTarget) {
             checkWritable()
             if (target.date !in targets.value) targets.value = targets.value + (target.date to target)

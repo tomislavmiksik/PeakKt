@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.core.data.nutrition
 
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.model.Macro
@@ -113,7 +114,8 @@ class NutritionRepositoryImplTest {
         db.onboarded()
         db.schedule.value = listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
             .map { WeekSchedule(it, DayType.TRAINING) }
-        // Tuesday; Monday was never opened.
+        // Tuesday; Monday was never opened, though the app was in use the week before.
+        db.targets.value = mapOf(monday.minusDays(1) to rest(monday.minusDays(1)))
         clock.now = Instant.parse("2026-12-08T09:00:00Z")
         val tuesday = monday.plusDays(1)
 
@@ -147,5 +149,19 @@ class NutritionRepositoryImplTest {
         val days = mutableListOf<NutritionDay>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.today.collect { days += it } }
         return days
+    }
+
+    private fun rest(date: LocalDate) = DailyTarget(date, DayType.REST, 4, 4, 4, 25, 30, 10)
+
+    @Test
+    fun `a fresh install doesn't owe trainings from before it was installed`() = runTest {
+        db.onboarded()
+        // Friday of the same week, nothing stored yet.
+        clock.now = Instant.parse("2026-12-11T09:00:00Z")
+
+        val day = today()
+
+        assertEquals(DayType.TRAINING, day.dayTypeId)
+        assertNull(day.movedFrom)
     }
 }

@@ -130,7 +130,10 @@ Logs are stored as grams (TOM-98). The buttons add or remove half a block or a w
   `surfaceContainerLow` surface, `Icons.Outlined.Info` in `onSurfaceVariant`, and text in
   `onSurface`. It has no dismiss button: it goes away when today's chip is switched, and on the
   next day.
-- Week plan details: the week runs Monday to Sunday. "Done as Training" means a past day whose
+- Week plan details: the plan counts from the first day the app stored a target (its first
+  use), so a fresh install mid-week doesn't owe the trainings planned before it. Added
+  2026-12-11 during implementation, pending Tomislav's OK.
+- The week runs Monday to Sunday. "Done as Training" means a past day whose
   stored target was Training. The default alternation starts each Monday (Monday, Wednesday,
   Friday, Sunday).
 - Flows can run on any weekday, so `start-on-nutrition.yaml` taps the chip once when today

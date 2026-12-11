@@ -30,11 +30,14 @@ class DayTypePlannerTest {
         skipped: Set<DayOfWeek> = emptySet(),
         start: LocalDate = monday,
         earlier: Map<LocalDate, String?> = emptyMap(),
+        // The app was in use before this week, unless a test says otherwise.
+        firstUse: LocalDate? = monday.minusWeeks(1),
     ): List<DayTypePlanner.PlannedDay> {
         val stored = earlier.toMutableMap()
         return (0L until 7L).map { offset ->
             val date = start.plusDays(offset)
-            val planned = DayTypePlanner.plan(date, schedule, stored)
+            val firstDay = listOfNotNull(firstUse, stored.keys.minOrNull()).minOrNull()
+            val planned = DayTypePlanner.plan(date, schedule, stored, firstDay)
             when (date.dayOfWeek) {
                 in skipped -> Unit
                 in switched -> stored[date] = if (planned.dayTypeId == t) r else t
@@ -98,5 +101,26 @@ class DayTypePlannerTest {
         // Tuesday was planned as Rest and switched to Training, so Wednesday's training is done.
         val days = week(mapOf(MONDAY to t, WEDNESDAY to t, FRIDAY to t), switched = setOf(TUESDAY))
         assertEquals(listOf(t, r, r, r, t, r, r), days.map { it.dayTypeId })
+    }
+
+    @Test
+    fun `days before the app was first used are neither planned nor missed`() {
+        val schedule = mapOf(MONDAY to t, WEDNESDAY to t, FRIDAY to t)
+        val friday = monday.plusDays(4)
+        // Installed on Friday: nothing stored yet, so the count starts that day.
+        val installedFriday = DayTypePlanner.plan(friday, schedule, emptyMap(), firstDay = null)
+        assertEquals(t, installedFriday.dayTypeId)
+        assertNull(installedFriday.movedFrom)
+
+        // Installed on Tuesday with the default plan: Tuesday is a rest day.
+        val tuesday = monday.plusDays(1)
+        assertEquals(r, DayTypePlanner.plan(tuesday, emptyMap(), emptyMap(), firstDay = null).dayTypeId)
+
+        // First used on Wednesday; on Thursday, Monday's training isn't owed.
+        val wednesday = monday.plusDays(2)
+        val thursday = DayTypePlanner.plan(
+            monday.plusDays(3), schedule, mapOf(wednesday to t), firstDay = wednesday,
+        )
+        assertEquals(r, thursday.dayTypeId)
     }
 }
