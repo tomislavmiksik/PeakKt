@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.domain
 
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import kotlin.math.roundToInt
 
 /**
@@ -69,6 +70,18 @@ object BlockCalculator {
      */
     fun toBlocks(grams: Double, blockGrams: Int): Double? =
         if (blockGrams <= 0) null else grams / blockGrams
+
+    /**
+     * The day's estimate from logged grams: their calories plus the hidden share, to the nearest
+     * 10 kcal, as [totalKcal] does for target blocks.
+     */
+    fun estimateKcal(grams: MacroGrams): Int {
+        val kcal = grams.protein * KCAL_PER_GRAM_PROTEIN + grams.carb * KCAL_PER_GRAM_CARBS +
+            grams.fat * KCAL_PER_GRAM_FAT
+        // In whole percent, so 100 kcal is exactly 115 and rounds up, not 114.999… down.
+        val withHidden = kcal * (PERCENT + HIDDEN_MACRO_SHARE * PERCENT) / PERCENT
+        return (withHidden / TOTAL_ROUNDING_KCAL).roundToInt() * TOTAL_ROUNDING_KCAL
+    }
 
     /** The blocks' calories plus the hidden share, to the nearest 10 kcal. */
     fun totalKcal(proteinBlocks: Int, carbBlocks: Int, fatBlocks: Int, sizes: BlockSizes): Int {

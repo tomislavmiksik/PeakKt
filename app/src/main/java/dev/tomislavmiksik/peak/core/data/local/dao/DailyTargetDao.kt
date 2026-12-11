@@ -15,6 +15,10 @@ interface DailyTargetDao {
     @Query("SELECT * FROM daily_target WHERE date = :date")
     fun observeByDate(date: LocalDate): Flow<DailyTarget?>
 
+    /** Targets stored for [from] to [to], both included; dates without one are missing. */
+    @Query("SELECT * FROM daily_target WHERE date BETWEEN :from AND :to ORDER BY date")
+    fun observeRange(from: LocalDate, to: LocalDate): Flow<List<DailyTarget>>
+
     /** Writes the date's target only when there is none yet; an existing day is never overwritten. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(target: DailyTarget)

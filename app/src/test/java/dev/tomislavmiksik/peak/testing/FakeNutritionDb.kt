@@ -1,0 +1,133 @@
+package dev.tomislavmiksik.peak.testing
+
+import dev.tomislavmiksik.peak.core.data.local.Transactor
+import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
+import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
+import dev.tomislavmiksik.peak.core.data.local.dao.DayTotals
+import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
+import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
+import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
+import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+/** The nutrition tables in memory, behaving like Room for what the repository uses. */
+class FakeNutritionDb {
+    val logs = MutableStateFlow<List<BlockLog>>(emptyList())
+    val targets = MutableStateFlow<Map<LocalDate, DailyTarget>>(emptyMap())
+    val regimen = MutableStateFlow<Regimen?>(null)
+    val dayTypes = MutableStateFlow<List<DayType>>(emptyList())
+    val schedule = MutableStateFlow<List<WeekSchedule>>(emptyList())
+
+    /** Set to make every write throw, as a broken database would. */
+    var failWrites = false
+    private var nextId = 1L
+
+    private fun checkWritable() {
+        if (failWrites) throw android.database.sqlite.SQLiteException("disk I/O error")
+    }
+
+    val blockLogDao = object : BlockLogDao {
+        override suspend fun insert(entry: BlockLog): Long {
+            checkWritable()
+            val id = nextId++
+            logs.value = logs.value + entry.copy(id = id)
+            return id
+        }
+
+        override suspend fun delete(entry: BlockLog) {
+            checkWritable()
+            logs.value = logs.value.filterNot { it.id == entry.id }
+        }
+
+        override suspend fun update(entry: BlockLog) {
+            checkWritable()
+            logs.value = logs.value.map { if (it.id == entry.id) entry else it }
+        }
+
+        override suspend fun findButtonEntry(date: LocalDate): BlockLog? =
+            logs.value.filter { it.date == date && it.quickAdd && it.foodId == null }.minByOrNull { it.id }
+
+        override fun observeEntries(date: LocalDate): Flow<List<BlockLog>> =
+            logs.map { all -> all.filter { it.date == date }.sortedBy { it.timestamp } }
+
+        override fun observeDayTotals(date: LocalDate): Flow<DayTotals> = observeEntries(date).map { day ->
+            DayTotals(day.sumOf { it.proteinG }, day.sumOf { it.carbG }, day.sumOf { it.fatG })
+        }
+    }
+
+    val dailyTargetDao = object : DailyTargetDao {
+        override fun observeByDate(date: LocalDate): Flow<DailyTarget?> = targets.map { it[date] }
+
+        override fun observeRange(from: LocalDate, to: LocalDate): Flow<List<DailyTarget>> =
+            targets.map { all -> all.values.filter { it.date in from..to }.sortedBy { it.date } }
+
+        override suspend fun insertIfAbsent(target: DailyTarget) {
+            checkWritable()
+            if (target.date !in targets.value) targets.value = targets.value + (target.date to target)
+        }
+
+        override suspend fun upsert(target: DailyTarget) {
+            checkWritable()
+            targets.value = targets.value + (target.date to target)
+        }
+    }
+
+    val regimenDao = object : RegimenDao {
+        override fun observeRegimen(): Flow<Regimen?> = regimen
+        override fun observeDayTypes(): Flow<List<DayType>> = dayTypes
+        override suspend fun upsertRegimen(regimen: Regimen) {
+            this@FakeNutritionDb.regimen.value = regimen
+        }
+
+        override suspend fun upsertDayTypes(dayTypes: List<DayType>) {
+            val byId = this@FakeNutritionDb.dayTypes.value.associateBy { it.id } + dayTypes.associateBy { it.id }
+            this@FakeNutritionDb.dayTypes.value = byId.values.sortedBy { it.sortOrder }
+        }
+
+        override suspend fun deleteDayTypes(dayTypes: List<DayType>) = Unit
+        override suspend fun getTargetSync(date: LocalDate, dayTypeId: String): DailyTarget? =
+            targets.value[date]?.takeIf { it.dayTypeId == dayTypeId }
+
+        override suspend fun upsertTarget(target: DailyTarget) = dailyTargetDao.upsert(target)
+    }
+
+    val weekScheduleDao = object : WeekScheduleDao {
+        override fun observeAll(): Flow<List<WeekSchedule>> = schedule
+        override suspend fun set(entry: WeekSchedule) {
+            schedule.value = schedule.value.filterNot { it.dayOfWeek == entry.dayOfWeek } + entry
+        }
+
+        override suspend fun clear(dayOfWeek: DayOfWeek) {
+            schedule.value = schedule.value.filterNot { it.dayOfWeek == dayOfWeek }
+        }
+    }
+
+    /** Rolls the logs back when the block throws, as a transaction would. */
+    val transactor = object : Transactor {
+        override suspend fun <T> transaction(block: suspend () -> T): T {
+            val before = logs.value
+            return try {
+                block()
+            } catch (e: Throwable) {
+                logs.value = before
+                throw e
+            }
+        }
+    }
+
+    /** What onboarding stores with the Nutrition flows' targets: Training 4/5/5, Rest 4/4/4. */
+    fun onboarded() {
+        regimen.value = Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10)
+        dayTypes.value = listOf(
+            DayType(DayType.TRAINING, null, 4, 5, 5, 1700, null, null, 0),
+            DayType(DayType.REST, null, 4, 4, 4, 1500, null, null, 1),
+        )
+    }
+}
