@@ -9,12 +9,12 @@
 
 ## 2. Nutrition today screen
 
-- [ ] 2.1 `NutritionViewModel`: one `StateFlow` UI state (loading, loaded, no target, error), events for −/+½/+1, Undo, chip; unit tests (`NutritionTodayViewModelTest`, midnight included)
-- [ ] 2.2 Composables: day chip, moved-training notice, macro row with pips (striped over goal), estimate, Quick log empty, Logged today (row and empty), FAB; strings in `strings.xml`; theme tokens only (detekt `HardcodedDesignValue`)
+- [x] 2.1 `NutritionViewModel`: one `StateFlow` UI state (loading, loaded, no target, error), events for −/+½/+1, Undo, chip; unit tests (`NutritionTodayViewModelTest`, midnight included)
+- [x] 2.2 Composables: day chip, moved-training notice, macro row with pips (striped over goal), estimate, Quick log empty, Logged today (row and empty), FAB; strings in `strings.xml`; theme tokens only (detekt `HardcodedDesignValue`)
 - [ ] 2.3 Snackbar with Undo for each tap; error snackbar on a failed write
-- [ ] 2.4 Previews for every composable and state (`@PreviewLightDark`, `@PreviewFontScale` on the row)
+- [x] 2.4 Previews for every composable and state (`@PreviewLightDark`, `@PreviewFontScale` on the row)
 - [ ] 2.5 Test IDs from design.md
-- [ ] 2.6 Helper `.maestro/_peak/start-on-nutrition.yaml` (Training 1700, Rest 1500 kcal, then the Nutrition tab; taps the chip once if today shows "Rest day")
+- [x] 2.6 Helper `.maestro/_peak/start-on-nutrition.yaml` (Training 1700, Rest 1500 kcal, then the Nutrition tab; taps the chip once if today shows "Rest day")
 - [ ] 2.7 Flows `.maestro/nutrition/first-day.yaml`, `log-blocks.yaml`, `minus.yaml`, `over-goal.yaml`, `undo.yaml`, `restart-keeps-blocks.yaml`, `day-type-switch.yaml`; each passes, and fails without the change
 
 ## 3. Home card
@@ -38,3 +38,4 @@
 - 2026-12-11: Both decisions are decided (the week plan; one button entry per day) and the scenarios are agreed. The nightly Health Connect check is proposed on TOM-101.
 - 2026-12-11: The button entry is the day's quick add with no food (`BlockLogDao.findButtonEntry`). TOM-117 must log saved meals' quick adds so they can't be taken for it (a meal id or source column). Writes go through a small `Transactor` so repository tests run without Room.
 - 2026-12-11: `BlockCalculator.estimateKcal` works in whole percent: 100 kcal × 1.15 in doubles is 114.999…, which rounded to 110 instead of 120.
+- 2026-12-11: On the emulator a fresh Friday install said "Monday's training moved to today": days before the first use counted as missed. The plan now starts at the first stored target (`DailyTargetDao.observeFirstDate`). New scenario "Days before the app was first used don't count" added, pending the developer's OK.

@@ -1,27 +1,343 @@
 package dev.tomislavmiksik.peak.ui.nutrition
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.ui.base.components.EmptyState
+import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
+import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
+import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.home.components.HomeCard
+import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
+import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.DayChip
+import dev.tomislavmiksik.peak.ui.nutrition.components.LoggedTodayCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.MovedTrainingNotice
+import dev.tomislavmiksik.peak.ui.nutrition.components.QuickLogCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.shortName
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
-/** Not designed yet: a full-screen "Coming soon" empty state. */
+/** Nutrition today (TOM-100, TOM-115). */
 @Composable
 fun NutritionScreen(
+    onAddFood: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: NutritionViewModel = hiltViewModel(),
 ) {
-    EmptyState(
-        title = stringResource(R.string.nutrition_title),
-        body = stringResource(R.string.common_coming_soon),
+    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val undoLabel = stringResource(R.string.nutrition_undo)
+    val shortNames = Macro.entries.associateWith { it.shortName() }
+
+    EventsEffect(viewModel) { event ->
+        when (event) {
+            NutritionEvent.OpenAddFood -> onAddFood()
+            NutritionEvent.ShowWriteFailed -> scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    ToneSnackbarVisuals(context.getString(R.string.nutrition_snackbar_failed), SnackbarTone.Error),
+                )
+            }
+
+            is NutritionEvent.ShowLogged -> scope.launch {
+                val amount = BlockFormat.format(abs(event.blocks))
+                val message = context.getString(
+                    if (event.blocks > 0) R.string.nutrition_snackbar_logged else R.string.nutrition_snackbar_removed,
+                    amount,
+                    shortNames.getValue(event.macro),
+                )
+                // Each tap replaces the last snackbar, so only the latest tap can be undone.
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    ToneSnackbarVisuals(message, SnackbarTone.Neutral, actionLabel = undoLabel),
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.trySendAction(NutritionAction.Undo(event.undo))
+                }
+            }
+        }
+    }
+
+    NutritionContent(
+        state = state,
+        onAction = viewModel::trySendAction,
+        snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
 }
 
+@Composable
+private fun NutritionContent(
+    state: NutritionState,
+    onAction: (NutritionAction) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
+    val content = state.content
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        // The app's scaffold already handles the bars; this one only places the FAB and snackbar.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { PeakSnackbarHost(hostState = snackbarHostState) },
+        floatingActionButton = {
+            if (content is NutritionContent.Loaded) {
+                ExtendedFloatingActionButton(
+                    onClick = { onAction(NutritionAction.AddFoodClick) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.nutrition_add_food)) },
+                    modifier = Modifier.testTag("nutrition-add-food"),
+                )
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            // Room under the last card for the FAB.
+            contentPadding = PaddingValues(bottom = PeakSpacing.xxxl + PeakSpacing.xxxl),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        ) {
+            item(key = "header") {
+                ScreenHeader(
+                    title = stringResource(R.string.nutrition_title),
+                    subtitle = state.date.format(
+                        DateTimeFormatter.ofPattern(HEADER_DATE_PATTERN, LocalConfiguration.current.locales[0]),
+                    ),
+                )
+            }
+            when (content) {
+                NutritionContent.Loading -> item(key = "loading") { LoadingCard(horizontal) }
+                NutritionContent.Error -> item(key = "error") {
+                    MessageCard(
+                        title = stringResource(R.string.nutrition_error),
+                        body = null,
+                        actionLabel = stringResource(R.string.common_retry),
+                        onAction = { onAction(NutritionAction.Retry) },
+                        tag = "nutrition-error",
+                        modifier = horizontal,
+                    )
+                }
+
+                NutritionContent.NoTarget -> item(key = "no-target") {
+                    MessageCard(
+                        title = stringResource(R.string.nutrition_no_target_title),
+                        body = stringResource(R.string.nutrition_no_target_body),
+                        actionLabel = null,
+                        onAction = {},
+                        tag = "nutrition-no-target",
+                        modifier = horizontal,
+                    )
+                }
+
+                is NutritionContent.Loaded -> loaded(content, onAction, horizontal)
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
+    content: NutritionContent.Loaded,
+    onAction: (NutritionAction) -> Unit,
+    horizontal: Modifier,
+) {
+    item(key = "day") {
+        Column(modifier = horizontal, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+            DayChip(dayKind = content.dayKind, onClick = { onAction(NutritionAction.DayChipClick) })
+            content.movedFrom?.let { MovedTrainingNotice(movedFrom = it) }
+        }
+    }
+    item(key = "blocks") {
+        BlocksCard(
+            rows = content.rows,
+            estimateKcal = content.estimateKcal,
+            targetKcal = content.targetKcal,
+            proteinGrams = content.proteinGrams,
+            onAdjust = { macro, blocks -> onAction(NutritionAction.Adjust(macro, blocks)) },
+            modifier = horizontal,
+        )
+    }
+    item(key = "quick-log") { QuickLogCard(modifier = horizontal) }
+    item(key = "logged") {
+        LoggedTodayCard(
+            logged = content.logged,
+            onLogFirstMealClick = { onAction(NutritionAction.AddFoodClick) },
+            modifier = horizontal,
+        )
+    }
+}
+
+/** The blocks card's shape with no numbers, for the moment before the first read. */
+@Composable
+private fun LoadingCard(modifier: Modifier = Modifier) {
+    HomeCard(modifier = modifier.testTag("nutrition-loading")) {
+        SkeletonBlock(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(dimensionResource(R.dimen.home_skeleton_title)),
+        )
+        repeat(Macro.entries.size) {
+            SkeletonBlock(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dimensionResource(R.dimen.nutrition_skeleton_row)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(
+    title: String,
+    body: String?,
+    actionLabel: String?,
+    onAction: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
+    HomeCard(modifier = modifier.testTag(tag), verticalSpacing = PeakSpacing.sm) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        body?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        actionLabel?.let {
+            FilledTonalButton(
+                onClick = onAction,
+                modifier = Modifier
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .testTag("$tag-action"),
+            ) { Text(it) }
+        }
+    }
+}
+
+private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
+
 //region Previews
+private val previewDate = LocalDate.of(2026, 12, 8)
+
+private fun previewLoaded(
+    protein: Double = 1.0,
+    carb: Double = 0.5,
+    fat: Double = 0.0,
+    dayKind: DayKind = DayKind.Training,
+    movedFrom: DayOfWeek? = null,
+    proteinTarget: Int = 4,
+) = NutritionState(
+    date = previewDate,
+    content = NutritionContent.Loaded(
+        dayKind = dayKind,
+        movedFrom = movedFrom,
+        rows = listOf(
+            MacroRow(Macro.Protein, protein, proteinTarget, 25, canRemove = protein > 0),
+            MacroRow(Macro.Carb, carb, if (dayKind == DayKind.Rest) 4 else 5, 30, canRemove = carb > 0),
+            MacroRow(Macro.Fat, fat, if (dayKind == DayKind.Rest) 4 else 5, 10, canRemove = fat > 0),
+        ),
+        estimateKcal = 180,
+        targetKcal = if (dayKind == DayKind.Rest) 1430 else 1670,
+        proteinGrams = protein * 25,
+        logged = if (protein + carb + fat > 0) {
+            LoggedButtons(mapOf(Macro.Protein to protein, Macro.Carb to carb, Macro.Fat to fat), LocalTime.of(13, 5))
+        } else {
+            null
+        },
+    ),
+)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NutritionTodayPreview() = PeakPreview { NutritionContent(state = previewLoaded(), onAction = {}) }
+
 @PreviewLightDark
 @Composable
-private fun NutritionScreenPreview() = PeakPreview { NutritionScreen() }
+private fun NutritionFirstDayPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded(protein = 0.0, carb = 0.0), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionOverGoalPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded(protein = 5.0, carb = 5.0, fat = 2.5), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionRestMovedPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded(movedFrom = DayOfWeek.MONDAY), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionRestPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded(dayKind = DayKind.Rest), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionLoadingPreview() = PeakPreview {
+    NutritionContent(state = NutritionState(previewDate, NutritionContent.Loading), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionErrorPreview() = PeakPreview {
+    NutritionContent(state = NutritionState(previewDate, NutritionContent.Error), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionNoTargetPreview() = PeakPreview {
+    NutritionContent(state = NutritionState(previewDate, NutritionContent.NoTarget), onAction = {})
+}
 //endregion

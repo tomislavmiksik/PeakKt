@@ -9,6 +9,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.DayTypePlanner
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BlockTargets
@@ -63,15 +64,18 @@ class NutritionRepositoryImpl @Inject constructor(
             dailyTargetDao.observeRange(monday, date),
             regimenDao.observeDayTypes(),
             weekScheduleDao.observeAll(),
-        ) { week, dayTypes, schedule -> Triple(week, dayTypes, schedule) }
+            dailyTargetDao.observeFirstDate(),
+        ) { week, dayTypes, schedule, firstDay -> StoredWeek(week, dayTypes, schedule, firstDay) }
 
         @OptIn(ExperimentalCoroutinesApi::class)
-        val withTarget = stored.transformLatest { (week, dayTypes, schedule) ->
+        val withTarget = stored.transformLatest { current ->
+            val (week, dayTypes, schedule) = current
             val target = week.firstOrNull { it.date == date }
             val plan = DayTypePlanner.plan(
                 date = date,
                 schedule = schedule.associate { it.dayOfWeek to it.dayTypeId },
                 earlierDays = week.filter { it.date < date }.associate { it.date to it.dayTypeId },
+                firstDay = current.firstDay,
             )
             if (target == null && dayTypes.isNotEmpty()) {
                 // The first read of the day stores its target; the insert brings us back here.
@@ -152,6 +156,13 @@ class NutritionRepositoryImpl @Inject constructor(
     private suspend fun blockSizes(): BlockSizes =
         regimenDao.observeRegimen().first()?.toBlockSizes() ?: BlockSizes.DEFAULT
 }
+
+private data class StoredWeek(
+    val week: List<DailyTarget>,
+    val dayTypes: List<DayType>,
+    val schedule: List<WeekSchedule>,
+    val firstDay: LocalDate?,
+)
 
 private val BlockLog.isButtonEntry: Boolean get() = quickAdd && foodId == null
 

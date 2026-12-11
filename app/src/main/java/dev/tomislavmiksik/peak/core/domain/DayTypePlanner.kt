@@ -12,7 +12,8 @@ import java.time.temporal.TemporalAdjusters
  * nothing is scheduled. A day is Training while the planned trainings from Monday through that
  * day outnumber the earlier days done as Training. So a missed training moves to the next day,
  * as the next one in line, and the count starts again every Monday. An earlier day with no
- * stored day type (the app wasn't opened) counts as missed.
+ * stored day type (the app wasn't opened) counts as missed, but only from [firstDay], the first
+ * day the app was used: days before it are neither planned nor missed.
  */
 object DayTypePlanner {
 
@@ -29,11 +30,13 @@ object DayTypePlanner {
      * @param schedule each scheduled weekday's day type id; empty when nothing is scheduled.
      * @param earlierDays the stored day type of this week's days before [date]; a missing date or
      *   a null value means the day had none.
+     * @param firstDay the first date with a stored day type, or null when there is none yet.
      */
     fun plan(
         date: LocalDate,
         schedule: Map<DayOfWeek, String>,
         earlierDays: Map<LocalDate, String?>,
+        firstDay: LocalDate? = null,
     ): PlannedDay {
         val training = BuiltInDayType.Training.id
         val plannedDays = if (schedule.isEmpty()) {
@@ -42,9 +45,11 @@ object DayTypePlanner {
             schedule.filterValues { it == training }.keys
         }
         val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        // A first use later this week (or today, with nothing stored yet) starts the count there.
+        val start = maxOf(monday, minOf(firstDay ?: date, date))
         val plannedSoFar = DayOfWeek.entries
-            .filter { it in plannedDays && it <= date.dayOfWeek }
-        val done = generateSequence(monday) { it.plusDays(1) }
+            .filter { it in plannedDays && it >= start.dayOfWeek && it <= date.dayOfWeek }
+        val done = generateSequence(start) { it.plusDays(1) }
             .takeWhile { it < date }
             .count { earlierDays[it] == training }
 

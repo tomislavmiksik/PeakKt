@@ -1,0 +1,250 @@
+package dev.tomislavmiksik.peak.ui.nutrition
+
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
+import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
+import dev.tomislavmiksik.peak.testing.FakeNutritionDb
+import dev.tomislavmiksik.peak.testing.MutableClock
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+
+/** Nutrition today's ViewModel over the real repository and in-memory tables (change 0006). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class NutritionTodayViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val db = FakeNutritionDb().apply { onboarded() }
+
+    // Monday 2026-12-07: Training by the default plan.
+    private val clock = MutableClock(Instant.parse("2026-12-07T12:00:00Z"))
+    private val repository = NutritionRepositoryImpl(
+        db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
+    )
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val viewModels = mutableListOf<NutritionViewModel>()
+
+    /**
+     * runTest waits for every coroutine to finish, and the ViewModel keeps today's midnight timer
+     * running for as long as it lives: cancel it when the test body is done, as clearing it would.
+     */
+    private fun vmTest(body: suspend TestScope.() -> Unit): TestResult = runTest(dispatcher) {
+        try {
+            body()
+        } finally {
+            viewModels.forEach { it.viewModelScope.cancel() }
+        }
+    }
+
+    private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
+        val viewModel = NutritionViewModel(repository, clock).also { viewModels += it }
+        val events = mutableListOf<NutritionEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.eventFlow.collect { events += it }
+        }
+        runCurrent()
+        return viewModel to events
+    }
+
+    private val NutritionViewModel.loaded: NutritionContent.Loaded
+        get() = stateFlow.value.content as NutritionContent.Loaded
+
+    private fun NutritionContent.Loaded.row(macro: Macro) = rows.single { it.macro == macro }
+
+    @Test
+    fun `a day with nothing logged shows zero against the target`() = vmTest {
+        val (viewModel, _) = createViewModel()
+
+        val day = viewModel.loaded
+        assertEquals(DayKind.Training, day.dayKind)
+        assertEquals(listOf(4, 5, 5), day.rows.map { it.target })
+        assertEquals(listOf(0.0, 0.0, 0.0), day.rows.map { it.eaten })
+        assertEquals(0, day.estimateKcal)
+        assertEquals(1670, day.targetKcal)
+        assertNull(day.logged)
+        day.rows.forEach { assertFalse(it.canRemove) }
+    }
+
+    @Test
+    fun `plus one and plus a half add blocks, the estimate and one logged entry`() = vmTest {
+        val (viewModel, events) = createViewModel()
+
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Carb, 0.5))
+        runCurrent()
+
+        val day = viewModel.loaded
+        assertEquals(1.0, day.row(Macro.Protein).eaten, 0.0)
+        assertEquals(0.5, day.row(Macro.Carb).eaten, 0.0)
+        assertEquals(180, day.estimateKcal)
+        assertEquals(25.0, day.proteinGrams, 0.0)
+        assertEquals(mapOf(Macro.Protein to 1.0, Macro.Carb to 0.5, Macro.Fat to 0.0), day.logged?.blocks)
+        assertTrue(day.row(Macro.Protein).canRemove)
+        assertFalse(day.row(Macro.Fat).canRemove)
+        assertEquals(
+            listOf(Macro.Protein to 1.0, Macro.Carb to 0.5),
+            events.filterIsInstance<NutritionEvent.ShowLogged>().map { it.macro to it.blocks },
+        )
+    }
+
+    @Test
+    fun `undo takes back the tap its snackbar named`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        repeat(2) {
+            viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+            runCurrent()
+        }
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, -0.5))
+        runCurrent()
+        assertEquals(1.5, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+
+        val removed = events.filterIsInstance<NutritionEvent.ShowLogged>().last()
+        assertEquals(-0.5, removed.blocks, 0.0)
+        viewModel.trySendAction(NutritionAction.Undo(removed.undo))
+        runCurrent()
+
+        assertEquals(2.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+    }
+
+    @Test
+    fun `minus at zero changes nothing and shows no snackbar`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Fat, -0.5))
+        runCurrent()
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `a failed write shows an error and keeps the counts`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        db.failWrites = true
+
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+
+        assertEquals(listOf<NutritionEvent>(NutritionEvent.ShowWriteFailed), events)
+        assertEquals(0.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+    }
+
+    @Test
+    fun `the chip switches today to Rest and back, keeping the logs`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+
+        viewModel.trySendAction(NutritionAction.DayChipClick)
+        runCurrent()
+        assertEquals(DayKind.Rest, viewModel.loaded.dayKind)
+        assertEquals(listOf(4, 4, 4), viewModel.loaded.rows.map { it.target })
+        assertEquals(1430, viewModel.loaded.targetKcal)
+        assertEquals(120, viewModel.loaded.estimateKcal)
+        assertEquals(1.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+
+        viewModel.trySendAction(NutritionAction.DayChipClick)
+        runCurrent()
+        assertEquals(DayKind.Training, viewModel.loaded.dayKind)
+        assertEquals(5, viewModel.loaded.row(Macro.Carb).target)
+    }
+
+    @Test
+    fun `a moved training is explained, until the chip switches it`() = vmTest {
+        db.schedule.value = listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
+            .map { WeekSchedule(it, DayType.TRAINING) }
+        // Tuesday; Monday missed, and the app was in use the Sunday before.
+        val sunday = LocalDate.of(2026, 12, 6)
+        db.targets.value = mapOf(sunday to DailyTarget(sunday, DayType.REST, 4, 4, 4, 25, 30, 10))
+        clock.now = Instant.parse("2026-12-08T09:00:00Z")
+        val (viewModel, _) = createViewModel()
+
+        assertEquals(DayKind.Training, viewModel.loaded.dayKind)
+        assertEquals(DayOfWeek.MONDAY, viewModel.loaded.movedFrom)
+
+        viewModel.trySendAction(NutritionAction.DayChipClick)
+        runCurrent()
+        assertEquals(DayKind.Rest, viewModel.loaded.dayKind)
+        assertNull(viewModel.loaded.movedFrom)
+    }
+
+    @Test
+    fun `a new day starts at zero`() = vmTest {
+        clock.now = Instant.parse("2026-12-07T23:50:00Z")
+        val (viewModel, _) = createViewModel()
+        repeat(2) {
+            viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+            runCurrent()
+        }
+        assertEquals(2.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+
+        clock.now = Instant.parse("2026-12-08T00:00:01Z")
+        advanceTimeBy(10 * 60 * 1000L + 1)
+        runCurrent()
+
+        assertEquals(LocalDate.of(2026, 12, 8), viewModel.stateFlow.value.date)
+        assertEquals(0.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+        assertEquals(50.0, db.logs.value.single { it.date == LocalDate.of(2026, 12, 7) }.proteinG, 0.0)
+    }
+
+    @Test
+    fun `a failed read shows an error, and retry loads again`() = vmTest {
+        val failing = MutableStateFlow(true)
+        val viewModel = NutritionViewModel(
+            object : NutritionRepository by repository {
+                override val today: Flow<NutritionDay> = flow {
+                    if (failing.value) throw android.database.sqlite.SQLiteException("disk I/O error")
+                    emitAll(repository.today)
+                }
+            },
+            clock,
+        ).also { viewModels += it }
+        runCurrent()
+        assertEquals(NutritionContent.Error, viewModel.stateFlow.value.content)
+
+        failing.value = false
+        viewModel.trySendAction(NutritionAction.Retry)
+        runCurrent()
+        assertEquals(DayKind.Training, viewModel.loaded.dayKind)
+    }
+
+    @Test
+    fun `without saved day types there is no target`() = vmTest {
+        db.dayTypes.value = emptyList()
+        val (viewModel, _) = createViewModel()
+        assertEquals(NutritionContent.NoTarget, viewModel.stateFlow.value.content)
+    }
+}
