@@ -11,21 +11,21 @@
 
 - [x] 2.1 `NutritionViewModel`: one `StateFlow` UI state (loading, loaded, no target, error), events for −/+½/+1, Undo, chip; unit tests (`NutritionTodayViewModelTest`, midnight included)
 - [x] 2.2 Composables: day chip, moved-training notice, macro row with pips (striped over goal), estimate, Quick log empty, Logged today (row and empty), FAB; strings in `strings.xml`; theme tokens only (detekt `HardcodedDesignValue`)
-- [ ] 2.3 Snackbar with Undo for each tap; error snackbar on a failed write
+- [x] 2.3 Snackbar with Undo for each tap; error snackbar on a failed write
 - [x] 2.4 Previews for every composable and state (`@PreviewLightDark`, `@PreviewFontScale` on the row)
-- [ ] 2.5 Test IDs from design.md
+- [x] 2.5 Test IDs from design.md
 - [x] 2.6 Helper `.maestro/_peak/start-on-nutrition.yaml` (Training 1700, Rest 1500 kcal, then the Nutrition tab; taps the chip once if today shows "Rest day")
-- [ ] 2.7 Flows `.maestro/nutrition/first-day.yaml`, `log-blocks.yaml`, `minus.yaml`, `over-goal.yaml`, `undo.yaml`, `restart-keeps-blocks.yaml`, `day-type-switch.yaml`; each passes, and fails without the change
+- [x] 2.7 Flows `.maestro/nutrition/first-day.yaml`, `log-blocks.yaml`, `minus.yaml`, `over-goal.yaml`, `undo.yaml`, `restart-keeps-blocks.yaml`, `day-type-switch.yaml`; each passes, and fails without the change
 
 ## 3. Home card
 
 - [x] 3.1 `HomeViewModel` maps `NutritionRepository.today` to `NutritionToday`; Home's card uses `BlockFormat`; over-goal preview
-- [ ] 3.2 Flow `.maestro/nutrition/home-card.yaml`
-- [ ] 3.3 Update `.maestro/shared-ui/bottom-nav-tabs.yaml` for the modified scenarios (Nutrition shows "Blocks today"), in its own commit saying why
+- [x] 3.2 Flow `.maestro/nutrition/home-card.yaml`
+- [x] 3.3 Update `.maestro/shared-ui/bottom-nav-tabs.yaml` for the modified scenarios (Nutrition shows "Blocks today"), in its own commit saying why
 
 ## 4. Checks and verification
 
-- [ ] 4.1 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
+- [x] 4.1 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
 - [ ] 4.2 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
 
 ## Workflow follow-up
