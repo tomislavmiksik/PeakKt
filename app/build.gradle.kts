@@ -13,6 +13,18 @@ plugins {
     id("com.google.android.gms.oss-licenses-plugin")
 }
 
+// The version users see lives in version.properties, the one place the release workflow
+// raises it (kit D38). The build number (versionCode) must go up with every upload; CI
+// passes it as BUILD_NUMBER, and local builds use 1.
+val appVersionName: String =
+    providers.fileContents(rootProject.layout.projectDirectory.file("version.properties"))
+        .asText.get().lineSequence()
+        .map { it.trim() }
+        .first { it.startsWith("VERSION_NAME=") }
+        .substringAfter("=").trim()
+val appVersionCode: Int =
+    providers.environmentVariable("BUILD_NUMBER").map(String::toInt).getOrElse(1)
+
 fun getPropertiesFile(flavor: String): File {
     return file("env/$flavor/application.properties")
 }
@@ -37,8 +49,8 @@ android {
         applicationId = "dev.tomislavmiksik.peak"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
