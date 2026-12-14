@@ -4,7 +4,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
-import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
+import dev.tomislavmiksik.peak.ui.main.OpenOnStart
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -14,11 +14,10 @@ data object OnboardingGraph
 data object OnboardingRoute
 
 /**
- * [onOnboardingComplete] gets the screen to open on top of Home, if any: My regimen after Manual
- * (a placeholder until TOM-118).
+ * [onOnboardingComplete] gets the screen to open on top of Home, if any: My regimen after Manual.
  */
 fun NavGraphBuilder.onboardingGraph(
-    onOnboardingComplete: (openOnStart: PlaceholderKind?) -> Unit,
+    onOnboardingComplete: (openOnStart: OpenOnStart?) -> Unit,
     onLaunchPermissionRequest: (Set<String>, (Set<String>) -> Unit) -> Unit,
 ) {
     navigation<OnboardingGraph>(
@@ -30,7 +29,7 @@ fun NavGraphBuilder.onboardingGraph(
             OnboardingRouteScreen(
                 viewModel = viewModel,
                 onNavigateToHome = { onOnboardingComplete(null) },
-                onNavigateToMyRegimen = { onOnboardingComplete(PlaceholderKind.MyRegimen) },
+                onNavigateToMyRegimen = { onOnboardingComplete(OpenOnStart.MyRegimen) },
                 onLaunchPermissionRequest = { permissions ->
                     onLaunchPermissionRequest(permissions) { granted ->
                         viewModel.trySendAction(OnboardingAction.PermissionsResult(granted))

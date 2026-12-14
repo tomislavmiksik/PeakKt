@@ -15,7 +15,7 @@ import dev.tomislavmiksik.peak.ui.main.MainGraph
 import dev.tomislavmiksik.peak.ui.main.mainGraph
 import dev.tomislavmiksik.peak.ui.onboarding.OnboardingGraph
 import dev.tomislavmiksik.peak.ui.onboarding.onboardingGraph
-import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
+import dev.tomislavmiksik.peak.ui.main.OpenOnStart
 
 @Composable
 fun RootNavScreen(
@@ -63,9 +63,9 @@ fun RootNavScreen(
 @Composable
 private fun RootNavHost(
     startDestination: Any,
-    onOnboardingComplete: (openOnStart: PlaceholderKind?) -> Unit,
+    onOnboardingComplete: (openOnStart: OpenOnStart?) -> Unit,
     onLaunchPermissionRequest: (Set<String>, (Set<String>) -> Unit) -> Unit,
-    openOnStart: PlaceholderKind?,
+    openOnStart: OpenOnStart?,
     onOpenedOnStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

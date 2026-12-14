@@ -18,7 +18,8 @@ import java.time.temporal.TemporalAdjusters
  */
 object DayTypePlanner {
 
-    private val DEFAULT_TRAINING_DAYS =
+    /** The training days when no schedule is saved; My regimen shows them as the schedule. */
+    val DEFAULT_TRAINING_DAYS =
         setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SUNDAY)
 
     data class PlannedDay(

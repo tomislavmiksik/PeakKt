@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
-import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
+import dev.tomislavmiksik.peak.ui.main.OpenOnStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,12 +35,12 @@ class RootNavViewModel @Inject constructor(
         }
     }
 
-    private val _openOnStart = MutableStateFlow<PlaceholderKind?>(null)
+    private val _openOnStart = MutableStateFlow<OpenOnStart?>(null)
 
     /** A screen to open on top of Home once, right after onboarding (Manual opens My regimen). */
-    val openOnStart: StateFlow<PlaceholderKind?> = _openOnStart.asStateFlow()
+    val openOnStart: StateFlow<OpenOnStart?> = _openOnStart.asStateFlow()
 
-    fun onOnboardingComplete(openOnStart: PlaceholderKind? = null) {
+    fun onOnboardingComplete(openOnStart: OpenOnStart? = null) {
         _openOnStart.value = openOnStart
         _rootNavState.value = RootNavState.Main
     }

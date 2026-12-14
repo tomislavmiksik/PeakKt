@@ -1,5 +1,25 @@
 package dev.tomislavmiksik.peak.ui.nutrition
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import dev.tomislavmiksik.peak.ui.nutrition.components.LastMealChip
+import dev.tomislavmiksik.peak.ui.regimen.components.dayTypeName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,6 +85,7 @@ import kotlin.math.abs
 @Composable
 fun NutritionScreen(
     onAddFood: () -> Unit,
+    onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NutritionViewModel = hiltViewModel(),
 ) {
@@ -78,6 +99,7 @@ fun NutritionScreen(
     EventsEffect(viewModel) { event ->
         when (event) {
             NutritionEvent.OpenAddFood -> onAddFood()
+            NutritionEvent.OpenMyRegimen -> onOpenMyRegimen()
             NutritionEvent.ShowWriteFailed -> scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(
@@ -192,20 +214,34 @@ private fun NutritionContent(
                     )
                 }
 
-                is NutritionContent.Loaded -> loaded(content, onAction, horizontal)
+                is NutritionContent.Loaded -> loaded(state, content, onAction, horizontal)
             }
         }
+    }
+    if (state.isPickingDayType) {
+        DayTypePickerSheet(state = state, onAction = onAction)
     }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
+    state: NutritionState,
     content: NutritionContent.Loaded,
     onAction: (NutritionAction) -> Unit,
     horizontal: Modifier,
 ) {
     item(key = "day") {
         Column(modifier = horizontal, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            DayChip(dayKind = content.dayKind, onClick = { onAction(NutritionAction.DayChipClick) })
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+            ) {
+                DayChip(
+                    dayKind = content.dayKind,
+                    customName = state.customDayName,
+                    onClick = { onAction(NutritionAction.DayChipClick) },
+                )
+                state.lastMeal?.let { LastMealChip(time = it) }
+            }
             content.movedFrom?.let { MovedTrainingNotice(movedFrom = it) }
         }
     }
@@ -277,6 +313,77 @@ private fun MessageCard(
     }
 }
 
+/** "Today is…": every day type, today's checked, and the way to My regimen (TOM-118). */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun DayTypePickerSheet(state: NutritionState, onAction: (NutritionAction) -> Unit) {
+    val today = (state.content as? NutritionContent.Loaded)?.dayTypeId
+    ModalBottomSheet(
+        onDismissRequest = { onAction(NutritionAction.DayTypePickerDismiss) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        DayTypePickerContent(state.dayTypes, today, onAction)
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DayTypePickerContent(options: List<DayTypeOption>, today: String?, onAction: (NutritionAction) -> Unit) {
+    Column(
+        modifier = Modifier
+            .semantics { testTagsAsResourceId = true }
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = PeakSpacing.lg)
+            .selectableGroup(),
+    ) {
+        Text(
+            text = stringResource(R.string.nutrition_day_picker_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(horizontal = PeakSpacing.xl, vertical = PeakSpacing.sm)
+                .semantics { heading() },
+        )
+        options.forEach { option ->
+            val selected = option.id == today
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .selectable(
+                        selected = selected,
+                        role = Role.RadioButton,
+                        onClick = { onAction(NutritionAction.PickDayType(option.id)) },
+                    )
+                    .padding(horizontal = PeakSpacing.xl)
+                    .testTag("nutrition-daytype-option-${option.id}"),
+            ) {
+                RadioButton(selected = selected, onClick = null)
+                Text(
+                    text = dayTypeName(option.id, option.name),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = PeakSpacing.sm))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = PeakSpacing.touchTarget)
+                .clickable(role = Role.Button) { onAction(NutritionAction.EditRegimenClick) }
+                .padding(horizontal = PeakSpacing.xl)
+                .testTag("nutrition-edit-regimen"),
+        ) {
+            Icon(Icons.Outlined.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.nutrition_edit_regimen), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
 private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
 
 //region Previews
@@ -293,6 +400,7 @@ private fun previewLoaded(
     date = previewDate,
     content = NutritionContent.Loaded(
         dayKind = dayKind,
+        dayTypeId = if (dayKind == DayKind.Rest) "rest" else "training",
         movedFrom = movedFrom,
         rows = listOf(
             MacroRow(Macro.Protein, protein, proteinTarget, 25, canRemove = protein > 0),
@@ -355,5 +463,25 @@ private fun NutritionErrorPreview() = PeakPreview {
 @Composable
 private fun NutritionNoTargetPreview() = PeakPreview {
     NutritionContent(state = NutritionState(previewDate, NutritionContent.NoTarget), onAction = {})
+}
+@PreviewLightDark
+@Composable
+private fun NutritionLastMealPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded().copy(lastMeal = LocalTime.of(17, 30)), onAction = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun DayTypePickerPreview() = PeakPreview {
+    DayTypePickerContent(
+        options = listOf(
+            DayTypeOption("training", null),
+            DayTypeOption("rest", null),
+            DayTypeOption("refeed", "Refeed"),
+        ),
+        today = "training",
+        onAction = {},
+    )
 }
 //endregion

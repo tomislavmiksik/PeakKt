@@ -10,12 +10,12 @@
 
 ## 2. Screens
 
-- [ ] 2.1 `MyRegimenViewModel` (one `StateFlow`, sheet and dialog drafts, validation for sizes and names); unit tests
-- [ ] 2.2 My regimen screen: block size, day type cards, schedule, eating window with the time picker; strings; theme tokens only; previews (loading, loaded, "Not set", invalid size; light/dark; font scale)
-- [ ] 2.3 Edit day type sheet and Delete dialog, with previews (new, built-in, custom, name error, dialog)
-- [ ] 2.4 Nutrition today: the chip opens the Today is… sheet; "Last meal by" chip; previews
-- [ ] 2.5 Navigation: `MyRegimenRoute` from the sheet and from onboarding's Manual; remove `PlaceholderKind.MyRegimen`
-- [ ] 2.6 Test IDs from design.md, with `testTagsAsResourceId` in the sheets and dialogs
+- [x] 2.1 `MyRegimenViewModel` (one `StateFlow`, sheet and dialog drafts, validation for sizes and names); unit tests
+- [x] 2.2 My regimen screen: block size, day type cards, schedule, eating window with the time picker; strings; theme tokens only; previews (loading, loaded, "Not set", invalid size; light/dark; font scale)
+- [x] 2.3 Edit day type sheet and Delete dialog, with previews (new, built-in, custom, name error, dialog)
+- [x] 2.4 Nutrition today: the chip opens the Today is… sheet; "Last meal by" chip; previews
+- [x] 2.5 Navigation: `MyRegimenRoute` from the sheet and from onboarding's Manual; remove `PlaceholderKind.MyRegimen`
+- [x] 2.6 Test IDs from design.md, with `testTagsAsResourceId` in the sheets and dialogs
 
 ## 3. Flows
 
@@ -38,4 +38,5 @@
 ## Notes
 
 - 2026-12-14: 1.1 uses `@AutoMigration(5, 6)` (the project's pattern for additive changes), not a hand-written ALTER as design.md said. 1.5 needed no `NutritionRepository` change: `setDayType` already takes any id; Nutrition today reads day type names and the last meal time from `RegimenRepository`.
+- 2026-12-14: The schedule cells are disabled, with "Set Training and Rest first.", until both built-in types are stored (after onboarding's Manual): a weekday can only name a stored day type (foreign key). The last meal time uses Material's `TimeInput` (typed hours and minutes) rather than the clock dial, which Maestro can type into. My regimen highlights the Nutrition tab, also when onboarding opens it over Home.
 - 2026-12-14: Tomislav chose one change for TOM-105 and TOM-118. Expect a larger PR (about 14 scenarios, 9 new flows). Scenarios agreed and every decision taken as recommended (Tomislav, 2026-12-14).

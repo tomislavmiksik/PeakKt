@@ -31,6 +31,12 @@ data object ProfileRoute
 @Serializable
 data class PlaceholderRoute(val kind: PlaceholderKind)
 
+@Serializable
+data object MyRegimenRoute
+
+/** A screen opened on top of Home once, right after onboarding. */
+enum class OpenOnStart { MyRegimen }
+
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {
@@ -41,7 +47,7 @@ val BottomNavDestination.route: Any
     }
 
 fun NavGraphBuilder.mainGraph(
-    openOnStart: PlaceholderKind? = null,
+    openOnStart: OpenOnStart? = null,
     onOpenedOnStart: () -> Unit = {},
 ) {
     navigation<MainGraph>(
