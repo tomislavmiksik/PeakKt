@@ -80,7 +80,7 @@ After discovery, a rewrite continues like a new app: spec, plan, then changes.
 ### Ongoing iteration
 
 Ticket → OpenSpec change → code and flows → verification report → archive the change →
-pull request → review → merge.
+pull request → review → merge. Now and then: release.
 
 ## The loop for one change
 
@@ -93,10 +93,13 @@ pull request → review → merge.
    - the developer makes the decisions listed in `proposal.md`, such as a new permission,
      a library or a service.
 3. **Implement** (`implement-change`, plus the pack's skills). This produces the code
-   and stable test IDs, and ticks off tasks in `tasks.md`.
+   and stable test IDs, and ticks off tasks in `tasks.md`. Commits go in a fixed order by
+   part: data and logic with unit tests, screens with previews, flows, then the
+   changelog line (D37).
 4. **Write the flows** (`maestro`). Each scenario gets at least one Maestro flow, named
    on its VERIFY line, unless it is explicitly marked as manual.
-5. **Verify** (`verify-change`). The agent:
+5. **Verify** (`verify-change`). The agent, or the `change-verifier` subagent where the
+   agent tool has the kit's [harness extras](harnesses.md#harness-extras---harness):
    - makes test builds;
    - runs every flow on each platform the app ships on (an Android emulator, an iOS
      simulator, or both);
@@ -105,8 +108,9 @@ pull request → review → merge.
      screenshots as evidence.
 6. **Archive and open the pull request.** `openspec archive` merges the change's specs
    into `openspec/specs/` and moves its folder to `openspec/changes/archive/`; that is the
-   last commit before the pull request opens (D35). The report goes into the PR as a
-   comment. CI (planned) runs
+   last commit before the pull request opens (D35). The PR's description lists the
+   commits by part, so the reviewer reads one part at a time. The report goes into the PR
+   as a comment. CI (planned) runs
    the same flows and sets a status through the git host's adapter.
 7. **Review.** A person reviews the code and the report and approves the pull request,
    or sends it back. General AI code review is left to PR-Agent or similar tools; this
@@ -114,6 +118,36 @@ pull request → review → merge.
 8. **Merge.** Once the pull request is approved, it merges. The change was archived
    before the PR opened, so nothing is left to do after approval. Changes asked for in
    review go into `openspec/specs/` directly, with the code (`implement-change` skill).
+
+## The size of a pull request
+
+One ticket is one change and one pull request, and a pull request should be reviewable in
+one sitting (D37). `write-change-spec` splits a ticket that needs more (for example new
+stored data and a new screen) into changes that merge in order, each with its own
+scenarios and flows. A fix for something else never rides along: it gets its own change.
+
+Inside a pull request the commits go by part (spec, data and logic, screens, flows,
+changelog, archive), and the description lists them with links. The reviewer can read the
+spec first, then step through the parts from the Commits tab, and skip what doesn't need
+their eyes.
+
+## Releases
+
+Versions follow `MAJOR.MINOR.PATCH` (semver.org), kept in one file; the build number comes
+from CI, never from a file (D38).
+
+- **Each change** adds a line to `CHANGELOG.md` under `## [Unreleased]`, written for the
+  people who use the app. `verify-change` checks it's there.
+- **A release** is one button: the Release workflow in GitHub Actions (`ci/README.md`). It
+  raises the version, moves the Unreleased lines under it, commits and tags `vX.Y.Z` on
+  the default branch, builds from scratch, and publishes a GitHub release with the files
+  and notes. The notes are written by Claude from the merged pull requests when the
+  repository has an API key, and are GitHub's generated notes otherwise.
+- **Agents never** raise the version or the build number, tag, or start a release unless
+  the developer asks.
+
+Getting a build into the stores (signing, store listings, review) stays the developer's
+decision, through the pack's build skill.
 
 ## Who decides what
 

@@ -72,7 +72,7 @@ default JDK (24) breaks detekt.
   status.
 
 <!-- mobile-agent-kit:begin (managed by the kit's scripts/install; change it in the kit repository) -->
-<!-- mobile-agent-kit 0.5.2, pack android-native -->
+<!-- mobile-agent-kit 0.7.0, pack android-native -->
 
 ## Kit settings for this project
 
@@ -161,7 +161,28 @@ decisions easy and the mobile-specific work safe.
   merges its specs into `openspec/specs/`, the description of what the app does now, and
   the reviewer then sees that diff. After approving, a reviewer has nothing left to ask an
   agent for (skill `implement-change`).
+- **One ticket, one change, one pull request, sized for one review.** When a ticket needs
+  more than one review's worth (new stored data and a new screen, or more than about eight
+  scenarios), propose splitting it into changes that merge in order (skill
+  `write-change-spec`). A fix for something else goes into its own change and pull request,
+  never along with this one.
+- **Commits go in a fixed order by part:** the spec, then data and logic with their unit
+  tests, then screens and components with their previews, then flows, then the changelog
+  line, and last the archive. The pull request lists them as a reading guide, so the
+  reviewer can read it one part at a time (skill `implement-change`).
 - New apps and rewrites keep product-level files in `product/` (`spec.md`, `plan.md`).
+
+### Versions and the changelog
+
+- The version users see lives in one file (`version.properties`, `package.json` or
+  `pubspec.yaml`, as the project has it), as `MAJOR.MINOR.PATCH`. The build number is
+  never in a file: CI derives it (the run number). Releases are `vX.Y.Z` tags.
+- **Every change adds a line to `CHANGELOG.md`** under `## [Unreleased]`, in the section
+  that fits (Added, Changed, Fixed, Removed), written for the people who use the app and
+  ending with the ticket ID. `verify-change` checks for it.
+- **Never raise the version, the build number or a tag, and never release, unless the
+  developer asks.** The release workflow does all three in one step
+  (`.agents/kit/docs/process.md`, "Releases").
 
 ### Testing comes first
 
@@ -236,6 +257,7 @@ Apps not made from the kit's template may name their build types and tasks diffe
 | Build for the flows | `./gradlew installE2e`: a release build (R8 on) that calls the mock API |
 | Run the flows | `maestro test --udid <device> -e APP_ID=<applicationId> .maestro` (skill `maestro`). The e2e build's ID is the `applicationId`; debug builds add `.debug` (`applicationIdSuffix`) |
 | All checks before a commit | `./gradlew spotlessCheck lint testDebugUnitTest verifyRoborazziDebug` |
+| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick the part to raise (`ci/github/release-android-native.yml`). Never edit `version.properties` or tag by hand |
 
 ### Rules
 

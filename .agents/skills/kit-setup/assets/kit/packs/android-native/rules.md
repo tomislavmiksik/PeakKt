@@ -23,6 +23,7 @@ Apps not made from the kit's template may name their build types and tasks diffe
 | Build for the flows | `./gradlew installE2e`: a release build (R8 on) that calls the mock API |
 | Run the flows | `maestro test --udid <device> -e APP_ID=<applicationId> .maestro` (skill `maestro`). The e2e build's ID is the `applicationId`; debug builds add `.debug` (`applicationIdSuffix`) |
 | All checks before a commit | `./gradlew spotlessCheck lint testDebugUnitTest verifyRoborazziDebug` |
+| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick the part to raise (`ci/github/release-android-native.yml`). Never edit `version.properties` or tag by hand |
 
 ### Rules
 
