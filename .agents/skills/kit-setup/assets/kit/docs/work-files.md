@@ -219,25 +219,35 @@ with the alternatives considered, and risks.
 
 The shared task list for the change. Whoever works on the change ticks items off and
 adds notes, so the next person or agent knows where things stand. OpenSpec tracks only
-the checkbox lines; the last two sections have none.
+the checkbox lines; the last two sections have none. The groups follow the order the
+commits go in (data and logic, screens, flows, then the changelog and checks), so each
+group ends in one or a few commits of one part.
 
 ```markdown
 # Tasks: 0001 Quantity stepper
 
-## 1. Item screen
+## 1. Data and logic
 
-- [x] 1.1 Add `updateItem()` to the items API client; the typecheck passes
-- [ ] 1.2 Add + and − buttons with test IDs `item-qty-increase` and `item-qty-decrease`
-- [ ] 1.3 Write the flows the scenarios' VERIFY lines name; each fails without the change
+- [x] 1.1 Add `updateItem()` to the items API client, with its unit test
 
-## 2. Checks and verification
+## 2. Screens
 
-- [ ] 2.1 Typecheck and lint
-- [ ] 2.2 Verify on Android and iOS; link the report under Notes
+- [ ] 2.1 Add + and − buttons with test IDs `item-qty-increase` and `item-qty-decrease`, with previews
+
+## 3. Flows
+
+- [ ] 3.1 Write the flows the scenarios' VERIFY lines name; each fails without the change
+
+## 4. Changelog, checks and verification
+
+- [ ] 4.1 Add "Change an item's quantity with + and − (INV-12)" to CHANGELOG.md under Unreleased, Added
+- [ ] 4.2 Typecheck and lint
+- [ ] 4.3 Verify on Android and iOS; link the report under Notes
 
 ## Workflow follow-up
 
 - Once every task is ticked and the report is linked, archive the change before opening the pull request.
+- The pull request lists the commits by part as a reading guide.
 
 ## Notes
 
@@ -255,6 +265,52 @@ the description of what the app does now, with each scenario's VERIFY line point
 the flow that checks it.
 
 `archive` warns about unticked tasks but goes ahead, so check `tasks.md` first.
+
+## Commits and the pull request
+
+A change's commits go in this order, one part at a time (D37). The prefix is what the
+project already uses, for example `0001:` or `feat(INV-12):`.
+
+| Part | What the commits hold |
+|---|---|
+| Spec | The change folder: ticket, proposal, specs, tasks |
+| Data and logic | Storage, API client, repositories, domain code, each with its unit tests |
+| Screens | Screens and shared components, with their previews and test IDs |
+| Flows | The Maestro flows the VERIFY lines name |
+| Changelog | The line under `## [Unreleased]` in `CHANGELOG.md`, and the ticked tasks |
+| Archive | `openspec archive`: the specs merged into `openspec/specs/` |
+
+A fix found while working (a flow that was wrong, a setup problem) is its own commit,
+placed in the part it belongs to. The pull request's description lists the commits by
+part, each with a link, so the reviewer can read one part at a time from the Commits tab:
+
+```markdown
+## Review in this order
+
+1. **Spec**: [proposal and scenarios](…/commits/abc1234) (the agreed behaviour)
+2. **Data and logic**: [updateItem() and its tests](…/commits/def5678)
+3. **Screens**: [+ and − buttons, previews](…/commits/0a1b2c3)
+4. **Flows**: [quantity flows](…/commits/4d5e6f7)
+5. **Changelog and archive**: [changelog line](…/commits/8a9b0c1) · [archive](…/commits/2d3e4f5), the `openspec/specs/` diff
+```
+
+## CHANGELOG.md
+
+What changed in each release, for the people who use the app, in the
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format: newest first, an
+`## [Unreleased]` section on top, and `### Added`, `### Changed`, `### Fixed` and
+`### Removed` under each version. Each change adds its lines under Unreleased:
+
+```markdown
+## [Unreleased]
+
+### Added
+
+- Change an item's quantity with + and − on its screen (INV-12)
+```
+
+The release workflow moves the Unreleased lines under `## [1.3.0] - 2026-12-14` (D38).
+Nobody edits the version headings by hand.
 
 ## product/ files for new apps and rewrites
 

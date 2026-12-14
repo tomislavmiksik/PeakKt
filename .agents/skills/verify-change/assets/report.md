@@ -6,6 +6,7 @@
 | Ticket | <ticket ID, with a link if there is one> |
 | Commit | `<short hash>` on `<branch>` (or: uncommitted changes on top of `<short hash>`) |
 | Tests | Android: <passed>/<total> flows passed (exit <code>) · iOS: <passed>/<total> flows passed (exit <code>) |
+| Changelog | <the line added under Unreleased, or: missing> |
 <!-- Only the platforms in the kit settings (AGENTS.md). An app on one platform has one
      entry here, one status column in the tables below, and no mention of the other. -->
 | Decision | **Waiting for review.** A failing flow blocks the merge; a person reviews this report and approves the change or sends it back. |

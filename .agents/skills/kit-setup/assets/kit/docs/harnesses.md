@@ -49,6 +49,8 @@ names any of the pack's skills that are missing; from a checkout it copies them 
   as symlinks into `.agents/skills/`. Tools that read both folders (opencode, Copilot,
   Cursor) see the same files twice; that is harmless but shows each skill twice in some
   skill lists. Leave `claude` out if nobody on the project uses Claude Code.
+- **With `--harness`:** the extras in [Harness extras](#harness-extras---harness), for
+  Claude Code and opencode.
 - **With `--mcp`:** Maestro's MCP server (`maestro mcp`) in the config file of each chosen
   tool that has a project-level file. Codex is configured per user:
   `codex mcp add maestro -- maestro mcp`.
@@ -82,8 +84,40 @@ Checked on 2026-12-07:
 - **Maestro** stays the kit's device tool on Android, through `maestro test` and
   `maestro mcp`.
 
-## Harness-specific features
+## Harness extras (`--harness`)
 
-Subagents, hooks and slash commands differ between tools. The kit doesn't depend on any
-of them. If one is added later it goes under `harness/<tool>/`, is generated or copied by
-the installer, and the process must still work without it.
+Subagents, hooks and permission settings differ between tools, so the kit's process never
+depends on them: every skill works without them. For Claude Code and opencode, the
+installer adds three optional extras when you pass `--harness` (decision D36). Run it
+again with `--no-harness` to remove them; the installer takes out only what it added.
+Codex, Copilot and Cursor keep working with the skills alone.
+
+| Extra | Claude Code | opencode |
+|---|---|---|
+| **Read-only commands without a prompt:** `git status`/`diff`/`log`/`show`/`rev-parse`, `adb devices`, `xcrun simctl list`, `emulator -list-avds`, `maestro --version`, the mock API's health check, and OpenSpec's `list`, `show`, `validate` and `status` | `permissions.allow` in `.claude/settings.json` | `permissions` rules in `opencode.json`, first in the list so the project's own rules win |
+| **A `change-verifier` subagent:** it runs the `verify-change` skill with fresh context, without the reasoning of the agent that wrote the change, and may write only the run folder and the report link in `tasks.md` | `.claude/agents/change-verifier.md` | `.opencode/agents/change-verifier.md`, with edit rules that enforce that limit |
+| **Ask before editing kit-managed files** (`.agents/skills/`, `.claude/skills/`, `.agents/kit/`, the kit's OpenSpec schema): the next kit update replaces them, so per-app rules go in `AGENTS.md` | A `PreToolUse` hook, `.agents/kit/hooks/protect-kit-files.py` | `edit` rules with `ask` in `opencode.json` |
+| **A finished change goes to verification:** when every task of an active change is ticked (or only verification is left) and `tasks.md` links no report, the agent is sent back once to verify, or to say why it stops first | A `Stop` hook, `.agents/kit/hooks/verify-before-done.py` | None: opencode's hooks are JavaScript plugins, which the kit doesn't ship (D2) |
+
+What to know:
+
+- **Commands with anything else are still asked about.** Claude Code checks every part of
+  `a && b` or `a | b` on its own; opencode parses the command too.
+- **Claude Code applies a project's `allow` rules only once you trust the folder.** The
+  hook commands run `python3`, which macOS has with Xcode's command-line tools.
+- **The Stop hook costs one more turn** when it fires: the agent either verifies or says in
+  a line why it stops. It looks only at changes whose `tasks.md` changed in the last 12
+  hours, and never fires twice in a row.
+- **The subagents are used when the agent tool offers them.** `implement-change` hands
+  verification to `change-verifier` where it exists; without it, the agent runs
+  `verify-change` itself, exactly as before.
+- **The files are the kit's.** Like the skills, `.claude/agents/change-verifier.md`,
+  `.opencode/agents/change-verifier.md` and `.agents/kit/hooks/` are replaced on update and
+  kept with a note if edited. Your own entries in `.claude/settings.json` and
+  `opencode.json` are left alone.
+- **opencode 2 syntax** (`permissions`, `.opencode/agents/`), checked with opencode 2.4.3;
+  Claude Code checked with 2.1.341, both on 2026-12-10.
+
+Other harness features (slash commands, more hooks) stay out until they solve a problem
+the skills can't. A new extra goes under `harness/<tool>/` in the kit, is copied by the
+installer, and the process must still work without it.
