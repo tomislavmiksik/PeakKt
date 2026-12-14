@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The chip switches today to Rest and back (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Rest day" }
+    timeout: 5000
+- assertVisible: { id: nutrition-carb-count, text: "0 / 4" }
+- assertVisible: { id: nutrition-estimate, text: "~120 / 1430 kcal · 25 g protein" }
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- scrollUntilVisible:
+    element: { id: nutrition-fat-count }
+- assertVisible: { id: nutrition-fat-count, text: "0 / 4" }
+- takeScreenshot: day-type-switch-rest
+
+- scrollUntilVisible:
+    element: { id: nutrition-day-chip }
+    direction: UP
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Training day" }
+    timeout: 5000
+- assertVisible: { id: nutrition-carb-count, text: "0 / 5" }
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- takeScreenshot: day-type-switch-training

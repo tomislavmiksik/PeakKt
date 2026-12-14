@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Reaching and passing the goal (nutrition)
+# The fifth pip's stripes, in the protein colour and not red, are checked from the screenshot.
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- repeat:
+    times: 4
+    commands:
+      - tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "4 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-left, text: "Goal reached" }
+- takeScreenshot: over-goal-reached
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "5 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-left, text: "1 over goal" }
+- takeScreenshot: over-goal-over

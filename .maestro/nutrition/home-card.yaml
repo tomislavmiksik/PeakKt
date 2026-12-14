@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Home's card follows what was logged (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-log-first }
+- assertVisible: { id: home-nutrition-day, text: "Training day" }
+- assertVisible: { id: home-nutrition-log-first, containsDescendants: [ { text: "Log first meal" } ] }
+- takeScreenshot: home-card-empty
+
+- tapOn: { id: nav-nutrition }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-fat-half }
+- extendedWaitUntil:
+    visible: { id: nutrition-fat-count, text: "½ / 5" }
+    timeout: 5000
+
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-fat-size }
+- assertVisible: { id: home-nutrition-day, text: "Training day" }
+- assertVisible: { id: home-nutrition-protein, text: "1 / 4" }
+- assertVisible: { id: home-nutrition-carb, text: "0 / 5" }
+- assertVisible: { id: home-nutrition-fat, text: "½ / 5" }
+- assertVisible: { id: home-nutrition-protein-size, text: "1 block = 25 g" }
+- assertNotVisible: { id: home-nutrition-log-first }
+- takeScreenshot: home-card-logged

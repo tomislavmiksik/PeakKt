@@ -264,4 +264,40 @@ class NutritionDaoTest {
             db.dailyTargetDao().observeByDate(today).first(),
         )
     }
+
+    @Test
+    fun theButtonEntry_isTheDaysQuickAddWithoutFood_andCanBeUpdated() = runBlocking {
+        val skyr = savedFood(food("Skyr"))
+        val dao = db.blockLogDao()
+        fun log(date: LocalDate, proteinG: Double, carbG: Double = 0.0) =
+            BlockLog(date = date, timestamp = Instant.EPOCH, proteinG = proteinG, carbG = carbG, fatG = 0.0)
+        dao.insert(log(today, proteinG = 30.0).copy(foodId = skyr, foodGrams = 150.0))
+        dao.insert(log(yesterday, proteinG = 25.0).copy(quickAdd = true))
+        assertNull(dao.findButtonEntry(today))
+
+        dao.insert(log(today, proteinG = 25.0, carbG = 15.0).copy(quickAdd = true))
+        val entry = requireNotNull(dao.findButtonEntry(today))
+        assertEquals(25.0, entry.proteinG, 0.0)
+
+        dao.update(entry.copy(proteinG = 12.5))
+        assertEquals(12.5, requireNotNull(dao.findButtonEntry(today)).proteinG, 0.0)
+        assertEquals(DayTotals(42.5, 15.0, 0.0), dao.observeDayTotals(today).first())
+    }
+
+    @Test
+    fun targetsInARange_skipMissingDays() = runBlocking {
+        db.regimenDao().save(
+            Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10),
+            listOf(training, rest),
+            today,
+        )
+        val dao = db.dailyTargetDao()
+        dao.insertIfAbsent(DailyTarget(today.minusDays(3), DayType.TRAINING, 7, 5, 2, 25, 30, 10))
+        dao.insertIfAbsent(DailyTarget(yesterday, DayType.REST, 6, 4, 3, 25, 30, 10))
+        dao.insertIfAbsent(DailyTarget(today.plusDays(1), DayType.REST, 6, 4, 3, 25, 30, 10))
+
+        val range = dao.observeRange(today.minusDays(3), today).first()
+
+        assertEquals(listOf(today.minusDays(3), yesterday), range.map { it.date })
+    }
 }

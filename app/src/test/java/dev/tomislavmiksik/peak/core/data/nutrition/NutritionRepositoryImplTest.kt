@@ -1,0 +1,167 @@
+package dev.tomislavmiksik.peak.core.data.nutrition
+
+import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
+import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.testing.FakeNutritionDb
+import dev.tomislavmiksik.peak.testing.MutableClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NutritionRepositoryImplTest {
+
+    private val db = FakeNutritionDb()
+
+    // Monday 2026-12-07, midday UTC: a Training day by the default plan.
+    private val clock = MutableClock(Instant.parse("2026-12-07T12:00:00Z"))
+    private val repository = NutritionRepositoryImpl(
+        db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
+    )
+    private val monday = LocalDate.of(2026, 12, 7)
+
+    private suspend fun today(): NutritionDay = repository.today.first()
+
+    @Test
+    fun `the first read of a day stores its target from the plan`() = runTest {
+        db.onboarded()
+
+        val day = today()
+
+        assertEquals(DayType.TRAINING, day.dayTypeId)
+        assertEquals(listOf(4, 5, 5), Macro.entries.map { requireNotNull(day.targets)[it] })
+        assertEquals(DayType.TRAINING, db.targets.value.getValue(monday).dayTypeId)
+        assertEquals(MacroGrams.ZERO, day.eaten)
+        assertNull(day.buttons)
+    }
+
+    @Test
+    fun `without saved day types there is no target`() = runTest {
+        val day = today()
+        assertNull(day.targets)
+        assertEquals(emptyMap<LocalDate, Any>(), db.targets.value)
+    }
+
+    @Test
+    fun `buttons add grams to one entry, and undo puts it back`() = runTest {
+        db.onboarded()
+        today()
+
+        val firstUndo = repository.adjustButtons(monday, Macro.Protein, 1.0)
+        repository.adjustButtons(monday, Macro.Carb, 0.5)
+
+        val day = today()
+        assertEquals(MacroGrams(protein = 25.0, carb = 15.0), day.eaten)
+        assertEquals(MacroGrams(protein = 25.0, carb = 15.0), day.buttons?.grams)
+        assertEquals(1, db.logs.value.size)
+        assertNull(requireNotNull(firstUndo).previous)
+
+        val undoCarbs = requireNotNull(repository.adjustButtons(monday, Macro.Carb, -0.5))
+        repository.undo(undoCarbs)
+        assertEquals(MacroGrams(protein = 25.0, carb = 15.0), today().eaten)
+
+        repository.undo(firstUndo)
+        assertEquals(MacroGrams.ZERO, today().eaten)
+        assertEquals(0, db.logs.value.size)
+    }
+
+    @Test
+    fun `minus stops at zero and removes the entry when it's empty`() = runTest {
+        db.onboarded()
+        today()
+        repository.adjustButtons(monday, Macro.Protein, 1.0)
+
+        repository.adjustButtons(monday, Macro.Protein, -0.5)
+        assertEquals(12.5, today().eaten.protein, 0.0)
+        repository.adjustButtons(monday, Macro.Protein, -0.5)
+        assertEquals(0, db.logs.value.size)
+
+        assertNull(repository.adjustButtons(monday, Macro.Protein, -0.5))
+        assertEquals(0, db.logs.value.size)
+    }
+
+    @Test
+    fun `switching the day type changes the targets and keeps the logs`() = runTest {
+        db.onboarded()
+        today()
+        repository.adjustButtons(monday, Macro.Protein, 1.0)
+
+        repository.setDayType(monday, DayType.REST)
+
+        val day = today()
+        assertEquals(DayType.REST, day.dayTypeId)
+        assertEquals(listOf(4, 4, 4), Macro.entries.map { requireNotNull(day.targets)[it] })
+        assertEquals(25.0, day.eaten.protein, 0.0)
+    }
+
+    @Test
+    fun `a missed training moves to today with a notice, until today is switched`() = runTest {
+        db.onboarded()
+        db.schedule.value = listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
+            .map { WeekSchedule(it, DayType.TRAINING) }
+        // Tuesday; Monday was never opened, though the app was in use the week before.
+        db.targets.value = mapOf(monday.minusDays(1) to rest(monday.minusDays(1)))
+        clock.now = Instant.parse("2026-12-08T09:00:00Z")
+        val tuesday = monday.plusDays(1)
+
+        val day = today()
+        assertEquals(DayType.TRAINING, day.dayTypeId)
+        assertEquals(DayOfWeek.MONDAY, day.movedFrom)
+
+        repository.setDayType(tuesday, DayType.REST)
+        assertNull(today().movedFrom)
+    }
+
+    @Test
+    fun `a new day starts at zero at midnight and the previous day keeps its grams`() = runTest {
+        db.onboarded()
+        clock.now = Instant.parse("2026-12-07T23:50:00Z")
+        val days = collectDays()
+        repository.adjustButtons(monday, Macro.Protein, 2.0)
+        runCurrent()
+        assertEquals(50.0, days.last().eaten.protein, 0.0)
+
+        clock.now = Instant.parse("2026-12-08T00:00:01Z")
+        advanceTimeBy(10 * 60 * 1000L + 1)
+
+        assertEquals(monday.plusDays(1), days.last().date)
+        assertEquals(0.0, days.last().eaten.protein, 0.0)
+        assertEquals(50.0, db.logs.value.single().proteinG, 0.0)
+        assertEquals(monday, db.logs.value.single().date)
+    }
+
+    private fun TestScope.collectDays(): List<NutritionDay> {
+        val days = mutableListOf<NutritionDay>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.today.collect { days += it } }
+        return days
+    }
+
+    private fun rest(date: LocalDate) = DailyTarget(date, DayType.REST, 4, 4, 4, 25, 30, 10)
+
+    @Test
+    fun `a fresh install doesn't owe trainings from before it was installed`() = runTest {
+        db.onboarded()
+        // Friday of the same week, nothing stored yet.
+        clock.now = Instant.parse("2026-12-11T09:00:00Z")
+
+        val day = today()
+
+        assertEquals(DayType.TRAINING, day.dayTypeId)
+        assertNull(day.movedFrom)
+    }
+}

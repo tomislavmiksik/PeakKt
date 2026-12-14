@@ -4,7 +4,12 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
+import dev.tomislavmiksik.peak.core.data.local.RoomTransactor
+import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
+import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
+import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.measurement.MeasurementRepositoryImpl
@@ -37,4 +42,11 @@ object RepositoryModule {
     fun provideRegimenRepository(regimenDao: RegimenDao, clock: Clock): RegimenRepository {
         return RegimenRepositoryImpl(regimenDao, clock)
     }
+
+    @Provides
+    fun provideTransactor(database: PeakDatabase): Transactor = RoomTransactor(database)
+
+    @Provides
+    @Singleton
+    fun provideNutritionRepository(impl: NutritionRepositoryImpl): NutritionRepository = impl
 }

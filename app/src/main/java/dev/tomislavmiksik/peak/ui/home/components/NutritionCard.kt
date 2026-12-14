@@ -2,10 +2,8 @@ package dev.tomislavmiksik.peak.ui.home.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,8 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import dev.tomislavmiksik.peak.ui.theme.ColorFamily
+import dev.tomislavmiksik.peak.ui.nutrition.components.colors
+import dev.tomislavmiksik.peak.ui.nutrition.components.Pips
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.ui.nutrition.components.label
+import dev.tomislavmiksik.peak.ui.nutrition.DayKind
+import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -36,7 +40,6 @@ import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
 import dev.tomislavmiksik.peak.ui.home.model.NutritionToday
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
-import java.text.DecimalFormat
 
 /**
  * Nutrition today. [nutrition] is null until there's a nutrition data layer, and empty before
@@ -64,9 +67,10 @@ fun NutritionCard(
                 Text(stringResource(R.string.home_nutrition_title), style = MaterialTheme.typography.titleMedium)
                 nutrition?.let {
                     Text(
-                        text = it.dayTypeLabel,
+                        text = it.dayKind.label(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("home-nutrition-day"),
                     )
                 }
             }
@@ -78,7 +82,9 @@ fun NutritionCard(
             FilledTonalButton(
                 onClick = onLogFirstMealClick,
                 // A minimum, not a fixed height, so large text grows the button instead of clipping.
-                modifier = Modifier.heightIn(min = dimensionResource(R.dimen.home_button_height_small)),
+                modifier = Modifier
+                    .heightIn(min = dimensionResource(R.dimen.home_button_height_small))
+                    .testTag("home-nutrition-log-first"),
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -104,10 +110,11 @@ fun NutritionCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = nutrition.windowEnd
-                        ?.let { stringResource(R.string.home_nutrition_day, nutrition.dayTypeLabel, it) }
-                        ?: nutrition.dayTypeLabel,
+                        ?.let { stringResource(R.string.home_nutrition_day, nutrition.dayKind.label(), it) }
+                        ?: nutrition.dayKind.label(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("home-nutrition-day"),
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -121,19 +128,22 @@ fun NutritionCard(
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_protein),
                 blocks = nutrition.protein,
-                color = MaterialTheme.colorScheme.primary,
+                tag = "home-nutrition-protein",
+                colors = Macro.Protein.colors(),
                 modifier = Modifier.weight(1f),
             )
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_carbs),
                 blocks = nutrition.carbs,
-                color = MaterialTheme.colorScheme.tertiary,
+                tag = "home-nutrition-carb",
+                colors = Macro.Carb.colors(),
                 modifier = Modifier.weight(1f),
             )
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_fat),
                 blocks = nutrition.fat,
-                color = MaterialTheme.colorScheme.secondary,
+                tag = "home-nutrition-fat",
+                colors = Macro.Fat.colors(),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -144,7 +154,8 @@ fun NutritionCard(
 private fun MacroColumn(
     label: String,
     blocks: MacroBlocks,
-    color: Color,
+    colors: ColorFamily,
+    tag: String,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -158,7 +169,7 @@ private fun MacroColumn(
         )
         Text(
             text = buildAnnotatedString {
-                append(blocks.eaten.formatBlocks())
+                append(BlockFormat.format(blocks.eaten))
                 append(' ')
                 withStyle(
                     SpanStyle(
@@ -166,41 +177,22 @@ private fun MacroColumn(
                         fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
-                ) { append(stringResource(R.string.home_nutrition_of, blocks.target.formatBlocks())) }
+                ) { append(stringResource(R.string.home_nutrition_of, blocks.target.toString())) }
             },
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
+            modifier = Modifier.testTag(tag),
         )
-        val shape = MaterialTheme.shapes.extraSmall
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimensionResource(R.dimen.home_progress_bar_height))
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            val fraction = if (blocks.target > 0) (blocks.eaten / blocks.target).coerceIn(0f, 1f) else 0f
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction)
-                    .background(color),
-            )
-        }
+        // The same pips as Nutrition today: one per block, striped past the goal.
+        Pips(eaten = blocks.eaten, target = blocks.target, colors = colors)
+        Text(
+            text = stringResource(R.string.nutrition_block_size, blocks.gramsPerBlock),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("$tag-size"),
+        )
     }
 }
 
-/** 1.5 → "1½", 3.0 → "3". Blocks only come in halves. */
-private fun Float.formatBlocks(): String {
-    val whole = toInt()
-    val hasHalf = this - whole >= HALF
-    return when {
-        hasHalf && whole == 0 -> "½"
-        hasHalf -> "$whole½"
-        else -> DecimalFormat("0").format(whole)
-    }
-}
-
-private const val HALF = 0.5f
 
 //region Previews
 @Preview(widthDp = 390)
@@ -210,11 +202,32 @@ private fun NutritionCard_default_preview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             NutritionCard(
                 nutrition = NutritionToday(
-                    dayTypeLabel = "Training day",
+                    dayKind = DayKind.Training,
                     windowEnd = "17:30",
-                    protein = MacroBlocks(eaten = 4f, target = 7f),
-                    carbs = MacroBlocks(eaten = 3f, target = 5f),
-                    fat = MacroBlocks(eaten = 1.5f, target = 2f),
+                    protein = MacroBlocks(eaten = 4.0, target = 7, gramsPerBlock = 25),
+                    carbs = MacroBlocks(eaten = 3.0, target = 5, gramsPerBlock = 30),
+                    fat = MacroBlocks(eaten = 1.5, target = 2, gramsPerBlock = 10),
+                ),
+                onClick = {},
+                onLogFirstMealClick = {},
+                modifier = Modifier.padding(PeakSpacing.lg),
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun NutritionCard_overGoal_preview() {
+    PeakTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            NutritionCard(
+                nutrition = NutritionToday(
+                    dayKind = DayKind.Rest,
+                    windowEnd = null,
+                    protein = MacroBlocks(eaten = 5.0, target = 4, gramsPerBlock = 25),
+                    carbs = MacroBlocks(eaten = 0.5, target = 4, gramsPerBlock = 30),
+                    fat = MacroBlocks(eaten = 1.6, target = 4, gramsPerBlock = 10),
                 ),
                 onClick = {},
                 onLogFirstMealClick = {},

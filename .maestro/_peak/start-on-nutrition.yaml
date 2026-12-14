@@ -1,0 +1,68 @@
+# Fresh install, through onboarding with known targets, to Nutrition today on a Training day.
+# Training 1700 kcal (4 / 5 / 5 blocks) and Rest 1500 kcal (4 / 4 / 4), at the default
+# 25 / 30 / 10 g per block. The values are typed, not taken from onboarding's starting values,
+# so a redesigned onboarding only needs this file changed (change 0006).
+# Flows can run on any weekday, so if today's plan says Rest the chip is tapped once.
+# Usage in a flow:
+#   - runFlow: ../_peak/start-on-nutrition.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+
+# Training: 1700 kcal
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1700"
+- hideKeyboard
+# Rest: 1500 kcal
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-tab-1
+    direction: UP
+- tapOn:
+    id: onboarding-calc-tab-1
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1500"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-save
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+
+- tapOn:
+    id: nav-nutrition
+- extendedWaitUntil:
+    visible:
+      id: nutrition-day-chip-label
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: nutrition-day-chip-label
+        text: "Rest day"
+    commands:
+      - tapOn:
+          id: nutrition-day-chip
+- extendedWaitUntil:
+    visible:
+      id: nutrition-day-chip-label
+      text: "Training day"
+    timeout: 5000

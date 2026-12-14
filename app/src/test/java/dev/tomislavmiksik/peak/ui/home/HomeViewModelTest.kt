@@ -3,13 +3,21 @@ package dev.tomislavmiksik.peak.ui.home
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.BlockTargets
+import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
+import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeNutritionRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
 import dev.tomislavmiksik.peak.ui.home.model.HealthConnection
+import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
+import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +48,7 @@ class HomeViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val healthConnect = FakeHealthConnectRepository()
     private val measurements = FakeMeasurementRepository()
+    private val nutrition = FakeNutritionRepository()
 
     // Sunday evening, so the day after is a new week too.
     private val clock = MutableClock(Instant.parse("2026-12-06T20:00:00Z"))
@@ -51,7 +60,7 @@ class HomeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): Pair<HomeViewModel, List<HomeEvent>> {
-        val viewModel = HomeViewModel(healthConnect, measurements, FakeUserRepository(), clock)
+        val viewModel = HomeViewModel(healthConnect, measurements, FakeUserRepository(), nutrition, clock)
         val events = mutableListOf<HomeEvent>()
         // Unconfined: advanceUntilIdle() doesn't run background work, so collect eagerly.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -225,4 +234,40 @@ class HomeViewModelTest {
         type = MeasurementType.WEIGHT,
         value = kg,
     )
+
+    @Test
+    fun `the nutrition card shows today's blocks against the target`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        nutrition.day.value = NutritionDay(
+            date = LocalDate.of(2026, 12, 6),
+            dayTypeId = BuiltInDayType.Training.id,
+            targets = BlockTargets(4, 5, 5, BlockSizes.DEFAULT),
+            eaten = MacroGrams(protein = 25.0, fat = 5.0),
+            buttons = null,
+            movedFrom = null,
+        )
+        advanceUntilIdle()
+
+        val card = requireNotNull(viewModel.stateFlow.value.nutrition)
+        assertEquals(DayKind.Training, card.dayKind)
+        assertEquals(MacroBlocks(1.0, 4, 25), card.protein)
+        assertEquals(MacroBlocks(0.0, 5, 30), card.carbs)
+        assertEquals(MacroBlocks(0.5, 5, 10), card.fat)
+        assertFalse(card.isEmpty)
+    }
+
+    @Test
+    fun `without a target the nutrition card keeps its first-meal state`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        nutrition.day.value = NutritionDay(
+            date = LocalDate.of(2026, 12, 6),
+            dayTypeId = null,
+            targets = null,
+            eaten = MacroGrams.ZERO,
+            buttons = null,
+            movedFrom = null,
+        )
+        advanceUntilIdle()
+        assertNull(viewModel.stateFlow.value.nutrition)
+    }
 }

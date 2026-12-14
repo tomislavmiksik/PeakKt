@@ -1,0 +1,190 @@
+package dev.tomislavmiksik.peak.ui.nutrition
+
+import android.database.sqlite.SQLiteException
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
+import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
+import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import java.io.IOException
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
+
+@HiltViewModel
+class NutritionViewModel @Inject constructor(
+    private val repository: NutritionRepository,
+    private val clock: Clock,
+) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
+    initialState = NutritionState(date = LocalDate.now(clock)),
+) {
+    private var loadJob: Job? = null
+
+    init {
+        load()
+    }
+
+    override fun handleAction(action: NutritionAction) {
+        when (action) {
+            is NutritionAction.Adjust -> adjust(action.macro, action.blocks)
+            is NutritionAction.Undo -> write { repository.undo(action.undo) }
+            NutritionAction.DayChipClick -> switchDayType()
+            NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood)
+            NutritionAction.Retry -> load()
+            is NutritionAction.Internal.DayLoaded -> update {
+                copy(date = action.day.date, content = action.day.toContent(clock))
+            }
+
+            NutritionAction.Internal.LoadFailed -> update { copy(content = NutritionContent.Error) }
+        }
+    }
+
+    private fun load() {
+        loadJob?.cancel()
+        update { copy(content = NutritionContent.Loading) }
+        loadJob = repository.today
+            .onEach { trySendAction(NutritionAction.Internal.DayLoaded(it)) }
+            // A failed read is an error with Retry, never zero blocks.
+            .catch { e ->
+                if (e !is SQLiteException && e !is IOException) throw e
+                trySendAction(NutritionAction.Internal.LoadFailed)
+            }
+            .launchIn(viewModelScope)
+    }
+
+    private fun adjust(macro: Macro, blocks: Double) {
+        val date = state.date
+        write {
+            val undo = repository.adjustButtons(date, macro, blocks)
+            if (undo != null) sendEvent(NutritionEvent.ShowLogged(macro, blocks, undo))
+        }
+    }
+
+    private fun switchDayType() {
+        val loaded = state.content as? NutritionContent.Loaded ?: return
+        val other = if (loaded.dayKind == DayKind.Training) BuiltInDayType.Rest else BuiltInDayType.Training
+        val date = state.date
+        write { repository.setDayType(date, other.id) }
+    }
+
+    /** Runs a write; a failed one shows an error snackbar and leaves the counts as they were. */
+    private fun write(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (_: SQLiteException) {
+                sendEvent(NutritionEvent.ShowWriteFailed)
+            } catch (_: IOException) {
+                sendEvent(NutritionEvent.ShowWriteFailed)
+            }
+        }
+    }
+
+    private inline fun update(transform: NutritionState.() -> NutritionState) {
+        mutableStateFlow.value = state.transform()
+    }
+}
+
+private fun NutritionDay.toContent(clock: Clock): NutritionContent {
+    val targets = targets ?: return NutritionContent.NoTarget
+    return NutritionContent.Loaded(
+        dayKind = when (dayTypeId) {
+            BuiltInDayType.Training.id -> DayKind.Training
+            BuiltInDayType.Rest.id -> DayKind.Rest
+            else -> DayKind.Other
+        },
+        movedFrom = movedFrom,
+        rows = Macro.entries.map { macro ->
+            val perBlock = targets.gramsPerBlock(macro)
+            MacroRow(
+                macro = macro,
+                eaten = BlockCalculator.toBlocks(eaten[macro], perBlock) ?: 0.0,
+                target = targets[macro],
+                gramsPerBlock = perBlock,
+                canRemove = (buttons?.grams?.get(macro) ?: 0.0) > 0.0,
+            )
+        },
+        estimateKcal = BlockCalculator.estimateKcal(eaten),
+        targetKcal = BlockCalculator.totalKcal(targets.protein, targets.carb, targets.fat, targets.sizes),
+        proteinGrams = eaten.protein,
+        logged = buttons?.let { entry ->
+            LoggedButtons(
+                blocks = Macro.entries.associateWith { macro ->
+                    BlockCalculator.toBlocks(entry.grams[macro], targets.gramsPerBlock(macro)) ?: 0.0
+                },
+                at = entry.changedAt.atZone(clock.zone).toLocalTime(),
+            )
+        },
+    )
+}
+
+data class NutritionState(
+    val date: LocalDate,
+    val content: NutritionContent = NutritionContent.Loading,
+)
+
+sealed interface NutritionContent {
+    data object Loading : NutritionContent
+    data object Error : NutritionContent
+
+    /** No day type saved yet, so there's nothing to count against. */
+    data object NoTarget : NutritionContent
+
+    data class Loaded(
+        val dayKind: DayKind,
+        val movedFrom: DayOfWeek?,
+        val rows: List<MacroRow>,
+        val estimateKcal: Int,
+        val targetKcal: Int,
+        val proteinGrams: Double,
+        val logged: LoggedButtons?,
+    ) : NutritionContent
+}
+
+enum class DayKind { Training, Rest, Other }
+
+/** One macro on Blocks today. [canRemove] is false when the buttons have added none of it. */
+data class MacroRow(
+    val macro: Macro,
+    val eaten: Double,
+    val target: Int,
+    val gramsPerBlock: Int,
+    val canRemove: Boolean,
+)
+
+/** The "Added with buttons" entry: blocks per macro and the time of its last change. */
+data class LoggedButtons(
+    val blocks: Map<Macro, Double>,
+    val at: LocalTime,
+)
+
+sealed interface NutritionEvent {
+    /** [blocks] is negative for −. */
+    data class ShowLogged(val macro: Macro, val blocks: Double, val undo: ButtonUndo) : NutritionEvent
+    data object ShowWriteFailed : NutritionEvent
+    data object OpenAddFood : NutritionEvent
+}
+
+sealed interface NutritionAction {
+    data class Adjust(val macro: Macro, val blocks: Double) : NutritionAction
+    data class Undo(val undo: ButtonUndo) : NutritionAction
+    data object DayChipClick : NutritionAction
+    data object AddFoodClick : NutritionAction
+    data object Retry : NutritionAction
+
+    sealed interface Internal : NutritionAction {
+        data class DayLoaded(val day: NutritionDay) : Internal
+        data object LoadFailed : Internal
+    }
+}

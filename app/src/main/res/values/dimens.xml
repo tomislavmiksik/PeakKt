@@ -51,4 +51,6 @@
     <dimen name="home_skeleton_line">12dp</dimen>
     <dimen name="home_skeleton_title">36dp</dimen>
     <dimen name="home_skeleton_block">150dp</dimen>
+    <dimen name="nutrition_pip_height">10dp</dimen>
+    <dimen name="nutrition_skeleton_row">72dp</dimen>
 </resources>

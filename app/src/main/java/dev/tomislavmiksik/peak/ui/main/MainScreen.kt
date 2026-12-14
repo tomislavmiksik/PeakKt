@@ -109,7 +109,7 @@ fun MainScreen(
                 ActivityScreen()
             }
             composable<NutritionRoute> {
-                NutritionScreen()
+                NutritionScreen(onAddFood = { navController.navigate(PlaceholderRoute(PlaceholderKind.AddFood)) })
             }
             composable<ProgressRoute> {
                 ProgressScreen()
