@@ -4,7 +4,7 @@ description: Builds, installs and runs this kit's native Android apps (Kotlin, C
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.2"
+  kit-version: "0.7.0"
   pack: android-native
 ---
 
@@ -152,7 +152,13 @@ the repository (the template's `.gitignore` excludes `*.jks`, `*.keystore` and
   and `release { signingConfig = signingConfigs.getByName("upload") }`. Adding this is a
   change the developer agrees to.
 - **Version numbers:** `versionName` is what users see; `versionCode` must go up with every
-  upload.
+  upload. In apps from the kit's template, `versionName` comes from `version.properties`
+  and `versionCode` from the `BUILD_NUMBER` environment variable (1 when unset). Don't
+  change either by hand: the release workflow raises the version, tags it and builds
+  with the run number (`ci/github/release-android-native.yml`, D38). The workflow signs
+  with the upload key when the `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`,
+  `UPLOAD_KEY_ALIAS` and `UPLOAD_KEY_PASSWORD` secrets are set and the build reads them as
+  above (it decodes the keystore and sets `UPLOAD_KEYSTORE`).
 - **Build:** `./gradlew bundleRelease -PapiUrl=https://api.example.com/` makes
   `app/build/outputs/bundle/release/app-release.aab`. Upload it to the Play Console's
   internal testing track first.

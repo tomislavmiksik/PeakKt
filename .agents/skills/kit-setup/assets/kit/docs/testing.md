@@ -84,7 +84,10 @@ change does what the ticket asked. That judgement stays with a person, who sees 
 ## What a check does
 
 The `verify-change` skill walks the agent through these steps. Each step uses the
-platform's standard tools.
+platform's standard tools. With the kit's harness extras, Claude Code and opencode run it
+in a separate `change-verifier` subagent: it starts without the reasoning of the agent
+that wrote the change, so it reads the screenshots against the scenarios as a reviewer
+would ([harnesses.md](harnesses.md#harness-extras---harness)).
 
 1. **Make test builds.** A test build is a release build for the simulator and the
    emulator, so no dev server is involved. In the Expo pack, these are

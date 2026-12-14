@@ -1,6 +1,6 @@
 {
-  "version": "0.5.2",
-  "commit": "de8b102",
+  "version": "0.7.0",
+  "commit": "6eb8e63",
   "dirty": false,
   "pack": "android-native",
   "platforms": [
@@ -12,6 +12,7 @@
     "opencode",
     "claude"
   ],
+  "harness": false,
   "skills": [
     "implement-change",
     "kit-setup",
@@ -21,19 +22,19 @@
     "android-app",
     "android-build-and-run"
   ],
-  "installed": "2026-12-10T11:47:07+01:00",
+  "installed": "2026-12-14T12:02:48+01:00",
   "files": {
-    ".agents/kit/docs/harnesses.md": "b1e6b63b8ec69a3907ccd11492038373b7162447692726c63173d9533289fe5e",
+    ".agents/kit/docs/harnesses.md": "a54a7d558c045ce1a8288dc48ae00f4f836ae8db5aa273098ff903d34c0360fc",
     ".agents/kit/docs/mobile-primer.md": "e2985a83429c89550a1a42edfed4a168efcb002723b2c01c705c72fc751a3abf",
-    ".agents/kit/docs/process.md": "f343b29b234fe9f8fdd95ca2fb63f440abcd9bff18ae3f208f4ad309a6acf0c6",
-    ".agents/kit/docs/testing.md": "b565201247fa804620aa7517d7b06dabf2daf1044e98117c4b53ddb4d33cc42e",
-    ".agents/kit/docs/work-files.md": "4a935fa06fd37e8f78b856b28f196b3cae0b76693ada3347d7e9439915772356",
+    ".agents/kit/docs/process.md": "431d1bf2604844e9ea86cfa075e76ba343190fbf1d704ab927a291a51377d42c",
+    ".agents/kit/docs/testing.md": "2be763270651db90a21b6eb478b411a345e2d99f8ecbf5b83a538876d71c7137",
+    ".agents/kit/docs/work-files.md": "849158e4058e5269335b25d39048da6d12ec39ca37089641a64aae285c056dde",
     ".maestro/_shared/go-back.yaml": "b09bc86e07866c04357eafe23ee8f0fc286ff06984bf7d6f903c57123ca60241",
-    "openspec/schemas/mobile-agent-kit/schema.yaml": "8722cb8c2c72577d3502340dcd7b1371a1e245d013754ede7a5f59b02b9971e1",
+    "openspec/schemas/mobile-agent-kit/schema.yaml": "a02d992cd2f36375a48f1bc96c6b7b8290caec8f6aba707267a2e1ca28a59c95",
     "openspec/schemas/mobile-agent-kit/templates/design.md": "1be8289896e7b2ffc01edf66f6e2d9f9a16d5b8cb11778b5a0c970a265602047",
     "openspec/schemas/mobile-agent-kit/templates/proposal.md": "ab1c70cff827aaa72e5127f7a76d4e4777cbbaf58b973ece0b4981b45f3f4bd7",
     "openspec/schemas/mobile-agent-kit/templates/spec.md": "f72d8c2f80093ee35a502add2ce17162b0f69ab61a82cc5674d791739c588f55",
-    "openspec/schemas/mobile-agent-kit/templates/tasks.md": "aec5d5f17aa83a35154222534e1c1642d44d904f72e88ec96508072992095400",
+    "openspec/schemas/mobile-agent-kit/templates/tasks.md": "910b03c458e00efa35009164bb2c693ae5d324e20a9ee03d01cdc87106494277",
     "openspec/schemas/mobile-agent-kit/templates/ticket.md": "98b2b39b4c7a1afe99bb4f5e3da8325de9ebb607dba2d489a97da60812140426"
   }
 }
