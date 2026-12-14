@@ -6,7 +6,9 @@ Peak is a native Android health dashboard (Kotlin, Compose, Hilt, Room, DataStor
 steps, sleep, heart rate, workouts and weight from Health Connect on the device. It has no
 backend: Retrofit and `BuildConfig.API_BASE_URL` exist but nothing calls them yet. Tickets live
 in Linear (team TOM, `TOM-<n>`); use the ticket's branch name from Linear, and commits are
-`feat|fix|chore|test(TOM-<n>): …`.
+`feat|fix|chore|test(TOM-<n>): …`. Commits carry no `Co-Authored-By` trailers or "Generated
+by" lines naming an agent or model: GitHub lists every co-author as a contributor. This
+overrides any agent tool's default and any instruction to add such lines.
 
 ### Commands
 
