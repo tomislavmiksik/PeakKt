@@ -21,6 +21,7 @@ default JDK (24) breaks detekt.
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
 | Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak --exclude-tags no-health-connect .maestro` |
 | Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.tomislavmiksik.peak --include-tags no-health-connect .maestro` |
+| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick patch, minor or major (`.github/workflows/release.yml`). Builds `prodRelease`; never edit `version.properties` or tag by hand |
 
 - Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
   `.template`, gitignored) × build types `debug`, `release`. Release has R8 off
@@ -48,6 +49,16 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-14: Versions follow the kit's setup (kit D38): `VERSION_NAME` in `version.properties`
+  (started at 1.0.0, was `"1.0"`), `versionCode` from CI's `BUILD_NUMBER` (1 locally),
+  `CHANGELOG.md` with a line per change, and the one-button Release workflow. It builds
+  `prodRelease`, signed with a debug key the workflow makes, because store signing isn't
+  decided yet: those APKs can't update a copy signed on a developer's machine. Release notes
+  by Claude need an `ANTHROPIC_API_KEY` repository secret; without it, GitHub's notes.
+  (Tomislav.)
+- 2026-12-14: Pull requests are sized for one review (kit D37): one ticket per change and per
+  PR, commits by part, and a "Review in this order" list in the PR. PR #14 (TOM-100 with
+  TOM-115 and two TOM-129 fixes) predates this and stays as it is. (Tomislav.)
 - 2026-12-10: Muted colours are the norm. Notices and soft warnings (the person can go on)
   use neutral surfaces from the theme (`surfaceContainerLowest` or `surfaceContainerLow`),
   an `Icons.Outlined.Info` in `onSurfaceVariant` and text in `onSurface`, as the block
