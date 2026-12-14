@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.domain
 
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,5 +83,17 @@ class BlockCalculatorTest {
         assertEquals(2.5, BlockCalculator.toBlocks(50.0, 20)!!, 1e-9)
         // A 0 g block size gives no value instead of a division by zero.
         assertNull(BlockCalculator.toBlocks(50.0, 0))
+    }
+
+    @Test
+    fun `the day's estimate adds the hidden share to logged grams`() {
+        val sizes = BlockSizes.DEFAULT
+        assertEquals(0, BlockCalculator.estimateKcal(MacroGrams.ZERO))
+        // 25 g protein and 15 g carbs: 160 kcal, 184 with the hidden share.
+        assertEquals(180, BlockCalculator.estimateKcal(MacroGrams(protein = 25.0, carb = 15.0)))
+        assertEquals(120, BlockCalculator.estimateKcal(MacroGrams(protein = 25.0)))
+        // The targets used by the Nutrition flows: Training 4 / 5 / 5, Rest 4 / 4 / 4.
+        assertEquals(1670, BlockCalculator.totalKcal(4, 5, 5, sizes))
+        assertEquals(1430, BlockCalculator.totalKcal(4, 4, 4, sizes))
     }
 }

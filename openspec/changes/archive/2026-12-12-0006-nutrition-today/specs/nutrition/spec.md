@@ -1,0 +1,186 @@
+# Spec delta: nutrition
+
+## ADDED Requirements
+
+### Requirement: Blocks today
+
+Nutrition today SHALL show one row each for protein, carbs and fat with the blocks eaten
+today, the day's target, and "x to go", "Goal reached" or "x over goal". The rows SHALL
+have −, +½ and +1 buttons that change today's blocks by half or one block, stored as grams.
+
+#### Scenario: A day with nothing logged shows zero against the target
+
+- **GIVEN** onboarding just finished with Training at 1700 kcal (4 / 5 / 5 blocks) and Rest
+  at 1500 kcal (4 / 4 / 4), at 25 / 30 / 10 g per block, as every scenario here starts
+  (helper `.maestro/_peak/start-on-nutrition.yaml`)
+- **WHEN** the user opens the Nutrition tab
+- **THEN** the chip shows "Training day"
+- **AND** Protein shows "0 / 4" and "4 to go", Carbs "0 / 5" and "5 to go", Fat "0 / 5"
+  and "5 to go"
+- **AND** the estimate shows "~0 / 1670 kcal · 0 g protein"
+- **AND** Logged today shows "Nothing logged yet", and Quick log shows "Save meals you eat
+  often and log them here in one tap."
+- **AND** each row's − is disabled
+- **VERIFY** flow `.maestro/nutrition/first-day.yaml`
+
+#### Scenario: +1 and +½ add blocks and update the estimate
+
+- **GIVEN** a Training day with nothing logged
+- **WHEN** the user taps +1 on Protein and +½ on Carbs
+- **THEN** Protein shows "1 / 4" and "3 to go", and Carbs "½ / 5" and "4½ to go"
+- **AND** the estimate shows "~180 / 1670 kcal · 25 g protein" (25 g protein and 15 g carbs)
+- **AND** Logged today shows one entry, "Added with buttons", with "1 P · ½ C"
+- **VERIFY** flow `.maestro/nutrition/log-blocks.yaml`
+
+#### Scenario: − takes back half a block, down to zero
+
+- **GIVEN** a Training day where +1 was tapped on Protein
+- **WHEN** the user taps − on Protein twice
+- **THEN** after the first tap Protein shows "½ / 4" and "3½ to go"
+- **AND** after the second it shows "0 / 4", its − is disabled, and Logged today shows
+  "Nothing logged yet"
+- **VERIFY** flow `.maestro/nutrition/minus.yaml`
+
+#### Scenario: Reaching and passing the goal
+
+- **GIVEN** a Training day with nothing logged
+- **WHEN** the user taps +1 on Protein four times, then once more
+- **THEN** after four taps Protein shows "4 / 4" and "Goal reached"
+- **AND** after the fifth it shows "5 / 4" and "1 over goal", with the fifth pip striped in
+  the protein colour, not red
+- **VERIFY** flow `.maestro/nutrition/over-goal.yaml` (the pip's look from its screenshot,
+  checked in the report)
+
+### Requirement: Undo a log
+
+Each −, +½ or +1 SHALL show a snackbar naming what changed, with Undo. Undo SHALL take back
+that change only.
+
+#### Scenario: Undo takes back the last tap
+
+- **GIVEN** a Training day with nothing logged
+- **WHEN** the user taps +1 on Protein, then Undo in the snackbar "Logged: +1 P"
+- **THEN** Protein shows "0 / 4" and Logged today "Nothing logged yet"
+- **AND** after +1, +1 and then − on Protein, the snackbar shows "Removed: ½ P", and Undo
+  brings Protein back to "2 / 4"
+- **VERIFY** flow `.maestro/nutrition/undo.yaml`
+
+### Requirement: Today's log is kept per day
+
+Today's blocks SHALL still be there after the app restarts, and a new day SHALL start at
+zero blocks at local midnight, with earlier days' logs kept.
+
+#### Scenario: A restart keeps today's blocks
+
+- **GIVEN** a Training day with +1 Protein and +½ Fat logged
+- **WHEN** the app is stopped and started again without clearing its data, and the user
+  opens the Nutrition tab
+- **THEN** Protein shows "1 / 4" and Fat "½ / 5"
+- **VERIFY** flow `.maestro/nutrition/restart-keeps-blocks.yaml`
+
+#### Scenario: A new day starts at zero
+
+- **GIVEN** 2 protein blocks logged at 23:50
+- **WHEN** the clock passes midnight while Nutrition today is open
+- **THEN** Protein shows "0 / 4", and the previous date still has its 50 g protein
+- **VERIFY** manual (checked by the unit test `NutritionTodayViewModelTest` with a fixed
+  clock: Maestro can't move the emulator's date)
+
+### Requirement: Today's day type follows the week's plan
+
+A day SHALL be Training while the week has more planned trainings up to and including that
+day than days already done as Training, and Rest otherwise, so a missed training moves to the
+next day; a past day not opened counts as missed. Nothing SHALL carry into the next week. Without a saved
+schedule the plan SHALL alternate Training and Rest from Monday.
+
+#### Scenario: Planned trainings first, then rest for the rest of the week
+
+- **GIVEN** a schedule with Monday and Tuesday Training and no other training
+- **WHEN** each day of the week is opened in turn, with nothing switched
+- **THEN** Monday and Tuesday are Training, and Wednesday to Sunday are Rest
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`: no screen sets a
+  schedule until TOM-118)
+
+#### Scenario: A missed training moves to the next day
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training
+- **WHEN** Monday is switched to Rest on its chip
+- **THEN** Tuesday is Training, Wednesday Training, Thursday Rest, Friday Training, and
+  Saturday and Sunday Rest
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
+
+#### Scenario: A missed training doesn't carry into the next week
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training, where Friday, Saturday and
+  Sunday were all switched to Rest
+- **WHEN** the next Monday and Tuesday are opened
+- **THEN** Monday is Training and Tuesday is Rest
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
+
+#### Scenario: A day the app wasn't opened on counts as missed
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training, and the app not opened on
+  Monday
+- **WHEN** the app is opened on Tuesday
+- **THEN** Tuesday is Training
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
+
+#### Scenario: Days before the app was first used don't count
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training, and the app installed and
+  first opened on Friday
+- **WHEN** the user opens Nutrition today that Friday
+- **THEN** the chip shows "Training day" and no moved-training notice shows
+- **AND** installed on a Tuesday with no schedule, the chip shows "Rest day"
+- **VERIFY** manual (checked by the unit tests `DayTypePlannerTest` and
+  `NutritionRepositoryImplTest`: Maestro can't pick the install's weekday)
+
+#### Scenario: A moved training is explained on Nutrition today
+
+- **GIVEN** a schedule with Monday, Wednesday and Friday Training, and Monday missed
+- **WHEN** the user opens Nutrition today on Tuesday
+- **THEN** the chip shows "Training day" and a notice under it says "Monday's training moved
+  to today"
+- **AND** after the chip is switched to "Rest day", the notice is gone
+- **VERIFY** manual (checked by the unit test `NutritionTodayViewModelTest` with a fixed
+  clock and a seeded week: Maestro can't move the emulator's date; the notice's look from a
+  preview in the report)
+
+#### Scenario: Without a schedule, days alternate from Monday
+
+- **GIVEN** no saved schedule and nothing switched
+- **WHEN** each day of the week is opened in turn
+- **THEN** Monday, Wednesday, Friday and Sunday are Training, and Tuesday, Thursday and
+  Saturday are Rest
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
+
+### Requirement: Switching today's day type
+
+The day chip SHALL show today's day type, and today's targets SHALL be that day type's.
+Tapping the chip SHALL switch today between Training and Rest, keeping the logs, until
+TOM-118 makes the chip open My regimen.
+
+#### Scenario: The chip switches today to Rest and back
+
+- **GIVEN** a Training day with +1 Protein logged
+- **WHEN** the user taps the "Training day" chip
+- **THEN** it shows "Rest day", Carbs shows "0 / 4", Fat "0 / 4", and the estimate
+  "~120 / 1430 kcal · 25 g protein"
+- **AND** Protein still shows "1 / 4"
+- **AND** tapping the chip again shows "Training day" and Carbs "0 / 5"
+- **VERIFY** flow `.maestro/nutrition/day-type-switch.yaml`
+
+### Requirement: Home shows today's blocks
+
+Home's Nutrition today card SHALL show today's day type and the blocks eaten against
+today's target for each macro, and SHALL keep its "Log first meal" state until something
+is logged today.
+
+#### Scenario: Home's card follows what was logged
+
+- **GIVEN** a Training day with nothing logged
+- **WHEN** the user opens Home
+- **THEN** the card shows "Training day" and "Log first meal"
+- **AND** after +1 Protein and +½ Fat on Nutrition today and going back to Home, the card
+  shows Protein "1 / 4", Carbs "0 / 5" and Fat "½ / 5"
+- **VERIFY** flow `.maestro/nutrition/home-card.yaml`

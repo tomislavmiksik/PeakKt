@@ -17,6 +17,7 @@ import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import java.time.Clock
 import java.time.Instant
@@ -90,4 +91,18 @@ class InMemoryDataStore : DataStore<Preferences> {
     override val data: Flow<Preferences> = state
     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
         transform(state.value).also { state.value = it }
+}
+
+/** Today's nutrition as a test sets it; no midnight timer, so runTest can finish. */
+class FakeNutritionRepository : dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository {
+    val day = MutableStateFlow<dev.tomislavmiksik.peak.core.domain.model.NutritionDay?>(null)
+    override val today = day.filterNotNull()
+    override suspend fun adjustButtons(
+        date: LocalDate,
+        macro: dev.tomislavmiksik.peak.core.domain.model.Macro,
+        blocks: Double,
+    ): dev.tomislavmiksik.peak.core.domain.model.ButtonUndo? = null
+
+    override suspend fun undo(undo: dev.tomislavmiksik.peak.core.domain.model.ButtonUndo) = Unit
+    override suspend fun setDayType(date: LocalDate, dayTypeId: String) = Unit
 }

@@ -23,8 +23,10 @@ tags: [shared-ui]
 
 # Nutrition
 - tapOn: { id: nav-nutrition }
-- assertVisible: { id: empty-state-title, text: "Nutrition" }
-- assertVisible: { id: empty-state-body, text: "Coming soon" }
+- extendedWaitUntil:
+    visible: { id: nutrition-blocks-title, text: "Blocks today" }
+    timeout: 10000
+- assertNotVisible: { id: empty-state-title }
 - assertVisible: { id: nav-nutrition, selected: true }
 - assertVisible: { id: nav-activity, selected: false }
 - takeScreenshot: bottom-nav-nutrition
@@ -48,7 +50,9 @@ tags: [shared-ui]
     element: "Nutrition today"
     direction: DOWN
 - tapOn: "Nutrition today"
-- assertVisible: { id: empty-state-title, text: "Nutrition" }
+- extendedWaitUntil:
+    visible: { id: nutrition-blocks-title, text: "Blocks today" }
+    timeout: 10000
 - assertVisible: { id: nav-nutrition, selected: true }
 - assertVisible: { id: nav-home, selected: false }
 - takeScreenshot: bottom-nav-nutrition-from-card

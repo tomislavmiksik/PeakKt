@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Undo takes back the last tap (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: "Logged: +1 P"
+    timeout: 5000
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: nutrition-logged-empty }
+- assertVisible: { id: nutrition-logged-empty, text: "Nothing logged yet" }
+- takeScreenshot: undo-plus
+
+# +1, +1, then −: Undo takes back only the −
+- scrollUntilVisible:
+    element: { id: nutrition-protein-plus }
+    direction: UP
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-protein-minus }
+- extendedWaitUntil:
+    visible: "Removed: ½ P"
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-count, text: "1½ / 4" }
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "2 / 4" }
+    timeout: 5000
+- takeScreenshot: undo-minus

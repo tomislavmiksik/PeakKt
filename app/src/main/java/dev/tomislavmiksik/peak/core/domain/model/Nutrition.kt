@@ -1,0 +1,77 @@
+package dev.tomislavmiksik.peak.core.domain.model
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+enum class Macro { Protein, Carb, Fat }
+
+/** Grams of protein, carbs and fat. */
+data class MacroGrams(
+    val protein: Double = 0.0,
+    val carb: Double = 0.0,
+    val fat: Double = 0.0,
+) {
+    operator fun get(macro: Macro): Double = when (macro) {
+        Macro.Protein -> protein
+        Macro.Carb -> carb
+        Macro.Fat -> fat
+    }
+
+    fun with(macro: Macro, grams: Double): MacroGrams = when (macro) {
+        Macro.Protein -> copy(protein = grams)
+        Macro.Carb -> copy(carb = grams)
+        Macro.Fat -> copy(fat = grams)
+    }
+
+    val isZero: Boolean get() = protein == 0.0 && carb == 0.0 && fat == 0.0
+
+    companion object {
+        val ZERO = MacroGrams()
+    }
+}
+
+/** A day's block targets: whole blocks per macro and the grams in each block. */
+data class BlockTargets(
+    val protein: Int,
+    val carb: Int,
+    val fat: Int,
+    val sizes: BlockSizes,
+) {
+    operator fun get(macro: Macro): Int = when (macro) {
+        Macro.Protein -> protein
+        Macro.Carb -> carb
+        Macro.Fat -> fat
+    }
+
+    fun gramsPerBlock(macro: Macro): Int = when (macro) {
+        Macro.Protein -> sizes.proteinGrams
+        Macro.Carb -> sizes.carbGrams
+        Macro.Fat -> sizes.fatGrams
+    }
+}
+
+/** What the −, +½ and +1 buttons have added today, with the time of their last change. */
+data class ButtonEntry(
+    val grams: MacroGrams,
+    val changedAt: java.time.Instant,
+)
+
+/**
+ * One date on Nutrition today. [targets] is null when no day type is saved yet (onboarding not
+ * finished). [movedFrom] is set when the day is Training only because a missed training moved to
+ * it: the weekday it was planned on.
+ */
+data class NutritionDay(
+    val date: LocalDate,
+    val dayTypeId: String?,
+    val targets: BlockTargets?,
+    val eaten: MacroGrams,
+    val buttons: ButtonEntry?,
+    val movedFrom: DayOfWeek?,
+)
+
+/** The grams the buttons held before a change, for Undo; null when there was no entry. */
+data class ButtonUndo(
+    val date: LocalDate,
+    val previous: MacroGrams?,
+)
