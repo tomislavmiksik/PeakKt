@@ -1,0 +1,40 @@
+# Tasks: 0007 My regimen
+
+## 1. Data and logic
+
+- [ ] 1.1 `regimen.lastMealMinutes` column, Room migration 5 → 6 and its migration test; exported schema `6.json`
+- [ ] 1.2 `RegimenDao`: custom day type upsert, `deleteDayType` transaction (schedule → Rest, today's target → Rest), last meal time; instrumented tests in `NutritionDaoTest`
+- [ ] 1.3 `RegimenRepository` / `RegimenRepositoryImpl`: schedule, block sizes, day type save and delete, last meal time, `DayTargets.name`; unit tests in `RegimenRepositoryImplTest`
+- [ ] 1.4 `DayTypePlanner`: a scheduled custom type when no training is owed; `DayTypePlannerTest` cases from the nutrition delta
+- [ ] 1.5 `NutritionRepository`: today can be set to any day type id; the last meal time for Nutrition today; unit tests
+
+## 2. Screens
+
+- [ ] 2.1 `MyRegimenViewModel` (one `StateFlow`, sheet and dialog drafts, validation for sizes and names); unit tests
+- [ ] 2.2 My regimen screen: block size, day type cards, schedule, eating window with the time picker; strings; theme tokens only; previews (loading, loaded, "Not set", invalid size; light/dark; font scale)
+- [ ] 2.3 Edit day type sheet and Delete dialog, with previews (new, built-in, custom, name error, dialog)
+- [ ] 2.4 Nutrition today: the chip opens the Today is… sheet; "Last meal by" chip; previews
+- [ ] 2.5 Navigation: `MyRegimenRoute` from the sheet and from onboarding's Manual; remove `PlaceholderKind.MyRegimen`
+- [ ] 2.6 Test IDs from design.md, with `testTagsAsResourceId` in the sheets and dialogs
+
+## 3. Flows
+
+- [ ] 3.1 Update `.maestro/_peak/start-on-nutrition.yaml` to pick Training in the sheet, and `.maestro/onboarding/calculator-manual.yaml` and `.maestro/nutrition/day-type-switch.yaml` for the modified scenarios, each in its own commit saying why
+- [ ] 3.2 `.maestro/regimen/overview.yaml`, `block-size.yaml`, `block-size-invalid.yaml`, `edit-day-type.yaml`
+- [ ] 3.3 `.maestro/regimen/new-day-type.yaml`, `delete-day-type.yaml`, `schedule.yaml`, `eating-window.yaml`, `.maestro/nutrition/custom-day-type.yaml`; each passes, and fails without the change
+
+## 4. Changelog, checks and verification
+
+- [ ] 4.1 AGENTS.md: add the exception that this change carries TOM-105 and TOM-118 together (decided 2026-12-14)
+- [ ] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-105 / TOM-118
+- [ ] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
+- [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
+
+## Workflow follow-up
+
+- Once every task is ticked and the report is linked, archive the change before opening the pull request (implement-change skill).
+- The pull request lists the commits by part as a reading guide (implement-change skill).
+
+## Notes
+
+- 2026-12-14: Tomislav chose one change for TOM-105 and TOM-118. Expect a larger PR (about 14 scenarios, 9 new flows). Scenarios agreed and every decision taken as recommended (Tomislav, 2026-12-14).
