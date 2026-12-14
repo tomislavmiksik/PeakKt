@@ -2,11 +2,11 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 `regimen.lastMealMinutes` column, Room migration 5 → 6 and its migration test; exported schema `6.json`
-- [ ] 1.2 `RegimenDao`: custom day type upsert, `deleteDayType` transaction (schedule → Rest, today's target → Rest), last meal time; instrumented tests in `NutritionDaoTest`
-- [ ] 1.3 `RegimenRepository` / `RegimenRepositoryImpl`: schedule, block sizes, day type save and delete, last meal time, `DayTargets.name`; unit tests in `RegimenRepositoryImplTest`
-- [ ] 1.4 `DayTypePlanner`: a scheduled custom type when no training is owed; `DayTypePlannerTest` cases from the nutrition delta
-- [ ] 1.5 `NutritionRepository`: today can be set to any day type id; the last meal time for Nutrition today; unit tests
+- [x] 1.1 `regimen.lastMealMinutes` column, Room migration 5 → 6 and its migration test; exported schema `6.json`
+- [x] 1.2 `RegimenDao`: custom day type upsert, `deleteDayType` transaction (schedule → Rest, today's target → Rest), last meal time; instrumented tests in `NutritionDaoTest`
+- [x] 1.3 `RegimenRepository` / `RegimenRepositoryImpl`: schedule, block sizes, day type save and delete, last meal time, `DayTargets.name`; unit tests in `RegimenRepositoryImplTest`
+- [x] 1.4 `DayTypePlanner`: a scheduled custom type when no training is owed; `DayTypePlannerTest` cases from the nutrition delta
+- [x] 1.5 `NutritionRepository`: today can be set to any day type id; the last meal time for Nutrition today; unit tests
 
 ## 2. Screens
 
@@ -37,4 +37,5 @@
 
 ## Notes
 
+- 2026-12-14: 1.1 uses `@AutoMigration(5, 6)` (the project's pattern for additive changes), not a hand-written ALTER as design.md said. 1.5 needed no `NutritionRepository` change: `setDayType` already takes any id; Nutrition today reads day type names and the last meal time from `RegimenRepository`.
 - 2026-12-14: Tomislav chose one change for TOM-105 and TOM-118. Expect a larger PR (about 14 scenarios, 9 new flows). Scenarios agreed and every decision taken as recommended (Tomislav, 2026-12-14).

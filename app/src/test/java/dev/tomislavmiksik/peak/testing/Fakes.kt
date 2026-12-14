@@ -20,8 +20,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -62,16 +64,55 @@ class FakeMeasurementRepository : MeasurementRepository {
 /** Regimen kept in memory; set [failSaves] to make saving throw as a broken database would. */
 class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRepository {
     private val storedSizes = MutableStateFlow(sizes)
-    private val storedTargets = MutableStateFlow<List<DayTargets>>(emptyList())
+    val storedTargets = MutableStateFlow<List<DayTargets>>(emptyList())
+    val storedSchedule = MutableStateFlow<Map<DayOfWeek, String>>(emptyMap())
+    val storedLastMeal = MutableStateFlow<LocalTime?>(null)
     var failSaves = false
 
     override val blockSizes: Flow<BlockSizes> = storedSizes
     override val dayTargets: Flow<List<DayTargets>> = storedTargets
+    override val schedule: Flow<Map<DayOfWeek, String>> = storedSchedule
+    override val lastMealTime: Flow<LocalTime?> = storedLastMeal
+
+    private fun checkWritable() {
+        if (failSaves) throw android.database.sqlite.SQLiteException("disk I/O error")
+    }
 
     override suspend fun save(blockSizes: BlockSizes, targets: List<DayTargets>) {
-        if (failSaves) throw android.database.sqlite.SQLiteException("disk I/O error")
+        checkWritable()
         storedSizes.value = blockSizes
         storedTargets.value = targets
+    }
+
+    override suspend fun saveBlockSizes(blockSizes: BlockSizes) {
+        checkWritable()
+        storedSizes.value = blockSizes
+    }
+
+    override suspend fun saveDayType(targets: DayTargets) {
+        checkWritable()
+        val current = storedTargets.value
+        storedTargets.value = if (current.any { it.dayTypeId == targets.dayTypeId }) {
+            current.map { if (it.dayTypeId == targets.dayTypeId) targets else it }
+        } else {
+            current + targets
+        }
+    }
+
+    override suspend fun deleteDayType(dayTypeId: String) {
+        checkWritable()
+        storedTargets.value = storedTargets.value.filterNot { it.dayTypeId == dayTypeId }
+        storedSchedule.value = storedSchedule.value.mapValues { (_, id) -> if (id == dayTypeId) "rest" else id }
+    }
+
+    override suspend fun saveSchedule(schedule: Map<DayOfWeek, String>) {
+        checkWritable()
+        storedSchedule.value = storedSchedule.value + schedule
+    }
+
+    override suspend fun setLastMealTime(time: LocalTime?) {
+        checkWritable()
+        storedLastMeal.value = time
     }
 }
 

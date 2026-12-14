@@ -7,15 +7,19 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
+import java.time.DayOfWeek.SUNDAY
+import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDate
 
-/** The week-plan scenarios of the `nutrition` spec (change 0006). */
+/** The week-plan scenarios of the `nutrition` spec (changes 0006 and 0007). */
 class DayTypePlannerTest {
 
     private val t = BuiltInDayType.Training.id
     private val r = BuiltInDayType.Rest.id
+    private val refeed = "refeed-1"
 
     // 2026-12-07 is a Monday.
     private val monday = LocalDate.of(2026, 12, 7)
@@ -122,5 +126,24 @@ class DayTypePlannerTest {
             monday.plusDays(3), schedule, mapOf(wednesday to t), firstDay = wednesday,
         )
         assertEquals(r, thursday.dayTypeId)
+    }
+
+    @Test
+    fun `a weekday scheduled with a custom type is that type`() {
+        val schedule = mapOf(
+            MONDAY to t, TUESDAY to r, WEDNESDAY to t, THURSDAY to r,
+            FRIDAY to r, SATURDAY to refeed, SUNDAY to r,
+        )
+        assertEquals(listOf(t, r, t, r, r, refeed, r), week(schedule).map { it.dayTypeId })
+
+        // Wednesday missed: Thursday takes its training, Saturday stays Refeed.
+        val wednesdayMissed = week(schedule, switched = setOf(WEDNESDAY))
+        assertEquals(t, wednesdayMissed[3].dayTypeId)
+        assertEquals(refeed, wednesdayMissed[5].dayTypeId)
+
+        // Monday and Wednesday missed, Thursday and Friday done as Rest: a training is still owed,
+        // and it goes before Refeed.
+        val stillOwed = week(schedule, switched = setOf(MONDAY, WEDNESDAY, THURSDAY, FRIDAY))
+        assertEquals(t, stillOwed[5].dayTypeId)
     }
 }
