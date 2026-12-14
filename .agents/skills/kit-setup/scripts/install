@@ -19,6 +19,11 @@ What it writes into the project (see docs/harnesses.md):
   with claude:  CLAUDE.md importing AGENTS.md, .claude/skills/ symlinks, and
                 .claude/settings.local.json in .gitignore
   with --mcp:   Maestro's MCP server in each chosen tool's project config
+  with --harness (optional extras for Claude Code and opencode, see docs/harnesses.md):
+                .agents/kit/hooks/ and, per tool, a change-verifier subagent (.claude/agents/,
+                .opencode/agents/), read-only commands allowed without a prompt, and asking before
+                kit-managed files are edited (.claude/settings.json, opencode.json); for Claude Code
+                also a hook that sends a finished but unverified change back to verify-change
 
 There is no kit command-line tool: the skills tell the agent which standard commands to
 run (Expo CLI, Gradle, Maestro, OpenSpec, adb, xcrun simctl).
@@ -27,6 +32,7 @@ Settings, recorded in .agents/kit/kit.lock.json and kept on the next run unless 
   --platforms     the platforms the app ships on; default: all of the pack's (packs/<pack>/pack.json)
   --mock-api      whether the flows use the kit's mock API (mock-api/ with json-server); default: yes when
                   the project has mock-api/seed.json
+  --harness       the optional extras for Claude Code and opencode; default: no
 OpenSpec: a JavaScript project (package.json) has it as a dev dependency and runs it with
 `npx --no-install`; this script says when it is missing. Other projects run an exact version with
 `npx --yes`. The managed block in AGENTS.md names the command.
@@ -82,18 +88,42 @@ OPENSPEC_CONFIG = """# OpenSpec settings. Created by the mobile agent kit; this 
 # New changes use the kit's schema, which the kit installs in openspec/schemas/mobile-agent-kit/.
 schema: mobile-agent-kit
 """
+HARNESS = KIT / "harness"
+HARNESS_HOOKS = ("protect-kit-files.py", "verify-before-done.py")
+HARNESS_AGENT = "change-verifier.md"
+HARNESS_AGENT_PATHS = {"claude": ".claude/agents", "opencode": ".opencode/agents"}
+# Edits under these ask first: the next kit update replaces them (rule: one source of truth).
+KIT_MANAGED_PATHS = (".agents/skills/", ".claude/skills/", ".agents/kit/", "openspec/schemas/mobile-agent-kit/")
+HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/.agents/kit/hooks/{}"'
+CLAUDE_HOOKS = {
+    "PreToolUse": {"matcher": "Edit|Write",
+                   "hooks": [{"type": "command", "command": HOOK_COMMAND.format("protect-kit-files.py"), "timeout": 10}]},
+    "Stop": {"hooks": [{"type": "command", "command": HOOK_COMMAND.format("verify-before-done.py"), "timeout": 10}]},
+}
+
+
+def read_only_commands(openspec: str) -> list:
+    """Commands the skills run often that only read: allowed without a prompt with --harness."""
+    return (["git status *", "git diff *", "git log *", "git show *", "git rev-parse *",
+             "adb devices *", "xcrun simctl list *", "emulator -list-avds", "maestro --version",
+             "curl -s http://localhost:4000/health"]
+            + [f"{openspec} {sub} *" for sub in ("list", "show", "validate", "status")])
+
+
 # Kit 0.1 shipped a command-line tool (mak) and pack scripts here; 0.2 replaced them with skills.
 STALE_KIT_PATHS = (".agents/kit/tools", ".agents/kit/bin", ".agents/kit/pack")
 
 
 class Installer:
     def __init__(self, project: Path, pack: str, tools: list, mcp: bool, dry_run: bool,
-                 platforms: list | None = None, mock_api: bool | None = None, replace_edited: bool = False):
+                 platforms: list | None = None, mock_api: bool | None = None, replace_edited: bool = False,
+                 harness: bool | None = None):
         self.project, self.pack, self.tools, self.mcp, self.dry_run = project, pack, tools, mcp, dry_run
         self.pack_dir = KIT / "packs" / pack
         self.requested_platforms, self.requested_mock_api = platforms, mock_api
-        self.replace_edited = replace_edited
-        self.platforms, self.mock_api, self.openspec = [], False, OPENSPEC_NPM
+        self.replace_edited, self.requested_harness = replace_edited, harness
+        self.platforms, self.mock_api, self.openspec, self.harness = [], False, OPENSPEC_NPM, False
+        self.harness_added = {}               # entries the kit added to the tools' own config files
         self.actions = []
         self.notes = []
         self.previous = self.lock()          # the lock as the last install left it
@@ -311,6 +341,7 @@ class Installer:
             # Before 0.4 every project got the helpers; keep them where flows may already use them.
             self.mock_api = (self.project / ".maestro/_shared/reset-api.js").exists()
         self.openspec = OPENSPEC_NPM if (self.project / "package.json").exists() else OPENSPEC_PINNED
+        self.harness = self.requested_harness if self.requested_harness is not None else previous.get("harness", False)
 
     def maestro_files(self) -> None:
         shared = self.project / ".maestro/_shared"
@@ -474,6 +505,95 @@ class Installer:
             add(config)
             self.write(path, json.dumps(config, indent=2) + "\n")
 
+    # -- optional harness extras (docs/harnesses.md) -------------------------
+    def harness_files(self) -> None:
+        """Hooks, the change-verifier subagent and permission rules for Claude Code and opencode.
+        The process works without them; the installer removes them again when --harness is off."""
+        hooks = self.project / ".agents/kit/hooks"
+        uses = {tool: self.harness and tool in self.tools for tool in HARNESS_AGENT_PATHS}
+        for hook in HARNESS_HOOKS:
+            if uses["claude"]:
+                self.managed_single(HARNESS / "hooks" / hook, hooks / hook)
+            elif self.managed_remove(hooks / hook, hooks, kit_copy=(HARNESS / "hooks" / hook).read_bytes()) == "remove":
+                self.note("remove", hooks / hook)
+        for tool, folder in HARNESS_AGENT_PATHS.items():
+            source, target = HARNESS / tool / "agents" / HARNESS_AGENT, self.project / folder / HARNESS_AGENT
+            if uses[tool]:
+                self.managed_single(source, target)
+            elif self.managed_remove(target, target.parent, kit_copy=source.read_bytes()) == "remove":
+                self.note("remove", target)
+        previous = self.previous.get("harnessAdded", {})
+        if uses["claude"] or previous.get("claude"):
+            self.claude_settings(uses["claude"], previous.get("claude", []))
+        if uses["opencode"] or previous.get("opencode"):
+            self.opencode_permissions(uses["opencode"], previous.get("opencode", []))
+        if self.harness and self.previous.get("harness") != self.harness:
+            others = [t for t in self.tools if t not in HARNESS_AGENT_PATHS]
+            if others:
+                self.notes.append("--harness has extras for Claude Code and opencode only; "
+                                  f"{', '.join(others)} work(s) as before, with the skills alone")
+
+    def load_json(self, relative: str) -> dict | None:
+        path = self.project / relative
+        try:
+            return json.loads(path.read_text()) if path.exists() else {}
+        except ValueError:
+            self.notes.append(f"{relative} isn't plain JSON (comments?), so the kit's --harness entries weren't "
+                              "added; see .agents/kit/docs/harnesses.md to add them by hand")
+            return None
+
+    def claude_settings(self, wanted: bool, ours_before: list) -> None:
+        relative = ".claude/settings.json"
+        config = self.load_json(relative)
+        if config is None:
+            return
+        allow = config.setdefault("permissions", {}).setdefault("allow", [])
+        rules = [f"Bash({c})" for c in read_only_commands(self.openspec)] if wanted else []
+        ours = [r for r in rules if r in ours_before or r not in allow]
+        allow[:] = [r for r in allow if r not in ours_before or r in rules] + [r for r in rules if r not in allow]
+        hooks = config.setdefault("hooks", {})
+        for event in list(hooks):                    # drop the kit's hooks, then add the current ones
+            groups = [g for g in hooks[event] if not all(".agents/kit/hooks/" in h.get("command", "")
+                                                         for h in g.get("hooks", []))]
+            hooks[event] = groups
+        if wanted:
+            for event, group in CLAUDE_HOOKS.items():
+                hooks.setdefault(event, []).append(group)
+        prune(config, ("permissions", "allow"), ("hooks",))
+        self.harness_added["claude"] = ours
+        self.write_json(relative, config)
+
+    def opencode_permissions(self, wanted: bool, ours_before: list) -> None:
+        relative = "opencode.json"
+        config = self.load_json(relative)
+        if config is None:
+            return
+        rules = ([{"action": "shell", "resource": c, "effect": "allow"} for c in read_only_commands(self.openspec)]
+                 + [{"action": "edit", "resource": p + "*", "effect": "ask"} for p in KIT_MANAGED_PATHS]
+                 if wanted else [])
+        current = config.setdefault("permissions", [])
+        key = lambda r: json.dumps(r, sort_keys=True)
+        before, wanted_keys = {key(r) for r in ours_before}, {key(r) for r in rules}
+        present = {key(r) for r in current}
+        ours = [r for r in rules if key(r) in before or key(r) not in present]
+        # opencode applies the last matching rule, so the kit's rules go first and the project's own win.
+        kept = [r for r in current if key(r) not in before and key(r) not in wanted_keys]
+        config["permissions"] = rules + kept
+        if wanted and "permission" in config:
+            self.notes.append("opencode.json also has a `permission` block (opencode 1 syntax); the kit adds "
+                              "opencode 2 `permissions` rules")
+        if wanted:
+            config.setdefault("$schema", "https://opencode.ai/config.json")
+        prune(config, ("permissions",))
+        self.harness_added["opencode"] = ours
+        self.write_json(relative, config)
+
+    def write_json(self, relative: str, config: dict) -> None:
+        path = self.project / relative
+        if not config and not path.exists():
+            return
+        self.write(path, json.dumps(config, indent=2) + "\n")
+
     def leftovers(self) -> None:
         old_config = self.project / ".agents/kit.config.json"
         if old_config.exists():
@@ -504,11 +624,14 @@ class Installer:
         self.claude_md()
         self.gitignore()
         self.mcp_config()
+        self.harness_files()
         self.leftovers()
         lock = dict(kit_version(self.project), pack=self.pack, platforms=self.platforms, mockApi=self.mock_api,
-                    openspec=self.openspec, tools=self.tools, skills=names,
+                    openspec=self.openspec, tools=self.tools, harness=self.harness, skills=names,
                     installed=dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                     files=dict(sorted(self.files.items())))
+        if any(self.harness_added.values()):
+            lock["harnessAdded"] = {k: v for k, v in self.harness_added.items() if v}
         previous = self.previous
         if {k: v for k, v in previous.items() if k != "installed"} != {k: v for k, v in lock.items() if k != "installed"}:
             self.write(self.project / ".agents/kit/kit.lock.json", json.dumps(lock, indent=2) + "\n")
@@ -537,6 +660,21 @@ class Installer:
                   "data and a build for the flows, and ends with a smoke flow that passes.")
         elif not self.dry_run:
             print("\nNext: review the changes (git diff) and commit them.")
+
+
+def prune(config: dict, *paths: tuple) -> None:
+    """Remove the empty containers the kit may have left at these key paths (and their parents)."""
+    for path in paths:
+        for depth in range(len(path), 0, -1):
+            parent = config
+            for k in path[:depth - 1]:
+                parent = parent.get(k, {})
+            value = parent.get(path[depth - 1]) if isinstance(parent, dict) else None
+            if isinstance(value, dict):
+                for k in [k for k, v in value.items() if v in ([], {})]:
+                    del value[k]
+            if value in ([], {}):
+                del parent[path[depth - 1]]
 
 
 def pack_settings(pack_dir: Path) -> dict:
@@ -622,6 +760,10 @@ def main(argv=None) -> int:
     parser.add_argument("--no-mock-api", dest="mock_api", action="store_false",
                         help="the app has its own backend: install only go-back.yaml in .maestro/_shared/")
     parser.add_argument("--mcp", action="store_true", help="add Maestro's MCP server to each tool's project config")
+    parser.add_argument("--harness", dest="harness", action="store_true", default=None,
+                        help="add the optional extras for Claude Code and opencode: hooks, a change-verifier "
+                             "subagent and read-only commands allowed without a prompt (docs/harnesses.md)")
+    parser.add_argument("--no-harness", dest="harness", action="store_false", help="remove those extras")
     parser.add_argument("--replace-edited", action="store_true",
                         help="also replace kit files that were edited in the project (they are kept by default)")
     parser.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
@@ -653,7 +795,7 @@ def main(argv=None) -> int:
         if unknown or not platforms:
             raise SystemExit(f"install: unknown platform(s) {', '.join(unknown)}; choose from {', '.join(PLATFORMS)}")
     Installer(project, pack, tools, args.mcp, args.dry_run, platforms=platforms, mock_api=args.mock_api,
-              replace_edited=args.replace_edited).run()
+              replace_edited=args.replace_edited, harness=args.harness).run()
     return 0
 
 

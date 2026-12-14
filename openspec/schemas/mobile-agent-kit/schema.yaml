@@ -120,11 +120,17 @@ artifacts:
       each saying how to check it. Only checkbox lines are tracked:
       `## 1. <Group>` headings with `- [ ] 1.1 <step>` lines under them.
 
-      - Group by screen or area. A group adds the test IDs its screens need and
-        writes the flows its scenarios' VERIFY lines name, so a flow is written with
-        the screen it checks.
-      - The last group runs the project's checks (typecheck, lint) and verifies on
-        each platform the app ships on with the verify-change skill.
+      - Group by part, in the order the commits go in: data and logic (with unit
+        tests), screens (with previews and the test IDs the flows use), flows (the
+        ones the scenarios' VERIFY lines name). Leave out a part the change doesn't
+        need. Each group then ends in commits of one part, and the pull request reads
+        one part at a time.
+      - The last group adds a line to CHANGELOG.md under Unreleased (for the people who
+        use the app, ending with the ticket ID), runs the project's checks (typecheck,
+        lint) and verifies on each platform the app ships on with the verify-change
+        skill.
+      - More than about four tasks per group, or both new stored data and a new screen,
+        usually means the change is too big for one review: say so, and suggest a split.
       - A decision that goes against a rule in the project's AGENTS.md gets a task to
         update that rule.
       - Keep the `## Workflow follow-up` and `## Notes` sections from the template.

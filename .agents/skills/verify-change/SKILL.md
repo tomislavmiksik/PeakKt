@@ -4,7 +4,7 @@ description: Checks a change or pull request on an Android emulator and an iOS s
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.2"
+  kit-version: "0.7.0"
 ---
 
 # Verify a change
@@ -66,6 +66,15 @@ passed; `items/edit-notes` failed"), before the report is written.
    `manual (<reason>)`. A flow tagged `android-only` or `ios-only` leaves the other
    platform manual. When checking someone else's pull request, list missing flows in
    the report instead of writing them.
+
+   Also check the change's paperwork (D37, D38), and list what is missing under *Needs
+   attention*:
+   - `git diff <base>...HEAD -- CHANGELOG.md` adds at least one line under
+     `## [Unreleased]`. A project without `CHANGELOG.md` gets a suggestion instead.
+   - The diff doesn't raise the version or add a tag (`git diff <base>...HEAD` on the
+     version file; `git tag --points-at HEAD`), unless the developer asked for a release.
+   - `git log --oneline <base>..HEAD` holds only this change's commits, in the parts'
+     order. Commits for another ticket are named under *Needs attention*.
 3. **Check a commit.** Verify committed work, so the report names exactly what was
    tested: `git status` shows nothing to commit, and `git rev-parse --short HEAD` goes in
    the report. If you must check uncommitted work, write "uncommitted changes on top of
@@ -124,7 +133,9 @@ passed; `items/edit-notes` failed"), before the report is written.
   - scenarios checked by hand, each with the steps the reviewer follows;
   - scenarios without a flow;
   - a platform that didn't run, or a rerun after a dropped or overloaded device;
-  - files the build changed.
+  - files the build changed;
+  - a missing changelog line, a version raised without being asked, or commits for
+    another ticket.
 
   Write "Nothing." only when that list is empty.
 - **Say what you compared,** not that things looked fine. "Low-stock count: matches

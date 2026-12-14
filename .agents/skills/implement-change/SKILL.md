@@ -4,7 +4,7 @@ description: Implements an agreed OpenSpec change (openspec/changes/NNNN-slug/) 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.2"
+  kit-version: "0.7.0"
 ---
 
 # Implement a change
@@ -57,6 +57,31 @@ For each unticked task in `tasks.md`, in order (`openspec instructions apply --c
 4. Tick the task (`- [x]`), add a dated note under *Notes* if something surprised you,
    and commit with the change number first: `0001: add quantity stepper buttons`.
 
+## Commit by part
+
+Commits go in a fixed order, so the reviewer can read the pull request one part at a
+time (D37; table in `.agents/kit/docs/work-files.md`, "Commits and the pull request"):
+
+1. **Spec:** the change folder (`write-change-spec` usually made this commit).
+2. **Data and logic:** storage, API client, repositories and domain code, each with its
+   unit tests.
+3. **Screens:** screens and shared components, with their previews and test IDs.
+4. **Flows:** the Maestro flows the VERIFY lines name.
+5. **Changelog:** the line under `## [Unreleased]` in `CHANGELOG.md`, for the people who
+   use the app, ending with the ticket ID. No version number, no tag.
+6. **Archive:** last, just before the pull request (below).
+
+`tasks.md` groups its tasks in the same order. A part can take several commits; don't mix
+two parts in one commit. When a later part shows that an earlier one needs fixing (a
+screen needs a new field from the repository), commit the fix as a data commit and say
+so; don't reorder history the developer has already seen.
+
+**Keep the pull request to one review.** If the change is clearly growing past what one
+person reviews in one sitting (both new stored data and new screens, or most tasks turning
+out bigger than written), check in: propose ending this change at a part that works on its
+own and moving the rest to a new change. Work for another ticket never goes on this
+branch, even a small fix: it gets its own branch and pull request.
+
 ## Flows and verification
 
 - Write or update the flows the scenarios' VERIFY lines name, with the `maestro` skill.
@@ -65,6 +90,10 @@ For each unticked task in `tasks.md`, in order (`openspec instructions apply --c
 - Commit your work, then verify it on the app's platforms with the `verify-change` skill
   before you call the change done. Link the report under *Notes* in `tasks.md`, and hand
   it to the developer.
+- If your agent tool has the kit's `change-verifier` subagent (installed with
+  `--harness`), hand the verification to it: name the change, and pass its summary and the
+  report's path on to the developer. It starts without your reasoning, so it judges the
+  screenshots against the scenarios as a reviewer would. Without it, verify yourself.
 
 ## Archive before the pull request
 
@@ -95,6 +124,22 @@ does now, with each scenario's VERIFY line. It moves the change folder to
 - If the project has the kit's CI check (`ci/github/openspec-archived.yml`), a pull
   request that still has an unarchived change fails it.
 
+## Open the pull request
+
+Title it like the project's other pull requests (the ticket ID and what users get). In
+the description, put:
+
+- one or two sentences on what changes for the user, and that the change is archived in
+  this pull request;
+- **Review in this order:** the commits by part, each with a link (format in
+  `work-files.md`), so the reviewer reads the spec first and steps through the parts
+  from the Commits tab;
+- the verification: flows passed on each platform, at which commit, and what still
+  needs a person's eyes. Post the report as a comment (`verify-change`).
+
+If commits land after the verified commit, say so and verify again before asking for
+review.
+
 ## Rules
 
 - **Stay in scope.** Note unrelated problems in `tasks.md` under *Notes*, or suggest a
@@ -115,6 +160,9 @@ does now, with each scenario's VERIFY line. It moves the change folder to
   stop and ask. When the developer agrees to a change, edit the spec, run
   `openspec validate <name> --strict`, and add a dated note in `tasks.md`.
 - **Keep the app runnable after every commit.**
+- **Never raise the version, the build number or a tag, and never release,** unless the
+  developer asks. The changelog line is all a change adds; the release workflow does the
+  rest (D38).
 
 ## Done when
 
@@ -123,4 +171,7 @@ does now, with each scenario's VERIFY line. It moves the change folder to
 - [ ] Every scenario that isn't manual has its flows, and they pass on each platform.
 - [ ] Every flow passes on each platform, the report is linked in `tasks.md`, and the
       developer has it for review.
+- [ ] `CHANGELOG.md` has the change's line under Unreleased.
+- [ ] The commits follow the parts' order, and the branch holds only this change.
 - [ ] The change is archived and the archive is committed before the pull request opens.
+- [ ] The pull request's description lists the commits by part.

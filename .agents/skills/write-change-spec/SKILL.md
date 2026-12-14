@@ -4,7 +4,7 @@ description: Turns a ticket, bug report or feature request into an OpenSpec chan
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.2"
+  kit-version: "0.7.0"
 ---
 
 # Write a change spec
@@ -61,6 +61,15 @@ ticket touches` (the kit's rules, "Say where you are, and check in").
    can't open, data no API returns). Ask those questions now, together, each with the
    reading you recommend, before writing files that depend on the answers. A clear
    ticket needs no questions here.
+
+   **Size it for one review.** One change becomes one pull request, which a person
+   should review in one sitting. A ticket that needs new stored data or a new data layer
+   *and* a new screen, touches several features, or needs more than about eight
+   scenarios is usually two or three changes that merge in order: for example the data
+   layer with its unit tests first, then the screen with its flows. Propose the split,
+   with what each change delivers on its own, in the same check-in. Each change then
+   gets its own number, and the later ones say in `proposal.md` which change they build
+   on. Never fold a second ticket into a change.
 3. **Create the change.** Its name is the next free four-digit number plus two to four
    lowercase words from the ticket title. Count archived changes too; their folder
    names start with a date. The first command prints the highest change so far (nothing
@@ -86,8 +95,9 @@ ticket touches` (the kit's rules, "Say where you are, and check in").
      so keep the format.
    - `design.md` only if the change adds a screen, changes navigation, adds API calls,
      changes stored data, or involves a decision someone may later question.
-   - `tasks.md`: small, ordered steps, each finishable in one sitting. Include writing
-     the flows and running the verification.
+   - `tasks.md`: small, ordered steps, each finishable in one sitting, grouped in the
+     order the commits go in (data and logic, screens, flows), and ending with the
+     changelog line, the checks and the verification.
 
    A change that alters no behaviour (a refactor, a dependency update) has no specs:
    add `skip_specs: true` to its `.openspec.yaml` instead of inventing a requirement.
@@ -219,3 +229,4 @@ Flow paths follow `.maestro/<feature>/<what-it-checks>.yaml`, for example
 - [ ] Open questions are answered, or explicitly parked with a person's agreement.
 - [ ] A person agreed to the scenarios (interactive), or every assumption is written
       down (non-interactive).
+- [ ] The change fits one review, or the developer agreed to a split into several changes.

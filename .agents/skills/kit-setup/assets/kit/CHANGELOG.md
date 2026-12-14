@@ -3,6 +3,45 @@
 What changed in each kit version, for the developer updating an app. Decisions are in
 `docs/decisions.md` (Dn).
 
+## 0.7.0 (2026-12-14)
+
+- **Pull requests sized for one review** (D37). One ticket is one change and one pull
+  request; `write-change-spec` proposes splitting a ticket that needs more (new stored
+  data and a new screen, or more than about eight scenarios), and a fix for something else
+  gets its own pull request. Commits go in a fixed order by part (spec, data and logic,
+  screens, flows, changelog, archive), `tasks.md` groups its tasks the same way, and the
+  pull request's description lists the commits as a reading guide. `verify-change` names
+  commits for another ticket under *Needs attention*.
+- **Versions and the changelog** (D38). The version lives in one file
+  (`version.properties`, `package.json` or `pubspec.yaml`); CI supplies the build number
+  as `BUILD_NUMBER`. Every change adds a line under Unreleased in a Keep a Changelog
+  `CHANGELOG.md`, which `verify-change` checks; agents never raise the version or tag
+  unasked. Both templates now have `CHANGELOG.md`, and read the version and build number
+  that way.
+- **One-button releases** (D38): `ci/github/release-android-native.yml` and
+  `ci/github/release-expo.yml` raise the version, roll the changelog, commit and tag on the
+  default branch, build from scratch and publish a GitHub release. Release notes are
+  written by Claude from the merged pull requests when the repository has an
+  `ANTHROPIC_API_KEY` secret, and are GitHub's generated notes otherwise. The `kit-setup`
+  skill now carries the CI templates.
+- **Apps updating:** `kit-setup` puts "Versions and releases" to the developer: the kit's
+  setup, only the changelog, or the team's own process. Copy the app's current version
+  into the version file; never reset it. New changes' `tasks.md` gets the new groups; a
+  change already in progress keeps its own.
+
+## 0.6.0 (2026-12-10)
+
+- **Optional harness extras for Claude Code and opencode** (`--harness`, D36). Read-only
+  commands the skills run often (`git status`, `adb devices`, `xcrun simctl list`, OpenSpec's
+  `show` and `validate`, and a few more) run without a prompt. A `change-verifier` subagent
+  verifies a change with fresh context, and `implement-change` hands verification to it
+  when it's there. Editing kit-managed files asks first. In Claude Code, a Stop hook sends
+  a finished but unverified change back to verification once. Details:
+  `.agents/kit/docs/harnesses.md`.
+- `kit-setup` asks whether to add them. Nothing changes for apps that don't.
+- **Apps updating:** to try the extras, run the installer with `--harness` and review the
+  diff in `.claude/` and `opencode.json`; `--no-harness` removes them.
+
 ## 0.5.2 (2026-12-10)
 
 - **The change is archived before its pull request opens, not after approval** (D35).

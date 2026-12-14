@@ -1,0 +1,105 @@
+# One-button release for an Expo app (decision D38). Run it from the Actions tab:
+# "Release" -> Run workflow -> pick major, minor or patch. It needs no pull request and no
+# merge:
+#
+#   1. raises "version" in package.json (app.config.ts reads it) and moves CHANGELOG.md's
+#      Unreleased entries under it;
+#   2. commits that to the default branch and tags it vX.Y.Z;
+#   3. builds the Android AAB and APK from scratch (`expo prebuild --clean`), with the run
+#      number as the build number (android.versionCode, ios.buildNumber);
+#   4. publishes a GitHub release with the files and notes: written by Claude from the
+#      merged pull requests when the ANTHROPIC_API_KEY secret is set, otherwise GitHub's
+#      generated notes.
+#
+# iOS isn't built here: an iOS build needs a Mac runner and Apple signing, and how the app
+# gets those (EAS Build, or a Mac of your own) is the developer's decision. The tag and the
+# release are still made, so the iOS build can start from the same tag.
+#
+# Copy this file to .github/workflows/release.yml and ci/github/release/release.py to
+# .github/scripts/release.py. If the default branch is protected, let GitHub Actions
+# bypass the rule that blocks direct pushes (a ruleset bypass), or the push in step 2
+# fails. The Android files are signed with the debug key that prebuild generates: fine
+# for testers, not for Google Play (see the expo-build-and-run skill, store builds).
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Releases come from the default branch only.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Raise the version and roll the changelog
+        id: version
+        run: |
+          version=$(python3 .github/scripts/release.py bump --file package.json --part "${{ inputs.part }}")
+          python3 .github/scripts/release.py changelog --version "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and tag
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(release): v$v"
+          git tag -a "v$v" -m "v$v"
+          git push origin HEAD "v$v"
+
+      - name: Clean Android build
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          npm ci
+          npx expo prebuild --platform android --clean --no-install
+          cd android && ./gradlew bundleRelease assembleRelease
+
+      - name: Release notes
+        id: notes
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 .github/scripts/release.py notes --version "${{ steps.version.outputs.version }}" --out "$RUNNER_TEMP/notes.md"; then
+            echo "flag=--notes-file=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+          else
+            echo "flag=--generate-notes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${{ steps.version.outputs.version }}"
+          gh release create "$v" --title "$v" "${{ steps.notes.outputs.flag }}" \
+            android/app/build/outputs/bundle/release/*.aab android/app/build/outputs/apk/release/*.apk

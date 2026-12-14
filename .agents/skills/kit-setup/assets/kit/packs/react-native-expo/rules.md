@@ -15,6 +15,7 @@ running the app, or when setup breaks.
 | Typecheck, lint and check dependency versions | `npm run check` in apps from the template; otherwise the project's own scripts in `package.json` |
 | Test builds for the flows | `expo-build-and-run` skill, "Test builds" (`npx expo prebuild`, then `npx expo run:ios` / `run:android` in Release) |
 | Run the flows | `maestro test --udid <device> -e APP_ID=<app id> .maestro` (`maestro` skill) |
+| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick the part to raise (`ci/github/release-expo.yml`). Never edit `"version"` in `package.json` or tag by hand |
 
 ### Rules
 

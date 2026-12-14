@@ -4,7 +4,7 @@ description: Installs, updates and sets up the mobile agent kit in an app. Adds 
 license: Proprietary, internal use only
 metadata:
   kit: mobile-agent-kit
-  kit-version: "0.5.2"
+  kit-version: "0.7.0"
 ---
 
 # Install, update and set up the kit
@@ -43,6 +43,13 @@ version from `skills-lock.json` (`skills.kit-setup.source` and `.ref`); below,
    `.cursor/`). The `skills` agent names are `claude-code`, `opencode`, `codex`,
    `github-copilot` and `cursor`. Say which pack and tools you will use, in one line,
    and let the developer correct it before you apply anything.
+   If the team uses Claude Code or opencode, ask in the same message whether to add the
+   **harness extras** (`--harness`): read-only commands such as `git status` and
+   `adb devices` run without a prompt, a `change-verifier` subagent verifies changes with
+   fresh eyes, editing kit-managed files asks first, and (Claude Code only) a hook sends a
+   finished but unverified change back to verification. They change the tools' own
+   settings files, so it is the developer's choice; recommend yes. Details are in
+   `.agents/kit/docs/harnesses.md`.
 2. **Apply the kit:**
 
    ```sh
@@ -50,7 +57,8 @@ version from `skills-lock.json` (`skills.kit-setup.source` and `.ref`); below,
    python3 .agents/skills/kit-setup/scripts/install --project . --pack <pack> --tools <tools>
    ```
 
-   `--tools` takes `opencode,claude,codex,copilot,cursor`. It writes the kit's block in
+   `--tools` takes `opencode,claude,codex,copilot,cursor`; add `--harness` if the
+   developer chose the extras. It writes the kit's block in
    `AGENTS.md` (with the kit settings), `CLAUDE.md` for Claude Code, the Maestro helpers,
    the OpenSpec schema, the kit's docs in `.agents/kit/`, and `.agents/kit/kit.lock.json`
    with the settings. Its output names any of the pack's skills that are missing, with the
@@ -63,7 +71,7 @@ version from `skills-lock.json` (`skills.kit-setup.source` and `.ref`); below,
    `--mock-api` or `--no-mock-api`. Never edit the kit's block by hand.
 4. **Show the developer the diff and commit it** when they agree: `AGENTS.md`,
    `CLAUDE.md`, `.agents/`, `.claude/`, `.maestro/_shared/`, `openspec/`, `.gitignore`
-   and `skills-lock.json`.
+   and `skills-lock.json`; with the extras also `.opencode/` and `opencode.json`.
 
 ## Update
 
@@ -84,6 +92,9 @@ version from `skills-lock.json` (`skills.kit-setup.source` and `.ref`); below,
    skills that are no longer in the pack (`npx skills remove <name>`).
 5. Tell the developer what changed: read `.agents/skills/kit-setup/assets/kit/CHANGELOG.md`
    from the old version to the new one, and show the diff. Commit when they agree.
+6. **Coming from a version before 0.7.0**, the app may have no `CHANGELOG.md`, version file
+   or release workflow yet. Put decision 4 below ("Versions and releases") to the developer,
+   and set up what they choose in its own commit.
 
 ## Make the app ready for flows
 
@@ -148,6 +159,26 @@ message, and wait.
    only, never in release.
 3. **Who reads the explanations.** If the developers already know the platform, the
    project's section says so, and agents stop explaining mobile terms.
+4. **Versions and releases** (D38). Every change adds a line to `CHANGELOG.md`, and
+   agents never raise the version on their own. How the version is kept and released:
+   - **The kit's setup (recommended):** the version in one file (`version.properties`
+     read by `app/build.gradle.kts` in native Android, `"version"` in `package.json` read
+     by `app.config.ts` in Expo, `pubspec.yaml` in Flutter), the build number from CI's
+     `BUILD_NUMBER`, a Keep a Changelog `CHANGELOG.md` with an Unreleased section, and the
+     one-button release workflow: copy
+     `.agents/skills/kit-setup/assets/kit/ci/github/release-<pack>.yml` to
+     `.github/workflows/release.yml` and `assets/kit/ci/github/release/release.py` to
+     `.github/scripts/release.py`. It commits the new version to the default branch and
+     tags it, so a protected branch needs a bypass for GitHub Actions. Release notes come
+     from Claude when the repository has an `ANTHROPIC_API_KEY` secret (a paid API
+     account), otherwise from GitHub.
+   - **Only the changelog:** `CHANGELOG.md` and the agents' changelog line, while
+     releases stay as the team does them now.
+   - **The team's own process,** if it has one (for example EAS's automatic build
+     numbers): write it into the project's section of `AGENTS.md`, so agents follow it.
+
+   Copy the version the app has now into the version file; never reset it. Store signing
+   stays out of this: it is its own decision (the pack's build skill).
 
 Running without anyone to ask: take the recommendations, build with them, and list each
 one as open in the hand-over.
@@ -207,6 +238,8 @@ Tell the developer, in plain words:
 - the kit version and settings;
 - what is missing on the machine, and the install commands you didn't run;
 - the decisions made and which are still open;
+- how a release is made, if the release workflow was added (Actions, "Release", Run
+  workflow), and the secrets it can use;
 - the smoke flow's result on each platform, and how to run it;
 - the branch and its commits, waiting for their review;
 - the next step: give the agent a ticket, which starts with `write-change-spec`.
