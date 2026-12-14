@@ -10,3 +10,16 @@ The release workflow moves those lines under the new version; nobody edits versi
 numbers by hand.
 
 ## [Unreleased]
+
+### Added
+
+- Nutrition today: count protein, carb and fat blocks against today's target with −, +½ and
+  +1, see the day's kcal and protein estimate and what you logged, and undo a tap
+  (TOM-100, TOM-115)
+- Home's Nutrition today card shows today's blocks and day type (TOM-100)
+
+### Fixed
+
+- The bottom bar's colour now reaches behind the system navigation bar (TOM-129)
+- The day chip shows its icon, and Add food shrinks to an icon when you scroll, so it no
+  longer covers the last logged entry (TOM-129)
