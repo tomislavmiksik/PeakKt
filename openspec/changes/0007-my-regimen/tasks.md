@@ -27,8 +27,8 @@
 
 - [x] 4.1 AGENTS.md: add the exception that this change carries TOM-105 and TOM-118 together (decided 2026-12-14)
 - [x] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-105 / TOM-118
-- [ ] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
-- [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
+- [x] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
+- [x] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
 
 ## Workflow follow-up
 
@@ -39,5 +39,6 @@
 
 - 2026-12-14: 1.1 uses `@AutoMigration(5, 6)` (the project's pattern for additive changes), not a hand-written ALTER as design.md said. 1.5 needed no `NutritionRepository` change: `setDayType` already takes any id; Nutrition today reads day type names and the last meal time from `RegimenRepository`.
 - 2026-12-14: The schedule cells are disabled, with "Set Training and Rest first.", until both built-in types are stored (after onboarding's Manual): a weekday can only name a stored day type (foreign key). The last meal time uses Material's `TimeInput` (typed hours and minutes) rather than the clock dial, which Maestro can type into. My regimen highlights the Nutrition tab, also when onboarding opens it over Home.
+- 2026-12-16: Verified at `dfffea3` on Android: 36/36 flows passed (emulator-5554 and, for `no-health-connect`, emulator-5556), unit tests, detekt and the instrumented database tests 15/15. Report: `.agents/runs/20261216-1316-0007-my-regimen/report.md` (not committed; posted on the PR).
 - 2026-12-16: The flow `block-size-invalid` found that saving each valid keystroke saved the "2" on the way from "25" to "20", against the scenario "An empty or zero block size isn't saved". Tomislav chose to save when the field is left (Done, another field, or Back); the requirement's text, `proposal.md` and `design.md` say so now. Also fixed on the way: the last meal time followed the language's clock instead of the phone's 12/24-hour setting.
 - 2026-12-14: Tomislav chose one change for TOM-105 and TOM-118. Expect a larger PR (about 14 scenarios, 9 new flows). Scenarios agreed and every decision taken as recommended (Tomislav, 2026-12-14).
