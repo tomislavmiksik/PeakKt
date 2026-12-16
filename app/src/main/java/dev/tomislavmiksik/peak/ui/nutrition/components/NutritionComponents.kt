@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.nutrition.components
 
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -151,7 +152,7 @@ fun MovedTrainingNotice(
 fun LastMealChip(time: LocalTime, modifier: Modifier = Modifier) {
     val text = stringResource(
         R.string.nutrition_last_meal,
-        time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+        clockTime(time),
     )
     Row(
         modifier = modifier

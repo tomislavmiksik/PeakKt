@@ -58,6 +58,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
@@ -75,8 +76,6 @@ import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -463,7 +462,7 @@ private fun EatingWindowCard(lastMeal: LocalTime?, onAction: (MyRegimenAction) -
                 )
             }
             Text(
-                text = lastMeal?.let { formatTime(it) } ?: stringResource(R.string.regimen_not_set),
+                text = lastMeal?.let { clockTime(it) } ?: stringResource(R.string.regimen_not_set),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("regimen-last-meal-value"),
             )
@@ -472,9 +471,6 @@ private fun EatingWindowCard(lastMeal: LocalTime?, onAction: (MyRegimenAction) -
 }
 
 /** The phone's short time format: 17:30, or 5:30 PM. */
-internal fun formatTime(time: LocalTime, locale: Locale = Locale.getDefault()): String =
-    time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
-
 private val DEFAULT_LAST_MEAL: LocalTime = LocalTime.of(19, 0)
 
 // endregion
