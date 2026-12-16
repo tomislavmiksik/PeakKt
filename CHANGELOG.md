@@ -17,6 +17,10 @@ numbers by hand.
   +1, see the day's kcal and protein estimate and what you logged, and undo a tap
   (TOM-100, TOM-115)
 - Home's Nutrition today card shows today's blocks and day type (TOM-100)
+- My regimen: set your block sizes, edit Training and Rest, add your own day types such as
+  Refeed, plan the week, and set the time of your last meal (TOM-105, TOM-118)
+- Nutrition today: the day chip lets you pick any of your day types for today, opens My
+  regimen, and shows your last meal time next to it (TOM-118)
 
 ### Fixed
 
