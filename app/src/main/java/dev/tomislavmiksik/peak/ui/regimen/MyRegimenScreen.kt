@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -144,6 +145,9 @@ private fun MyRegimenContent(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                // Takes the focus the window hands out when a dialog closes, so it doesn't land on
+                // the Protein field and open the keyboard.
+                .focusTarget()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = PeakSpacing.xxl),
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),

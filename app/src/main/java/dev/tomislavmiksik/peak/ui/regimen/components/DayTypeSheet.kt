@@ -127,7 +127,8 @@ fun DayTypeSheetContent(
             if (!sheet.isBuiltIn && !sheet.isNew) {
                 TextButton(
                     onClick = { onAction(MyRegimenAction.Sheet.DeleteClick) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    // Muted, not error red: deleting is a choice the dialog confirms, not an error.
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.testTag("daytype-sheet-delete"),
                 ) { Text(stringResource(R.string.daytype_sheet_delete)) }
             }
@@ -269,7 +270,6 @@ fun DeleteDayTypeDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Un
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.testTag("daytype-delete-confirm"),
             ) { Text(stringResource(R.string.daytype_delete_confirm)) }
         },

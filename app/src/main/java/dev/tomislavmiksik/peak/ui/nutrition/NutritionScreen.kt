@@ -234,6 +234,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 DayChip(
                     dayKind = content.dayKind,
