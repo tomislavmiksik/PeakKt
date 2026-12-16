@@ -27,7 +27,9 @@ the app uses (Training on Monday, Wednesday, Friday and Sunday).
 
 ### Requirement: Block size
 
-Each block size SHALL accept 1 to 100 g and SHALL be saved as soon as a valid value is entered.
+Each block size SHALL accept 1 to 100 g and SHALL be saved when the person leaves the field (the
+keyboard's Done, another field, or Back) with a valid value. A value on the way to another, such
+as the "2" of "25", SHALL NOT be saved.
 The new sizes SHALL apply from today and SHALL NOT change past days or logged grams.
 
 #### Scenario: A smaller protein block changes today's kcal

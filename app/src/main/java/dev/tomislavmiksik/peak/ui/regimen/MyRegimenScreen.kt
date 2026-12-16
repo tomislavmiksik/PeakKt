@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.regimen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,19 +36,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -58,8 +64,8 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
-import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
@@ -119,6 +125,14 @@ private fun MyRegimenContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    // Block sizes save when their field is left, so going back leaves the field first.
+    val focusManager = LocalFocusManager.current
+    var isEditingSize by remember { mutableStateOf(false) }
+    val leave = {
+        focusManager.clearFocus()
+        onBack()
+    }
+    BackHandler(enabled = isEditingSize, onBack = leave)
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -135,7 +149,7 @@ private fun MyRegimenContent(
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         ) {
             IconButton(
-                onClick = onBack,
+                onClick = leave,
                 modifier = Modifier
                     .padding(start = PeakSpacing.sm, top = PeakSpacing.sm)
                     .testTag("regimen-back"),
@@ -159,7 +173,7 @@ private fun MyRegimenContent(
                 )
 
                 else -> {
-                    BlockSizeCard(state, onAction, horizontal)
+                    BlockSizeCard(state, onAction, horizontal, onEditingChange = { isEditingSize = it })
                     DayTypesCard(state, onAction, horizontal)
                     ScheduleCard(state, onAction, horizontal)
                     EatingWindowCard(state.lastMeal, onAction, horizontal)
@@ -207,10 +221,18 @@ private fun Note(text: String, modifier: Modifier = Modifier) {
 // region Block size
 
 @Composable
-private fun BlockSizeCard(state: MyRegimenState, onAction: (MyRegimenAction) -> Unit, modifier: Modifier) {
+private fun BlockSizeCard(
+    state: MyRegimenState,
+    onAction: (MyRegimenAction) -> Unit,
+    modifier: Modifier,
+    onEditingChange: (Boolean) -> Unit,
+) {
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
         SectionTitle(stringResource(R.string.regimen_block_size))
-        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+            modifier = Modifier.onFocusChanged { onEditingChange(it.hasFocus) },
+        ) {
             Macro.entries.forEach { macro ->
                 BlockSizeField(
                     macro = macro,
@@ -231,6 +253,7 @@ private fun RowScope.BlockSizeField(
     isError: Boolean,
     onAction: (MyRegimenAction) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     OutlinedTextField(
         value = text,
         onValueChange = { onAction(MyRegimenAction.BlockSizeChanged(macro, it)) },
@@ -248,7 +271,8 @@ private fun RowScope.BlockSizeField(
             null
         },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = Modifier
             .weight(1f)
             .onFocusChanged { if (!it.isFocused) onAction(MyRegimenAction.BlockSizeFocusLost(macro)) }

@@ -76,10 +76,16 @@ class MyRegimenViewModelTest {
     }
 
     @Test
-    fun `a valid block size saves at once and changes the kcal`() = runTest(dispatcher) {
+    fun `a valid block size saves on leaving the field and changes the kcal`() = runTest(dispatcher) {
         val viewModel = loaded()
 
+        viewModel.act(MyRegimenAction.BlockSizeChanged(Macro.Protein, "2"))
         viewModel.act(MyRegimenAction.BlockSizeChanged(Macro.Protein, "20"))
+        advanceUntilIdle()
+        assertEquals(BlockSizes.DEFAULT, repository.blockSizes.first())
+        assertEquals(1670, viewModel.stateFlow.value.dayTypes.first().kcal)
+
+        viewModel.act(MyRegimenAction.BlockSizeFocusLost(Macro.Protein))
         advanceUntilIdle()
 
         assertEquals(BlockSizes(20, 30, 10), repository.blockSizes.first())
@@ -256,6 +262,7 @@ class MyRegimenViewModelTest {
         launchCollect(viewModel, events)
 
         viewModel.act(MyRegimenAction.BlockSizeChanged(Macro.Protein, "20"))
+        viewModel.act(MyRegimenAction.BlockSizeFocusLost(Macro.Protein))
         advanceUntilIdle()
 
         assertEquals(listOf(MyRegimenEvent.ShowWriteFailed), events)

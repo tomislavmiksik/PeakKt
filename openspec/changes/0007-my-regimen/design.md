@@ -83,8 +83,11 @@ No API.
 
 - **Room, not DataStore, for the last meal time.** The rest of the regimen is in Room, and
   TOM-105 asks for it to be in the database.
-- **Block sizes save on each valid edit, day types on Save.** This follows the boards: the
-  Block size card has no button, and the sheet has Save.
+- **Block sizes save when their field is left, day types on Save.** The Block size card has no
+  button, as on the boards, and the sheet has Save. A field is left with the keyboard's Done,
+  another field, or Back: the screen clears focus before it closes, and the save is
+  non-cancellable, so the ViewModel going away can't drop it. Saving on each keystroke (the
+  first plan) saved the "2" on the way from "25" to "20" (Tomislav, 2026-12-16).
 - **One `MyRegimenViewModel`** with one `StateFlow<MyRegimenState>`. The sheet's draft lives in
   that state, so rotation keeps it.
 

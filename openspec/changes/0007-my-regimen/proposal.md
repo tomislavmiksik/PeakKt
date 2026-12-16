@@ -147,7 +147,9 @@ all. Onboarding's Manual button leads to a "coming soon" screen.
 - Block counts in the sheet go from 0 to 30 in whole blocks. Block sizes are 1–100 g. An
   empty or out-of-range size shows "Enter 1 to 100 g" and isn't saved, and leaving the field
   puts back the saved value.
-- Block sizes save as soon as a valid value is entered. Day types save with the sheet's Save.
+- Block sizes save when the field is left (Done, another field, or Back) with a valid value, not
+  on each keystroke. Changed by Tomislav on 2026-12-16: saving each valid keystroke saved the
+  "2" on the way from "25" to "20". Day types save with the sheet's Save.
   Schedule taps save at once.
 - Kcal everywhere comes from the existing formula, blocks plus 15% for hidden macros, to the
   nearest 10 kcal (1670 for 4 / 5 / 5 at 25 / 30 / 10 g).

@@ -12,6 +12,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
@@ -22,6 +23,8 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** My regimen: block sizes, day types, the week's schedule and the last meal time (TOM-105, TOM-118). */
 @HiltViewModel
@@ -49,7 +52,7 @@ class MyRegimenViewModel @Inject constructor(
             is MyRegimenAction.Internal.Loaded -> onLoaded(action.stored)
             MyRegimenAction.Internal.LoadFailed -> update { copy(isError = true) }
             is MyRegimenAction.BlockSizeChanged -> changeBlockSize(action.macro, action.text)
-            is MyRegimenAction.BlockSizeFocusLost -> resetBlockSize(action.macro)
+            is MyRegimenAction.BlockSizeFocusLost -> commitBlockSize(action.macro)
             is MyRegimenAction.DayTypeClick -> openSheet(action.dayTypeId)
             MyRegimenAction.NewDayTypeClick -> openNewSheet()
             is MyRegimenAction.Sheet -> onSheet(action)
@@ -80,15 +83,20 @@ class MyRegimenViewModel @Inject constructor(
     private fun changeBlockSize(macro: Macro, text: String) {
         val digits = text.filter(Char::isDigit).take(MAX_SIZE_DIGITS)
         update { copy(sizeInputs = sizeInputs + (macro to digits)) }
-        val grams = digits.toIntOrNull()?.takeIf { it in BLOCK_GRAMS_RANGE } ?: return
-        val sizes = state.stored?.sizes ?: return
-        if (sizes[macro] != grams) write { repository.saveBlockSizes(sizes.with(macro, grams)) }
     }
 
-    /** Leaving a field puts back the saved size when the text isn't one. */
-    private fun resetBlockSize(macro: Macro) {
-        val saved = state.stored?.sizes?.get(macro) ?: return
-        if (state.sizeError(macro)) update { copy(sizeInputs = sizeInputs + (macro to saved.toString())) }
+    /**
+     * Leaving a field saves its size, so a value on the way to another (the "2" of "25") is
+     * never saved. Text that isn't a size puts the saved one back. The screen leaves the field
+     * before it closes, so the save can't be cancelled by the ViewModel going away.
+     */
+    private fun commitBlockSize(macro: Macro) {
+        val sizes = state.stored?.sizes ?: return
+        val grams = state.sizeInputs[macro]?.toIntOrNull()?.takeIf { it in BLOCK_GRAMS_RANGE }
+        when {
+            grams == null -> update { copy(sizeInputs = sizeInputs + (macro to sizes[macro].toString())) }
+            grams != sizes[macro] -> write(NonCancellable) { repository.saveBlockSizes(sizes.with(macro, grams)) }
+        }
     }
 
     private fun openSheet(dayTypeId: String) {
@@ -166,8 +174,8 @@ class MyRegimenViewModel @Inject constructor(
         write { repository.saveSchedule(schedule + (day to next)) }
     }
 
-    private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch {
+    private fun write(context: CoroutineContext = EmptyCoroutineContext, block: suspend () -> Unit) {
+        viewModelScope.launch(context) {
             try {
                 block()
             } catch (_: SQLiteException) {
