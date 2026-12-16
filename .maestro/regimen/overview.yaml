@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Opening My regimen after onboarding shows its values (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+# When: the day chip, then "Edit my regimen"
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { id: nutrition-edit-regimen }
+    timeout: 5000
+- assertVisible: { id: nutrition-daytype-option-training }
+- assertVisible: { id: nutrition-daytype-option-rest }
+- takeScreenshot: overview-today-is-sheet
+- tapOn: { id: nutrition-edit-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: header-title, text: "My regimen" }
+
+# Then: block size 25 / 30 / 10 g
+- assertVisible: { id: regimen-block-protein, text: "25" }
+- assertVisible: { id: regimen-block-carb, text: "30" }
+- assertVisible: { id: regimen-block-fat, text: "10" }
+
+# And: the two day types with their blocks and kcal
+- assertVisible: { id: regimen-daytype-training-name, text: "Training day" }
+- assertVisible: { id: regimen-daytype-training-protein, text: "4 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "5 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "5 F" }
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~1670 kcal" }
+- assertVisible: { id: regimen-daytype-rest-name, text: "Rest day" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "4 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "4 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "4 F" }
+- assertVisible: { id: regimen-daytype-rest-kcal, text: "~1430 kcal" }
+- takeScreenshot: overview-day-types
+
+# And: the default schedule
+- scrollUntilVisible:
+    element: { id: regimen-schedule-sun-label }
+- assertVisible: { id: regimen-schedule-mon-label, text: "T" }
+- assertVisible: { id: regimen-schedule-tue-label, text: "R" }
+- assertVisible: { id: regimen-schedule-wed-label, text: "T" }
+- assertVisible: { id: regimen-schedule-thu-label, text: "R" }
+- assertVisible: { id: regimen-schedule-fri-label, text: "T" }
+- assertVisible: { id: regimen-schedule-sat-label, text: "R" }
+- assertVisible: { id: regimen-schedule-sun-label, text: "T" }
+
+# And: no last meal time
+- scrollUntilVisible:
+    element: { id: regimen-last-meal-value }
+- assertVisible: { id: regimen-last-meal-value, text: "Not set" }
+- takeScreenshot: overview-schedule-last-meal

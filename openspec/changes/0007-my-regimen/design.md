@@ -37,7 +37,7 @@ Test IDs (`regimen-…` unless stated):
 
 | Element | ID |
 |---|---|
-| Screen title | `regimen-title` |
+| Screen (its header; the title text is the shared `header-title`) | `regimen-title` |
 | Block size fields | `regimen-block-protein`, `regimen-block-carb`, `regimen-block-fat` |
 | Day type card, its kcal and chips | `regimen-daytype-<id>`, `regimen-daytype-<id>-kcal`, `regimen-daytype-<id>-protein` / `-carb` / `-fat` |
 | New day type | `regimen-daytype-new` |

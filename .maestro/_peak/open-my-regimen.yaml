@@ -1,0 +1,14 @@
+# From Nutrition today, opens My regimen through the day chip's "Today is…" sheet.
+# Usage in a flow:
+#   - runFlow: ../_peak/open-my-regimen.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn:
+    id: nutrition-day-chip
+- tapOn:
+    id: nutrition-edit-regimen
+- extendedWaitUntil:
+    visible:
+      id: regimen-title
+    timeout: 10000

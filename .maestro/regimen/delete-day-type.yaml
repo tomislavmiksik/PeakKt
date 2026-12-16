@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Deleting Refeed moves its weekday to Rest (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- runFlow: ../_peak/add-refeed.yaml
+
+# Given: Refeed on Saturday (Rest → Refeed, the next type in the list)
+- scrollUntilVisible:
+    element: { id: regimen-schedule-sat-label }
+- tapOn: { id: regimen-schedule-sat }
+- extendedWaitUntil:
+    visible: { id: regimen-schedule-sat-label, text: "Re" }
+    timeout: 5000
+
+# When: Delete on Refeed's sheet
+- scrollUntilVisible:
+    element: { id: "regimen-daytype-.*-name", text: "Refeed" }
+    direction: UP
+- tapOn: { id: "regimen-daytype-.*-name", text: "Refeed" }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-delete }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-delete }
+
+# Then: the dialog asks first
+- extendedWaitUntil:
+    visible: { id: daytype-delete-title, text: "Delete “Refeed”\\?" }
+    timeout: 5000
+- assertVisible:
+    id: daytype-delete-body
+    text: "Days in your schedule with this type switch to Rest day\\. Past days keep their goal\\. This can’t be undone\\."
+- takeScreenshot: delete-day-type-dialog
+
+# And: Cancel keeps Refeed
+- tapOn: { id: daytype-delete-cancel }
+- extendedWaitUntil:
+    notVisible: { id: daytype-delete-title }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-cancel }
+- extendedWaitUntil:
+    notVisible: { id: daytype-sheet-save }
+    timeout: 5000
+- assertVisible: { id: "regimen-daytype-.*-name", text: "Refeed" }
+
+# And: Delete removes it, and Saturday is Rest
+- tapOn: { id: "regimen-daytype-.*-name", text: "Refeed" }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-delete }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-delete }
+- tapOn: { id: daytype-delete-confirm }
+- extendedWaitUntil:
+    notVisible: { text: "Refeed" }
+    timeout: 5000
+- assertVisible: { id: regimen-daytype-rest-name, text: "Rest day" }
+- scrollUntilVisible:
+    element: { id: regimen-schedule-sat-label }
+- assertVisible: { id: regimen-schedule-sat-label, text: "R" }
+- takeScreenshot: delete-day-type-deleted

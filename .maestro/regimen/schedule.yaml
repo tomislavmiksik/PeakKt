@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Tapping Tuesday makes it Training, and it's kept (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-schedule-tue-label }
+- assertVisible: { id: regimen-schedule-tue-label, text: "R" }
+
+# When: Tuesday is tapped
+- tapOn: { id: regimen-schedule-tue }
+# Then: Training
+- extendedWaitUntil:
+    visible: { id: regimen-schedule-tue-label, text: "T" }
+    timeout: 5000
+- takeScreenshot: schedule-tuesday-training
+
+# And: still Training when opened again
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip }
+    timeout: 5000
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-schedule-tue-label }
+- assertVisible: { id: regimen-schedule-tue-label, text: "T" }
+- assertVisible: { id: regimen-schedule-wed-label, text: "T" }
+- takeScreenshot: schedule-kept
+
+# And: tapped again, Rest
+- tapOn: { id: regimen-schedule-tue }
+- extendedWaitUntil:
+    visible: { id: regimen-schedule-tue-label, text: "R" }
+    timeout: 5000

@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Picking a custom day type for today (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- runFlow: ../_peak/add-refeed.yaml
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Training day" }
+    timeout: 5000
+
+# When: the chip, then Refeed
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { text: "Refeed" }
+    timeout: 5000
+- tapOn: { text: "Refeed" }
+
+# Then: the chip says Refeed, with Refeed's targets
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Refeed" }
+    timeout: 5000
+- assertVisible: { id: nutrition-carb-count, text: "0 / 8" }
+- assertVisible: { id: nutrition-protein-count, text: "0 / 4" }
+- scrollUntilVisible:
+    element: { id: nutrition-fat-count }
+- assertVisible: { id: nutrition-fat-count, text: "0 / 2" }
+- takeScreenshot: custom-day-type-refeed
