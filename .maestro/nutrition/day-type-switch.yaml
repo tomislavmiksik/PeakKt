@@ -10,6 +10,7 @@ tags: [nutrition]
     timeout: 5000
 
 - tapOn: { id: nutrition-day-chip }
+- tapOn: { id: nutrition-daytype-option-rest }
 - extendedWaitUntil:
     visible: { id: nutrition-day-chip-label, text: "Rest day" }
     timeout: 5000
@@ -25,6 +26,7 @@ tags: [nutrition]
     element: { id: nutrition-day-chip }
     direction: UP
 - tapOn: { id: nutrition-day-chip }
+- tapOn: { id: nutrition-daytype-option-training }
 - extendedWaitUntil:
     visible: { id: nutrition-day-chip-label, text: "Training day" }
     timeout: 5000
