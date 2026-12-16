@@ -124,8 +124,10 @@ the blocks' total. Typing new calories SHALL start the split over.
 ### Requirement: Finishing onboarding
 
 Save and start SHALL store the block counts for both day types, with the block sizes used,
-and open Home; Manual SHALL finish onboarding without storing blocks and open My regimen.
-Either way, the next launch SHALL open on Home.
+and open Home. Manual SHALL open My regimen as a step of onboarding, without the bottom bar
+and without storing blocks: Back SHALL return to step 2 as it was left, and Done SHALL finish
+onboarding and open Home. Either way, once onboarding is finished, the next launch SHALL open
+on Home.
 
 #### Scenario: Save and start stores both day types' blocks
 
@@ -138,14 +140,22 @@ Either way, the next launch SHALL open on Home.
   the stored values are checked by a unit test, and the flow
   `.maestro/onboarding/health-connect-later.yaml` checks that Home opens again on relaunch)
 
-#### Scenario: Manual opens My regimen, and Back goes to Home
+#### Scenario: Manual opens My regimen, and Back returns to step 2
 
-- **GIVEN** step 2
-- **WHEN** the person taps Manual, then Back
+- **GIVEN** step 2 with Training day at 2000 kcal
+- **WHEN** the person taps Manual
 - **THEN** My regimen shows Block size 25 / 30 / 10 g, and the Training day and Rest day cards
-  show "Not set"
-- **AND** Back opens Home, and the app opens on Home when it's started again
+  show "Not set", with no bottom bar
+- **AND** Back returns to step 2, which still shows 2000 kcal
 - **VERIFY** flow `.maestro/onboarding/calculator-manual.yaml`
+
+#### Scenario: Done on My regimen finishes onboarding
+
+- **GIVEN** My regimen, opened by Manual on step 2
+- **WHEN** the person taps Done
+- **THEN** Home opens
+- **AND** the app opens on Home when it's started again
+- **VERIFY** flow `.maestro/onboarding/calculator-manual-done.yaml`
 
 ### Requirement: Existing data survives the update
 
