@@ -18,15 +18,19 @@ tags: [onboarding]
 - tapOn:
     id: onboarding-calc-manual
 
-# Then: the My regimen placeholder
+# Then: My regimen, with the default block sizes and no day types yet
 - extendedWaitUntil:
     visible:
-      id: empty-state-title
-      text: "My regimen"
+      id: regimen-title
     timeout: 15000
-- assertVisible:
-    id: empty-state-body
-    text: "This screen isn.t designed yet\\."
+- assertVisible: { id: header-title, text: "My regimen" }
+- assertVisible: { id: regimen-block-protein, text: "25" }
+- assertVisible: { id: regimen-block-carb, text: "30" }
+- assertVisible: { id: regimen-block-fat, text: "10" }
+- assertVisible: { id: regimen-daytype-training-name, text: "Training day" }
+- assertVisible: { id: regimen-daytype-training-kcal, text: "Not set" }
+- assertVisible: { id: regimen-daytype-rest-name, text: "Rest day" }
+- assertVisible: { id: regimen-daytype-rest-kcal, text: "Not set" }
 - takeScreenshot: calculator-manual-my-regimen
 
 # And: Back opens Home
@@ -39,7 +43,7 @@ tags: [onboarding]
       id: header-avatar
     timeout: 15000
 - assertNotVisible:
-    id: empty-state-title
+    id: regimen-title
 - takeScreenshot: calculator-manual-home
 
 # And: started again, the app opens on Home
