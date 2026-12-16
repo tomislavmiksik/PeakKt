@@ -2,7 +2,8 @@
 # Training 1700 kcal (4 / 5 / 5 blocks) and Rest 1500 kcal (4 / 4 / 4), at the default
 # 25 / 30 / 10 g per block. The values are typed, not taken from onboarding's starting values,
 # so a redesigned onboarding only needs this file changed (change 0006).
-# Flows can run on any weekday, so if today's plan says Rest the chip is tapped once.
+# Flows can run on any weekday, so if today's plan says Rest the chip's "Today is…" sheet
+# picks Training day.
 # Usage in a flow:
 #   - runFlow: ../_peak/start-on-nutrition.yaml
 appId: ${APP_ID}
@@ -61,6 +62,8 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
     commands:
       - tapOn:
           id: nutrition-day-chip
+      - tapOn:
+          id: nutrition-daytype-option-training
 - extendedWaitUntil:
     visible:
       id: nutrition-day-chip-label
