@@ -34,9 +34,6 @@ data class PlaceholderRoute(val kind: PlaceholderKind)
 @Serializable
 data object MyRegimenRoute
 
-/** A screen opened on top of Home once, right after onboarding. */
-enum class OpenOnStart { MyRegimen }
-
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {
@@ -46,15 +43,12 @@ val BottomNavDestination.route: Any
         BottomNavDestination.Progress -> ProgressRoute
     }
 
-fun NavGraphBuilder.mainGraph(
-    openOnStart: OpenOnStart? = null,
-    onOpenedOnStart: () -> Unit = {},
-) {
+fun NavGraphBuilder.mainGraph() {
     navigation<MainGraph>(
         startDestination = MainRoute,
     ) {
         composable<MainRoute> {
-            MainScreen(openOnStart = openOnStart, onOpenedOnStart = onOpenedOnStart)
+            MainScreen()
         }
     }
 }

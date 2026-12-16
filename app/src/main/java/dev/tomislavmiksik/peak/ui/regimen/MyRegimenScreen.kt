@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,6 +93,7 @@ import java.util.Locale
 fun MyRegimenScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onDone: (() -> Unit)? = null,
     viewModel: MyRegimenViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -113,6 +116,7 @@ fun MyRegimenScreen(
         state = state,
         onAction = viewModel::trySendAction,
         onBack = onBack,
+        onDone = onDone,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -124,6 +128,7 @@ private fun MyRegimenContent(
     onAction: (MyRegimenAction) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onDone: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     // Block sizes save when their field is left, so going back leaves the field first.
@@ -139,6 +144,23 @@ private fun MyRegimenContent(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { PeakSnackbarHost(hostState = snackbarHostState) },
+        // Only in onboarding (Manual), where no bottom bar sits under the screen: finishes it.
+        bottomBar = {
+            onDone?.let { done ->
+                Button(
+                    onClick = {
+                        focusManager.clearFocus()
+                        done()
+                    },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.md)
+                        .fillMaxWidth()
+                        .heightIn(min = PeakSpacing.touchTarget)
+                        .testTag("regimen-done"),
+                ) { Text(stringResource(R.string.regimen_done)) }
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -534,6 +556,18 @@ private fun MyRegimenLoadedPreview() = PeakPreview {
 @Composable
 private fun MyRegimenNotSetPreview() = PeakPreview {
     MyRegimenContent(state = previewState(targets = emptyList(), lastMeal = null), onAction = {}, onBack = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MyRegimenOnboardingPreview() = PeakPreview {
+    MyRegimenContent(
+        state = previewState(targets = emptyList(), lastMeal = null),
+        onAction = {},
+        onBack = {},
+        onDone = {},
+    )
 }
 
 @PreviewLightDark

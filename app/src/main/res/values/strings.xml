@@ -280,6 +280,7 @@
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">My regimen</string>
+    <string name="regimen_done">Done</string>
     <string name="regimen_block_size">Block size</string>
     <string name="regimen_block_grams_suffix">g</string>
     <string name="regimen_block_error">Enter 1 to 100 g</string>
