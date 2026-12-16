@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Done on My regimen finishes onboarding (onboarding)
+# Expects no stored data (clearState). Later skips Health Connect.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-manual
+- tapOn:
+    id: onboarding-calc-manual
+- extendedWaitUntil:
+    visible:
+      id: regimen-title
+    timeout: 15000
+
+# When: Done
+- scrollUntilVisible:
+    element:
+      id: regimen-done
+- takeScreenshot: calculator-manual-done-button
+- tapOn:
+    id: regimen-done
+
+# Then: Home opens
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertVisible: { id: nav-home }
+- assertNotVisible: { id: regimen-title }
+- takeScreenshot: calculator-manual-done-home
+
+# And: started again, the app opens on Home
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: header-avatar
+    timeout: 15000
+- assertNotVisible:
+    id: onboarding-title

@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 tags: [onboarding]
 ---
-# Scenario: Manual opens My regimen, and Back goes to Home (onboarding)
+# Scenario: Manual opens My regimen, and Back returns to step 2 (onboarding)
 # Expects no stored data (clearState). Later skips Health Connect.
 - launchApp:
     clearState: true
@@ -14,11 +14,21 @@ tags: [onboarding]
 - tapOn:
     id: onboarding-hc-later
 
+# Given: Training day at 2000 kcal
+- tapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "2000"
+- hideKeyboard
+
 # When: Manual
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-manual
 - tapOn:
     id: onboarding-calc-manual
 
-# Then: My regimen, with the default block sizes and no day types yet
+# Then: My regimen, with the default block sizes, no day types yet and no bottom bar
 - extendedWaitUntil:
     visible:
       id: regimen-title
@@ -31,27 +41,20 @@ tags: [onboarding]
 - assertVisible: { id: regimen-daytype-training-kcal, text: "Not set" }
 - assertVisible: { id: regimen-daytype-rest-name, text: "Rest day" }
 - assertVisible: { id: regimen-daytype-rest-kcal, text: "Not set" }
+- assertNotVisible: { id: nav-home }
+- assertNotVisible: { id: nav-nutrition }
 - takeScreenshot: calculator-manual-my-regimen
 
-# And: Back opens Home
+# And: Back returns to step 2, still at 2000 kcal
 - runFlow:
     file: ../_shared/go-back.yaml
     env:
-      BACK_TO: Home
+      BACK_TO: Peak
 - extendedWaitUntil:
     visible:
-      id: header-avatar
+      id: onboarding-calc-kcal
     timeout: 15000
-- assertNotVisible:
-    id: regimen-title
-- takeScreenshot: calculator-manual-home
-
-# And: started again, the app opens on Home
-- stopApp
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: header-avatar
-    timeout: 15000
-- assertNotVisible:
-    id: onboarding-title
+- assertVisible: { id: onboarding-calc-kcal, text: "2000" }
+- assertNotVisible: { id: regimen-title }
+- assertNotVisible: { id: nav-home }
+- takeScreenshot: calculator-manual-back
