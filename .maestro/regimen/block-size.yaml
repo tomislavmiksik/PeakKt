@@ -10,7 +10,8 @@ tags: [regimen]
 - tapOn: { id: regimen-block-protein }
 - eraseText: 3
 - inputText: "20"
-- hideKeyboard
+# Sizes save when the field is left: the keyboard's Done key
+- pressKey: Enter
 
 # Then: Training shows ~1580 kcal
 - extendedWaitUntil:

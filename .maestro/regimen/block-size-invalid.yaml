@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: An empty or zero block size isn't saved (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- assertVisible: { id: regimen-block-protein, text: "25" }
+
+# When: the field is cleared (backspacing passes through "2", which must not be saved)
+- tapOn: { id: regimen-block-protein }
+- eraseText: 3
+# Then: the error shows
+- extendedWaitUntil:
+    visible: { id: regimen-block-protein-error, text: "Enter 1 to 100 g" }
+    timeout: 5000
+- takeScreenshot: block-size-invalid-empty
+
+# When: 0
+- inputText: "0"
+# Then: the error still shows, and Training's kcal is unchanged
+- assertVisible: { id: regimen-block-protein, text: "0" }
+- assertVisible: { id: regimen-block-protein-error, text: "Enter 1 to 100 g" }
+- hideKeyboard
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~1670 kcal" }
+- takeScreenshot: block-size-invalid-zero
+
+# And: opened again, Protein shows 25 g
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip }
+    timeout: 5000
+- runFlow: ../_peak/open-my-regimen.yaml
+- assertVisible: { id: regimen-block-protein, text: "25" }
+- assertNotVisible: { id: regimen-block-protein-error }
+- takeScreenshot: block-size-invalid-kept
