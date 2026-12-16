@@ -7,23 +7,22 @@ tags: [onboarding]
 - launchApp:
     clearState: true
 
-# Then: Welcome, with Next and Skip
+# Then: Welcome, with Get started, and no Skip or step dots
 - extendedWaitUntil:
     visible:
       id: onboarding-title
       text: "A small climb every day"
     timeout: 15000
 - assertVisible:
-    text: "Next"
+    text: "Get started"
     childOf:
       id: onboarding-next
-- assertVisible:
-    text: "Skip"
-    childOf:
-      id: onboarding-skip
+- assertNotVisible: { id: onboarding-skip }
+- assertNotVisible: { text: "Skip" }
+- assertNotVisible: { text: "Step 1 of 3" }
 - takeScreenshot: welcome-to-step-one-welcome
 
-# And: Next opens step 1 with the five rows, Connect and Later
+# And: Get started opens step 1 with the five rows, Connect and Later
 - tapOn:
     id: onboarding-next
 - assertVisible: "Step 1 of 2"
