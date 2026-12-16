@@ -44,7 +44,9 @@ tags: [regimen]
 - takeScreenshot: eating-window-regimen
 
 # And: Nutrition today shows it next to the day chip
-- hideKeyboard
+# No hideKeyboard: the keyboard stays shut after the dialog, and with no keyboard open
+# hideKeyboard presses Back on Android, which would leave My regimen.
+- assertNotVisible: { text: "for minutes" }
 - scrollUntilVisible:
     element: { id: regimen-back }
     direction: UP
