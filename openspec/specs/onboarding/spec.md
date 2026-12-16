@@ -142,7 +142,8 @@ Either way, the next launch SHALL open on Home.
 
 - **GIVEN** step 2
 - **WHEN** the person taps Manual, then Back
-- **THEN** a "My regimen" screen shows that it's coming soon
+- **THEN** My regimen shows Block size 25 / 30 / 10 g, and the Training day and Rest day cards
+  show "Not set"
 - **AND** Back opens Home, and the app opens on Home when it's started again
 - **VERIFY** flow `.maestro/onboarding/calculator-manual.yaml`
 
