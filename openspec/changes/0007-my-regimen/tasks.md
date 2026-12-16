@@ -19,14 +19,14 @@
 
 ## 3. Flows
 
-- [ ] 3.1 Update `.maestro/_peak/start-on-nutrition.yaml` to pick Training in the sheet, and `.maestro/onboarding/calculator-manual.yaml` and `.maestro/nutrition/day-type-switch.yaml` for the modified scenarios, each in its own commit saying why
-- [ ] 3.2 `.maestro/regimen/overview.yaml`, `block-size.yaml`, `block-size-invalid.yaml`, `edit-day-type.yaml`
-- [ ] 3.3 `.maestro/regimen/new-day-type.yaml`, `delete-day-type.yaml`, `schedule.yaml`, `eating-window.yaml`, `.maestro/nutrition/custom-day-type.yaml`; each passes, and fails without the change
+- [x] 3.1 Update `.maestro/_peak/start-on-nutrition.yaml` to pick Training in the sheet, and `.maestro/onboarding/calculator-manual.yaml` and `.maestro/nutrition/day-type-switch.yaml` for the modified scenarios, each in its own commit saying why
+- [x] 3.2 `.maestro/regimen/overview.yaml`, `block-size.yaml`, `block-size-invalid.yaml`, `edit-day-type.yaml`
+- [x] 3.3 `.maestro/regimen/new-day-type.yaml`, `delete-day-type.yaml`, `schedule.yaml`, `eating-window.yaml`, `.maestro/nutrition/custom-day-type.yaml`; each passes, and fails without the change
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 AGENTS.md: add the exception that this change carries TOM-105 and TOM-118 together (decided 2026-12-14)
-- [ ] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-105 / TOM-118
+- [x] 4.1 AGENTS.md: add the exception that this change carries TOM-105 and TOM-118 together (decided 2026-12-14)
+- [x] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-105 / TOM-118
 - [ ] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `NutritionDaoTest` pass (JDK 21)
 - [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554); link the report under Notes
 
