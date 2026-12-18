@@ -42,9 +42,8 @@ pick Peak's language without changing their phone's.
 
 ### Modified Capabilities
 
-- None here. The Language row belongs to Profile (TOM-114's capability); after the rebase on
-  main, if TOM-114 has archived a spec for that row ("Coming soon"), this change adds a
-  MODIFIED copy of that requirement.
+- `profile`: the Language row leaves "Rows for features that come later"; it shows the current
+  language and opens the Language dialog (added after rebasing on TOM-114, 2026-12-18).
 
 ## Impact
 
