@@ -32,9 +32,10 @@ class OnboardingViewModel @Inject constructor(
         checkHealthConnect()
         viewModelScope.launch {
             // For drawing the suggestion only. Save reads them again and reports a failure, so a
-            // failed read here never ends up stored as targets.
+            // failed read here never ends up stored as targets. Collected, not read once: sizes
+            // changed on My regimen (Manual, then Back) show here at once.
             try {
-                sendAction(OnboardingAction.Internal.BlockSizesLoaded(regimenRepository.blockSizes.first()))
+                regimenRepository.blockSizes.collect { sendAction(OnboardingAction.Internal.BlockSizesLoaded(it)) }
             } catch (_: SQLException) {
                 // Keeps the defaults on screen; saving will fail visibly if the database is broken.
             }
@@ -60,7 +61,9 @@ class OnboardingViewModel @Inject constructor(
 
             is OnboardingAction.AdjustBlocks -> adjustBlocks(action.macro, action.delta)
             OnboardingAction.Save -> save()
-            OnboardingAction.Manual -> finish(OnboardingEvent.NavigateToMyRegimen)
+            // My regimen opens as onboarding's own step: Back returns here, Done finishes.
+            OnboardingAction.Manual -> sendEvent(OnboardingEvent.NavigateToMyRegimen)
+            OnboardingAction.ManualDone -> finish(OnboardingEvent.NavigateToHome)
             // Back from Google Play: Health Connect may be installed now.
             OnboardingAction.Resumed -> checkHealthConnect()
             is OnboardingAction.Internal.HealthConnectAvailable -> mutableStateFlow.update {
@@ -263,6 +266,7 @@ sealed class OnboardingAction {
     data class AdjustBlocks(val macro: Macro, val delta: Int) : OnboardingAction()
     data object Save : OnboardingAction()
     data object Manual : OnboardingAction()
+    data object ManualDone : OnboardingAction()
     data object Resumed : OnboardingAction()
 
     sealed class Internal : OnboardingAction() {

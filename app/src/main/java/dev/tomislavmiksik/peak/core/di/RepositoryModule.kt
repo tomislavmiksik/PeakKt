@@ -12,6 +12,7 @@ import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
+import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import dev.tomislavmiksik.peak.core.data.measurement.MeasurementRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.regimen.RegimenRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.user.UserRepositoryImpl
@@ -39,8 +40,12 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideRegimenRepository(regimenDao: RegimenDao, clock: Clock): RegimenRepository {
-        return RegimenRepositoryImpl(regimenDao, clock)
+    fun provideRegimenRepository(
+        regimenDao: RegimenDao,
+        weekScheduleDao: WeekScheduleDao,
+        clock: Clock,
+    ): RegimenRepository {
+        return RegimenRepositoryImpl(regimenDao, weekScheduleDao, clock)
     }
 
     @Provides

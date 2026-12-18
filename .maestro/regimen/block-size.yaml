@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: A smaller protein block changes today's kcal (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~1670 kcal" }
+
+# When: Protein 25 → 20 g
+- tapOn: { id: regimen-block-protein }
+- eraseText: 3
+- inputText: "20"
+# Sizes save when the field is left: the keyboard's Done key
+- pressKey: Enter
+
+# Then: Training shows ~1580 kcal
+- extendedWaitUntil:
+    visible: { id: regimen-daytype-training-kcal, text: "~1580 kcal" }
+    timeout: 5000
+- assertVisible: { id: regimen-block-protein, text: "20" }
+- takeScreenshot: block-size-1580
+
+# And: Nutrition today counts 20 g per protein block
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-plus }
+    timeout: 5000
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-estimate, text: "~90 / 1580 kcal · 20 g protein" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- takeScreenshot: block-size-nutrition

@@ -34,6 +34,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalTime
+import dev.tomislavmiksik.peak.core.data.regimen.RegimenRepositoryImpl
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -50,6 +52,7 @@ class NutritionTodayViewModelTest {
     private val repository = NutritionRepositoryImpl(
         db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
     )
+    private val regimenRepository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -72,7 +75,7 @@ class NutritionTodayViewModelTest {
     }
 
     private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
-        val viewModel = NutritionViewModel(repository, clock).also { viewModels += it }
+        val viewModel = NutritionViewModel(repository, regimenRepository, clock).also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.eventFlow.collect { events += it }
@@ -170,6 +173,11 @@ class NutritionTodayViewModelTest {
 
         viewModel.trySendAction(NutritionAction.DayChipClick)
         runCurrent()
+        assertTrue(viewModel.stateFlow.value.isPickingDayType)
+        assertEquals(listOf("training", "rest"), viewModel.stateFlow.value.dayTypes.map { it.id })
+        viewModel.trySendAction(NutritionAction.PickDayType(DayType.REST))
+        runCurrent()
+        assertFalse(viewModel.stateFlow.value.isPickingDayType)
         assertEquals(DayKind.Rest, viewModel.loaded.dayKind)
         assertEquals(listOf(4, 4, 4), viewModel.loaded.rows.map { it.target })
         assertEquals(1430, viewModel.loaded.targetKcal)
@@ -177,6 +185,7 @@ class NutritionTodayViewModelTest {
         assertEquals(1.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
 
         viewModel.trySendAction(NutritionAction.DayChipClick)
+        viewModel.trySendAction(NutritionAction.PickDayType(DayType.TRAINING))
         runCurrent()
         assertEquals(DayKind.Training, viewModel.loaded.dayKind)
         assertEquals(5, viewModel.loaded.row(Macro.Carb).target)
@@ -196,6 +205,7 @@ class NutritionTodayViewModelTest {
         assertEquals(DayOfWeek.MONDAY, viewModel.loaded.movedFrom)
 
         viewModel.trySendAction(NutritionAction.DayChipClick)
+        viewModel.trySendAction(NutritionAction.PickDayType(DayType.REST))
         runCurrent()
         assertEquals(DayKind.Rest, viewModel.loaded.dayKind)
         assertNull(viewModel.loaded.movedFrom)
@@ -230,6 +240,7 @@ class NutritionTodayViewModelTest {
                     emitAll(repository.today)
                 }
             },
+            regimenRepository,
             clock,
         ).also { viewModels += it }
         runCurrent()
@@ -246,5 +257,42 @@ class NutritionTodayViewModelTest {
         db.dayTypes.value = emptyList()
         val (viewModel, _) = createViewModel()
         assertEquals(NutritionContent.NoTarget, viewModel.stateFlow.value.content)
+    }
+
+    @Test
+    fun `picking a custom day type gives today its targets and name`() = vmTest {
+        db.dayTypes.value += DayType("refeed-1", "Refeed", 4, 8, 2, null, null, null, 2)
+        val (viewModel, _) = createViewModel()
+
+        viewModel.trySendAction(NutritionAction.DayChipClick)
+        viewModel.trySendAction(NutritionAction.PickDayType("refeed-1"))
+        runCurrent()
+
+        assertEquals(DayKind.Other, viewModel.loaded.dayKind)
+        assertEquals("Refeed", viewModel.stateFlow.value.customDayName)
+        assertEquals(listOf(4, 8, 2), viewModel.loaded.rows.map { it.target })
+    }
+
+    @Test
+    fun `Edit my regimen closes the sheet and opens My regimen`() = vmTest {
+        val (viewModel, events) = createViewModel()
+
+        viewModel.trySendAction(NutritionAction.DayChipClick)
+        viewModel.trySendAction(NutritionAction.EditRegimenClick)
+        runCurrent()
+
+        assertFalse(viewModel.stateFlow.value.isPickingDayType)
+        assertEquals(listOf<NutritionEvent>(NutritionEvent.OpenMyRegimen), events)
+    }
+
+    @Test
+    fun `the last meal time comes from the regimen`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        assertNull(viewModel.stateFlow.value.lastMeal)
+
+        db.regimen.value = db.regimen.value?.copy(lastMealMinutes = 17 * 60 + 30)
+        runCurrent()
+
+        assertEquals(LocalTime.of(17, 30), viewModel.stateFlow.value.lastMeal)
     }
 }

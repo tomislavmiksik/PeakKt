@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: A missing or taken name keeps Save disabled (regimen)
+# Scenario: Adding "Refeed" lists it with its kcal (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-daytype-new }
+- tapOn: { id: regimen-daytype-new }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-name }
+    timeout: 5000
+
+# No name: Save is disabled
+- assertVisible: { id: daytype-sheet-save, enabled: false }
+- takeScreenshot: new-day-type-empty
+
+# "rest": taken, Save is disabled
+- tapOn: { id: daytype-sheet-name }
+- inputText: "rest"
+- hideKeyboard
+- assertVisible: { id: daytype-sheet-name-error, text: "You already have a day type called Rest" }
+- assertVisible: { id: daytype-sheet-save, enabled: false }
+- takeScreenshot: new-day-type-taken
+
+# "Refeed" at 4 / 8 / 2
+- tapOn: { id: daytype-sheet-name }
+- eraseText: 6
+- inputText: "Refeed"
+- hideKeyboard
+- assertNotVisible: { id: daytype-sheet-name-error }
+- repeat:
+    times: 4
+    commands:
+      - tapOn: { id: daytype-sheet-protein-plus }
+- repeat:
+    times: 8
+    commands:
+      - tapOn: { id: daytype-sheet-carb-plus }
+- repeat:
+    times: 2
+    commands:
+      - tapOn: { id: daytype-sheet-fat-plus }
+- assertVisible: { id: daytype-sheet-kcal, text: ".*~1770 kcal" }
+- assertVisible: { id: daytype-sheet-save, enabled: true }
+- tapOn: { id: daytype-sheet-save }
+
+# Then: a Refeed card after Rest day, 4 P / 8 C / 2 F, ~1770 kcal
+- extendedWaitUntil:
+    visible: { id: "regimen-daytype-.*-name", text: "Refeed" }
+    timeout: 5000
+- assertVisible:
+    id: "regimen-daytype-.*-name"
+    text: "Refeed"
+    below: { id: regimen-daytype-rest-name }
+- assertVisible: { id: "regimen-daytype-.*-protein", text: "4 P", below: { id: regimen-daytype-rest-protein } }
+- assertVisible: { id: "regimen-daytype-.*-carb", text: "8 C" }
+- assertVisible: { id: "regimen-daytype-.*-fat", text: "2 F" }
+- assertVisible: { id: "regimen-daytype-.*-kcal", text: "~1770 kcal" }
+- takeScreenshot: new-day-type-refeed

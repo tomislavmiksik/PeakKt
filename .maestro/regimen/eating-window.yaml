@@ -1,0 +1,58 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Setting 17:30 shows it on Nutrition today (regimen)
+# The scenario is written for a phone on 24-hour time. Flows can't change that setting, so on a
+# phone on 12-hour time this flow picks 5:30 PM and expects "5:30 PM" in the same places.
+- runFlow: ../_peak/start-on-nutrition.yaml
+- assertNotVisible: { id: nutrition-last-meal }
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-last-meal-value }
+- assertVisible: { id: regimen-last-meal-value, text: "Not set" }
+
+# When: Last meal by → 17:30 → OK
+- tapOn: { id: regimen-last-meal }
+- extendedWaitUntil:
+    visible: { id: regimen-time-input }
+    timeout: 5000
+# The hour field opens focused; two digits replace the hour and move on to the minutes.
+- runFlow:
+    when:
+      notVisible: { text: "PM" }
+    commands:
+      - inputText: "17"
+- runFlow:
+    when:
+      visible: { text: "PM" }
+    commands:
+      - inputText: "05"
+- assertVisible: { text: "for minutes" }
+- inputText: "30"
+- runFlow:
+    when:
+      visible: { text: "PM" }
+    commands:
+      - tapOn: { text: "PM" }
+- takeScreenshot: eating-window-picker
+- tapOn: { id: regimen-time-ok }
+
+# Then: Last meal by shows 17:30
+- extendedWaitUntil:
+    visible: { id: regimen-last-meal-value, text: "17:30|5:30.PM" }
+    timeout: 5000
+- takeScreenshot: eating-window-regimen
+
+# And: Nutrition today shows it next to the day chip
+# No hideKeyboard: the keyboard stays shut after the dialog, and with no keyboard open
+# hideKeyboard presses Back on Android, which would leave My regimen.
+- assertNotVisible: { text: "for minutes" }
+- scrollUntilVisible:
+    element: { id: regimen-back }
+    direction: UP
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-last-meal, text: "Last meal by (17:30|5:30.PM)" }
+    timeout: 5000
+- assertVisible: { id: nutrition-day-chip-label, text: "Training day" }
+- takeScreenshot: eating-window-nutrition

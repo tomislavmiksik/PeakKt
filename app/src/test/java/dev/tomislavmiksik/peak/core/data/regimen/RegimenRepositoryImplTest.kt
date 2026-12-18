@@ -1,33 +1,44 @@
 package dev.tomislavmiksik.peak.core.data.regimen
 
-import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
-import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.testing.FakeNutritionDb
 import dev.tomislavmiksik.peak.testing.MutableClock
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 class RegimenRepositoryImplTest {
 
     private val clock = MutableClock(Instant.parse("2026-12-10T12:00:00Z"))
-    private val dao = FakeRegimenDao()
-    private val repository = RegimenRepositoryImpl(dao, clock)
+    private val db = FakeNutritionDb()
+    private val repository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
+    private val today = LocalDate.now(clock)
+    private val yesterday = today.minusDays(1)
+
+    private val trainingTarget = DailyTarget(
+        date = today, dayTypeId = DayType.TRAINING,
+        proteinBlocks = 7, carbBlocks = 5, fatBlocks = 2,
+        proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10,
+    )
 
     @Test
     fun `block sizes are the defaults until some are saved`() = runTest {
         assertEquals(BlockSizes.DEFAULT, repository.blockSizes.first())
         assertEquals(emptyList<DayTargets>(), repository.dayTargets.first())
+        assertEquals(emptyMap<DayOfWeek, String>(), repository.schedule.first())
+        assertNull(repository.lastMealTime.first())
     }
 
     @Test
@@ -39,7 +50,7 @@ class RegimenRepositoryImplTest {
 
         assertEquals(BlockSizes.DEFAULT, repository.blockSizes.first())
         assertEquals(listOf(training, rest), repository.dayTargets.first())
-        assertEquals(listOf(0, 1), dao.dayTypes.value.map { it.sortOrder })
+        assertEquals(listOf(0, 1), db.dayTypes.value.map { it.sortOrder })
     }
 
     @Test
@@ -53,80 +64,117 @@ class RegimenRepositoryImplTest {
 
     @Test
     fun `a regimen change keeps yesterday's target and updates today's`() = runTest {
-        val today = LocalDate.now(clock)
-        val yesterday = today.minusDays(1)
-        val before = DailyTarget(
-            date = today, dayTypeId = DayType.TRAINING,
-            proteinBlocks = 7, carbBlocks = 5, fatBlocks = 2,
-            proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10,
-        )
-        dao.dailyTargets.value = mapOf(
-            yesterday to before.copy(date = yesterday),
-            today to before,
-        )
+        db.targets.value = mapOf(yesterday to trainingTarget.copy(date = yesterday), today to trainingTarget)
 
         repository.save(
             BlockSizes(proteinGrams = 20, carbGrams = 30, fatGrams = 10),
             listOf(DayTargets(DayType.TRAINING, 8, 6, 2, inputs = null)),
         )
 
-        assertEquals(before.copy(date = yesterday), dao.dailyTargets.value[yesterday])
+        assertEquals(trainingTarget.copy(date = yesterday), db.targets.value[yesterday])
         assertEquals(
-            before.copy(
-                proteinBlocks = 8, carbBlocks = 6,
-                proteinBlockGrams = 20, carbBlockGrams = 30, fatBlockGrams = 10,
-            ),
-            dao.dailyTargets.value[today],
+            trainingTarget.copy(proteinBlocks = 8, carbBlocks = 6, proteinBlockGrams = 20),
+            db.targets.value[today],
         )
     }
-}
 
-private class FakeRegimenDao : RegimenDao {
-    val regimen = MutableStateFlow<Regimen?>(null)
-    val dayTypes = MutableStateFlow<List<DayType>>(emptyList())
-    val dailyTargets = MutableStateFlow<Map<LocalDate, DailyTarget>>(emptyMap())
+    @Test
+    fun `block sizes alone change today's grams per block, not yesterday's, nor the blocks`() = runTest {
+        db.onboarded()
+        db.targets.value = mapOf(yesterday to trainingTarget.copy(date = yesterday), today to trainingTarget)
 
-    override fun observeRegimen(): Flow<Regimen?> = regimen
-    override fun observeDayTypes(): Flow<List<DayType>> = dayTypes
+        repository.saveBlockSizes(BlockSizes(proteinGrams = 20, carbGrams = 30, fatGrams = 10))
 
-    override suspend fun upsertRegimen(regimen: Regimen) {
-        this.regimen.value = regimen
+        assertEquals(BlockSizes(20, 30, 10), repository.blockSizes.first())
+        assertEquals(trainingTarget.copy(proteinBlockGrams = 20), db.targets.value[today])
+        assertEquals(trainingTarget.copy(date = yesterday), db.targets.value[yesterday])
+        // The day types' blocks are untouched.
+        assertEquals(listOf(4, 4), db.dayTypes.value.map { it.proteinBlocks })
     }
 
-    override suspend fun upsertDayTypes(dayTypes: List<DayType>) {
-        val byId = this.dayTypes.value.associateBy { it.id } + dayTypes.associateBy { it.id }
-        this.dayTypes.value = byId.values.sortedBy { it.sortOrder }
+    @Test
+    fun `a new day type is listed after the others, with its name`() = runTest {
+        db.onboarded()
+
+        repository.saveDayType(DayTargets("refeed-1", 4, 8, 2, inputs = null, name = "Refeed"))
+
+        val listed = repository.dayTargets.first()
+        assertEquals(listOf(DayType.TRAINING, DayType.REST, "refeed-1"), listed.map { it.dayTypeId })
+        assertEquals("Refeed", listed.last().name)
+        assertEquals(2, db.dayTypes.value.last().sortOrder)
     }
 
-    override suspend fun deleteDayTypes(dayTypes: List<DayType>) {
-        val removed = dayTypes.map { it.id }.toSet()
-        this.dayTypes.value = this.dayTypes.value.filterNot { it.id in removed }
+    @Test
+    fun `editing a day type keeps its place and updates today's target`() = runTest {
+        db.onboarded()
+        db.targets.value = mapOf(today to trainingTarget.copy(proteinBlocks = 4, carbBlocks = 5, fatBlocks = 5))
+
+        repository.saveDayType(DayTargets(DayType.TRAINING, 5, 5, 5, inputs = null))
+
+        assertEquals(listOf(DayType.TRAINING, DayType.REST), db.dayTypes.value.map { it.id })
+        assertEquals(5, db.dayTypes.value.first().proteinBlocks)
+        assertEquals(5, db.targets.value[today]?.proteinBlocks)
+        // A built-in type never stores a name.
+        assertNull(db.dayTypes.value.first().name)
     }
 
-    override suspend fun save(regimen: Regimen, dayTypes: List<DayType>, today: LocalDate) {
-        upsertRegimen(regimen)
-        upsertDayTypes(dayTypes)
-        for (dayType in dayTypes) {
-            val target = getTargetSync(today, dayType.id)
-            if (target != null) {
-                upsertTarget(
-                    target.copy(
-                        proteinBlocks = dayType.proteinBlocks,
-                        carbBlocks = dayType.carbBlocks,
-                        fatBlocks = dayType.fatBlocks,
-                        proteinBlockGrams = regimen.proteinBlockGrams,
-                        carbBlockGrams = regimen.carbBlockGrams,
-                        fatBlockGrams = regimen.fatBlockGrams,
-                    )
-                )
-            }
-        }
+    @Test
+    fun `deleting a day type moves its weekdays and today to Rest, and past days keep their blocks`() = runTest {
+        db.onboarded()
+        repository.saveDayType(DayTargets("refeed-1", 4, 8, 2, inputs = null, name = "Refeed"))
+        db.schedule.value = listOf(
+            WeekSchedule(DayOfWeek.MONDAY, DayType.TRAINING),
+            WeekSchedule(DayOfWeek.SATURDAY, "refeed-1"),
+            WeekSchedule(DayOfWeek.SUNDAY, "refeed-1"),
+        )
+        val refeedTarget = trainingTarget.copy(dayTypeId = "refeed-1", proteinBlocks = 4, carbBlocks = 8)
+        db.targets.value = mapOf(yesterday to refeedTarget.copy(date = yesterday), today to refeedTarget)
+
+        repository.deleteDayType("refeed-1")
+
+        assertEquals(listOf(DayType.TRAINING, DayType.REST), db.dayTypes.value.map { it.id })
+        assertEquals(
+            mapOf(
+                DayOfWeek.MONDAY to DayType.TRAINING,
+                DayOfWeek.SATURDAY to DayType.REST,
+                DayOfWeek.SUNDAY to DayType.REST,
+            ),
+            repository.schedule.first(),
+        )
+        // Today takes Rest's 4 / 4 / 4; yesterday keeps 4 / 8 / 2 and loses only its day type.
+        val todayAfter = db.targets.value.getValue(today)
+        assertEquals(DayType.REST, todayAfter.dayTypeId)
+        assertEquals(listOf(4, 4, 4), listOf(todayAfter.proteinBlocks, todayAfter.carbBlocks, todayAfter.fatBlocks))
+        assertEquals(refeedTarget.copy(date = yesterday, dayTypeId = null), db.targets.value[yesterday])
     }
 
-    override suspend fun getTargetSync(date: LocalDate, dayTypeId: String): DailyTarget? =
-        dailyTargets.value[date]?.takeIf { it.dayTypeId == dayTypeId }
+    @Test(expected = IllegalArgumentException::class)
+    fun `built-in day types can't be deleted`() = runTest {
+        db.onboarded()
+        repository.deleteDayType(DayType.REST)
+    }
 
-    override suspend fun upsertTarget(target: DailyTarget) {
-        dailyTargets.value = dailyTargets.value + (target.date to target)
+    @Test
+    fun `the schedule and the last meal time are kept`() = runTest {
+        db.onboarded()
+
+        repository.saveSchedule(mapOf(DayOfWeek.TUESDAY to DayType.TRAINING, DayOfWeek.MONDAY to DayType.REST))
+        repository.setLastMealTime(LocalTime.of(17, 30))
+
+        assertEquals(
+            mapOf(DayOfWeek.TUESDAY to DayType.TRAINING, DayOfWeek.MONDAY to DayType.REST),
+            repository.schedule.first(),
+        )
+        assertEquals(LocalTime.of(17, 30), repository.lastMealTime.first())
+        // Setting the time keeps the block sizes.
+        assertEquals(BlockSizes(25, 30, 10), repository.blockSizes.first())
+    }
+
+    @Test
+    fun `after onboarding's Manual, saves start from the default block sizes`() = runTest {
+        repository.setLastMealTime(LocalTime.of(18, 0))
+
+        assertEquals(BlockSizes.DEFAULT, repository.blockSizes.first())
+        assertEquals(LocalTime.of(18, 0), repository.lastMealTime.first())
     }
 }

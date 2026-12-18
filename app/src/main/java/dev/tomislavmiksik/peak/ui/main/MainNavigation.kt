@@ -31,6 +31,9 @@ data object ProfileRoute
 @Serializable
 data class PlaceholderRoute(val kind: PlaceholderKind)
 
+@Serializable
+data object MyRegimenRoute
+
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {
@@ -40,15 +43,12 @@ val BottomNavDestination.route: Any
         BottomNavDestination.Progress -> ProgressRoute
     }
 
-fun NavGraphBuilder.mainGraph(
-    openOnStart: PlaceholderKind? = null,
-    onOpenedOnStart: () -> Unit = {},
-) {
+fun NavGraphBuilder.mainGraph() {
     navigation<MainGraph>(
         startDestination = MainRoute,
     ) {
         composable<MainRoute> {
-            MainScreen(openOnStart = openOnStart, onOpenedOnStart = onOpenedOnStart)
+            MainScreen()
         }
     }
 }

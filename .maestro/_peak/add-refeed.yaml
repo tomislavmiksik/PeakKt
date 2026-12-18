@@ -1,0 +1,35 @@
+# On My regimen, adds the day type "Refeed" with 4 / 8 / 2 blocks (~1770 kcal at 25 / 30 / 10 g).
+# Custom day types get a generated ID, so flows find the card by its name.
+# Usage in a flow:
+#   - runFlow: ../_peak/add-refeed.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element:
+      id: regimen-daytype-new
+- tapOn:
+    id: regimen-daytype-new
+- tapOn:
+    id: daytype-sheet-name
+- inputText: "Refeed"
+- hideKeyboard
+- repeat:
+    times: 4
+    commands:
+      - tapOn: { id: daytype-sheet-protein-plus }
+- repeat:
+    times: 8
+    commands:
+      - tapOn: { id: daytype-sheet-carb-plus }
+- repeat:
+    times: 2
+    commands:
+      - tapOn: { id: daytype-sheet-fat-plus }
+- tapOn:
+    id: daytype-sheet-save
+- extendedWaitUntil:
+    visible:
+      id: "regimen-daytype-.*-name"
+      text: "Refeed"
+    timeout: 5000

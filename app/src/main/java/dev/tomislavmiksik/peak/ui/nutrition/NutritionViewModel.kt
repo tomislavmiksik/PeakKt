@@ -9,9 +9,11 @@ import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
+import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ import javax.inject.Inject
 @HiltViewModel
 class NutritionViewModel @Inject constructor(
     private val repository: NutritionRepository,
+    private val regimenRepository: RegimenRepository,
     private val clock: Clock,
 ) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
     initialState = NutritionState(date = LocalDate.now(clock)),
@@ -33,13 +36,30 @@ class NutritionViewModel @Inject constructor(
 
     init {
         load()
+        // Day type names for the chip and its sheet, and the last meal time (TOM-118).
+        combine(regimenRepository.dayTargets, regimenRepository.lastMealTime) { targets, lastMeal ->
+            NutritionAction.Internal.RegimenLoaded(targets.map { DayTypeOption(it.dayTypeId, it.name) }, lastMeal)
+        }
+            .onEach(::trySendAction)
+            .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: NutritionAction) {
         when (action) {
             is NutritionAction.Adjust -> adjust(action.macro, action.blocks)
             is NutritionAction.Undo -> write { repository.undo(action.undo) }
-            NutritionAction.DayChipClick -> switchDayType()
+            NutritionAction.DayChipClick -> update { copy(isPickingDayType = true) }
+            NutritionAction.DayTypePickerDismiss -> update { copy(isPickingDayType = false) }
+            is NutritionAction.PickDayType -> pickDayType(action.dayTypeId)
+            NutritionAction.EditRegimenClick -> {
+                update { copy(isPickingDayType = false) }
+                sendEvent(NutritionEvent.OpenMyRegimen)
+            }
+
+            is NutritionAction.Internal.RegimenLoaded -> update {
+                copy(dayTypes = action.dayTypes, lastMeal = action.lastMeal)
+            }
             NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood)
             NutritionAction.Retry -> load()
             is NutritionAction.Internal.DayLoaded -> update {
@@ -71,11 +91,13 @@ class NutritionViewModel @Inject constructor(
         }
     }
 
-    private fun switchDayType() {
+    /** Today's day type from the sheet; logs stay, the targets become the picked type's. */
+    private fun pickDayType(dayTypeId: String) {
+        update { copy(isPickingDayType = false) }
         val loaded = state.content as? NutritionContent.Loaded ?: return
-        val other = if (loaded.dayKind == DayKind.Training) BuiltInDayType.Rest else BuiltInDayType.Training
+        if (loaded.dayTypeId == dayTypeId) return
         val date = state.date
-        write { repository.setDayType(date, other.id) }
+        write { repository.setDayType(date, dayTypeId) }
     }
 
     /** Runs a write; a failed one shows an error snackbar and leaves the counts as they were. */
@@ -104,6 +126,7 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
             BuiltInDayType.Rest.id -> DayKind.Rest
             else -> DayKind.Other
         },
+        dayTypeId = dayTypeId,
         movedFrom = movedFrom,
         rows = Macro.entries.map { macro ->
             val perBlock = targets.gramsPerBlock(macro)
@@ -132,7 +155,18 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
 data class NutritionState(
     val date: LocalDate,
     val content: NutritionContent = NutritionContent.Loading,
-)
+    val dayTypes: List<DayTypeOption> = emptyList(),
+    val lastMeal: LocalTime? = null,
+    val isPickingDayType: Boolean = false,
+) {
+    /** The person's name for today's custom day type; null for Training and Rest. */
+    val customDayName: String?
+        get() = (content as? NutritionContent.Loaded)?.dayTypeId
+            ?.let { id -> dayTypes.firstOrNull { it.id == id }?.name }
+}
+
+/** A day type in the "Today is…" sheet. [name] is null for Training and Rest (named from strings). */
+data class DayTypeOption(val id: String, val name: String?)
 
 sealed interface NutritionContent {
     data object Loading : NutritionContent
@@ -143,6 +177,7 @@ sealed interface NutritionContent {
 
     data class Loaded(
         val dayKind: DayKind,
+        val dayTypeId: String?,
         val movedFrom: DayOfWeek?,
         val rows: List<MacroRow>,
         val estimateKcal: Int,
@@ -174,17 +209,22 @@ sealed interface NutritionEvent {
     data class ShowLogged(val macro: Macro, val blocks: Double, val undo: ButtonUndo) : NutritionEvent
     data object ShowWriteFailed : NutritionEvent
     data object OpenAddFood : NutritionEvent
+    data object OpenMyRegimen : NutritionEvent
 }
 
 sealed interface NutritionAction {
     data class Adjust(val macro: Macro, val blocks: Double) : NutritionAction
     data class Undo(val undo: ButtonUndo) : NutritionAction
     data object DayChipClick : NutritionAction
+    data object DayTypePickerDismiss : NutritionAction
+    data class PickDayType(val dayTypeId: String) : NutritionAction
+    data object EditRegimenClick : NutritionAction
     data object AddFoodClick : NutritionAction
     data object Retry : NutritionAction
 
     sealed interface Internal : NutritionAction {
         data class DayLoaded(val day: NutritionDay) : Internal
         data object LoadFailed : Internal
+        data class RegimenLoaded(val dayTypes: List<DayTypeOption>, val lastMeal: LocalTime?) : Internal
     }
 }

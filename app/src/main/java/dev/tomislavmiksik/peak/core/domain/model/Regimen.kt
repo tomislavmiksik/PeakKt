@@ -12,7 +12,7 @@ data class BlockSizes(
     }
 }
 
-/** The two day types every regimen starts with; custom ones come with TOM-105. */
+/** The two day types every regimen starts with; the person can add their own (TOM-105). */
 enum class BuiltInDayType(val id: String) {
     Training("training"),
     Rest("rest"),
@@ -29,11 +29,17 @@ data class CalculatorInputs(
     val carbShare: Int,
 )
 
-/** Daily block targets for one day type, with the calculator inputs that produced them, if any. */
+/**
+ * Daily block targets for one day type, with the calculator inputs that produced them, if any.
+ * [name] is the person's name for a custom day type; built-in ones have none (the UI names them).
+ */
 data class DayTargets(
     val dayTypeId: String,
     val proteinBlocks: Int,
     val carbBlocks: Int,
     val fatBlocks: Int,
     val inputs: CalculatorInputs?,
-)
+    val name: String? = null,
+) {
+    val isBuiltIn: Boolean get() = BuiltInDayType.entries.any { it.id == dayTypeId }
+}

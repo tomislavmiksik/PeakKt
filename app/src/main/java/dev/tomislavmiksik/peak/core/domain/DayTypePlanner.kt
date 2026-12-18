@@ -13,11 +13,13 @@ import java.time.temporal.TemporalAdjusters
  * day outnumber the earlier days done as Training. So a missed training moves to the next day,
  * as the next one in line, and the count starts again every Monday. An earlier day with no
  * stored day type (the app wasn't opened) counts as missed, but only from [firstDay], the first
- * day the app was used: days before it are neither planned nor missed.
+ * day the app was used: days before it are neither planned nor missed. A day with no training
+ * owed is its scheduled custom day type (Refeed on Saturday), or Rest (TOM-105).
  */
 object DayTypePlanner {
 
-    private val DEFAULT_TRAINING_DAYS =
+    /** The training days when no schedule is saved; My regimen shows them as the schedule. */
+    val DEFAULT_TRAINING_DAYS =
         setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SUNDAY)
 
     data class PlannedDay(
@@ -53,7 +55,10 @@ object DayTypePlanner {
             .takeWhile { it < date }
             .count { earlierDays[it] == training }
 
-        if (plannedSoFar.size <= done) return PlannedDay(BuiltInDayType.Rest.id, movedFrom = null)
+        if (plannedSoFar.size <= done) {
+            val scheduled = schedule[date.dayOfWeek]?.takeIf { it != training }
+            return PlannedDay(scheduled ?: BuiltInDayType.Rest.id, movedFrom = null)
+        }
         // Trainings are done in the order they were planned, so this day takes the first one not
         // done yet.
         val next = plannedSoFar[done]

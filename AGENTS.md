@@ -60,7 +60,10 @@ default JDK (24) breaks detekt.
   (Tomislav.)
 - 2026-12-14: Pull requests are sized for one review (kit D37): one ticket per change and per
   PR, commits by part, and a "Review in this order" list in the PR. PR #14 (TOM-100 with
-  TOM-115 and two TOM-129 fixes) predates this and stays as it is. (Tomislav.)
+  TOM-115 and two TOM-129 fixes) predates this and stays as it is. Exception: change 0007
+  carries TOM-105 (regimen data) and TOM-118 (My regimen screen) together in one change and
+  one PR, because the screen is the only way to use the data (Tomislav, 2026-12-14).
+  (Tomislav.)
 - 2026-12-10: Muted colours are the norm. Notices and soft warnings (the person can go on)
   use neutral surfaces from the theme (`surfaceContainerLowest` or `surfaceContainerLow`),
   an `Icons.Outlined.Info` in `onSurfaceVariant` and text in `onSurface`, as the block

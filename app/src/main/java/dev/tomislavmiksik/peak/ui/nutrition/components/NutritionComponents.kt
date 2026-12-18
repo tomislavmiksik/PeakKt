@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.nutrition.components
 
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,14 +72,15 @@ import kotlin.math.roundToInt
 
 // region Day chip and notice
 
-/** Today's day type; tapping it switches between Training and Rest. */
+/** Today's day type; tapping it opens the "Today is…" sheet. [customName] names a custom type. */
 @Composable
 fun DayChip(
     dayKind: DayKind,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    customName: String? = null,
 ) {
-    val label = dayKind.label()
+    val label = customName ?: dayKind.label()
     val action = stringResource(R.string.nutrition_day_chip_action)
     AssistChip(
         onClick = onClick,
@@ -140,6 +143,37 @@ fun MovedTrainingNotice(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("nutrition-moved-notice"),
+        )
+    }
+}
+
+/** The last meal time, next to the day chip: a muted reminder, not a control. */
+@Composable
+fun LastMealChip(time: LocalTime, modifier: Modifier = Modifier) {
+    val text = stringResource(
+        R.string.nutrition_last_meal,
+        clockTime(time),
+    )
+    Row(
+        modifier = modifier
+            .heightIn(min = AssistChipDefaults.Height)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = PeakSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Schedule,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(AssistChipDefaults.IconSize),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("nutrition-last-meal"),
         )
     }
 }
@@ -488,6 +522,17 @@ private fun DayChipTrainingPreview() = PeakPreview { DayChip(dayKind = DayKind.T
 @PreviewLightDark
 @Composable
 private fun DayChipRestPreview() = PeakPreview { DayChip(dayKind = DayKind.Rest, onClick = {}) }
+
+@PreviewLightDark
+@Composable
+private fun DayChipCustomPreview() = PeakPreview {
+    DayChip(dayKind = DayKind.Other, customName = "Refeed", onClick = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun LastMealChipPreview() = PeakPreview { LastMealChip(time = LocalTime.of(17, 30)) }
 
 @PreviewLightDark
 @PreviewFontScale

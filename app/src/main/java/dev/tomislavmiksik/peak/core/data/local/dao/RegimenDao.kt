@@ -59,6 +59,58 @@ interface RegimenDao {
         }
     }
 
+    /**
+     * Block sizes alone: today's target keeps its day type and blocks and takes the new sizes;
+     * past dates never change.
+     */
+    @Transaction
+    suspend fun saveBlockSizes(regimen: Regimen, today: LocalDate) {
+        upsertRegimen(regimen)
+        val target = getTargetByDate(today) ?: return
+        upsertTarget(
+            target.copy(
+                proteinBlockGrams = regimen.proteinBlockGrams,
+                carbBlockGrams = regimen.carbBlockGrams,
+                fatBlockGrams = regimen.fatBlockGrams,
+            )
+        )
+    }
+
+    /**
+     * Deletes a day type (TOM-105). Its weekdays move to Rest (or are unscheduled when there is no
+     * Rest yet), and today, if it uses the type, takes Rest's blocks. Past dates keep their blocks;
+     * the foreign key only clears their day type.
+     */
+    @Transaction
+    suspend fun deleteDayType(id: String, today: LocalDate) {
+        val rest = getDayType(DayType.REST)
+        if (rest != null) moveScheduleTo(from = id, to = rest.id)
+        val target = getTargetSync(today, id)
+        if (target != null && rest != null) {
+            upsertTarget(
+                target.copy(
+                    dayTypeId = rest.id,
+                    proteinBlocks = rest.proteinBlocks,
+                    carbBlocks = rest.carbBlocks,
+                    fatBlocks = rest.fatBlocks,
+                )
+            )
+        }
+        deleteDayTypeById(id)
+    }
+
+    @Query("SELECT * FROM day_type WHERE id = :id")
+    suspend fun getDayType(id: String): DayType?
+
+    @Query("UPDATE week_schedule SET dayTypeId = :to WHERE dayTypeId = :from")
+    suspend fun moveScheduleTo(from: String, to: String)
+
+    @Query("DELETE FROM day_type WHERE id = :id")
+    suspend fun deleteDayTypeById(id: String)
+
+    @Query("SELECT * FROM daily_target WHERE date = :date")
+    suspend fun getTargetByDate(date: LocalDate): DailyTarget?
+
     @Query("SELECT * FROM daily_target WHERE date = :date AND dayTypeId = :dayTypeId")
     suspend fun getTargetSync(date: LocalDate, dayTypeId: String): DailyTarget?
 

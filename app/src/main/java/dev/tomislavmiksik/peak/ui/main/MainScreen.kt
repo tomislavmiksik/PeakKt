@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -24,6 +23,7 @@ import dev.tomislavmiksik.peak.ui.activity.ActivityScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
+import dev.tomislavmiksik.peak.ui.regimen.MyRegimenScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
 import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
 import androidx.navigation.NavController
@@ -38,25 +38,17 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
-    openOnStart: PlaceholderKind? = null,
-    onOpenedOnStart: () -> Unit = {},
 ) {
     val navController = rememberNavController()
 
-    // Opened on top of Home, so Back from it lands on Home. Cleared once shown, so it isn't
-    // opened again when the activity is recreated.
-    LaunchedEffect(openOnStart) {
-        if (openOnStart != null) {
-            navController.navigate(PlaceholderRoute(openOnStart))
-            onOpenedOnStart()
-        }
-    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
     val selectedTab = when {
         currentDestination?.hasRoute<ActivityRoute>() == true -> BottomNavDestination.Activity
         currentDestination?.hasRoute<NutritionRoute>() == true -> BottomNavDestination.Nutrition
+        // A Nutrition setting, so the Nutrition tab.
+        currentDestination?.hasRoute<MyRegimenRoute>() == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
@@ -109,13 +101,19 @@ fun MainScreen(
                 ActivityScreen()
             }
             composable<NutritionRoute> {
-                NutritionScreen(onAddFood = { navController.navigate(PlaceholderRoute(PlaceholderKind.AddFood)) })
+                NutritionScreen(
+                    onAddFood = { navController.navigate(PlaceholderRoute(PlaceholderKind.AddFood)) },
+                    onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
+                )
             }
             composable<ProgressRoute> {
                 ProgressScreen()
             }
             composable<ProfileRoute> {
                 ProfileScreen()
+            }
+            composable<MyRegimenRoute> {
+                MyRegimenScreen(onBack = { navController.popBackStack() })
             }
             composable<PlaceholderRoute> { entry ->
                 PlaceholderScreen(

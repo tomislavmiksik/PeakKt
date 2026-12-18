@@ -129,6 +129,29 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate5To6_keepsTheRegimen_andAddsAnEmptyLastMealTime() = runBlocking {
+        createVersion(5) { db ->
+            db.execSQL(
+                "INSERT INTO regimen (id, proteinBlockGrams, carbBlockGrams, fatBlockGrams) " +
+                    "VALUES (1, 20, 30, 10)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val regimen = db.regimenDao().observeRegimen().first()
+            assertEquals(20, regimen?.proteinBlockGrams)
+            assertEquals(null, regimen?.lastMealMinutes)
+
+            // The new column can be written and read back.
+            db.regimenDao().upsertRegimen(regimen!!.copy(lastMealMinutes = 17 * 60 + 30))
+            assertEquals(1050, db.regimenDao().observeRegimen().first()?.lastMealMinutes)
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun exerciseNutritionTables(db: PeakDatabase) {
         val today = LocalDate.of(2026, 12, 10)
         db.foodDao().upsert(

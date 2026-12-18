@@ -293,13 +293,35 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `Manual finishes onboarding without storing blocks and opens My regimen`() = runTest(dispatcher) {
+    fun `Manual opens My regimen without finishing onboarding or storing blocks`() = runTest(dispatcher) {
         val (viewModel, events) = createViewModel()
 
         send(viewModel, OnboardingAction.Manual)
 
         assertEquals(listOf(OnboardingEvent.NavigateToMyRegimen), events)
+        assertFalse(preferences.isOnboardingCompleted())
+        assertTrue(regimen.dayTargets.first().isEmpty())
+    }
+
+    @Test
+    fun `Done on My regimen finishes onboarding and opens Home`() = runTest(dispatcher) {
+        val (viewModel, events) = createViewModel()
+
+        send(viewModel, OnboardingAction.Manual, OnboardingAction.ManualDone)
+
+        assertEquals(listOf(OnboardingEvent.NavigateToMyRegimen, OnboardingEvent.NavigateToHome), events)
         assertTrue(preferences.isOnboardingCompleted())
         assertTrue(regimen.dayTargets.first().isEmpty())
+    }
+
+    @Test
+    fun `block sizes changed on My regimen show in the calculator after Back`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        send(viewModel, OnboardingAction.Manual)
+
+        regimen.saveBlockSizes(BlockSizes(proteinGrams = 20, carbGrams = 25, fatGrams = 5))
+        advanceUntilIdle()
+
+        assertEquals(6, (viewModel.state.suggestion as BlockSuggestion.Valid).proteinBlocks)
     }
 }

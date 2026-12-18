@@ -98,6 +98,19 @@ class FakeNutritionDb {
             targets.value[date]?.takeIf { it.dayTypeId == dayTypeId }
 
         override suspend fun upsertTarget(target: DailyTarget) = dailyTargetDao.upsert(target)
+        override suspend fun getDayType(id: String): DayType? = dayTypes.value.firstOrNull { it.id == id }
+        override suspend fun moveScheduleTo(from: String, to: String) {
+            schedule.value = schedule.value.map { if (it.dayTypeId == from) it.copy(dayTypeId = to) else it }
+        }
+
+        override suspend fun deleteDayTypeById(id: String) {
+            dayTypes.value = dayTypes.value.filterNot { it.id == id }
+            // As the foreign keys do: CASCADE on the schedule, SET NULL on targets.
+            schedule.value = schedule.value.filterNot { it.dayTypeId == id }
+            targets.value = targets.value.mapValues { (_, t) -> if (t.dayTypeId == id) t.copy(dayTypeId = null) else t }
+        }
+
+        override suspend fun getTargetByDate(date: LocalDate): DailyTarget? = targets.value[date]
     }
 
     val weekScheduleDao = object : WeekScheduleDao {

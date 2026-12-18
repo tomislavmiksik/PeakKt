@@ -81,7 +81,7 @@ grams or a quick add of protein, carb and fat grams.
 ### Requirement: Week schedule
 
 Each weekday SHALL have at most one day type. A weekday without one SHALL be unscheduled,
-and deleting a day type SHALL unschedule its weekdays.
+and deleting a day type SHALL move its weekdays to Rest.
 
 #### Scenario: Weekdays map to day types
 
@@ -91,6 +91,14 @@ and deleting a day type SHALL unschedule its weekdays.
   unscheduled
 - **AND** after setting Monday to Rest, Monday is Rest
 - **VERIFY** manual (checked by the instrumented test `NutritionDaoTest`)
+
+#### Scenario: Deleting a day type moves its weekdays to Rest
+
+- **GIVEN** Saturday and Sunday scheduled as a custom day type "Refeed", and Monday as Training
+- **WHEN** Refeed is deleted
+- **THEN** Saturday and Sunday are Rest, and Monday is still Training
+- **VERIFY** manual (checked by the instrumented test `NutritionDaoTest`; the screen side by the
+  flow `.maestro/regimen/delete-day-type.yaml`)
 
 ### Requirement: Each day keeps its target
 
@@ -194,17 +202,18 @@ zero blocks at local midnight, with earlier days' logs kept.
 ### Requirement: Today's day type follows the week's plan
 
 A day SHALL be Training while the week has more planned trainings up to and including that
-day than days already done as Training, and Rest otherwise, so a missed training moves to the
-next day; a past day not opened counts as missed. Nothing SHALL carry into the next week. Without a saved
-schedule the plan SHALL alternate Training and Rest from Monday.
+day than days already done as Training, so a missed training moves to the next day; a past day
+not opened counts as missed. Otherwise it SHALL be its scheduled custom day type, or Rest.
+Nothing SHALL carry into the next week. Without a saved schedule the plan SHALL alternate
+Training and Rest from Monday.
 
 #### Scenario: Planned trainings first, then rest for the rest of the week
 
 - **GIVEN** a schedule with Monday and Tuesday Training and no other training
 - **WHEN** each day of the week is opened in turn, with nothing switched
 - **THEN** Monday and Tuesday are Training, and Wednesday to Sunday are Rest
-- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`: no screen sets a
-  schedule until TOM-118)
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`: Maestro can't move the
+  emulator's date)
 
 #### Scenario: A missed training moves to the next day
 
@@ -259,21 +268,38 @@ schedule the plan SHALL alternate Training and Rest from Monday.
   Saturday are Rest
 - **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
 
+#### Scenario: A weekday scheduled with a custom type is that type
+
+- **GIVEN** a schedule with Monday and Wednesday Training, Saturday "Refeed" and the rest Rest
+- **WHEN** each day of the week is opened in turn, with nothing switched
+- **THEN** Saturday is Refeed
+- **AND** with Wednesday missed, Thursday is Training and Saturday is still Refeed
+- **AND** with Monday and Wednesday both missed and Thursday and Friday done as Rest, Saturday
+  is Training
+- **VERIFY** manual (checked by the unit test `DayTypePlannerTest`)
+
 ### Requirement: Switching today's day type
 
 The day chip SHALL show today's day type, and today's targets SHALL be that day type's.
-Tapping the chip SHALL switch today between Training and Rest, keeping the logs, until
-TOM-118 makes the chip open My regimen.
+Tapping the chip SHALL open a "Today is…" sheet that lists every day type and an "Edit my
+regimen" row. Picking a type SHALL switch today to it, keeping the logs.
 
 #### Scenario: The chip switches today to Rest and back
 
 - **GIVEN** a Training day with +1 Protein logged
-- **WHEN** the user taps the "Training day" chip
+- **WHEN** the user taps the "Training day" chip and picks "Rest day"
 - **THEN** it shows "Rest day", Carbs shows "0 / 4", Fat "0 / 4", and the estimate
   "~120 / 1430 kcal · 25 g protein"
 - **AND** Protein still shows "1 / 4"
-- **AND** tapping the chip again shows "Training day" and Carbs "0 / 5"
+- **AND** tapping the chip and picking "Training day" shows "Training day" and Carbs "0 / 5"
 - **VERIFY** flow `.maestro/nutrition/day-type-switch.yaml`
+
+#### Scenario: Picking a custom day type for today
+
+- **GIVEN** a day type "Refeed" with 4 / 8 / 2 blocks, on a Training day
+- **WHEN** the user taps the day chip and picks "Refeed"
+- **THEN** the chip shows "Refeed", and Carbs shows "0 / 8" and Fat "0 / 2"
+- **VERIFY** flow `.maestro/nutrition/custom-day-type.yaml`
 
 ### Requirement: Home shows today's blocks
 

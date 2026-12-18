@@ -218,6 +218,60 @@ class NutritionDaoTest {
     }
 
     @Test
+    fun deletingADayType_movesItsWeekdaysAndTodayToRest_andKeepsPastBlocks() = runBlocking {
+        val refeed = DayType("refeed-1", "Refeed", 4, 8, 2, null, null, null, 2)
+        db.regimenDao().save(
+            Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10),
+            listOf(training, rest, refeed),
+            today,
+        )
+        db.weekScheduleDao().set(WeekSchedule(DayOfWeek.MONDAY, DayType.TRAINING))
+        db.weekScheduleDao().set(WeekSchedule(DayOfWeek.SATURDAY, refeed.id))
+        db.weekScheduleDao().set(WeekSchedule(DayOfWeek.SUNDAY, refeed.id))
+        val refeedTarget = DailyTarget(yesterday, refeed.id, 4, 8, 2, 25, 30, 10)
+        db.dailyTargetDao().upsert(refeedTarget)
+        db.dailyTargetDao().upsert(refeedTarget.copy(date = today))
+
+        db.regimenDao().deleteDayType(refeed.id, today)
+
+        val schedule = db.weekScheduleDao().observeAll().first().associate { it.dayOfWeek to it.dayTypeId }
+        assertEquals(
+            mapOf(
+                DayOfWeek.MONDAY to DayType.TRAINING,
+                DayOfWeek.SATURDAY to DayType.REST,
+                DayOfWeek.SUNDAY to DayType.REST,
+            ),
+            schedule,
+        )
+        // Yesterday keeps 4 / 8 / 2 and loses only its day type; today takes Rest's blocks.
+        assertEquals(refeedTarget.copy(dayTypeId = null), db.dailyTargetDao().observeByDate(yesterday).first())
+        val todayTarget = db.dailyTargetDao().observeByDate(today).first()
+        assertEquals(DayType.REST, todayTarget?.dayTypeId)
+        assertEquals(rest.carbBlocks, todayTarget?.carbBlocks)
+        assertNull(db.regimenDao().getDayType(refeed.id))
+    }
+
+    @Test
+    fun savingBlockSizes_changesTodaysGramsOnly() = runBlocking {
+        db.regimenDao().save(
+            Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10),
+            listOf(training, rest),
+            today,
+        )
+        val target = DailyTarget(yesterday, DayType.TRAINING, 7, 5, 2, 25, 30, 10)
+        db.dailyTargetDao().upsert(target)
+        db.dailyTargetDao().upsert(target.copy(date = today))
+
+        db.regimenDao().saveBlockSizes(Regimen(proteinBlockGrams = 20, carbBlockGrams = 30, fatBlockGrams = 10), today)
+
+        assertEquals(target, db.dailyTargetDao().observeByDate(yesterday).first())
+        assertEquals(
+            target.copy(date = today, proteinBlockGrams = 20),
+            db.dailyTargetDao().observeByDate(today).first(),
+        )
+    }
+
+    @Test
     fun savingTheRegimenAgain_keepsTheWeekSchedule() = runBlocking {
         db.regimenDao().save(
             Regimen(proteinBlockGrams = 25, carbBlockGrams = 30, fatBlockGrams = 10),
