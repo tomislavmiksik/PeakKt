@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Croatian (TOM-138). Glossary and how to run a translation pass: openspec change 0012,
+     design.md. Informal "ti"; Peak, Health Connect, Google Drive, kcal and unit symbols stay
+     in English. Every string in values/strings.xml needs one here (lint MissingTranslation). -->
+<resources>
+    <!-- Common -->
+    <string name="common_back">Natrag</string>
+    <string name="common_loading">Učitavanje…</string>
+    <string name="common_error">Nešto je pošlo po zlu</string>
+    <string name="common_retry">Pokušaj ponovno</string>
+    <string name="common_coming_soon">Uskoro</string>
+    <string name="common_press_back_again_to_exit">Za izlaz ponovno pritisni Natrag</string>
+    <string name="common_add">Dodaj</string>
+
+    <!-- Health Connect -->
+    <string name="health_permissions_rationale">Peak prikazuje tvoje zdravstvene podatke iz Health Connecta kako bi ti pomogao pratiti napredak u kondiciji uz pregledne grafikone.</string>
+    <string name="health_connect_not_installed">Health Connect nije instaliran</string>
+    <string name="health_connect_install_prompt">Instaliraj Health Connect da bi koristio Peak</string>
+    <string name="health_connect_permissions_required">Potrebna su zdravstvena dopuštenja</string>
+    <string name="health_connect_grant_permissions">Dodijeli dopuštenja</string>
+
+    <!-- Onboarding (TOM-111) -->
+    <string name="onboarding_get_started">Započni</string>
+    <string name="onboarding_welcome_title">Mali uspon svaki dan</string>
+    <string name="onboarding_welcome_body">Koraci, san, puls, treninzi, težina i prehrana na jednom mjestu. Podaci dolaze iz Health Connecta i ostaju na tvom uređaju.</string>
+    <string name="onboarding_welcome_illustration">Planinar kreće prema vrhu</string>
+    <string name="onboarding_step">Korak %1$d od %2$d</string>
+
+    <string name="onboarding_hc_title">Poveži se s Health Connectom</string>
+    <string name="onboarding_hc_body">Peak čita podatke koje tvoj sat, Hevy i druge aplikacije već bilježe. Ništa se ne šalje na poslužitelj.</string>
+    <string name="onboarding_hc_steps">Koraci i udaljenost</string>
+    <string name="onboarding_hc_steps_use">Dnevni uspon i tjedni pregled</string>
+    <string name="onboarding_hc_sleep">San</string>
+    <string name="onboarding_hc_sleep_use">Trajanje i vrijeme odlaska na spavanje</string>
+    <string name="onboarding_hc_heart_rate">Puls</string>
+    <string name="onboarding_hc_heart_rate_use">U mirovanju i tijekom kardija</string>
+    <string name="onboarding_hc_workouts">Treninzi</string>
+    <string name="onboarding_hc_workouts_use">Snaga i kardio, npr. iz Hevyja</string>
+    <string name="onboarding_hc_body_measurements">Težina i postotak masti</string>
+    <string name="onboarding_hc_body_measurements_use">Tjedni prosjek i napredak</string>
+    <string name="onboarding_hc_read">Čitanje</string>
+    <string name="onboarding_hc_read_write">Čitanje i pisanje</string>
+    <string name="onboarding_hc_note">Dopuštenja možeš promijeniti bilo kada u Profilu ili u postavkama Health Connecta.</string>
+    <string name="onboarding_hc_connect">Poveži</string>
+    <string name="onboarding_hc_later">Kasnije</string>
+    <string name="onboarding_hc_get">Preuzmi Health Connect</string>
+    <string name="onboarding_hc_missing_title">Health Connect nije instaliran</string>
+    <string name="onboarding_hc_missing_body">Preuzmi ga s Google Playa pa se vrati ovamo i poveži se. Možeš nastaviti i bez njega i povezati se kasnije.</string>
+
+    <string name="onboarding_calc_title">Koliko ti blokova treba?</string>
+    <string name="onboarding_calc_body">Unesi dnevne kalorije i Peak će predložiti blokove za svaku vrstu dana. Svaki blok promijeni s − i +, a kalorije se prilagode. Sve možeš kasnije promijeniti u Mom režimu.</string>
+    <string name="onboarding_calc_training">Dan treninga</string>
+    <string name="onboarding_calc_rest">Dan odmora</string>
+    <string name="onboarding_calc_calories">Kalorije</string>
+    <string name="onboarding_calc_unit_kcal">kcal</string>
+    <string name="onboarding_calc_suggestion_training">Prijedlog za dan treninga</string>
+    <string name="onboarding_calc_suggestion_rest">Prijedlog za dan odmora</string>
+    <string name="onboarding_calc_protein_blocks">blokova proteina</string>
+    <string name="onboarding_calc_carb_blocks">blokova ugljikohidrata</string>
+    <string name="onboarding_calc_fat_blocks">blokova masti</string>
+    <string name="onboarding_calc_grams">%1$d g</string>
+    <string name="onboarding_calc_hidden_macros">Kalorije uključuju ~%1$d%% skrivenih makronutrijenata (mast u mesu, proteini u žitaricama). Cijeli blokovi mogu malo odstupati od upisanog.</string>
+    <string name="onboarding_calc_warning">Ovi brojevi su neuobičajeni. Provjeri ih prije spremanja; svejedno možeš nastaviti.</string>
+    <string name="onboarding_calc_missing_calories">Unesi dnevne kalorije.</string>
+    <string name="onboarding_calc_save_failed">Spremanje blokova nije uspjelo. Pokušaj ponovno.</string>
+    <string name="onboarding_calc_fewer_protein_blocks">Manje blokova proteina</string>
+    <string name="onboarding_calc_more_protein_blocks">Više blokova proteina</string>
+    <string name="onboarding_calc_fewer_carb_blocks">Manje blokova ugljikohidrata</string>
+    <string name="onboarding_calc_more_carb_blocks">Više blokova ugljikohidrata</string>
+    <string name="onboarding_calc_fewer_fat_blocks">Manje blokova masti</string>
+    <string name="onboarding_calc_more_fat_blocks">Više blokova masti</string>
+    <string name="onboarding_calc_manual">Ručno</string>
+    <string name="onboarding_calc_save">Spremi i započni</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Početna</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_steps">Koraci</string>
+    <string name="nav_sleep">San</string>
+    <string name="nav_activity">Aktivnost</string>
+    <string name="nav_progress">Napredak</string>
+    <string name="nav_nutrition">Prehrana</string>
+    <string name="nav_settings">Postavke</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profil</string>
+
+    <!-- Steps -->
+    <string name="steps_title">Koraci</string>
+    <string name="steps_daily_goal">Dnevni cilj</string>
+    <string name="steps_total">Ukupno koraka</string>
+
+    <!-- Sleep -->
+    <string name="sleep_title">San</string>
+    <string name="sleep_duration">Trajanje</string>
+    <string name="sleep_quality">Kvaliteta</string>
+
+    <!-- Activity -->
+    <string name="activity_title">Aktivnost</string>
+    <string name="activity_workouts">Treninzi</string>
+    <string name="activity_calories">Kalorije</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Postavke</string>
+    <string name="settings_health_connect">Health Connect</string>
+    <string name="settings_manage_permissions">Upravljaj dopuštenjima</string>
+    <string name="settings_about">O aplikaciji</string>
+    <string name="settings_version">Verzija %1$s</string>
+
+    <!-- Progress -->
+    <string name="progress_title">Napredak</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Statistika</string>
+    <string name="stats_steps">koraka</string>
+    <string name="stats_hours">sati</string>
+    <string name="stats_bpm">o/min</string>
+    <string name="stats_kg">kg</string>
+    <string name="stats_kcal">kcal</string>
+
+    <!-- Home v1 -->
+    <string name="home_greeting">Bok, %1$s</string>
+    <string name="home_greeting_no_name">Bok</string>
+    <string name="header_avatar_description">Profil i postavke</string>
+    <string name="home_climb_title">Današnji uspon</string>
+    <string name="home_climb_synced">Health Connect · %1$s</string>
+    <string name="home_climb_synced_just_now">Health Connect · upravo</string>
+    <string name="home_climb_of_goal">od %1$s koraka · %2$s</string>
+    <string name="home_climb_km">%1$s km</string>
+    <string name="home_climb_percent">%1$d %%</string>
+    <string name="home_climb_description">Planinska staza: prijeđeno %1$d %% današnjeg cilja koraka</string>
+    <string name="home_climb_steps_detail">Detalji koraka</string>
+    <string name="home_climb_line_start">Zaveži tenisice. Do vrha: %1$s.</string>
+    <string name="home_climb_line_early">Prvi koraci uz stazu. Do vrha: %1$s.</string>
+    <string name="home_climb_line_middle">Hvataš ritam. Do vrha: %1$s.</string>
+    <string name="home_climb_line_late">Vrh je na vidiku. Još %1$s.</string>
+    <string name="home_climb_line_almost">Skoro si gore. Do vrha: %1$s.</string>
+    <string name="home_climb_line_goal">Vrh osvojen. Uživaj u pogledu.</string>
+    <string name="home_climb_syncing">Sinkronizacija…</string>
+    <string name="home_hc_connect_title">Tvoj uspon počinje s Health Connectom</string>
+    <string name="home_hc_connect_body">Peaku trebaju koraci da nacrta današnju planinu. Ništa ne napušta tvoj mobitel.</string>
+    <string name="home_hc_connect_action">Poveži Health Connect</string>
+    <string name="home_hc_connecting_body">U prozoru Health Connecta odaberi što Peak smije čitati.</string>
+    <string name="home_hc_connecting_action">Čeka se Health Connect…</string>
+    <string name="home_hc_denied_title">Peak još ne vidi tvoje korake</string>
+    <string name="home_hc_denied_body">Pristup nije dopušten. Android pita samo dvaput, a nakon toga ga dopuštaš u postavkama Health Connecta.</string>
+    <string name="home_hc_try_again">Pokušaj ponovno</string>
+    <string name="home_hc_open_settings">Otvori postavke Health Connecta</string>
+    <string name="home_hc_missing_title">Health Connect nije instaliran</string>
+    <string name="home_hc_missing_body">Peak čita korake, san i treninge putem Health Connecta. Preuzmi ga s Google Playa pa se vrati.</string>
+    <string name="home_hc_get">Preuzmi Health Connect</string>
+    <string name="home_hc_not_now">Ne sada</string>
+    <string name="home_hc_unavailable_title">Health Connect nije dostupan</string>
+    <string name="home_hc_unavailable_body">Peak trenutno ne može pročitati tvoje korake. Provjeri radi li Health Connect pa pokušaj ponovno.</string>
+    <string name="home_tiles_description">Danas: san, puls, potrošeno, aktivno</string>
+    <string name="home_tile_sleep">San</string>
+    <string name="home_tile_heart_rate">Puls</string>
+    <string name="home_tile_burned">Potrošeno</string>
+    <string name="home_tile_active">Aktivno</string>
+    <string name="home_tile_detail">Detalji: %1$s</string>
+    <string name="home_tile_sleep_value">%1$d h %2$02d</string>
+    <string name="home_tile_sleep_unit">min</string>
+    <string name="home_tile_sleep_range">%1$s – %2$s</string>
+    <string name="home_tile_sleep_empty">Nema zabilježenog sna</string>
+    <string name="home_tile_bpm">o/min</string>
+    <string name="home_tile_hr_sub">zadnje mjerenje</string>
+    <string name="home_tile_hr_empty">Još nema mjerenja</string>
+    <string name="home_tile_kcal">kcal</string>
+    <string name="home_tile_burned_sub">%1$s aktivno</string>
+    <string name="home_tile_burned_empty">Čekaju se podaci</string>
+    <string name="home_tile_min">min</string>
+    <string name="home_tile_active_empty">Danas nema treninga</string>
+    <plurals name="home_tile_workouts">
+        <item quantity="one">%d trening danas</item>
+        <item quantity="few">%d treninga danas</item>
+        <item quantity="other">%d treninga danas</item>
+    </plurals>
+    <string name="home_nutrition_title">Prehrana danas</string>
+    <string name="home_nutrition_day">%1$s · do %2$s</string>
+    <string name="home_nutrition_protein">Proteini</string>
+    <string name="home_nutrition_carbs">Ugljikohidrati</string>
+    <string name="home_nutrition_fat">Masti</string>
+    <string name="home_nutrition_of">/ %1$s</string>
+    <string name="home_nutrition_empty">Još ništa nije upisano. Prvi obrok određuje tempo dana.</string>
+    <string name="home_nutrition_log_first">Upiši prvi obrok</string>
+    <string name="home_weight_title">Tjedni prosjek težine</string>
+    <string name="home_weight_value">%1$s kg</string>
+    <string name="home_weight_change">%1$s %%</string>
+    <string name="home_weight_detail">Detalji težine</string>
+    <string name="home_weight_empty_title">Upiši svoju težinu</string>
+    <string name="home_weight_empty_body">3 vaganja tjedno daju pouzdan prosjek</string>
+    <string name="home_week_title">Ovaj tjedan</string>
+    <string name="home_week_change">%1$s u odnosu na prošli tjedan</string>
+    <string name="home_week_goal">cilj %1$s</string>
+    <string name="home_week_total">Ukupno %1$s</string>
+    <string name="home_week_average">Prosjek %1$s / dan</string>
+    <string name="home_week_day_steps">%1$s, %2$s koraka</string>
+    <string name="home_week_day_today">%1$s, danas, zasad %2$s koraka</string>
+    <string name="home_week_day_future">%1$s, tek dolazi</string>
+    <string name="home_recent_title">Nedavna aktivnost</string>
+    <string name="home_recent_all">Sve</string>
+    <string name="home_recent_empty">Nema treninga u zadnjih 7 dana. Treninzi iz Hevyja i s tvog sata pojavljuju se ovdje automatski.</string>
+    <string name="home_recent_strength">Trening snage</string>
+    <string name="home_recent_cardio">Kardio</string>
+    <string name="home_recent_walking">Hodanje</string>
+    <string name="home_recent_running">Trčanje</string>
+    <string name="home_recent_cycling">Biciklizam</string>
+    <string name="home_recent_other">Trening</string>
+    <string name="home_recent_today">Danas %1$s</string>
+    <string name="home_recent_yesterday">Jučer %1$s</string>
+    <string name="home_recent_day">%1$s %2$s</string>
+    <string name="home_recent_meta">%1$s · %2$s</string>
+    <string name="home_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="home_duration_minutes">%1$d min</string>
+    <string name="home_snackbar_connected">Health Connect je povezan</string>
+    <string name="home_snackbar_refreshed">Upravo ažurirano</string>
+    <string name="home_snackbar_failed">Sinkronizacija nije uspjela.</string>
+    <string name="home_snackbar_failed_with_age">Sinkronizacija nije uspjela. Prikazani su podaci od %1$s.</string>
+
+    <!-- Placeholder screens (TOM-119) -->
+    <string name="nutrition_title">Prehrana</string>
+    <string name="nutrition_day_training">Dan treninga</string>
+    <string name="nutrition_day_rest">Dan odmora</string>
+    <string name="nutrition_day_other">Prilagođeni dan</string>
+    <string name="nutrition_day_chip_action">odaberi današnju vrstu dana</string>
+    <string name="nutrition_last_meal">Zadnji obrok do %1$s</string>
+    <string name="nutrition_day_picker_title">Danas je…</string>
+    <string name="nutrition_edit_regimen">Uredi moj režim</string>
+    <string name="nutrition_moved_notice">Trening je premješten na danas (bio je: %1$s)</string>
+    <string name="nutrition_blocks_title">Blokovi danas</string>
+    <string name="nutrition_estimate">~%1$d / %2$d kcal · %3$d g proteina</string>
+    <string name="nutrition_macro_protein">Proteini</string>
+    <string name="nutrition_macro_carb">Ugljikohidrati</string>
+    <string name="nutrition_macro_fat">Masti</string>
+    <string name="nutrition_macro_protein_short">P</string>
+    <string name="nutrition_macro_carb_short">UH</string>
+    <string name="nutrition_macro_fat_short">M</string>
+    <!-- Genitive: used after "bloka" / "blokova" ("pola bloka proteina"). -->
+    <string name="nutrition_macro_protein_lower">proteina</string>
+    <string name="nutrition_macro_carb_lower">ugljikohidrata</string>
+    <string name="nutrition_macro_fat_lower">masti</string>
+    <string name="nutrition_block_size">1 blok = %1$d g</string>
+    <string name="nutrition_count">%1$s / %2$d</string>
+    <string name="nutrition_to_go">Još %1$s</string>
+    <string name="nutrition_goal_reached">Cilj postignut</string>
+    <string name="nutrition_over_goal">%1$s iznad cilja</string>
+    <string name="nutrition_minus_description">Ukloni pola bloka %1$s</string>
+    <string name="nutrition_plus_half_description">Dodaj pola bloka %1$s</string>
+    <string name="nutrition_plus_one_description">Dodaj jedan blok %1$s</string>
+    <string name="nutrition_pips_description">%1$s od %2$d blokova %3$s</string>
+    <string name="nutrition_quicklog_title">Brzi upis</string>
+    <string name="nutrition_quicklog_empty">Spremi obroke koje često jedeš i upisuj ih ovdje jednim dodirom.</string>
+    <string name="nutrition_logged_title">Upisano danas</string>
+    <string name="nutrition_logged_buttons">Dodano gumbima</string>
+    <string name="nutrition_logged_block">%1$s %2$s</string>
+    <string name="nutrition_logged_empty_title">Još ništa nije upisano</string>
+    <string name="nutrition_logged_empty_body">Upiši prvi obrok ili dodaj blokove izravno gumbima iznad.</string>
+    <string name="nutrition_log_first">Upiši prvi obrok</string>
+    <string name="nutrition_add_food">Dodaj hranu</string>
+    <string name="nutrition_snackbar_logged">Upisano: +%1$s %2$s</string>
+    <string name="nutrition_snackbar_removed">Uklonjeno: %1$s %2$s</string>
+    <string name="nutrition_snackbar_failed">Spremanje nije uspjelo. Pokušaj ponovno.</string>
+    <string name="nutrition_undo">Poništi</string>
+    <string name="nutrition_error">Današnje blokove nije moguće učitati.</string>
+    <string name="nutrition_no_target_title">Postavi ciljeve blokova</string>
+    <string name="nutrition_no_target_body">Dovrši kalkulator blokova u uvodnom dijelu da bi počeo brojati.</string>
+    <string name="placeholder_body">Ovaj zaslon još nije dizajniran.</string>
+    <string name="placeholder_steps">Koraci</string>
+    <string name="placeholder_sleep">San</string>
+    <string name="placeholder_heart_rate">Puls</string>
+    <string name="placeholder_energy">Energija</string>
+    <string name="placeholder_weight">Težina</string>
+    <string name="placeholder_add_food">Dodaj hranu</string>
+
+    <!-- My regimen (TOM-105, TOM-118) -->
+    <string name="regimen_title">Moj režim</string>
+    <string name="regimen_done">Gotovo</string>
+    <string name="regimen_block_size">Veličina bloka</string>
+    <string name="regimen_block_grams_suffix">g</string>
+    <string name="regimen_block_error">Unesi od 1 do 100 g</string>
+    <string name="regimen_block_note">Promjene vrijede od danas. Prošli dani ostaju točni jer se upisi spremaju u gramima.</string>
+    <string name="regimen_day_types">Vrste dana</string>
+    <string name="regimen_new_day_type">Nova vrsta dana</string>
+    <string name="regimen_kcal">~%1$d kcal</string>
+    <string name="regimen_not_set">Nije postavljeno</string>
+    <string name="regimen_block_chip">%1$d %2$s</string>
+    <string name="regimen_edit_action">uredi</string>
+    <string name="regimen_schedule">Tjedni raspored</string>
+    <string name="regimen_schedule_note">Dodirni dan da ga prebaciš na sljedeću vrstu dana.</string>
+    <string name="regimen_schedule_locked">Najprije postavi Trening i Odmor.</string>
+    <string name="regimen_schedule_cell_description">%1$s, %2$s</string>
+    <string name="regimen_schedule_action">promijeni vrstu dana</string>
+    <string name="regimen_training_short">T</string>
+    <string name="regimen_rest_short">O</string>
+    <string name="regimen_eating_window">Vrijeme obroka</string>
+    <string name="regimen_last_meal">Zadnji obrok do</string>
+    <string name="regimen_last_meal_note">Prikazuje se u Prehrani danas</string>
+    <string name="regimen_time_ok">U redu</string>
+    <string name="regimen_time_cancel">Odustani</string>
+    <string name="regimen_error">Tvoj režim nije moguće učitati.</string>
+    <string name="regimen_snackbar_failed">Spremanje nije uspjelo. Pokušaj ponovno.</string>
+    <string name="daytype_sheet_edit_title">Uredi vrstu dana</string>
+    <string name="daytype_sheet_new_title">Nova vrsta dana</string>
+    <string name="daytype_sheet_name">Naziv</string>
+    <string name="daytype_sheet_name_empty">Daj vrsti dana naziv</string>
+    <string name="daytype_sheet_name_taken">Već imaš vrstu dana s nazivom %1$s</string>
+    <string name="daytype_sheet_grams">%1$d g</string>
+    <string name="daytype_sheet_kcal">Otprilike, sa skrivenim makronutrijentima: ~%1$d kcal</string>
+    <string name="daytype_sheet_note">Promjene vrijede od danas. Prošli dani zadržavaju svoj cilj.</string>
+    <string name="daytype_sheet_save">Spremi</string>
+    <string name="daytype_sheet_cancel">Odustani</string>
+    <string name="daytype_sheet_delete">Izbriši</string>
+    <string name="daytype_sheet_minus">Manje blokova (%1$s)</string>
+    <string name="daytype_sheet_plus">Više blokova (%1$s)</string>
+    <string name="daytype_delete_title">Izbrisati „%1$s”?</string>
+    <string name="daytype_delete_body">Dani u rasporedu s ovom vrstom prelaze na Dan odmora. Prošli dani zadržavaju svoj cilj. Ovo se ne može poništiti.</string>
+    <string name="daytype_delete_confirm">Izbriši</string>
+    <string name="daytype_delete_cancel">Odustani</string>
+    <string name="regimen_rest_name">Odmor</string>
+    <string name="regimen_training_name">Trening</string>
+
+    <!-- Language dialog (TOM-138) -->
+    <string name="language_title">Jezik</string>
+    <string name="language_system">Zadano u sustavu</string>
+    <string name="language_cancel">Odustani</string>
+    <string name="language_ok">U redu</string>
+</resources>

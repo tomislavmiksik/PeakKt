@@ -20,7 +20,7 @@
 
     <!-- Onboarding (TOM-111) -->
     <string name="onboarding_get_started">Get started</string>
-    <string name="onboarding_brand">Peak</string>
+    <string name="onboarding_brand" translatable="false">Peak</string>
     <string name="onboarding_welcome_title">A small climb every day</string>
     <string name="onboarding_welcome_body">Steps, sleep, heart rate, workouts, weight and nutrition in one place. Data comes from Health Connect and stays on your device.</string>
     <string name="onboarding_welcome_illustration">A hiker setting out toward the summit</string>
@@ -273,7 +273,7 @@
     <string name="home_tile_burned">Burned</string>
     <string name="home_tile_active">Active</string>
     <string name="home_tile_detail">%1$s detail</string>
-    <string name="home_tile_no_value">—</string>
+    <string name="home_tile_no_value" translatable="false">—</string>
     <string name="home_tile_sleep_value">%1$d h %2$02d</string>
     <string name="home_tile_sleep_unit">min</string>
     <string name="home_tile_sleep_range">%1$s – %2$s</string>
@@ -374,9 +374,9 @@
     <string name="nutrition_plus_grams">+%1$s g</string>
     <string name="nutrition_minus_grams_description">Remove %1$s g %2$s</string>
     <string name="nutrition_plus_grams_description">Add %1$s g %2$s</string>
-    <string name="nutrition_minus">−</string>
-    <string name="nutrition_plus_half">+½</string>
-    <string name="nutrition_plus_one">+1</string>
+    <string name="nutrition_minus" translatable="false">−</string>
+    <string name="nutrition_plus_half" translatable="false">+½</string>
+    <string name="nutrition_plus_one" translatable="false">+1</string>
     <string name="nutrition_minus_description">Remove half a %1$s block</string>
     <string name="nutrition_plus_half_description">Add half a %1$s block</string>
     <string name="nutrition_plus_one_description">Add one %1$s block</string>
