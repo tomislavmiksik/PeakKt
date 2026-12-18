@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -288,80 +290,118 @@ fun MacroRowItem(
                 modifier = Modifier.clearAndSetSemantics { contentDescription = pipsDescription },
             )
         }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = if (inGrams) row.gramsLeftText() else row.leftText(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("$tag-left"),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
-                val minHeight = Modifier.heightIn(min = PeakSpacing.touchTarget)
-                val minusDescription = if (inGrams) {
-                    stringResource(R.string.nutrition_minus_grams_description, halfGrams, massName)
-                } else {
-                    stringResource(R.string.nutrition_minus_description, name)
-                }
-                OutlinedButton(
-                    onClick = { onAdjust(-HALF) },
-                    enabled = row.canRemove,
-                    modifier = minHeight
-                        .testTag("$tag-minus")
-                        .semantics { contentDescription = minusDescription },
-                ) { Text(stringResource(R.string.nutrition_minus)) }
-                val halfDescription = if (inGrams) {
-                    stringResource(R.string.nutrition_plus_grams_description, halfGrams, massName)
-                } else {
-                    stringResource(R.string.nutrition_plus_half_description, name)
-                }
-                FilledTonalButton(
-                    onClick = { onAdjust(HALF) },
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.container,
-                        contentColor = colors.onContainer,
-                    ),
-                    modifier = minHeight
-                        .testTag("$tag-half")
-                        .semantics { contentDescription = halfDescription },
-                ) {
-                    Text(
-                        if (inGrams) {
-                            stringResource(R.string.nutrition_plus_grams, halfGrams)
-                        } else {
-                            stringResource(R.string.nutrition_plus_half)
-                        },
-                    )
-                }
-                val oneDescription = if (inGrams) {
-                    stringResource(R.string.nutrition_plus_grams_description, oneGrams, massName)
-                } else {
-                    stringResource(R.string.nutrition_plus_one_description, name)
-                }
-                Button(
-                    onClick = { onAdjust(1.0) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.color,
-                        contentColor = colors.onColor,
-                    ),
-                    modifier = minHeight
-                        .testTag("$tag-plus")
-                        .semantics { contentDescription = oneDescription },
-                ) {
-                    Text(
-                        if (inGrams) {
-                            stringResource(R.string.nutrition_plus_grams, oneGrams)
-                        } else {
-                            stringResource(R.string.nutrition_plus_one)
-                        },
-                    )
-                }
+        val adjustButtons: @Composable RowScope.(equalWidths: Boolean) -> Unit = { equalWidths ->
+            // A floor for the touch target, never a fixed size; with equal widths each button takes
+            // the same share of the row, so the three macro rows line up at any text length.
+            val minHeight = Modifier
+                .heightIn(min = PeakSpacing.touchTarget)
+                .then(if (equalWidths) Modifier.weight(1f) else Modifier)
+            val padding = if (equalWidths) {
+                PaddingValues(horizontal = PeakSpacing.xs)
+            } else {
+                ButtonDefaults.ContentPadding
+            }
+            val minusDescription = if (inGrams) {
+                stringResource(R.string.nutrition_minus_grams_description, halfGrams, massName)
+            } else {
+                stringResource(R.string.nutrition_minus_description, name)
+            }
+            OutlinedButton(
+                onClick = { onAdjust(-HALF) },
+                enabled = row.canRemove,
+                contentPadding = padding,
+                modifier = minHeight
+                    .testTag("$tag-minus")
+                    .semantics { contentDescription = minusDescription },
+            ) { Text(stringResource(R.string.nutrition_minus)) }
+            val halfDescription = if (inGrams) {
+                stringResource(R.string.nutrition_plus_grams_description, halfGrams, massName)
+            } else {
+                stringResource(R.string.nutrition_plus_half_description, name)
+            }
+            FilledTonalButton(
+                onClick = { onAdjust(HALF) },
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = colors.container,
+                    contentColor = colors.onContainer,
+                ),
+                contentPadding = padding,
+                modifier = minHeight
+                    .testTag("$tag-half")
+                    .semantics { contentDescription = halfDescription },
+            ) {
+                Text(
+                    if (inGrams) {
+                        stringResource(R.string.nutrition_plus_grams, halfGrams)
+                    } else {
+                        stringResource(R.string.nutrition_plus_half)
+                    },
+                )
+            }
+            val oneDescription = if (inGrams) {
+                stringResource(R.string.nutrition_plus_grams_description, oneGrams, massName)
+            } else {
+                stringResource(R.string.nutrition_plus_one_description, name)
+            }
+            Button(
+                onClick = { onAdjust(1.0) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.color,
+                    contentColor = colors.onColor,
+                ),
+                contentPadding = padding,
+                modifier = minHeight
+                    .testTag("$tag-plus")
+                    .semantics { contentDescription = oneDescription },
+            ) {
+                Text(
+                    if (inGrams) {
+                        stringResource(R.string.nutrition_plus_grams, oneGrams)
+                    } else {
+                        stringResource(R.string.nutrition_plus_one)
+                    },
+                )
+            }
+        }
+        val left = if (inGrams) row.gramsLeftText() else row.leftText()
+        if (inGrams) {
+            // Calories and macros: the buttons' labels differ per macro ("+5 g", "+13 g"), so they
+            // share a fixed part of the row by weight instead of their own widths (Tomislav,
+            // 2026-12-18).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = left,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("$tag-left"),
+                )
+                Row(
+                    modifier = Modifier.weight(BUTTONS_WEIGHT),
+                    horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
+                ) { adjustButtons(true) }
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = left,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("$tag-left"),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) { adjustButtons(false) }
             }
         }
     }
@@ -570,6 +610,7 @@ fun Macro.colors(): ColorFamily = when (this) {
 
 internal const val HALF = 0.5
 private const val EPSILON = 1e-6
+private const val BUTTONS_WEIGHT = 2f
 private const val STRIPE_STEP = 0.9f
 private const val STRIPE_WIDTH = 0.3f
 
