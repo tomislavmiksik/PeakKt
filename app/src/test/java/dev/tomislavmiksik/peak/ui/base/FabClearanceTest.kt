@@ -11,7 +11,7 @@ class FabClearanceTest {
     }
 
     @Test
-    fun `the snackbar raising the button raises the clearance`() {
+    fun `the snackbar above the button raises the clearance`() {
         val idle = fabClearance(listBottomPx = 2000f, fabTopPx = 1800f, gapPx = 40f)
         val withSnackbar = fabClearance(listBottomPx = 2000f, fabTopPx = 1630f, gapPx = 40f)
         assertEquals(170f, withSnackbar - idle, 0f)
