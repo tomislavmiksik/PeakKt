@@ -170,8 +170,8 @@ Following the canvas page "Profile" (Peak v1 design canvas), with the unit chang
   rounded to the step (70 kg starts at 154 lb).
 - The steps sheet's "Your last 4 weeks averaged 9,420 steps" line shows only when Health
   Connect is connected and has steps for that period; otherwise it is left out.
-- Tapping the Health Connect row when connected opens Health Connect's screen for Peak's
-  permissions, as Home's "open settings" does; Connect asks for the same permissions as
+- Tapping the Health Connect row when connected opens Health Connect's settings, where Peak's
+  permissions are, as Home's "open settings" does; Connect asks for the same permissions as
   onboarding; Get Health Connect opens its Play Store page (existing helpers).
 - The version reads `VERSION_NAME` and `versionCode` from the build: "1.0.0 (build 1)" on local
   and prodRelease builds, with "-dev" or "-staging" appended on those flavours.

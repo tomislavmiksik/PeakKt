@@ -32,8 +32,8 @@ main once it merges.
 
 - [x] 4.1 (D3) AGENTS.md: note that this change carries TOM-114 with its sub-issue TOM-133 (decided 2026-12-18)
 - [x] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-114 (and TOM-133)
-- [ ] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `MigrationTest` pass (JDK 21)
-- [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554, `no-health-connect` on emulator-5556); link the report under Notes
+- [x] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `MigrationTest` pass (JDK 21)
+- [x] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554, `no-health-connect` on emulator-5556); link the report under Notes
 
 ## Workflow follow-up
 
@@ -44,3 +44,7 @@ main once it merges.
 
 - 2026-12-18: Drafted from TOM-114, TOM-133 and the canvas page "Profile" (read through the artifact tools). The canvas's Units dialog (Metric / Imperial) predates TOM-136's three separate settings; the spec wins. Written against TOM-136's API on its branch (`Units`, `UserRepository.units` and setters, `UnitConverter`, `UnitFormat`).
 - 2026-12-18: TOM-137 (0011) and TOM-138 (0012) are drafted in parallel; whichever merges after this change turns its "Coming soon" row into the real one.
+- 2026-12-18: Built and verified. Report: `.agents/runs/20261218-0010-verify/report.md` (not committed; screenshots in its `screenshots/`). 49/49 flows passed: 47 on emulator-5558 (`peak_tom114_api36`, a new read-only AVD from the installed API 36 image, because the other agents' emulators hold `mak_api36`) and 2 `no-health-connect` on emulator-5564 (`peak_api33`), not on 5554/5556 as 4.4 says, because other agents used those. Unit tests 149/149, detekt clean, `MigrationTest` 4/4.
+- 2026-12-18: Spec corrected: the connected Health Connect row opens Health Connect's settings, not Peak's own permission page, which Android opens only for apps holding `GRANT_RUNTIME_PERMISSIONS`.
+- 2026-12-18: No fixed sizes (Tomislav's rule of today): Profile's avatar is sized by its content instead of `header_avatar_size`.
+- 2026-12-18: Open: the Send feedback address is the placeholder `feedback@example.com` in `profile_feedback_email` until the alias exists.
