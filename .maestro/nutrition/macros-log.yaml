@@ -1,0 +1,60 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The buttons add grams, and Blocks shows the same log (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+# The buttons draw "+25 g" and "+15 g"; TalkBack reads them as "Add 25 g protein", which is
+# what Maestro sees.
+- assertVisible: { id: nutrition-protein-plus, containsDescendants: [ { text: "Add 25 g protein" } ] }
+- assertVisible: { id: nutrition-carb-half, containsDescendants: [ { text: "Add 15 g carbs" } ] }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-carb-half }
+- extendedWaitUntil:
+    visible: "Logged: +15 g carbs"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: nutrition-carb-count, text: "15 / 150 g" }
+    timeout: 5000
+- assertVisible: { id: nutrition-carb-left, text: "135 g to go" }
+- assertVisible: { id: nutrition-protein-count, text: "25 / 100 g" }
+- assertVisible: { id: nutrition-protein-left, text: "75 g to go" }
+# 25 g protein and 15 g carbs
+- assertVisible: { id: nutrition-kcal, text: "~180 / 1670 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1490 kcal to go" }
+- takeScreenshot: macros-log-rows
+- scrollUntilVisible:
+    element: { id: nutrition-logged-buttons-blocks }
+- assertVisible: { id: nutrition-logged-buttons, containsDescendants: [ { text: "Added with buttons" } ] }
+- assertVisible: { id: nutrition-logged-buttons-blocks, text: "25 g P · 15 g C" }
+- takeScreenshot: macros-log-logged
+
+# Back to Blocks: the same log in blocks
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: profile-tracking
+- tapOn: { id: profile-tracking }
+- extendedWaitUntil:
+    visible: { id: tracking-dialog }
+    timeout: 5000
+- tapOn: { id: tracking-option-blocks }
+- tapOn: { id: tracking-ok }
+- extendedWaitUntil:
+    visible: { id: profile-tracking-value, text: "Blocks" }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 10000
+- assertVisible: { id: nutrition-carb-count, text: "½ / 5" }
+- takeScreenshot: macros-log-in-blocks

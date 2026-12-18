@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Passing the goal in grams (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+# The buttons draw "+25 g" and "+13 g"; TalkBack reads them as "Add 25 g protein", which is
+# what Maestro sees.
+- assertVisible: { id: nutrition-protein-plus, containsDescendants: [ { text: "Add 25 g protein" } ] }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "100 / 100 g" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-left, text: "Goal reached" }
+- takeScreenshot: macros-over-goal-reached
+
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "125 / 100 g" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-left, text: "25 g over goal" }
+- assertVisible: { id: nutrition-protein-bar }
+# The bar's extra is checked by eye in the report: striped in the protein colour, not red
+- takeScreenshot: macros-over-goal

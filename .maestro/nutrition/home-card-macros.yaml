@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Home's card in grams follows what was logged (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-log-first }
+- assertVisible: { id: home-nutrition-day, text: "Training day" }
+- assertVisible: { id: home-nutrition-log-first, containsDescendants: [ { text: "Log first meal" } ] }
+- takeScreenshot: home-card-macros-empty
+
+- tapOn: { id: nav-nutrition }
+- tapOn: { id: nutrition-protein-plus }
+- tapOn: { id: nutrition-fat-half }
+- extendedWaitUntil:
+    visible: { id: nutrition-fat-count, text: "5 / 50 g" }
+    timeout: 5000
+
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-kcal }
+- assertVisible: { id: home-nutrition-day, text: "Training day" }
+- assertVisible: { id: home-nutrition-protein, text: "25 / 100 g" }
+- assertVisible: { id: home-nutrition-carb, text: "0 / 150 g" }
+- assertVisible: { id: home-nutrition-fat, text: "5 / 50 g" }
+- assertVisible: { id: home-nutrition-kcal, text: "~170 / 1670 kcal" }
+- assertNotVisible: { id: home-nutrition-log-first }
+- takeScreenshot: home-card-macros-logged

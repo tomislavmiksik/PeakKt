@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Day type cards show grams and the same kcal (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+# When: the day chip, then "Edit my regimen"
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { id: nutrition-edit-regimen }
+    timeout: 5000
+- tapOn: { id: nutrition-edit-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+
+# Then: grams on the day type cards, the same kcal
+- scrollUntilVisible:
+    element: { id: regimen-daytype-rest-kcal }
+- assertVisible: { id: regimen-daytype-training-name, text: "Training day" }
+- assertVisible: { id: regimen-daytype-training-protein, text: "100 g P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "150 g C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "50 g F" }
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~1670 kcal" }
+- assertVisible: { id: regimen-daytype-rest-name, text: "Rest day" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "100 g P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "120 g C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "40 g F" }
+- assertVisible: { id: regimen-daytype-rest-kcal, text: "~1430 kcal" }
+- takeScreenshot: overview-macros-day-types
+
+# And: Block size stays, with the note
+- scrollUntilVisible:
+    element: { id: regimen-block-note-macros }
+    direction: UP
+- assertVisible: { id: regimen-block-protein, text: "25" }
+- assertVisible: { id: regimen-block-carb, text: "30" }
+- assertVisible: { id: regimen-block-fat, text: "10" }
+- assertVisible:
+    id: regimen-block-note-macros
+    containsDescendants: [ { text: "Day type targets are counted in blocks of these sizes." } ]
+- takeScreenshot: overview-macros-block-size

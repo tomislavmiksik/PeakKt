@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Choosing Calories and macros is kept after a restart (nutrition)
+- runFlow: ../_peak/start-on-home.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+- assertVisible: { id: nutrition-macros-title, text: "Macros today" }
+- assertNotVisible: { id: nutrition-blocks-title }
+- takeScreenshot: tracking-switch-macros
+
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 15000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-macros-title, text: "Macros today" }
+    timeout: 10000
+- assertNotVisible: { id: nutrition-blocks-title }
+
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: profile-tracking
+- assertVisible: { id: profile-tracking-value, text: "Calories and macros" }
+- takeScreenshot: tracking-switch-after-restart
