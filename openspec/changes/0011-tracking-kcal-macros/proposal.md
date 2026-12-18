@@ -61,10 +61,8 @@ change. Screenshots come at build time for Tomislav to approve before the flows.
   and Home's card; the existing block requirements are unchanged.
 - `regimen`: adds the Calories and macros view of My regimen's day type cards.
 
-Later, after rebasing on TOM-114 (change 0010): its `profile` capability's Tracking row
-requirement ("Blocks" and "Coming soon") gets a MODIFIED copy here, so the row opens the
-dialog (task 2.4). Until then the Tracking choice is specified under `nutrition`; the
-scenarios already describe the result.
+- `profile`: "Rows for features that come later" no longer lists Tracking; its row shows the
+  choice and opens the Tracking dialog (specified under `nutrition`, "Tracking choice").
 
 ## Impact
 
