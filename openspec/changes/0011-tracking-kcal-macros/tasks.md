@@ -13,7 +13,7 @@
 
 - [x] 2.1 `TrackingDialog` component as on the canvas (radio rows, note, Cancel / OK), with test IDs and `testTagsAsResourceId`; previews (Blocks, Calories and macros selected; light/dark; font scale)
 - [x] 2.2 Nutrition today in Calories and macros: "Macros today", kcal summary, gram rows with bars, gram button labels and content descriptions, snackbar and Logged today in grams; strings; previews for both modes (empty, logged, over goal)
-- [ ] 2.3 Home's Nutrition card and My regimen in Calories and macros (gram values, kcal line, block size note); previews for both modes. Screenshots of 2.2 and 2.3 to Tomislav before the flows (the layout isn't on the canvas)
+- [x] 2.3 Home's Nutrition card and My regimen in Calories and macros (gram values, kcal line, block size note); previews for both modes. Screenshots of 2.2 and 2.3 to Tomislav before the flows (the layout isn't on the canvas)
 - [ ] 2.4 After rebasing on main with TOM-114: wire the dialog into Profile's Tracking row (value, "Coming soon" removed), Profile view model reads and saves the choice; copy TOM-114's `profile` Tracking row requirement into `specs/profile/spec.md` under MODIFIED; validate
 
 ## 3. Flows
@@ -39,3 +39,4 @@
 - 2026-12-18: One change for the whole ticket (7 scenarios, no Room change), as Tomislav prefers fewer, bigger changes.
 - 2026-12-18: 1.x, 2.1 and 2.2 done; 2.3 built, waiting for Tomislav's OK on the screenshots (`.agents/runs/20261218-0011-tracking-kcal-macros/advisory/`, not committed) before it's ticked. 2.4 and the flows wait for TOM-114 on main. The macros UI is in `ui/nutrition/components/MacrosComponents.kt` (detekt's TooManyFunctions on `NutritionComponents.kt`). The buttons are labelled with whole grams ("+13 g" for half of 25 g) as assumed; the exact 12.5 g is stored.
 - 2026-12-18: Screenshots from the dev build on `peak_api33` (Android 13, no Health Connect) at emulator-5560, read-only: `mak_api36` couldn't start a second copy because emulator-5554 runs it without `-read-only`. Calories and macros was shown by a temporary, uncommitted change that made the preference default to Macros; reverted after the screenshots. Home shows its "Health Connect isn't installed" header there, which is that phone, not this change.
+- 2026-12-18: 2.3 layout agreed (Tomislav, 2026-12-18). New rule from him: no fixed sizes in UI (no width/height/size with a dp value, no fixed-size dimens), only weights, fill, wrap content, intrinsic sizes and minimums. The bar uses a minimum height and its intrinsic size; in Calories and macros the three quick-log buttons share the row by equal weights, so the rows line up (`210f915`). Screenshot: `.agents/runs/20261218-0011-tracking-kcal-macros/advisory/nutrition-macros-aligned-light.png`.
