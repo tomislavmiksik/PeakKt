@@ -50,3 +50,4 @@
 
 - 2026-12-18: Drafted from TOM-138. Strings to translate at this point: 286 strings and 1 plural; TOM-136's branch adds 4 more so far. The canvas's Language dialog was read (System default with "English" underneath, English, Hrvatski, Cancel, OK). Decisions 1–4 open; nothing built.
 - 2026-12-18: Tomislav agreed to the scenarios and took every recommendation (decisions 1–4 A). Glossary in design.md. Build everything except the Profile row and the flows that open the dialog from Profile (group 4 and the language flows wait for TOM-114 on main).
+- 2026-12-18: Scenario "Croatian dates and decimals" corrected: halves show as "½" in every language (BlockFormat), so "+½ shows 0,5" could never hold. It now checks "1,3 / 4" after a block size change (25 g logged, 20 g per block), the way a decimal really shows. To confirm with Tomislav.

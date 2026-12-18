@@ -87,10 +87,12 @@ writes them, whatever the phone's language. Clock times SHALL keep following the
 #### Scenario: Croatian dates and decimals
 
 - **GIVEN** a phone in English, Peak set to Hrvatski, onboarding done with block targets
-- **WHEN** the user opens Home and then Nutrition and logs +½ protein
+- **WHEN** the user opens Nutrition today, logs +1 protein (25 g at the default block size),
+  then sets the protein block to 20 g in My regimen and goes back
 - **THEN** the header date reads as Croatian writes it, the weekday and day before the month
   ("utorak, 1. prosinca" on Tuesday 1 December; the flow matches today's date in that form)
-- **AND** the logged protein shows "0,5", with a decimal comma
+- **AND** the protein count shows "1,3 / 4" (25 g ÷ 20 g, one decimal), with a decimal comma
+  where English shows "1.3 / 4"
 - **VERIFY** flow `.maestro/language/croatian-dates.yaml`
 
 ### Requirement: Croatian text everywhere
