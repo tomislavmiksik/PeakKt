@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+tags: [language]
+---
+# Scenario: Cancel keeps the current language (language)
+- runFlow: ../_peak/open-profile.yaml
+- scrollUntilVisible:
+    element:
+      id: profile-language
+- assertVisible: { id: profile-language-value, text: "System default" }
+
+# When: Language, Hrvatski, Cancel
+- tapOn:
+    id: profile-language
+- extendedWaitUntil:
+    visible: { id: language-title, text: "Language" }
+    timeout: 5000
+- assertVisible: { id: language-option-system, checked: true }
+- tapOn:
+    id: language-option-hr
+- assertVisible: { id: language-option-hr, checked: true }
+- takeScreenshot: language-dialog
+- tapOn:
+    id: language-cancel
+
+# Then: the dialog closes; Profile is still in English with System default
+- assertNotVisible: { id: language-title }
+- assertVisible: { id: profile-language-value, text: "System default" }
+- assertVisible: { id: profile-language, containsDescendants: [ { text: "Language" } ] }

@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags: [language]
+---
+# Scenario: System default follows the phone again (language)
+# Given: Peak set to Hrvatski on a phone in English
+- runFlow: ../_peak/open-profile.yaml
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: hr
+- assertVisible: { id: profile-language-value, text: "Hrvatski" }
+
+# When: the Language dialog opens
+- tapOn:
+    id: profile-language
+- extendedWaitUntil:
+    visible: { id: language-title, text: "Jezik" }
+    timeout: 5000
+
+# Then: System default resolves to English, and Hrvatski is selected
+- assertVisible: { id: language-system-resolved, text: "English" }
+- assertVisible: { id: language-option-hr, checked: true }
+- takeScreenshot: language-dialog-croatian
+
+# When: System default, OK
+- tapOn:
+    id: language-option-system
+- tapOn:
+    id: language-ok
+- extendedWaitUntil:
+    notVisible: { id: language-title }
+    timeout: 5000
+
+# Then: Profile in English again, and the row says System default
+- scrollUntilVisible:
+    element:
+      id: profile-language-value
+- assertVisible: { id: profile-language-value, text: "System default" }
+- scrollUntilVisible:
+    element:
+      id: profile-title
+    direction: UP
+- assertVisible: { id: header-title, text: "Profile and settings" }
