@@ -1,0 +1,52 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Blocks is the default, and Cancel keeps it (nutrition)
+- runFlow: ../_peak/open-profile.yaml
+
+- scrollUntilVisible:
+    element:
+      id: profile-tracking
+- assertVisible: { id: profile-tracking-value, text: "Blocks" }
+- assertNotVisible: { id: profile-tracking-coming-soon }
+- tapOn:
+    id: profile-tracking
+- extendedWaitUntil:
+    visible: { id: tracking-dialog }
+    timeout: 5000
+- assertVisible: { id: tracking-dialog, containsDescendants: [ { text: "Tracking" } ] }
+- assertVisible:
+    id: tracking-option-blocks
+    checked: true
+    containsDescendants:
+      - text: "Blocks"
+      - text: "Count P, C and F blocks. Best with a regimen."
+- assertVisible:
+    id: tracking-option-macros
+    checked: false
+    containsDescendants:
+      - text: "Calories and macros"
+      - text: "Grams and kcal, as most food trackers show them."
+- assertVisible: "Your logs stay the same. Only how Peak shows them changes."
+- takeScreenshot: tracking-dialog-blocks
+
+# Select Calories and macros, then Cancel: nothing is saved
+- tapOn: { id: tracking-option-macros }
+- assertVisible: { id: tracking-option-macros, checked: true }
+- assertVisible: { id: tracking-option-blocks, checked: false }
+- tapOn: { id: tracking-cancel }
+- extendedWaitUntil:
+    notVisible: { id: tracking-dialog }
+    timeout: 5000
+- assertVisible: { id: profile-tracking-value, text: "Blocks" }
+
+- back
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-blocks-title, text: "Blocks today" }
+    timeout: 10000
+- assertNotVisible: { id: nutrition-macros-title }
+- takeScreenshot: tracking-dialog-cancel-blocks

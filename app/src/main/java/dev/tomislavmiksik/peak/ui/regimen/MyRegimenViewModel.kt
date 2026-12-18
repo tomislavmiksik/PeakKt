@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.ui.regimen
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.DayTypePlanner
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
@@ -10,6 +11,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.NonCancellable
@@ -30,6 +32,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 @HiltViewModel
 class MyRegimenViewModel @Inject constructor(
     private val repository: RegimenRepository,
+    preferences: PeakPreferencesDataSource,
 ) : BaseViewModel<MyRegimenState, MyRegimenEvent, MyRegimenAction>(initialState = MyRegimenState()) {
 
     init {
@@ -45,12 +48,17 @@ class MyRegimenViewModel @Inject constructor(
                 trySendAction(MyRegimenAction.Internal.LoadFailed)
             }
             .launchIn(viewModelScope)
+        // Blocks, or grams on the day type cards (TOM-137); falls back to Blocks on a failed read.
+        preferences.trackingFlow
+            .onEach { trySendAction(MyRegimenAction.Internal.TrackingLoaded(it)) }
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: MyRegimenAction) {
         when (action) {
             is MyRegimenAction.Internal.Loaded -> onLoaded(action.stored)
             MyRegimenAction.Internal.LoadFailed -> update { copy(isError = true) }
+            is MyRegimenAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             is MyRegimenAction.BlockSizeChanged -> changeBlockSize(action.macro, action.text)
             is MyRegimenAction.BlockSizeFocusLost -> commitBlockSize(action.macro)
             is MyRegimenAction.DayTypeClick -> openSheet(action.dayTypeId)
@@ -225,11 +233,15 @@ data class BlockCounts(val protein: Int, val carb: Int, val fat: Int) {
     }
 
     fun kcal(sizes: BlockSizes): Int = BlockCalculator.totalKcal(protein, carb, fat, sizes)
+
+    /** These blocks as grams at [sizes], for Calories and macros (TOM-137). */
+    fun grams(sizes: BlockSizes): BlockCounts =
+        BlockCounts(protein * sizes.proteinGrams, carb * sizes.carbGrams, fat * sizes.fatGrams)
 }
 
 /**
  * A day type card. [name] is null for Training and Rest (the screen names them); [blocks] is null
- * for one not set yet (after onboarding's Manual).
+ * for one not set yet (after onboarding's Manual). [grams] holds the same targets in grams.
  */
 data class DayTypeCard(
     val id: String,
@@ -237,6 +249,7 @@ data class DayTypeCard(
     val blocks: BlockCounts?,
     val kcal: Int?,
     val inputs: CalculatorInputs? = null,
+    val grams: BlockCounts? = null,
 ) {
     val isBuiltIn: Boolean get() = BuiltInDayType.entries.any { it.id == id }
 }
@@ -269,6 +282,7 @@ data class MyRegimenState(
     val sheet: DayTypeSheet? = null,
     val isConfirmingDelete: Boolean = false,
     val isPickingTime: Boolean = false,
+    val tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
     val sizes: BlockSizes get() = stored?.sizes ?: BlockSizes.DEFAULT
 
@@ -328,7 +342,7 @@ private fun DayTypeCard.reservedNames(): List<String> = when (id) {
 
 private fun DayTargets.toCard(sizes: BlockSizes): DayTypeCard {
     val blocks = BlockCounts(proteinBlocks, carbBlocks, fatBlocks)
-    return DayTypeCard(dayTypeId, name, blocks, blocks.kcal(sizes), inputs)
+    return DayTypeCard(dayTypeId, name, blocks, blocks.kcal(sizes), inputs, blocks.grams(sizes))
 }
 
 private operator fun BlockSizes.get(macro: Macro): Int = when (macro) {
@@ -369,6 +383,7 @@ sealed interface MyRegimenAction {
 
     sealed interface Internal : MyRegimenAction {
         data class Loaded(val stored: Stored) : Internal
+        data class TrackingLoaded(val tracking: NutritionTracking) : Internal
         data object LoadFailed : Internal
     }
 }

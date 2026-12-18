@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: A day with nothing logged shows grams and kcal (nutrition)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+
+- assertVisible: { id: nutrition-day-chip-label, text: "Training day" }
+- assertVisible: { id: nutrition-macros-title, text: "Macros today" }
+- assertVisible: { id: nutrition-kcal, text: "~0 / 1670 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1670 kcal to go" }
+- assertVisible: { id: nutrition-protein-count, text: "0 / 100 g" }
+- assertVisible: { id: nutrition-protein-left, text: "100 g to go" }
+- assertVisible: { id: nutrition-carb-count, text: "0 / 150 g" }
+- assertVisible: { id: nutrition-carb-left, text: "150 g to go" }
+- assertVisible: { id: nutrition-fat-count, text: "0 / 50 g" }
+- assertVisible: { id: nutrition-fat-left, text: "50 g to go" }
+# No blocks
+- assertNotVisible: { id: nutrition-blocks-title }
+- assertNotVisible: "1 block = .*"
+- assertNotVisible: ".* / 4"
+- assertNotVisible: ".* / 5"
+- takeScreenshot: macros-first-day

@@ -1,0 +1,47 @@
+# From any tab: Home's avatar, Profile's Tracking row, Calories and macros, OK, then back to
+# Nutrition today (change 0011). Run it after start-on-nutrition.yaml.
+# Usage in a flow:
+#   - runFlow: ../_peak/use-macros.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn:
+    id: nav-home
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: profile-tracking
+- tapOn:
+    id: profile-tracking
+- extendedWaitUntil:
+    visible:
+      id: tracking-dialog
+    timeout: 5000
+- tapOn:
+    id: tracking-option-macros
+- tapOn:
+    id: tracking-ok
+- extendedWaitUntil:
+    visible:
+      id: profile-tracking-value
+      text: "Calories and macros"
+    timeout: 5000
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Home
+- extendedWaitUntil:
+    visible:
+      id: nav-nutrition
+    timeout: 10000
+- tapOn:
+    id: nav-nutrition
+- extendedWaitUntil:
+    visible:
+      id: nutrition-macros-title
+    timeout: 10000

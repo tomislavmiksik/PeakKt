@@ -53,6 +53,7 @@ import dev.tomislavmiksik.peak.core.domain.model.AppVersion
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitFormat
@@ -70,7 +71,9 @@ import dev.tomislavmiksik.peak.ui.profile.components.EditGoalSheet
 import dev.tomislavmiksik.peak.ui.profile.components.EditProfileSheet
 import dev.tomislavmiksik.peak.ui.profile.components.HealthConnectRow
 import dev.tomislavmiksik.peak.ui.profile.components.SettingsRow
+import dev.tomislavmiksik.peak.ui.profile.components.TrackingDialog
 import dev.tomislavmiksik.peak.ui.profile.components.UnitsDialog
+import dev.tomislavmiksik.peak.ui.profile.components.label
 import dev.tomislavmiksik.peak.ui.profile.components.unitsSummary
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import kotlinx.coroutines.launch
@@ -211,7 +214,7 @@ private fun ProfileContent(
                 else -> {
                     HeaderCard(user, state.units, state.latestWeightKg, onAction, horizontal)
                     GoalsCard(user, state.units, onAction, horizontal)
-                    NutritionCard(onOpenMyRegimen, horizontal)
+                    NutritionCard(state.tracking, onOpenMyRegimen, onAction, horizontal)
                     DataCard(state.healthConnect, state.units, onAction, horizontal)
                     AboutCard(state.version, onAction, horizontal)
                 }
@@ -223,6 +226,11 @@ private fun ProfileContent(
         is ProfileEditor.Profile -> EditProfileSheet(editor, onAction)
         is ProfileEditor.Goal -> EditGoalSheet(editor, onAction)
         is ProfileEditor.UnitsDraft -> UnitsDialog(editor.units, onAction)
+        ProfileEditor.Tracking -> TrackingDialog(
+            current = state.tracking,
+            onConfirm = { onAction(ProfileAction.TrackingPicked(it)) },
+            onDismiss = { onAction(ProfileAction.TrackingDismiss) },
+        )
         null -> Unit
     }
 }
@@ -360,7 +368,12 @@ private fun GoalsCard(user: User, units: Units, onAction: (ProfileAction) -> Uni
 // region Nutrition, Data, About
 
 @Composable
-private fun NutritionCard(onOpenMyRegimen: () -> Unit, modifier: Modifier) {
+private fun NutritionCard(
+    tracking: NutritionTracking,
+    onOpenMyRegimen: () -> Unit,
+    onAction: (ProfileAction) -> Unit,
+    modifier: Modifier,
+) {
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_nutrition))
         SettingsRow(
@@ -369,11 +382,13 @@ private fun NutritionCard(onOpenMyRegimen: () -> Unit, modifier: Modifier) {
             tag = "profile-my-regimen",
             onClick = onOpenMyRegimen,
         )
-        // TOM-137.
-        ComingSoonRow(
+        // Blocks, or Calories and macros (TOM-137).
+        SettingsRow(
             title = stringResource(R.string.profile_tracking),
             subtitle = stringResource(R.string.profile_tracking_sub),
+            value = tracking.label(),
             tag = "profile-tracking",
+            onClick = { onAction(ProfileAction.TrackingClick) },
         )
     }
 }
@@ -485,6 +500,15 @@ private fun ProfileImperialPreview() = ProfilePreview(
         latestWeightKg = 94.1,
     ),
 )
+
+@PreviewLightDark
+@Composable
+private fun ProfileMacrosPreview() = ProfilePreview(previewState().copy(tracking = NutritionTracking.Macros))
+
+@PreviewLightDark
+@Composable
+private fun ProfileTrackingDialogPreview() =
+    ProfilePreview(previewState().copy(editor = ProfileEditor.Tracking))
 
 @PreviewLightDark
 @Composable

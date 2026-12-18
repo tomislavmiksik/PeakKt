@@ -8,6 +8,10 @@ import dev.tomislavmiksik.peak.core.domain.model.AppVersion
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.testing.InMemoryDataStore
+import kotlinx.coroutines.flow.first
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
@@ -44,6 +48,7 @@ class ProfileViewModelTest {
     private val healthConnect = FakeHealthConnectRepository()
     private val clock = MutableClock(Instant.parse("2026-12-18T10:00:00Z"))
     private val version = AppVersion("1.0.0", 1)
+    private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -52,7 +57,7 @@ class ProfileViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.loaded(): ProfileViewModel =
-        ProfileViewModel(users, measurements, healthConnect, clock, version).also {
+        ProfileViewModel(users, measurements, healthConnect, preferences, clock, version).also {
             it.trySendAction(ProfileAction.Resumed)
             advanceUntilIdle()
         }
@@ -71,6 +76,23 @@ class ProfileViewModelTest {
     private val ProfileViewModel.state get() = stateFlow.value
     private val ProfileViewModel.profileEditor get() = state.editor as ProfileEditor.Profile
     private val ProfileViewModel.goalEditor get() = state.editor as ProfileEditor.Goal
+
+    @Test
+    fun `Tracking shows Blocks, Cancel keeps it, and OK saves Calories and macros`() = runTest(dispatcher) {
+        val viewModel = loaded()
+        assertEquals(NutritionTracking.Blocks, viewModel.state.tracking)
+
+        act(viewModel, ProfileAction.TrackingClick)
+        assertEquals(ProfileEditor.Tracking, viewModel.state.editor)
+        act(viewModel, ProfileAction.TrackingDismiss)
+        assertNull(viewModel.state.editor)
+        assertEquals(NutritionTracking.Blocks, preferences.trackingFlow.first())
+
+        act(viewModel, ProfileAction.TrackingClick, ProfileAction.TrackingPicked(NutritionTracking.Macros))
+        assertNull(viewModel.state.editor)
+        assertEquals(NutritionTracking.Macros, viewModel.state.tracking)
+        assertEquals(NutritionTracking.Macros, preferences.trackingFlow.first())
+    }
 
     @Test
     fun `a new install shows the default goals, units, version and Health Connect`() = runTest(dispatcher) {

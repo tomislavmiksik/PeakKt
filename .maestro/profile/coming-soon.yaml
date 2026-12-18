@@ -4,15 +4,7 @@ tags: [profile]
 # Scenario: Later rows say Coming soon and do nothing (profile)
 - runFlow: ../_peak/open-profile.yaml
 
-# Tracking
-- scrollUntilVisible:
-    element:
-      id: profile-tracking
-- assertVisible: { id: profile-tracking-coming-soon, text: "Coming soon" }
-- tapOn:
-    id: profile-tracking
-# Still on Profile: nothing opened
-- assertVisible: { id: profile-tracking-coming-soon }
+# Tracking is built (TOM-137): .maestro/nutrition/tracking-dialog.yaml covers its row.
 
 # Back up to Google Drive: switch off and disabled
 - scrollUntilVisible:

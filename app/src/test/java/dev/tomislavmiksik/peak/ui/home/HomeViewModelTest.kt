@@ -9,6 +9,9 @@ import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionRepository
@@ -55,6 +58,7 @@ class HomeViewModelTest {
     private val measurements = FakeMeasurementRepository()
     private val nutrition = FakeNutritionRepository()
     private val user = FakeUserRepository()
+    private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
 
     // Sunday evening, so the day after is a new week too.
     private val clock = MutableClock(Instant.parse("2026-12-06T20:00:00Z"))
@@ -66,7 +70,7 @@ class HomeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): Pair<HomeViewModel, List<HomeEvent>> {
-        val viewModel = HomeViewModel(healthConnect, measurements, user, nutrition, clock)
+        val viewModel = HomeViewModel(healthConnect, measurements, user, nutrition, preferences, clock)
         val events = mutableListOf<HomeEvent>()
         // Unconfined: advanceUntilIdle() doesn't run background work, so collect eagerly.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -279,6 +283,32 @@ class HomeViewModelTest {
         assertEquals(MacroBlocks(0.0, 5, 30), card.carbs)
         assertEquals(MacroBlocks(0.5, 5, 10), card.fat)
         assertFalse(card.isEmpty)
+    }
+
+    @Test
+    fun `in Calories and macros the nutrition card shows grams and kcal`() = runTest(dispatcher) {
+        preferences.setTracking(NutritionTracking.Macros)
+        val (viewModel, _) = createViewModel()
+        nutrition.day.value = NutritionDay(
+            date = LocalDate.of(2026, 12, 6),
+            dayTypeId = BuiltInDayType.Training.id,
+            targets = BlockTargets(4, 5, 5, BlockSizes.DEFAULT),
+            eaten = MacroGrams(protein = 25.0, fat = 5.0),
+            buttons = null,
+            movedFrom = null,
+        )
+        advanceUntilIdle()
+
+        val card = requireNotNull(viewModel.stateFlow.value.nutrition)
+        assertEquals(NutritionTracking.Macros, card.tracking)
+        assertEquals(listOf(25.0, 0.0, 5.0), listOf(card.protein, card.carbs, card.fat).map { it.eatenGrams })
+        assertEquals(listOf(100, 150, 50), listOf(card.protein, card.carbs, card.fat).map { it.targetGrams })
+        assertEquals(170, card.estimateKcal)
+        assertEquals(1670, card.targetKcal)
+
+        preferences.setTracking(NutritionTracking.Blocks)
+        advanceUntilIdle()
+        assertEquals(NutritionTracking.Blocks, viewModel.stateFlow.value.nutrition?.tracking)
     }
 
     @Test

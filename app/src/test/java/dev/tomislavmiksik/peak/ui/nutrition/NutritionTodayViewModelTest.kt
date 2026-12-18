@@ -8,6 +8,9 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
+import dev.tomislavmiksik.peak.testing.InMemoryDataStore
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.testing.MutableClock
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +56,7 @@ class NutritionTodayViewModelTest {
         db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
     )
     private val regimenRepository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
+    private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -75,7 +79,7 @@ class NutritionTodayViewModelTest {
     }
 
     private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
-        val viewModel = NutritionViewModel(repository, regimenRepository, clock).also { viewModels += it }
+        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock).also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.eventFlow.collect { events += it }
@@ -124,6 +128,35 @@ class NutritionTodayViewModelTest {
             listOf(Macro.Protein to 1.0, Macro.Carb to 0.5),
             events.filterIsInstance<NutritionEvent.ShowLogged>().map { it.macro to it.blocks },
         )
+    }
+
+    @Test
+    fun `in Calories and macros the rows carry grams against target grams`() = vmTest {
+        preferences.setTracking(NutritionTracking.Macros)
+        val (viewModel, events) = createViewModel()
+        assertEquals(NutritionTracking.Macros, viewModel.stateFlow.value.tracking)
+        assertEquals(listOf(100, 150, 50), viewModel.loaded.rows.map { it.targetGrams })
+
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Carb, 0.5))
+        runCurrent()
+
+        val day = viewModel.loaded
+        assertEquals(listOf(25.0, 15.0, 0.0), day.rows.map { it.eatenGrams })
+        assertEquals(180, day.estimateKcal)
+        assertEquals(1670, day.targetKcal)
+        assertEquals(mapOf(Macro.Protein to 25.0, Macro.Carb to 15.0, Macro.Fat to 0.0), day.logged?.grams)
+        assertEquals(
+            listOf(25.0, 15.0),
+            events.filterIsInstance<NutritionEvent.ShowLogged>().map { it.grams },
+        )
+
+        // Switching back shows the same log in blocks.
+        preferences.setTracking(NutritionTracking.Blocks)
+        runCurrent()
+        assertEquals(NutritionTracking.Blocks, viewModel.stateFlow.value.tracking)
+        assertEquals(listOf(1.0, 0.5, 0.0), viewModel.loaded.rows.map { it.eaten })
     }
 
     @Test
@@ -241,6 +274,7 @@ class NutritionTodayViewModelTest {
                 }
             },
             regimenRepository,
+            preferences,
             clock,
         ).also { viewModels += it }
         runCurrent()

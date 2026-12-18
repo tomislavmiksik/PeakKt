@@ -7,6 +7,7 @@ import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import java.time.DayOfWeek
 import java.time.Instant
@@ -80,24 +81,31 @@ data class TodayTiles(
     }
 }
 
-/** Block counts for Home's Nutrition today card. */
+/**
+ * Home's Nutrition today card: blocks, or grams and kcal when [tracking] is Macros (TOM-137).
+ * [estimateKcal] and [targetKcal] are the same numbers Nutrition today shows.
+ */
 data class NutritionToday(
     val dayKind: DayKind,
     val windowEnd: String?,
     val protein: MacroBlocks,
     val carbs: MacroBlocks,
     val fat: MacroBlocks,
+    val tracking: NutritionTracking = NutritionTracking.Blocks,
+    val estimateKcal: Int = 0,
+    val targetKcal: Int = 0,
 ) {
     val isEmpty: Boolean get() = protein.eaten + carbs.eaten + fat.eaten == 0.0
 }
 
 /** Home's card for [NutritionDay]; null when there is no target to count against yet. */
-fun NutritionDay.toNutritionToday(): NutritionToday? {
+fun NutritionDay.toNutritionToday(tracking: NutritionTracking = NutritionTracking.Blocks): NutritionToday? {
     val targets = targets ?: return null
     fun blocks(macro: Macro) = MacroBlocks(
         eaten = BlockCalculator.toBlocks(eaten[macro], targets.gramsPerBlock(macro)) ?: 0.0,
         target = targets[macro],
         gramsPerBlock = targets.gramsPerBlock(macro),
+        eatenGrams = eaten[macro],
     )
     return NutritionToday(
         dayKind = when (dayTypeId) {
@@ -110,10 +118,21 @@ fun NutritionDay.toNutritionToday(): NutritionToday? {
         protein = blocks(Macro.Protein),
         carbs = blocks(Macro.Carb),
         fat = blocks(Macro.Fat),
+        tracking = tracking,
+        estimateKcal = BlockCalculator.estimateKcal(eaten),
+        targetKcal = BlockCalculator.totalKcal(targets.protein, targets.carb, targets.fat, targets.sizes),
     )
 }
 
-data class MacroBlocks(val eaten: Double, val target: Int, val gramsPerBlock: Int)
+/** One macro on Home's card: [eaten] in blocks and [eatenGrams] in grams, against [target] blocks. */
+data class MacroBlocks(
+    val eaten: Double,
+    val target: Int,
+    val gramsPerBlock: Int,
+    val eatenGrams: Double = eaten * gramsPerBlock,
+) {
+    val targetGrams: Int get() = target * gramsPerBlock
+}
 
 data class DaySteps(
     val date: LocalDate,

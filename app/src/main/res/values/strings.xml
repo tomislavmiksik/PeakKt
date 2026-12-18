@@ -190,6 +190,16 @@
     <string name="units_ok">OK</string>
     <string name="units_cancel">Cancel</string>
 
+    <!-- Tracking dialog (TOM-137) -->
+    <string name="tracking_title">Tracking</string>
+    <string name="tracking_blocks">Blocks</string>
+    <string name="tracking_blocks_description">Count P, C and F blocks. Best with a regimen.</string>
+    <string name="tracking_macros">Calories and macros</string>
+    <string name="tracking_macros_description">Grams and kcal, as most food trackers show them.</string>
+    <string name="tracking_note">Your logs stay the same. Only how Peak shows them changes.</string>
+    <string name="tracking_ok">OK</string>
+    <string name="tracking_cancel">Cancel</string>
+
     <!-- Steps -->
     <string name="steps_title">Steps</string>
     <string name="steps_daily_goal">Daily Goal</string>
@@ -286,6 +296,8 @@
     <string name="home_nutrition_carbs">Carbs</string>
     <string name="home_nutrition_fat">Fat</string>
     <string name="home_nutrition_of">/ %1$s</string>
+    <string name="home_nutrition_of_grams">/ %1$s g</string>
+    <string name="home_nutrition_kcal">~%1$d / %2$d kcal</string>
     <string name="home_nutrition_empty">Nothing logged yet. Your first meal sets the pace for the day.</string>
     <string name="home_nutrition_log_first">Log first meal</string>
     <string name="home_weight_title">Weekly average weight</string>
@@ -332,6 +344,11 @@
     <string name="nutrition_edit_regimen">Edit my regimen</string>
     <string name="nutrition_moved_notice">%1$s\'s training moved to today</string>
     <string name="nutrition_blocks_title">Blocks today</string>
+    <string name="nutrition_macros_title">Macros today</string>
+    <string name="nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="nutrition_kcal_to_go">%1$d kcal to go</string>
+    <string name="nutrition_kcal_over_goal">%1$d kcal over goal</string>
+    <string name="nutrition_kcal_bar_description">%1$d of %2$d kcal</string>
     <string name="nutrition_estimate">~%1$d / %2$d kcal · %3$d g protein</string>
     <string name="nutrition_macro_protein">Protein</string>
     <string name="nutrition_macro_carb">Carbs</string>
@@ -342,11 +359,21 @@
     <string name="nutrition_macro_protein_lower">protein</string>
     <string name="nutrition_macro_carb_lower">carb</string>
     <string name="nutrition_macro_fat_lower">fat</string>
+    <string name="nutrition_macro_protein_mass">protein</string>
+    <string name="nutrition_macro_carb_mass">carbs</string>
+    <string name="nutrition_macro_fat_mass">fat</string>
     <string name="nutrition_block_size">1 block = %1$d g</string>
     <string name="nutrition_count">%1$s / %2$d</string>
     <string name="nutrition_to_go">%1$s to go</string>
     <string name="nutrition_goal_reached">Goal reached</string>
     <string name="nutrition_over_goal">%1$s over goal</string>
+    <string name="nutrition_grams_count">%1$s / %2$d g</string>
+    <string name="nutrition_grams_to_go">%1$s g to go</string>
+    <string name="nutrition_grams_over_goal">%1$s g over goal</string>
+    <string name="nutrition_grams_bar_description">%1$s of %2$d g %3$s</string>
+    <string name="nutrition_plus_grams">+%1$s g</string>
+    <string name="nutrition_minus_grams_description">Remove %1$s g %2$s</string>
+    <string name="nutrition_plus_grams_description">Add %1$s g %2$s</string>
     <string name="nutrition_minus">−</string>
     <string name="nutrition_plus_half">+½</string>
     <string name="nutrition_plus_one">+1</string>
@@ -359,12 +386,15 @@
     <string name="nutrition_logged_title">Logged today</string>
     <string name="nutrition_logged_buttons">Added with buttons</string>
     <string name="nutrition_logged_block">%1$s %2$s</string>
+    <string name="nutrition_logged_grams">%1$s g %2$s</string>
     <string name="nutrition_logged_empty_title">Nothing logged yet</string>
     <string name="nutrition_logged_empty_body">Log your first meal, or add blocks directly with the buttons above.</string>
     <string name="nutrition_log_first">Log first meal</string>
     <string name="nutrition_add_food">Add food</string>
     <string name="nutrition_snackbar_logged">Logged: +%1$s %2$s</string>
     <string name="nutrition_snackbar_removed">Removed: %1$s %2$s</string>
+    <string name="nutrition_snackbar_logged_grams">Logged: +%1$s g %2$s</string>
+    <string name="nutrition_snackbar_removed_grams">Removed: %1$s g %2$s</string>
     <string name="nutrition_snackbar_failed">Couldn\'t save. Try again.</string>
     <string name="nutrition_undo">Undo</string>
     <string name="nutrition_error">Couldn\'t load today\'s blocks.</string>
@@ -385,11 +415,13 @@
     <string name="regimen_block_grams_suffix">g</string>
     <string name="regimen_block_error">Enter 1 to 100 g</string>
     <string name="regimen_block_note">Changes apply from today. Past days stay accurate because logs are stored in grams.</string>
+    <string name="regimen_block_note_macros">Day type targets are counted in blocks of these sizes.</string>
     <string name="regimen_day_types">Day types</string>
     <string name="regimen_new_day_type">New day type</string>
     <string name="regimen_kcal">~%1$d kcal</string>
     <string name="regimen_not_set">Not set</string>
     <string name="regimen_block_chip">%1$d %2$s</string>
+    <string name="regimen_grams_chip">%1$d g %2$s</string>
     <string name="regimen_edit_action">edit</string>
     <string name="regimen_schedule">Weekly schedule</string>
     <string name="regimen_schedule_note">Tap a day to move it to the next day type.</string>

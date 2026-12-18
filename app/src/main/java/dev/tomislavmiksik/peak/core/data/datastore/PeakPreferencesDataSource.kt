@@ -4,11 +4,15 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 import javax.inject.Inject
 
 class PeakPreferencesDataSource @Inject constructor(
@@ -17,6 +21,7 @@ class PeakPreferencesDataSource @Inject constructor(
     companion object {
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val DISTANCE_UNIT_KEY = stringPreferencesKey("distance_unit")
+        private val NUTRITION_TRACKING_KEY = stringPreferencesKey("nutrition_tracking")
     }
 
     /** Kilometres until the person picks miles; an unknown stored value also reads as km. */
@@ -41,6 +46,23 @@ class PeakPreferencesDataSource @Inject constructor(
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { preferences ->
             preferences[ONBOARDING_COMPLETED_KEY] = completed
+        }
+    }
+
+    /**
+     * Blocks until the person picks Calories and macros (TOM-137). A missing or unknown value, or
+     * a failed read, shows Blocks: it's how Peak displays nutrition, not data that can be lost.
+     */
+    val trackingFlow: Flow<NutritionTracking> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { preferences ->
+            NutritionTracking.entries.firstOrNull { it.name == preferences[NUTRITION_TRACKING_KEY] }
+                ?: NutritionTracking.Blocks
+        }
+
+    suspend fun setTracking(tracking: NutritionTracking) {
+        dataStore.edit { preferences ->
+            preferences[NUTRITION_TRACKING_KEY] = tracking.name
         }
     }
 }
