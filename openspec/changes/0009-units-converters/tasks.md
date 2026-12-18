@@ -16,7 +16,7 @@
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 Add a line to CHANGELOG.md under Unreleased, for the people who use the app, ending with the ticket ID
+- [x] 4.1 Add a line to CHANGELOG.md under Unreleased, for the people who use the app, ending with the ticket ID
 - [ ] 4.2 Run the project's checks (`./gradlew testDevDebugUnitTest detekt`); they pass
 - [ ] 4.3 Verify on Android (verify-change skill); link the report under Notes
 

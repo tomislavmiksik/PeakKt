@@ -21,6 +21,9 @@ numbers by hand.
   Refeed, plan the week, and set the time of your last meal (TOM-105, TOM-118)
 - Nutrition today: the day chip lets you pick any of your day types for today, opens My
   regimen, and shows your last meal time next to it (TOM-118)
+- Weight in kg or lb, height in cm or feet and inches, and distance in km or mi, each set
+  on its own; Home's weight and climb cards follow them. You pick them in Profile once it
+  arrives (TOM-136)
 
 ### Fixed
 
