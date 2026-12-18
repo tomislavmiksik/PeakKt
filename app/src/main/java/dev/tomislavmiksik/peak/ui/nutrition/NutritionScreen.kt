@@ -58,6 +58,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import dev.tomislavmiksik.peak.core.domain.GramFormat
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -70,6 +72,8 @@ import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.DayChip
 import dev.tomislavmiksik.peak.ui.nutrition.components.LoggedTodayCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.MacrosCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.massName
 import dev.tomislavmiksik.peak.ui.nutrition.components.MovedTrainingNotice
 import dev.tomislavmiksik.peak.ui.nutrition.components.QuickLogCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.shortName
@@ -95,6 +99,7 @@ fun NutritionScreen(
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.nutrition_undo)
     val shortNames = Macro.entries.associateWith { it.shortName() }
+    val massNames = Macro.entries.associateWith { it.massName() }
 
     EventsEffect(viewModel) { event ->
         when (event) {
@@ -108,12 +113,28 @@ fun NutritionScreen(
             }
 
             is NutritionEvent.ShowLogged -> scope.launch {
-                val amount = BlockFormat.format(abs(event.blocks))
-                val message = context.getString(
-                    if (event.blocks > 0) R.string.nutrition_snackbar_logged else R.string.nutrition_snackbar_removed,
-                    amount,
-                    shortNames.getValue(event.macro),
-                )
+                // "Logged: +1 P" with blocks, "Logged: +25 g protein" in Calories and macros (TOM-137).
+                val message = if (state.tracking == NutritionTracking.Macros) {
+                    context.getString(
+                        if (event.grams > 0) {
+                            R.string.nutrition_snackbar_logged_grams
+                        } else {
+                            R.string.nutrition_snackbar_removed_grams
+                        },
+                        GramFormat.format(abs(event.grams)),
+                        massNames.getValue(event.macro),
+                    )
+                } else {
+                    context.getString(
+                        if (event.blocks > 0) {
+                            R.string.nutrition_snackbar_logged
+                        } else {
+                            R.string.nutrition_snackbar_removed
+                        },
+                        BlockFormat.format(abs(event.blocks)),
+                        shortNames.getValue(event.macro),
+                    )
+                }
                 // Each tap replaces the last snackbar, so only the latest tap can be undone.
                 snackbarHostState.currentSnackbarData?.dismiss()
                 val result = snackbarHostState.showSnackbar(
@@ -247,14 +268,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
         }
     }
     item(key = "blocks") {
-        BlocksCard(
-            rows = content.rows,
-            estimateKcal = content.estimateKcal,
-            targetKcal = content.targetKcal,
-            proteinGrams = content.proteinGrams,
-            onAdjust = { macro, blocks -> onAction(NutritionAction.Adjust(macro, blocks)) },
-            modifier = horizontal,
-        )
+        val onAdjust = { macro: Macro, blocks: Double -> onAction(NutritionAction.Adjust(macro, blocks)) }
+        when (state.tracking) {
+            NutritionTracking.Blocks -> BlocksCard(
+                rows = content.rows,
+                estimateKcal = content.estimateKcal,
+                targetKcal = content.targetKcal,
+                proteinGrams = content.proteinGrams,
+                onAdjust = onAdjust,
+                modifier = horizontal,
+            )
+
+            NutritionTracking.Macros -> MacrosCard(
+                rows = content.rows,
+                estimateKcal = content.estimateKcal,
+                targetKcal = content.targetKcal,
+                onAdjust = onAdjust,
+                modifier = horizontal,
+            )
+        }
     }
     item(key = "quick-log") { QuickLogCard(modifier = horizontal) }
     item(key = "logged") {
@@ -262,6 +294,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             logged = content.logged,
             onLogFirstMealClick = { onAction(NutritionAction.AddFoodClick) },
             modifier = horizontal,
+            tracking = state.tracking,
         )
     }
 }
@@ -412,7 +445,11 @@ private fun previewLoaded(
         targetKcal = if (dayKind == DayKind.Rest) 1430 else 1670,
         proteinGrams = protein * 25,
         logged = if (protein + carb + fat > 0) {
-            LoggedButtons(mapOf(Macro.Protein to protein, Macro.Carb to carb, Macro.Fat to fat), LocalTime.of(13, 5))
+            LoggedButtons(
+                blocks = mapOf(Macro.Protein to protein, Macro.Carb to carb, Macro.Fat to fat),
+                at = LocalTime.of(13, 5),
+                grams = mapOf(Macro.Protein to protein * 25, Macro.Carb to carb * 30, Macro.Fat to fat * 10),
+            )
         } else {
             null
         },
@@ -446,6 +483,31 @@ private fun NutritionRestMovedPreview() = PeakPreview {
 @Composable
 private fun NutritionRestPreview() = PeakPreview {
     NutritionContent(state = previewLoaded(dayKind = DayKind.Rest), onAction = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NutritionMacrosPreview() = PeakPreview {
+    NutritionContent(state = previewLoaded().copy(tracking = NutritionTracking.Macros), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionMacrosFirstDayPreview() = PeakPreview {
+    NutritionContent(
+        state = previewLoaded(protein = 0.0, carb = 0.0).copy(tracking = NutritionTracking.Macros),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionMacrosOverGoalPreview() = PeakPreview {
+    NutritionContent(
+        state = previewLoaded(protein = 5.0, carb = 5.0, fat = 2.5).copy(tracking = NutritionTracking.Macros),
+        onAction = {},
+    )
 }
 
 @PreviewLightDark

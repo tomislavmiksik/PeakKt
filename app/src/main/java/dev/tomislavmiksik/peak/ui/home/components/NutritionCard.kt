@@ -27,6 +27,9 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import dev.tomislavmiksik.peak.core.domain.GramFormat
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.nutrition.components.ProgressBar
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +38,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
 import dev.tomislavmiksik.peak.ui.home.model.NutritionToday
@@ -128,6 +134,7 @@ fun NutritionCard(
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_protein),
                 blocks = nutrition.protein,
+                tracking = nutrition.tracking,
                 tag = "home-nutrition-protein",
                 colors = Macro.Protein.colors(),
                 modifier = Modifier.weight(1f),
@@ -135,6 +142,7 @@ fun NutritionCard(
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_carbs),
                 blocks = nutrition.carbs,
+                tracking = nutrition.tracking,
                 tag = "home-nutrition-carb",
                 colors = Macro.Carb.colors(),
                 modifier = Modifier.weight(1f),
@@ -142,9 +150,19 @@ fun NutritionCard(
             MacroColumn(
                 label = stringResource(R.string.home_nutrition_fat),
                 blocks = nutrition.fat,
+                tracking = nutrition.tracking,
                 tag = "home-nutrition-fat",
                 colors = Macro.Fat.colors(),
                 modifier = Modifier.weight(1f),
+            )
+        }
+        // Calories and macros: the day's kcal under the columns, as Nutrition today shows them.
+        if (nutrition.tracking == NutritionTracking.Macros) {
+            Text(
+                text = stringResource(R.string.home_nutrition_kcal, nutrition.estimateKcal, nutrition.targetKcal),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("home-nutrition-kcal"),
             )
         }
     }
@@ -157,7 +175,9 @@ private fun MacroColumn(
     colors: ColorFamily,
     tag: String,
     modifier: Modifier = Modifier,
+    tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
+    val inGrams = tracking == NutritionTracking.Macros
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
@@ -169,7 +189,7 @@ private fun MacroColumn(
         )
         Text(
             text = buildAnnotatedString {
-                append(BlockFormat.format(blocks.eaten))
+                append(if (inGrams) GramFormat.format(blocks.eatenGrams) else BlockFormat.format(blocks.eaten))
                 append(' ')
                 withStyle(
                     SpanStyle(
@@ -177,19 +197,32 @@ private fun MacroColumn(
                         fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
-                ) { append(stringResource(R.string.home_nutrition_of, blocks.target.toString())) }
+                ) {
+                    append(
+                        if (inGrams) {
+                            stringResource(R.string.home_nutrition_of_grams, blocks.targetGrams.toString())
+                        } else {
+                            stringResource(R.string.home_nutrition_of, blocks.target.toString())
+                        },
+                    )
+                }
             },
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
             modifier = Modifier.testTag(tag),
         )
-        // The same pips as Nutrition today: one per block, striped past the goal.
-        Pips(eaten = blocks.eaten, target = blocks.target, colors = colors)
-        Text(
-            text = stringResource(R.string.nutrition_block_size, blocks.gramsPerBlock),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("$tag-size"),
-        )
+        if (inGrams) {
+            // The same bar as Macros today: grams against the target, striped past the goal.
+            ProgressBar(value = blocks.eatenGrams, target = blocks.targetGrams.toDouble(), colors = colors)
+        } else {
+            // The same pips as Nutrition today: one per block, striped past the goal.
+            Pips(eaten = blocks.eaten, target = blocks.target, colors = colors)
+            Text(
+                text = stringResource(R.string.nutrition_block_size, blocks.gramsPerBlock),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("$tag-size"),
+            )
+        }
     }
 }
 
@@ -235,6 +268,47 @@ private fun NutritionCard_overGoal_preview() {
             )
         }
     }
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NutritionCard_macros_preview() = PeakPreview {
+    NutritionCard(
+        nutrition = NutritionToday(
+            dayKind = DayKind.Training,
+            windowEnd = null,
+            protein = MacroBlocks(eaten = 1.0, target = 4, gramsPerBlock = 25),
+            carbs = MacroBlocks(eaten = 0.0, target = 5, gramsPerBlock = 30),
+            fat = MacroBlocks(eaten = 0.5, target = 5, gramsPerBlock = 10),
+            tracking = NutritionTracking.Macros,
+            estimateKcal = 170,
+            targetKcal = 1670,
+        ),
+        onClick = {},
+        onLogFirstMealClick = {},
+        modifier = Modifier.padding(PeakSpacing.lg),
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionCard_macrosOverGoal_preview() = PeakPreview {
+    NutritionCard(
+        nutrition = NutritionToday(
+            dayKind = DayKind.Rest,
+            windowEnd = "17:30",
+            protein = MacroBlocks(eaten = 5.0, target = 4, gramsPerBlock = 25),
+            carbs = MacroBlocks(eaten = 0.5, target = 4, gramsPerBlock = 30),
+            fat = MacroBlocks(eaten = 1.6, target = 4, gramsPerBlock = 10),
+            tracking = NutritionTracking.Macros,
+            estimateKcal = 220,
+            targetKcal = 1430,
+        ),
+        onClick = {},
+        onLogFirstMealClick = {},
+        modifier = Modifier.padding(PeakSpacing.lg),
+    )
 }
 
 @Preview(widthDp = 390)

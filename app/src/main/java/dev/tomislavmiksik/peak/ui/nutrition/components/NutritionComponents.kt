@@ -52,6 +52,8 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import dev.tomislavmiksik.peak.core.domain.GramFormat
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
@@ -212,17 +214,26 @@ fun BlocksCard(
     }
 }
 
-/** One macro: name and block size, count against target, pips, what's left, and the buttons. */
+/**
+ * One macro: name and block size, count against target, pips, what's left, and the buttons. In
+ * Calories and macros ([tracking]), grams against target grams with a bar instead of pips, and
+ * the buttons labelled with the grams they add (TOM-137); they still add half or one block.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MacroRowItem(
     row: MacroRow,
     onAdjust: (Double) -> Unit,
     modifier: Modifier = Modifier,
+    tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
     val tag = "nutrition-${row.macro.tagName}"
     val colors = row.macro.colors()
     val name = row.macro.lowerName()
+    val inGrams = tracking == NutritionTracking.Macros
+    val halfGrams = GramFormat.format(row.gramsPerBlock * HALF)
+    val oneGrams = GramFormat.format(row.gramsPerBlock.toDouble())
+    val massName = row.macro.massName()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -230,7 +241,8 @@ fun MacroRowItem(
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
-                text = stringResource(R.string.nutrition_block_size, row.gramsPerBlock),
+                // Calories and macros counts grams, so the block size isn't shown.
+                text = if (inGrams) "" else stringResource(R.string.nutrition_block_size, row.gramsPerBlock),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -238,23 +250,44 @@ fun MacroRowItem(
                     .weight(1f),
             )
             Text(
-                text = stringResource(R.string.nutrition_count, BlockFormat.format(row.eaten), row.target),
+                text = if (inGrams) {
+                    stringResource(R.string.nutrition_grams_count, GramFormat.format(row.eatenGrams), row.targetGrams)
+                } else {
+                    stringResource(R.string.nutrition_count, BlockFormat.format(row.eaten), row.target)
+                },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.testTag("$tag-count"),
             )
         }
-        val pipsDescription = stringResource(
-            R.string.nutrition_pips_description,
-            BlockFormat.format(row.eaten),
-            row.target,
-            name,
-        )
-        Pips(
-            eaten = row.eaten,
-            target = row.target,
-            colors = colors,
-            modifier = Modifier.clearAndSetSemantics { contentDescription = pipsDescription },
-        )
+        if (inGrams) {
+            val barDescription = stringResource(
+                R.string.nutrition_grams_bar_description,
+                GramFormat.format(row.eatenGrams),
+                row.targetGrams,
+                massName,
+            )
+            ProgressBar(
+                value = row.eatenGrams,
+                target = row.targetGrams.toDouble(),
+                colors = colors,
+                modifier = Modifier
+                    .testTag("$tag-bar")
+                    .clearAndSetSemantics { contentDescription = barDescription },
+            )
+        } else {
+            val pipsDescription = stringResource(
+                R.string.nutrition_pips_description,
+                BlockFormat.format(row.eaten),
+                row.target,
+                name,
+            )
+            Pips(
+                eaten = row.eaten,
+                target = row.target,
+                colors = colors,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = pipsDescription },
+            )
+        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
@@ -262,7 +295,7 @@ fun MacroRowItem(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = row.leftText(),
+                text = if (inGrams) row.gramsLeftText() else row.leftText(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -271,7 +304,11 @@ fun MacroRowItem(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
                 val minHeight = Modifier.heightIn(min = PeakSpacing.touchTarget)
-                val minusDescription = stringResource(R.string.nutrition_minus_description, name)
+                val minusDescription = if (inGrams) {
+                    stringResource(R.string.nutrition_minus_grams_description, halfGrams, massName)
+                } else {
+                    stringResource(R.string.nutrition_minus_description, name)
+                }
                 OutlinedButton(
                     onClick = { onAdjust(-HALF) },
                     enabled = row.canRemove,
@@ -279,7 +316,11 @@ fun MacroRowItem(
                         .testTag("$tag-minus")
                         .semantics { contentDescription = minusDescription },
                 ) { Text(stringResource(R.string.nutrition_minus)) }
-                val halfDescription = stringResource(R.string.nutrition_plus_half_description, name)
+                val halfDescription = if (inGrams) {
+                    stringResource(R.string.nutrition_plus_grams_description, halfGrams, massName)
+                } else {
+                    stringResource(R.string.nutrition_plus_half_description, name)
+                }
                 FilledTonalButton(
                     onClick = { onAdjust(HALF) },
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -289,8 +330,20 @@ fun MacroRowItem(
                     modifier = minHeight
                         .testTag("$tag-half")
                         .semantics { contentDescription = halfDescription },
-                ) { Text(stringResource(R.string.nutrition_plus_half)) }
-                val oneDescription = stringResource(R.string.nutrition_plus_one_description, name)
+                ) {
+                    Text(
+                        if (inGrams) {
+                            stringResource(R.string.nutrition_plus_grams, halfGrams)
+                        } else {
+                            stringResource(R.string.nutrition_plus_half)
+                        },
+                    )
+                }
+                val oneDescription = if (inGrams) {
+                    stringResource(R.string.nutrition_plus_grams_description, oneGrams, massName)
+                } else {
+                    stringResource(R.string.nutrition_plus_one_description, name)
+                }
                 Button(
                     onClick = { onAdjust(1.0) },
                     colors = ButtonDefaults.buttonColors(
@@ -300,7 +353,15 @@ fun MacroRowItem(
                     modifier = minHeight
                         .testTag("$tag-plus")
                         .semantics { contentDescription = oneDescription },
-                ) { Text(stringResource(R.string.nutrition_plus_one)) }
+                ) {
+                    Text(
+                        if (inGrams) {
+                            stringResource(R.string.nutrition_plus_grams, oneGrams)
+                        } else {
+                            stringResource(R.string.nutrition_plus_one)
+                        },
+                    )
+                }
             }
         }
     }
@@ -350,7 +411,7 @@ fun Pips(
 }
 
 /** Diagonal stripes across the whole box, sized from its height so no dp values are needed. */
-private fun Modifier.stripes(color: Color): Modifier = clipToBounds().drawBehind {
+internal fun Modifier.stripes(color: Color): Modifier = clipToBounds().drawBehind {
     val step = size.height * STRIPE_STEP
     val stroke = size.height * STRIPE_WIDTH
     var x = -size.height
@@ -400,6 +461,7 @@ fun LoggedTodayCard(
     onLogFirstMealClick: () -> Unit,
     modifier: Modifier = Modifier,
     locale: Locale = Locale.getDefault(),
+    tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
         Text(stringResource(R.string.nutrition_logged_title), style = MaterialTheme.typography.titleMedium)
@@ -439,7 +501,7 @@ fun LoggedTodayCard(
                 }
                 Spacer(modifier = Modifier.width(PeakSpacing.sm))
                 Text(
-                    text = logged.blocksText(),
+                    text = if (tracking == NutritionTracking.Macros) logged.gramsText() else logged.blocksText(),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.testTag("nutrition-logged-buttons-blocks"),
                 )
@@ -506,7 +568,7 @@ fun Macro.colors(): ColorFamily = when (this) {
 
 // endregion
 
-private const val HALF = 0.5
+internal const val HALF = 0.5
 private const val EPSILON = 1e-6
 private const val STRIPE_STEP = 0.9f
 private const val STRIPE_WIDTH = 0.3f

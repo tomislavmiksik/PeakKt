@@ -67,6 +67,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -269,6 +270,13 @@ private fun BlockSizeCard(
             }
         }
         Note(stringResource(R.string.regimen_block_note))
+        // Calories and macros shows grams on the day types, still counted in these blocks (TOM-137).
+        if (state.tracking == NutritionTracking.Macros) {
+            Note(
+                text = stringResource(R.string.regimen_block_note_macros),
+                modifier = Modifier.testTag("regimen-block-note-macros"),
+            )
+        }
     }
 }
 
@@ -322,7 +330,11 @@ private fun DayTypesCard(state: MyRegimenState, onAction: (MyRegimenAction) -> U
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
         SectionTitle(stringResource(R.string.regimen_day_types))
         state.dayTypes.forEach { card ->
-            DayTypeRow(card = card, onClick = { onAction(MyRegimenAction.DayTypeClick(card.id)) })
+            DayTypeRow(
+                card = card,
+                onClick = { onAction(MyRegimenAction.DayTypeClick(card.id)) },
+                tracking = state.tracking,
+            )
         }
         TextButton(
             onClick = { onAction(MyRegimenAction.NewDayTypeClick) },
@@ -340,9 +352,16 @@ private fun DayTypesCard(state: MyRegimenState, onAction: (MyRegimenAction) -> U
 }
 
 @Composable
-internal fun DayTypeRow(card: DayTypeCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DayTypeRow(
+    card: DayTypeCard,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tracking: NutritionTracking = NutritionTracking.Blocks,
+) {
     val name = card.dayTypeName()
     val blocks = card.blocks
+    // Calories and macros shows each target in grams instead of blocks (TOM-137).
+    val grams = card.grams.takeIf { tracking == NutritionTracking.Macros }
     val editLabel = stringResource(R.string.regimen_edit_action)
     HomeCard(
         modifier = modifier.testTag("regimen-daytype-${card.id}"),
@@ -368,17 +387,20 @@ internal fun DayTypeRow(card: DayTypeCard, onClick: () -> Unit, modifier: Modifi
         }
         if (blocks != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-                Macro.entries.forEach { macro -> BlockChip(macro, blocks[macro], card.id) }
+                Macro.entries.forEach { macro ->
+                    BlockChip(macro, blocks[macro], card.id, grams = grams?.get(macro))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BlockChip(macro: Macro, count: Int, dayTypeId: String) {
+private fun BlockChip(macro: Macro, count: Int, dayTypeId: String, grams: Int? = null) {
     val colors = macro.colors()
     Text(
-        text = stringResource(R.string.regimen_block_chip, count, macro.shortName()),
+        text = grams?.let { stringResource(R.string.regimen_grams_chip, it, macro.shortName()) }
+            ?: stringResource(R.string.regimen_block_chip, count, macro.shortName()),
         style = MaterialTheme.typography.labelLarge,
         color = colors.onContainer,
         modifier = Modifier
@@ -534,7 +556,9 @@ private fun previewState(
     ),
     lastMeal: LocalTime? = LocalTime.of(17, 30),
     proteinInput: String = "25",
+    tracking: NutritionTracking = NutritionTracking.Blocks,
 ) = MyRegimenState(
+    tracking = tracking,
     isLoading = false,
     stored = Stored(
         sizes = BlockSizes.DEFAULT,
@@ -550,6 +574,13 @@ private fun previewState(
 @Composable
 private fun MyRegimenLoadedPreview() = PeakPreview {
     MyRegimenContent(state = previewState(), onAction = {}, onBack = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MyRegimenMacrosPreview() = PeakPreview {
+    MyRegimenContent(state = previewState(tracking = NutritionTracking.Macros), onAction = {}, onBack = {})
 }
 
 @PreviewLightDark
