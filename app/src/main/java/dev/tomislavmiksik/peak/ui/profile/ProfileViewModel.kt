@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.ui.profile
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
@@ -11,6 +12,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
@@ -33,12 +35,16 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 
-/** Profile and settings, its Edit profile and Edit goal sheets and the Units dialog (TOM-114, TOM-133). */
+/**
+ * Profile and settings, its Edit profile and Edit goal sheets, the Units dialog (TOM-114, TOM-133)
+ * and the Tracking dialog (TOM-137).
+ */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val measurementRepository: MeasurementRepository,
     private val healthConnectRepository: HealthConnectRepository,
+    private val preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     appVersion: AppVersion,
 ) : BaseViewModel<ProfileState, ProfileEvent, ProfileAction>(
@@ -58,6 +64,10 @@ class ProfileViewModel @Inject constructor(
                 trySendAction(ProfileAction.Internal.LoadFailed)
             }
             .launchIn(viewModelScope)
+        // The data source falls back to Blocks on a failed read.
+        preferences.trackingFlow
+            .onEach { trySendAction(ProfileAction.Internal.TrackingLoaded(it)) }
+            .launchIn(viewModelScope)
         loadLatestWeight()
     }
 
@@ -72,6 +82,9 @@ class ProfileViewModel @Inject constructor(
             ProfileAction.EditProfileClick -> openProfileEditor()
             is ProfileAction.GoalClick -> openGoalEditor(action.kind)
             ProfileAction.UnitsClick -> update { copy(editor = ProfileEditor.UnitsDraft(units)) }
+            ProfileAction.TrackingClick -> update { copy(editor = ProfileEditor.Tracking) }
+            ProfileAction.TrackingDismiss -> update { copy(editor = null) }
+            is ProfileAction.TrackingPicked -> pickTracking(action.tracking)
             ProfileAction.ConnectClick ->
                 sendEvent(ProfileEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
 
@@ -92,6 +105,7 @@ class ProfileViewModel @Inject constructor(
             }
 
             ProfileAction.Internal.LoadFailed -> update { copy(isLoading = false, isError = true) }
+            is ProfileAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             is ProfileAction.Internal.WeightLoaded -> update { copy(latestWeightKg = action.kg) }
             is ProfileAction.Internal.StatusLoaded -> update { copy(healthConnect = action.status) }
             is ProfileAction.Internal.StepAverageLoaded -> {
@@ -195,7 +209,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileEditor.Profile -> onProfileEdit(editor, action)
             is ProfileEditor.Goal -> onGoalEdit(editor, action)
             is ProfileEditor.UnitsDraft -> onUnitsEdit(editor, action)
-            null -> Unit
+            ProfileEditor.Tracking, null -> Unit
         }
     }
 
@@ -291,6 +305,12 @@ class ProfileViewModel @Inject constructor(
             if (units.length != saved.length) userRepository.setLengthUnit(units.length)
             if (units.distance != saved.distance) userRepository.setDistanceUnit(units.distance)
         }
+    }
+
+    /** OK in the Tracking dialog: saved at once; only how Peak shows nutrition changes. */
+    private fun pickTracking(tracking: NutritionTracking) {
+        update { copy(editor = null) }
+        if (tracking != state.tracking) write { preferences.setTracking(tracking) }
     }
 
     // endregion
@@ -416,6 +436,9 @@ sealed interface ProfileEditor {
     }
 
     data class UnitsDraft(val units: Units) : ProfileEditor
+
+    /** The Tracking dialog; it keeps its own selection until OK (TOM-137). */
+    data object Tracking : ProfileEditor
 }
 
 data class ProfileState(
@@ -424,6 +447,7 @@ data class ProfileState(
     val isError: Boolean = false,
     val user: User? = null,
     val units: Units = Units(),
+    val tracking: NutritionTracking = NutritionTracking.Blocks,
     val latestWeightKg: Double? = null,
     /** Null until the first check. */
     val healthConnect: HealthConnectStatus? = null,
@@ -448,6 +472,9 @@ sealed interface ProfileAction {
     data object EditProfileClick : ProfileAction
     data class GoalClick(val kind: GoalKind) : ProfileAction
     data object UnitsClick : ProfileAction
+    data object TrackingClick : ProfileAction
+    data class TrackingPicked(val tracking: NutritionTracking) : ProfileAction
+    data object TrackingDismiss : ProfileAction
     data object ConnectClick : ProfileAction
     data class PermissionsResult(val granted: Set<String>) : ProfileAction
     data object HealthConnectClick : ProfileAction
@@ -481,5 +508,6 @@ sealed interface ProfileAction {
         data class WeightLoaded(val kg: Double?) : Internal
         data class StatusLoaded(val status: HealthConnectStatus) : Internal
         data class StepAverageLoaded(val average: Long?) : Internal
+        data class TrackingLoaded(val tracking: NutritionTracking) : Internal
     }
 }
