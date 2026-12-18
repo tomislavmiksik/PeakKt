@@ -12,13 +12,13 @@
 
 ## 3. Flows
 
-- [ ] 3.1 No new flow: no screen changes the units yet (TOM-114 adds the settings and their flows). Run the Home and shared-ui flows to check Metric is unchanged
+- [x] 3.1 No new flow: no screen changes the units yet (TOM-114 adds the settings and their flows). Run the Home and shared-ui flows to check Metric is unchanged
 
 ## 4. Changelog, checks and verification
 
 - [x] 4.1 Add a line to CHANGELOG.md under Unreleased, for the people who use the app, ending with the ticket ID
-- [ ] 4.2 Run the project's checks (`./gradlew testDevDebugUnitTest detekt`); they pass
-- [ ] 4.3 Verify on Android (verify-change skill); link the report under Notes
+- [x] 4.2 Run the project's checks (`./gradlew testDevDebugUnitTest detekt`); they pass
+- [x] 4.3 Verify on Android (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
 
@@ -30,3 +30,4 @@
 - 2026-12-18: Every scenario is checked by unit tests for now: nothing on screen changes the units until Profile (TOM-114), and flows can't seed Health Connect weights or steps. TOM-114's flows change the units and check Profile.
 - 2026-12-18: Tomislav chose three separate settings (weight, height, distance) instead of one Metric or Imperial switch. The API TOM-114 builds on is `Units`, `DistanceUnit`, `UserRepository.units`, `setWeightUnit`, `setLengthUnit`, `setDistanceUnit`, `UnitConverter` and `UnitFormat`; `UnitSystem` and `setUnitSystem` are gone.
 - 2026-12-18: The old `UnitExtensions.kt` was unused and is removed. `UnitConverter` and `UnitFormat` live in `core/units/`. `UnitFormat` returns a `UnitText` (string resource and its numbers) that a composable turns into text with `asString()`, so unit labels stay in `strings.xml` (`unit_*`) and can be translated (TOM-138). Heights in feet and inches: `UnitConverter.cmToFeetAndInches` to show, `feetAndInchesToCm` (null for inches outside 0 to 11) to store.
+- 2026-12-18: Verified on Android: 36 of 36 flows passed on emulator-5554, 120 unit tests and detekt pass. Report: `.agents/runs/20261218-1256-0009-units/report.md` (not committed; shared on the pull request). All 7 scenarios are manual (unit tests).
