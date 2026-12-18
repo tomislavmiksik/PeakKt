@@ -1,5 +1,7 @@
 package dev.tomislavmiksik.peak.ui.home.components
 
+import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.units.UnitFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -159,7 +161,7 @@ private fun ClimbProgress(
                     text = stringResource(
                         R.string.home_climb_of_goal,
                         state.goal.formatCount(),
-                        stringResource(R.string.home_climb_km, (state.distanceMeters / METERS_PER_KM).formatDecimal()),
+                        UnitFormat.distance(state.distanceMeters, state.distanceUnit).asString(),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -319,7 +321,6 @@ private fun WaitingAction() {
 }
 
 private const val PERCENT = 100
-private const val METERS_PER_KM = 1000.0
 private const val SYNC_LABEL_TICK_MS = 30_000L
 private const val QUARTER = 0.25f
 private const val THREE_QUARTERS = 0.75f
@@ -361,6 +362,11 @@ private fun ClimbCard_default_preview() = ClimbPreview(previewProgress)
 @Composable
 private fun ClimbCard_goal_preview() =
     ClimbPreview(previewProgress.copy(steps = 10_412, distanceMeters = 7_500.0))
+
+@Preview(widthDp = 390)
+@Composable
+private fun ClimbCard_miles_preview() =
+    ClimbPreview(previewProgress.copy(steps = 10_412, distanceMeters = 7_500.0, distanceUnit = DistanceUnit.MI))
 
 @Preview(widthDp = 390)
 @Composable

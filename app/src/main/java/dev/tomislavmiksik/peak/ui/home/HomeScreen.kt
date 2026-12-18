@@ -184,6 +184,7 @@ private fun HomeContent(
                     item(key = "weight") {
                         WeightCard(
                             weight = state.weight,
+                            weightUnit = state.units.weight,
                             onClick = { navigate(HomeDestination.Weight) },
                             modifier = homeHorizontalPadding,
                         )

@@ -37,6 +37,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.Units
+import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.core.units.UnitFormat
+import java.util.Locale
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -49,6 +54,7 @@ class HomeViewModelTest {
     private val healthConnect = FakeHealthConnectRepository()
     private val measurements = FakeMeasurementRepository()
     private val nutrition = FakeNutritionRepository()
+    private val user = FakeUserRepository()
 
     // Sunday evening, so the day after is a new week too.
     private val clock = MutableClock(Instant.parse("2026-12-06T20:00:00Z"))
@@ -60,7 +66,7 @@ class HomeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): Pair<HomeViewModel, List<HomeEvent>> {
-        val viewModel = HomeViewModel(healthConnect, measurements, FakeUserRepository(), nutrition, clock)
+        val viewModel = HomeViewModel(healthConnect, measurements, user, nutrition, clock)
         val events = mutableListOf<HomeEvent>()
         // Unconfined: advanceUntilIdle() doesn't run background work, so collect eagerly.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -149,6 +155,25 @@ class HomeViewModelTest {
         assertEquals(HealthConnection.NoAccess, state.connection)
         assertNotNull(state.weight)
         assertEquals(80.0, state.weight!!.averageKg, 0.001)
+    }
+
+    @Test
+    fun `the weight card and the climb card follow the units, and change with them`() = runTest(dispatcher) {
+        healthConnect.snapshot = { HealthSnapshot(steps = 10_412, distanceMeters = 7_500.0) }
+        val (viewModel, _) = connectedViewModel()
+        assertEquals(Units(), viewModel.stateFlow.value.units)
+        assertEquals(DistanceUnit.KM, (viewModel.stateFlow.value.climb as ClimbUiState.Progress).distanceUnit)
+
+        user.setWeightUnit(WeightUnit.LBS)
+        user.setDistanceUnit(DistanceUnit.MI)
+        advanceUntilIdle()
+
+        val state = viewModel.stateFlow.value
+        assertEquals(WeightUnit.LBS, state.units.weight)
+        val climb = state.climb as ClimbUiState.Progress
+        assertEquals(DistanceUnit.MI, climb.distanceUnit)
+        assertEquals(7_500.0, climb.distanceMeters, 0.0)
+        assertEquals(listOf("4.7"), UnitFormat.distance(climb.distanceMeters, climb.distanceUnit, Locale.US).args)
     }
 
     @Test

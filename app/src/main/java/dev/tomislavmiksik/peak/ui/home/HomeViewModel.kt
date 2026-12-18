@@ -8,6 +8,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
+import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
@@ -62,6 +63,9 @@ class HomeViewModel @Inject constructor(
         userRepository.user
             .onEach { trySendAction(HomeAction.Internal.UserLoaded(it)) }
             .launchIn(viewModelScope)
+        userRepository.units
+            .onEach { trySendAction(HomeAction.Internal.UnitsLoaded(it)) }
+            .launchIn(viewModelScope)
         nutritionRepository.today
             .map { it.toNutritionToday() }
             // A failed read leaves the card as it was; Nutrition today shows the error and Retry.
@@ -84,6 +88,7 @@ class HomeViewModel @Inject constructor(
                 copy(userName = action.user.name, stepGoal = action.user.goalSteps.toLong())
             }
 
+            is HomeAction.Internal.UnitsLoaded -> update { copy(units = action.units) }
             is HomeAction.Internal.WeightLoaded -> update { copy(weight = action.weight) }
             is HomeAction.Internal.NutritionLoaded -> update { copy(nutrition = action.nutrition) }
             is HomeAction.Internal.StatusLoaded -> handleStatus(action)
@@ -308,6 +313,8 @@ data class HomeState(
     val tiles: TodayTiles? = null,
     val week: WeekSteps? = null,
     val weight: WeeklyWeight? = null,
+    /** Weight in kg or lb, distance in km or mi; data stays in metric. */
+    val units: Units = Units(),
     val recentSessions: List<ExerciseSession> = emptyList(),
     /** Today's blocks; null until read, or when no day type is saved yet. */
     val nutrition: NutritionToday? = null,
@@ -324,7 +331,7 @@ data class HomeState(
             HealthConnection.Connected -> if (lastSyncedAt == null) {
                 ClimbUiState.Syncing
             } else {
-                ClimbUiState.Progress(steps, stepGoal, distanceMeters, lastSyncedAt)
+                ClimbUiState.Progress(steps, stepGoal, distanceMeters, lastSyncedAt, units.distance)
             }
         }
 
@@ -373,6 +380,7 @@ sealed class HomeAction {
 
     sealed class Internal : HomeAction() {
         data class UserLoaded(val user: User) : Internal()
+        data class UnitsLoaded(val units: Units) : Internal()
         data class WeightLoaded(val weight: WeeklyWeight?) : Internal()
         data class NutritionLoaded(val nutrition: NutritionToday?) : Internal()
 

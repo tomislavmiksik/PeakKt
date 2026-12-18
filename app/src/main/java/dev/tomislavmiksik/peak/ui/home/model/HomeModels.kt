@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.home.model
 
+import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
@@ -47,6 +48,7 @@ sealed interface ClimbUiState {
         val goal: Long,
         val distanceMeters: Double,
         val lastSyncedAt: Instant?,
+        val distanceUnit: DistanceUnit = DistanceUnit.KM,
     ) : ClimbUiState {
         val fraction: Float get() = if (goal <= 0) 0f else steps.toFloat() / goal
         val reachedGoal: Boolean get() = steps >= goal
