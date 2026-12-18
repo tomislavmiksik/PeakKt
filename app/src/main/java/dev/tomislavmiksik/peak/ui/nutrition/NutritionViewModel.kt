@@ -3,11 +3,13 @@ package dev.tomislavmiksik.peak.ui.nutrition
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
@@ -28,6 +30,7 @@ import javax.inject.Inject
 class NutritionViewModel @Inject constructor(
     private val repository: NutritionRepository,
     private val regimenRepository: RegimenRepository,
+    preferences: PeakPreferencesDataSource,
     private val clock: Clock,
 ) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
     initialState = NutritionState(date = LocalDate.now(clock)),
@@ -42,6 +45,10 @@ class NutritionViewModel @Inject constructor(
         }
             .onEach(::trySendAction)
             .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
+            .launchIn(viewModelScope)
+        // Blocks, or grams and kcal (TOM-137); the data source falls back to Blocks on a failed read.
+        preferences.trackingFlow
+            .onEach { trySendAction(NutritionAction.Internal.TrackingLoaded(it)) }
             .launchIn(viewModelScope)
     }
 
@@ -60,6 +67,7 @@ class NutritionViewModel @Inject constructor(
             is NutritionAction.Internal.RegimenLoaded -> update {
                 copy(dayTypes = action.dayTypes, lastMeal = action.lastMeal)
             }
+            is NutritionAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood)
             NutritionAction.Retry -> load()
             is NutritionAction.Internal.DayLoaded -> update {
@@ -85,9 +93,11 @@ class NutritionViewModel @Inject constructor(
 
     private fun adjust(macro: Macro, blocks: Double) {
         val date = state.date
+        val gramsPerBlock = (state.content as? NutritionContent.Loaded)
+            ?.rows?.firstOrNull { it.macro == macro }?.gramsPerBlock ?: 0
         write {
             val undo = repository.adjustButtons(date, macro, blocks)
-            if (undo != null) sendEvent(NutritionEvent.ShowLogged(macro, blocks, undo))
+            if (undo != null) sendEvent(NutritionEvent.ShowLogged(macro, blocks, blocks * gramsPerBlock, undo))
         }
     }
 
@@ -133,6 +143,7 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
             MacroRow(
                 macro = macro,
                 eaten = BlockCalculator.toBlocks(eaten[macro], perBlock) ?: 0.0,
+                eatenGrams = eaten[macro],
                 target = targets[macro],
                 gramsPerBlock = perBlock,
                 canRemove = (buttons?.grams?.get(macro) ?: 0.0) > 0.0,
@@ -146,6 +157,7 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
                 blocks = Macro.entries.associateWith { macro ->
                     BlockCalculator.toBlocks(entry.grams[macro], targets.gramsPerBlock(macro)) ?: 0.0
                 },
+                grams = Macro.entries.associateWith { entry.grams[it] },
                 at = entry.changedAt.atZone(clock.zone).toLocalTime(),
             )
         },
@@ -158,6 +170,7 @@ data class NutritionState(
     val dayTypes: List<DayTypeOption> = emptyList(),
     val lastMeal: LocalTime? = null,
     val isPickingDayType: Boolean = false,
+    val tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
     /** The person's name for today's custom day type; null for Training and Rest. */
     val customDayName: String?
@@ -189,24 +202,37 @@ sealed interface NutritionContent {
 
 enum class DayKind { Training, Rest, Other }
 
-/** One macro on Blocks today. [canRemove] is false when the buttons have added none of it. */
+/**
+ * One macro on Blocks today (or Macros today). [eaten] is in blocks, [eatenGrams] the same in
+ * grams. [canRemove] is false when the buttons have added none of it.
+ */
 data class MacroRow(
     val macro: Macro,
     val eaten: Double,
     val target: Int,
     val gramsPerBlock: Int,
     val canRemove: Boolean,
-)
+    val eatenGrams: Double = eaten * gramsPerBlock,
+) {
+    /** The day's target in grams: its blocks times the block size (TOM-137). */
+    val targetGrams: Int get() = target * gramsPerBlock
+}
 
-/** The "Added with buttons" entry: blocks per macro and the time of its last change. */
+/** The "Added with buttons" entry: blocks and grams per macro, and the time of its last change. */
 data class LoggedButtons(
     val blocks: Map<Macro, Double>,
     val at: LocalTime,
+    val grams: Map<Macro, Double> = emptyMap(),
 )
 
 sealed interface NutritionEvent {
-    /** [blocks] is negative for −. */
-    data class ShowLogged(val macro: Macro, val blocks: Double, val undo: ButtonUndo) : NutritionEvent
+    /** [blocks] and [grams] are negative for −. */
+    data class ShowLogged(
+        val macro: Macro,
+        val blocks: Double,
+        val grams: Double,
+        val undo: ButtonUndo,
+    ) : NutritionEvent
     data object ShowWriteFailed : NutritionEvent
     data object OpenAddFood : NutritionEvent
     data object OpenMyRegimen : NutritionEvent
@@ -226,5 +252,6 @@ sealed interface NutritionAction {
         data class DayLoaded(val day: NutritionDay) : Internal
         data object LoadFailed : Internal
         data class RegimenLoaded(val dayTypes: List<DayTypeOption>, val lastMeal: LocalTime?) : Internal
+        data class TrackingLoaded(val tracking: NutritionTracking) : Internal
     }
 }

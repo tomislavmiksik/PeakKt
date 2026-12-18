@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -28,8 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -47,6 +48,7 @@ class HomeViewModel @Inject constructor(
     private val measurementRepository: MeasurementRepository,
     userRepository: UserRepository,
     nutritionRepository: NutritionRepository,
+    preferences: PeakPreferencesDataSource,
     private val clock: Clock,
 ) : BaseViewModel<HomeState, HomeEvent, HomeAction>(
     initialState = HomeState(today = LocalDate.now(clock)),
@@ -66,8 +68,9 @@ class HomeViewModel @Inject constructor(
         userRepository.units
             .onEach { trySendAction(HomeAction.Internal.UnitsLoaded(it)) }
             .launchIn(viewModelScope)
+        // Blocks, or grams and kcal (TOM-137); the data source falls back to Blocks on a failed read.
         nutritionRepository.today
-            .map { it.toNutritionToday() }
+            .combine(preferences.trackingFlow) { day, tracking -> day.toNutritionToday(tracking) }
             // A failed read leaves the card as it was; Nutrition today shows the error and Retry.
             .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
             .onEach { trySendAction(HomeAction.Internal.NutritionLoaded(it)) }

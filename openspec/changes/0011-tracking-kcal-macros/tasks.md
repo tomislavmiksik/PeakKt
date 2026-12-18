@@ -5,9 +5,9 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 `NutritionTracking` enum; `PeakPreferencesDataSource`: `nutrition_tracking` key, `trackingFlow` (default Blocks, unknown value → Blocks), `setTracking`; kept separate from TOM-136's `distance_unit` additions. Unit test with a test DataStore
-- [ ] 1.2 Grams and kcal for display: target grams (blocks × size), "to go" / "over goal" in whole grams, button gram labels; unit tests for the scenarios' numbers (100 / 150 / 50 g, 1670 and 180 kcal, 125 / 100 g → 25 g over)
-- [ ] 1.3 `NutritionViewModel`, `HomeViewModel` and `MyRegimenViewModel` read the tracking choice into their UI state; unit tests for both modes
+- [x] 1.1 `NutritionTracking` enum; `PeakPreferencesDataSource`: `nutrition_tracking` key, `trackingFlow` (default Blocks, unknown value → Blocks), `setTracking`; kept separate from TOM-136's `distance_unit` additions. Unit test with a test DataStore
+- [x] 1.2 Grams and kcal for display: target grams (blocks × size), "to go" / "over goal" in whole grams, button gram labels; unit tests for the scenarios' numbers (100 / 150 / 50 g, 1670 and 180 kcal, 125 / 100 g → 25 g over)
+- [x] 1.3 `NutritionViewModel`, `HomeViewModel` and `MyRegimenViewModel` read the tracking choice into their UI state; unit tests for both modes
 
 ## 2. Screens
 

@@ -4,7 +4,10 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
+import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -39,6 +42,8 @@ class MyRegimenViewModelTest {
         )
     }
 
+    private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
+
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -46,9 +51,19 @@ class MyRegimenViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.loaded(): MyRegimenViewModel =
-        MyRegimenViewModel(repository).also { advanceUntilIdle() }
+        MyRegimenViewModel(repository, preferences).also { advanceUntilIdle() }
 
     private fun MyRegimenViewModel.act(action: MyRegimenAction) = trySendAction(action)
+
+    @Test
+    fun `in Calories and macros the day type cards carry grams and the same kcal`() = runTest(dispatcher) {
+        preferences.setTracking(NutritionTracking.Macros)
+        val state = loaded().stateFlow.value
+
+        assertEquals(NutritionTracking.Macros, state.tracking)
+        assertEquals(listOf(BlockCounts(100, 150, 50), BlockCounts(100, 120, 40)), state.dayTypes.map { it.grams })
+        assertEquals(listOf(1670, 1430), state.dayTypes.map { it.kcal })
+    }
 
     @Test
     fun `shows the onboarding regimen with kcal, the default schedule and no last meal`() = runTest(dispatcher) {
