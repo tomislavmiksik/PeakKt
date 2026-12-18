@@ -26,7 +26,7 @@ tags: [nutrition]
     checked: false
     containsDescendants:
       - text: "Calories and macros"
-      - text: "Grams and kcal, like MyFitnessPal."
+      - text: "Grams and kcal, as most food trackers show them."
 - assertVisible: "Your logs stay the same. Only how Peak shows them changes."
 - takeScreenshot: tracking-dialog-blocks
 

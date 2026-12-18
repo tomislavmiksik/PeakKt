@@ -195,7 +195,7 @@
     <string name="tracking_blocks">Blocks</string>
     <string name="tracking_blocks_description">Count P, C and F blocks. Best with a regimen.</string>
     <string name="tracking_macros">Calories and macros</string>
-    <string name="tracking_macros_description">Grams and kcal, like MyFitnessPal.</string>
+    <string name="tracking_macros_description">Grams and kcal, as most food trackers show them.</string>
     <string name="tracking_note">Your logs stay the same. Only how Peak shows them changes.</string>
     <string name="tracking_ok">OK</string>
     <string name="tracking_cancel">Cancel</string>

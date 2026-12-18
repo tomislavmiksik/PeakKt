@@ -329,7 +329,7 @@ SHALL NOT change any logged grams.
 - **WHEN** the user opens Profile from Home's avatar and taps the Tracking row
 - **THEN** the row showed "Blocks" before the tap
 - **AND** the dialog "Tracking" shows Blocks ("Count P, C and F blocks. Best with a
-  regimen.") selected and Calories and macros ("Grams and kcal, like MyFitnessPal.") not
+  regimen.") selected and Calories and macros ("Grams and kcal, as most food trackers show them.") not
   selected, and "Your logs stay the same. Only how Peak shows them changes."
 - **AND** after selecting Calories and macros and tapping Cancel, the row still shows
   "Blocks", and Nutrition today still shows "Blocks today"
