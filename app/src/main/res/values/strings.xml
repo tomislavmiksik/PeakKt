@@ -129,7 +129,6 @@
     <string name="home_climb_synced">Health Connect · %1$s</string>
     <string name="home_climb_synced_just_now">Health Connect · just now</string>
     <string name="home_climb_of_goal">of %1$s steps · %2$s</string>
-    <string name="home_climb_km">%1$s km</string>
     <string name="home_climb_percent">%1$d%%</string>
     <string name="home_climb_description">Mountain trail: %1$d%% of today\'s step goal climbed</string>
     <string name="home_climb_steps_detail">Steps detail</string>
@@ -187,7 +186,6 @@
     <string name="home_nutrition_empty">Nothing logged yet. Your first meal sets the pace for the day.</string>
     <string name="home_nutrition_log_first">Log first meal</string>
     <string name="home_weight_title">Weekly average weight</string>
-    <string name="home_weight_value">%1$s kg</string>
     <string name="home_weight_change">%1$s%%</string>
     <string name="home_weight_detail">Weight detail</string>
     <string name="home_weight_empty_title">Log your weight</string>

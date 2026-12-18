@@ -1,5 +1,7 @@
 package dev.tomislavmiksik.peak.ui.home.components
 
+import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.core.units.UnitFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 @Composable
 fun WeightCard(
     weight: WeeklyWeight?,
+    weightUnit: WeightUnit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,7 +81,7 @@ fun WeightCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    WeightValue(weight)
+                    WeightValue(weight, weightUnit)
                 }
             }
             if (weight == null) {
@@ -93,7 +96,7 @@ fun WeightCard(
 }
 
 @Composable
-private fun WeightValue(weight: WeeklyWeight) {
+private fun WeightValue(weight: WeeklyWeight, unit: WeightUnit) {
     val change = weight.changePercent
     // Whether a change is good depends on the user's goal; TOM-102 adds that judgement.
     val changeColor = if (change != null && change < 0) {
@@ -103,7 +106,7 @@ private fun WeightValue(weight: WeeklyWeight) {
     }
     Text(
         text = buildAnnotatedString {
-            append(stringResource(R.string.home_weight_value, weight.averageKg.formatDecimal()))
+            append(UnitFormat.weight(weight.averageKg, unit).asString())
             if (change != null) {
                 append(' ')
                 withStyle(
@@ -130,6 +133,22 @@ private fun WeightCard_default_preview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             WeightCard(
                 weight = WeeklyWeight(averageKg = 94.1, changePercent = -0.7),
+                weightUnit = WeightUnit.KG,
+                onClick = {},
+                modifier = Modifier.padding(PeakSpacing.lg).fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun WeightCard_pounds_preview() {
+    PeakTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WeightCard(
+                weight = WeeklyWeight(averageKg = 94.1, changePercent = -0.7),
+                weightUnit = WeightUnit.LBS,
                 onClick = {},
                 modifier = Modifier.padding(PeakSpacing.lg).fillMaxWidth(),
             )
@@ -144,6 +163,7 @@ private fun WeightCard_empty_preview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             WeightCard(
                 weight = null,
+                weightUnit = WeightUnit.KG,
                 onClick = {},
                 modifier = Modifier.padding(PeakSpacing.lg),
             )

@@ -8,7 +8,7 @@
 
 ## 2. Screens
 
-- [ ] 2.1 Home: `HomeViewModel` reads the units; the weight card shows lb and the climb card mi when set (strings with the unit, not a hard-coded "kg"). `HomeViewModelTest`; lb and mi previews for the cards
+- [x] 2.1 Home: `HomeViewModel` reads the units; the weight card shows lb and the climb card mi when set (strings with the unit, not a hard-coded "kg"). `HomeViewModelTest`; lb and mi previews for the cards
 
 ## 3. Flows
 
