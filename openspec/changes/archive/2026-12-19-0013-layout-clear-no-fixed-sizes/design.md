@@ -73,7 +73,7 @@ the macros bar (`heightIn(min = sm)` + `IntrinsicSize.Min`), TrailMountain's `as
 | Avatar | padding `md` around the 24 dp icon, `Modifier.squareToContent()`, minimum 48 | 48: same; grows with initials |
 | Weight, activity, permission containers | padding around the icon (`sm + xxs`, `sm`, `sm + xxs` around 20.8), squared | 44, 40, 40.8: same |
 | Schedule circle | `widthIn/heightIn(min = touchTarget)`, squared | 48: same |
-| − and + | `Surface(CircleShape)` with `xs` padding around the icon, `minimumInteractiveComponentSize()` | 32 visible, 48 touch |
+| − and + | `Surface(CircleShape)` with `xs` padding around the icon; Surface's `minimumInteractiveComponentSize` keeps the 48 dp touch area in the layout, and the tile's padding is 4 dp at the sides and bottom (text keeps 12 dp) so the circles stay where they were | 32 dp circle, 48 × 48 dp touch area (uiautomator) |
 | Welcome illustration | `fillMaxWidth(0.83f).aspectRatio(1f)` | 300 dp on 411 dp |
 | Step illustration | `fillMaxWidth(0.55f).aspectRatio(200 / 140)` | 200 × 140 |
 | Prompt mountain | `fillMaxWidth(0.65f)` (aspect ratio is TrailMountain's) | 220 |

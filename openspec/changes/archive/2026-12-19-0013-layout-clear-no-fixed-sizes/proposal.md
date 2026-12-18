@@ -101,7 +101,7 @@ don't grow with what they hold.
 
 - Options: a round tonal surface with 4 dp padding around the icon (looks the same, 32 dp)
   with Material's 48 dp minimum touch area; Material's default icon button (40 dp, larger).
-- Recommended: the round surface, so the step looks the same and the touch area is right.
+- Recommended: the round surface, so the step looks the same and the touch area is right. (2026-12-19: the 48 dp touch areas take room in the layout; the tile's padding shrinks to 4 dp at the sides and bottom so the circles stay put.)
 - Decided: round surface (Tomislav, 2026-12-18: fix now, agent's recommendation)
 
 ## Assumptions

@@ -21,14 +21,12 @@ import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +52,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
@@ -393,26 +390,38 @@ private fun BlockTile(
             .fillMaxHeight()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(PeakSpacing.md),
+            // The steppers' 48 dp touch areas reach into the tile's padding: 4 dp at the sides
+            // and bottom, so their 32 dp circles sit 12 dp from the edges, as the text does.
+            .padding(
+                start = PeakSpacing.xs,
+                end = PeakSpacing.xs,
+                top = PeakSpacing.md,
+                bottom = if (adjust != null) PeakSpacing.xs else PeakSpacing.md,
+            ),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
     ) {
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.headlineMedium,
-            color = color,
-            modifier = Modifier.testTag("$testTag-blocks"),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(R.string.onboarding_calc_grams, grams),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("$testTag-grams"),
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = PeakSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = color,
+                modifier = Modifier.testTag("$testTag-blocks"),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_calc_grams, grams),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("$testTag-grams"),
+            )
+        }
         if (adjust != null) {
             Spacer(Modifier.weight(1f))
             adjust()
@@ -433,10 +442,9 @@ private fun BlockStepper(
     onChange: (delta: Int) -> Unit,
     testTag: String,
 ) {
+    // No top padding: each button's 48 dp touch area already leaves 8 dp above its circle.
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = PeakSpacing.sm),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         StepButton(
@@ -457,8 +465,8 @@ private fun BlockStepper(
 }
 
 /**
- * A small round tonal button: 4 dp around a 24 dp icon, 32 dp. It takes only that room in the
- * layout, as before; Compose still answers touches in a 48 dp area around it.
+ * A small round tonal button: 4 dp around a 24 dp icon, a 32 dp circle, inside Surface's
+ * 48 dp minimum touch area (minimumInteractiveComponentSize), which it takes in the layout.
  */
 @Composable
 private fun StepButton(
@@ -469,17 +477,15 @@ private fun StepButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = IconButtonDefaults.filledTonalIconButtonColors()
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Surface(
-            onClick = onClick,
-            enabled = enabled,
-            shape = CircleShape,
-            color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-            contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-            modifier = modifier,
-        ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.padding(PeakSpacing.xs))
-        }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+        contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
+        modifier = modifier,
+    ) {
+        Icon(icon, contentDescription = label, modifier = Modifier.padding(PeakSpacing.xs))
     }
 }
 
