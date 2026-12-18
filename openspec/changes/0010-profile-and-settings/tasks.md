@@ -6,10 +6,10 @@ main once it merges.
 ## 1. Data and logic
 
 - [x] 1.0 Rebase on TOM-136's branch; add a `units` delta (MODIFIED "Unit settings", copied whole) pointing its scenarios at `.maestro/profile/overview.yaml` and `units.yaml`
-- [ ] 1.1 (D2) `user.goalWeightKg` and `user.goalCardioMinutesWeekly`, `@AutoMigration(6, 7)`, exported `7.json`, `MigrationTest` case for the local-data scenario
-- [ ] 1.2 `UserRepository`: save profile (name, height cm, birth year as 1 January, sex), step, cardio and goal weight goals; unit tests in `UserRepositoryImplTest`
-- [ ] 1.3 `ProfileValidation` (height in cm and in ft and in, inches 0–11, birth year for ages 13–100); unit tests
-- [ ] 1.4 `ProfileViewModel`: one `ProfileUiState` from user, units, latest weigh-in and Health Connect status; sheet and dialog drafts; goal steppers and start values; (D3) save → snackbar with an Undo snapshot; feedback intent and the no-email-app fallback; unit tests in `ProfileViewModelTest`
+- [x] 1.1 (D2) `user.goalWeightKg` and `user.goalCardioMinutesWeekly`, `@AutoMigration(6, 7)`, exported `7.json`, `MigrationTest` case for the local-data scenario
+- [x] 1.2 `UserRepository`: save profile (name, height cm, birth year as 1 January, sex), step, cardio and goal weight goals; unit tests in `UserRepositoryImplTest`
+- [x] 1.3 `ProfileValidation` (height in cm and in ft and in, inches 0–11, birth year for ages 13–100); unit tests
+- [x] 1.4 `ProfileViewModel`: one `ProfileUiState` from user, units, latest weigh-in and Health Connect status; sheet and dialog drafts; goal steppers and start values; (D3) save → snackbar with an Undo snapshot; feedback intent and the no-email-app fallback; unit tests in `ProfileViewModelTest`
 
 ## 2. Screens
 

@@ -1,9 +1,11 @@
 package dev.tomislavmiksik.peak.core.data.user
 
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.testing.FakeUserDao
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 class UserRepositoryImplTest {
 
@@ -52,5 +55,62 @@ class UserRepositoryImplTest {
         repository().setWeightUnit(WeightUnit.LBS)
 
         assertEquals(saved.copy(weightUnit = WeightUnit.LBS), dao.stored.value)
+    }
+
+    @Test
+    fun `saving the profile keeps goals and units, and stores the birth year as 1 January`() = runTest {
+        dao.stored.value = User(goalSteps = 12_000, weightUnit = WeightUnit.LBS)
+
+        repository().saveProfile(ProfileDetails(" Ana ", 167.64, 1990, Gender.FEMALE))
+
+        val user = repository().user.first()
+        assertEquals("Ana", user.name)
+        assertEquals(167.64, user.height!!, 0.0)
+        assertEquals(LocalDate.of(1990, 1, 1), user.birthDate)
+        assertEquals(Gender.FEMALE, user.gender)
+        assertEquals(12_000, user.goalSteps)
+        assertEquals(WeightUnit.LBS, user.weightUnit)
+    }
+
+    @Test
+    fun `an empty name and missing fields are cleared`() = runTest {
+        dao.stored.value = User(name = "Ana", height = 168.0)
+
+        repository().saveProfile(ProfileDetails("  ", null, null, null))
+
+        val user = repository().user.first()
+        assertEquals(null, user.name)
+        assertEquals(null, user.height)
+    }
+
+    @Test
+    fun `goals are saved and the cardio goal starts at 120 minutes`() = runTest {
+        val repository = repository()
+        assertEquals(120, repository.user.first().goalCardioMinutesWeekly)
+        assertEquals(null, repository.user.first().goalWeightKg)
+
+        repository.setStepGoal(10_500)
+        repository.setCardioGoalMinutesWeekly(130)
+        repository.setGoalWeightKg(68.0388555)
+
+        val user = repository().user.first()
+        assertEquals(10_500, user.goalSteps)
+        assertEquals(130, user.goalCardioMinutesWeekly)
+        assertEquals(68.0388555, user.goalWeightKg!!, 0.0)
+    }
+
+    @Test
+    fun `restore puts back the user and all three units`() = runTest {
+        val before = User(name = "Ana", goalSteps = 10_000)
+        dao.stored.value = before
+        val repository = repository()
+        repository.setStepGoal(10_500)
+        repository.setWeightUnit(WeightUnit.LBS)
+        repository.setDistanceUnit(DistanceUnit.MI)
+
+        repository.restore(before, Units())
+
+        assertEquals(before, repository().user.first())
+        assertEquals(Units(), repository().units.first())
     }
 }

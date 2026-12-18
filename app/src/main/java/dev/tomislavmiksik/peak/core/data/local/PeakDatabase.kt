@@ -44,7 +44,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         WeekSchedule::class,
         DailyTarget::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -53,6 +53,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 4, to = 5),
         // Only adds regimen.lastMealMinutes, nullable (TOM-105).
         AutoMigration(from = 5, to = 6),
+        // Only adds user.goalWeightKg (nullable) and user.goalCardioMinutesWeekly (default 120) (TOM-114).
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(

@@ -14,6 +14,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
@@ -23,7 +24,6 @@ import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flowOf
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -39,6 +39,7 @@ class FakeHealthConnectRepository : HealthConnectRepository {
     var snapshot: suspend () -> HealthSnapshot = { HealthSnapshot() }
     var sessions: suspend () -> List<ExerciseSession> = { emptyList() }
     var snapshotCalls = 0
+    var stepsByDate: Map<LocalDate, Long> = emptyMap()
 
     override suspend fun isAvailable() = available
     override suspend fun hasAllPermissions() = true
@@ -52,7 +53,7 @@ class FakeHealthConnectRepository : HealthConnectRepository {
 
     override suspend fun getStepsForDate(date: LocalDate) = 0L
     override suspend fun getStepsForDateRange(startDate: LocalDate, endDate: LocalDate) =
-        emptyMap<LocalDate, Long>()
+        stepsByDate.filterKeys { it in startDate..endDate }
 
     override suspend fun getExerciseSessions(startDate: LocalDate, endDate: LocalDate) = sessions()
     override suspend fun getActiveCaloriesForDate(date: LocalDate) = 0L
@@ -122,22 +123,65 @@ class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRep
 }
 
 class FakeUserRepository : UserRepository {
-    override val user: Flow<User> = flowOf(User())
+    /** The saved user; tests set it directly or through the setters. */
+    val storedUser = MutableStateFlow(User())
+    override val user: Flow<User> = storedUser
 
     /** The unit settings; tests set them directly or through the setters. */
     val storedUnits = MutableStateFlow(Units())
     override val units: Flow<Units> = storedUnits
 
+    /** Set to make every write fail as a full disk would. */
+    var failWrites = false
+
+    private fun checkWritable() {
+        if (failWrites) throw android.database.sqlite.SQLiteException("disk full")
+    }
+
     override suspend fun setWeightUnit(unit: WeightUnit) {
+        checkWritable()
         storedUnits.value = storedUnits.value.copy(weight = unit)
     }
 
     override suspend fun setLengthUnit(unit: LengthUnit) {
+        checkWritable()
         storedUnits.value = storedUnits.value.copy(length = unit)
     }
 
     override suspend fun setDistanceUnit(unit: DistanceUnit) {
+        checkWritable()
         storedUnits.value = storedUnits.value.copy(distance = unit)
+    }
+
+    override suspend fun saveProfile(details: ProfileDetails) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(
+            name = details.name?.trim()?.takeIf(String::isNotEmpty),
+            height = details.heightCm,
+            birthDate = details.birthYear?.let { LocalDate.of(it, 1, 1) },
+            gender = details.sex,
+        )
+    }
+
+    override suspend fun setStepGoal(steps: Int) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(goalSteps = steps)
+    }
+
+    override suspend fun setCardioGoalMinutesWeekly(minutes: Int) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(goalCardioMinutesWeekly = minutes)
+    }
+
+    override suspend fun setGoalWeightKg(kg: Double) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(goalWeightKg = kg)
+    }
+
+    override suspend fun restore(user: User, units: Units) {
+        checkWritable()
+        storedUser.value = user
+        storedUnits.value = units
     }
 }
 

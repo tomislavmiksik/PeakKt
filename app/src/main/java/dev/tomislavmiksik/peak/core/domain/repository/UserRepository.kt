@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.core.domain.repository
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import kotlinx.coroutines.flow.Flow
@@ -20,4 +21,17 @@ interface UserRepository {
     suspend fun setLengthUnit(unit: LengthUnit)
 
     suspend fun setDistanceUnit(unit: DistanceUnit)
+
+    /** Name, height, birth year and sex; they stay in Peak (TOM-114). */
+    suspend fun saveProfile(details: ProfileDetails)
+
+    suspend fun setStepGoal(steps: Int)
+
+    suspend fun setCardioGoalMinutesWeekly(minutes: Int)
+
+    /** The goal weight in kg, unrounded. */
+    suspend fun setGoalWeightKg(kg: Double)
+
+    /** Puts back a user and units read earlier: Profile's Undo. */
+    suspend fun restore(user: User, units: Units)
 }

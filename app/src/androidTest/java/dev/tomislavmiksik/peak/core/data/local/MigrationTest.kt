@@ -17,6 +17,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -147,6 +148,35 @@ class MigrationTest {
             // The new column can be written and read back.
             db.regimenDao().upsertRegimen(regimen!!.copy(lastMealMinutes = 17 * 60 + 30))
             assertEquals(1050, db.regimenDao().observeRegimen().first()?.lastMealMinutes)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun migrate6To7_keepsTheProfile_andAddsTheGoals() = runBlocking {
+        createVersion(6) { db ->
+            db.execSQL(
+                "INSERT INTO user (id, name, goalSteps, goalCalories, goalActiveMinutes, weightUnit, " +
+                    "lengthUnit, height, createdAt) VALUES (1, 'Ana', 12000, 500, 30, 'LBS', 'CM', 168.0, 0)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val user = db.userDao().getUserSync()!!
+            assertEquals("Ana", user.name)
+            assertEquals(168.0, user.height!!, 0.0)
+            assertEquals(12_000, user.goalSteps)
+            assertEquals(WeightUnit.LBS, user.weightUnit)
+            assertEquals(null, user.goalWeightKg)
+            assertEquals(120, user.goalCardioMinutesWeekly)
+
+            // The new columns can be written and read back.
+            db.userDao().upsert(user.copy(goalWeightKg = 68.04, goalCardioMinutesWeekly = 150))
+            val saved = db.userDao().getUserSync()!!
+            assertEquals(68.04, saved.goalWeightKg!!, 0.0)
+            assertEquals(150, saved.goalCardioMinutesWeekly)
         } finally {
             db.close()
         }
