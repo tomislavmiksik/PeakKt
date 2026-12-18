@@ -19,7 +19,7 @@ SHALL leave the other two as they are.
 - **GIVEN** a new install that finished onboarding
 - **WHEN** the person opens Home
 - **THEN** weight is in kg, height in cm and distance in km
-- **VERIFY** manual (`UserRepositoryImplTest` and `PeakPreferencesDataSourceTest`: a missing user and a missing distance setting read as kg, cm and km; Home has no Health Connect data on the test emulator to show a weight or distance)
+- **VERIFY** flow `.maestro/profile/overview.yaml` (Profile's Units row reads "kg · cm · km"), plus `UserRepositoryImplTest` and `PeakPreferencesDataSourceTest`
 
 #### Scenario: Each unit is chosen on its own
 
@@ -29,7 +29,7 @@ SHALL leave the other two as they are.
 - **AND WHEN** distance is set to mi, weight is still in lb and height in cm
 - **AND WHEN** height is set to ft and in, then back to cm, weight and distance don't change
 - **AND** the settings are still there after the app restarts
-- **VERIFY** manual (`UserRepositoryImplTest` and `PeakPreferencesDataSourceTest`; nothing on screen changes the settings until Profile in TOM-114)
+- **VERIFY** flow `.maestro/profile/units.yaml` (Profile's Units dialog), plus `UserRepositoryImplTest` and `PeakPreferencesDataSourceTest` for the height round trip
 
 ### Requirement: Showing weight, height and distance
 
