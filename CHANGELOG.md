@@ -24,6 +24,11 @@ numbers by hand.
 - Weight in kg or lb, height in cm or feet and inches, and distance in km or mi, each set
   on its own; Home's weight and climb cards follow them. You pick them in Profile once it
   arrives (TOM-136)
+- Profile and settings, from the avatar on Home: edit your name, height, birth year and sex;
+  set your daily steps, weekly cardio and goal weight; choose kg or lb, cm or feet and
+  inches, and km or mi; connect Health Connect; see the app version and send feedback.
+  Saving shows "Profile saved" with Undo, and values out of range are explained under the
+  field (TOM-114, TOM-133)
 
 ### Fixed
 

@@ -1,0 +1,183 @@
+# profile Specification
+
+## Purpose
+
+Profile and settings: the person's name, height, birth year and sex, their step, cardio and
+goal weight targets, their units, the Health Connect connection, and the app's version and
+feedback link, each shown with its saved value and changed in place.
+
+## Requirements
+
+### Requirement: Profile and settings screen
+
+The Home avatar SHALL open "Profile and settings", showing a header card, then Goals,
+Nutrition, Data and About cards, each with its saved value in the person's units. Back SHALL
+return to the screen it was opened from.
+
+#### Scenario: A new install's Profile shows the defaults
+
+- **GIVEN** a fresh install that finished onboarding, with Health Connect permissions granted,
+  no name, height or goal weight saved, and units kg, cm and km
+- **WHEN** the person taps the avatar on Home
+- **THEN** "Profile and settings" shows the header card "Add your name" and "Add your height
+  and goal"
+- **AND** Goals shows Steps "10,000", Cardio "120 min" and Goal weight "Not set"
+- **AND** Data shows Health Connect "Connected" and Units "kg · cm · km"
+- **AND** About shows Version "1.0.0 (build 1)" (the `VERSION_NAME` in `version.properties`)
+- **VERIFY** flow `.maestro/profile/overview.yaml`
+
+#### Scenario: My regimen opens from Profile, and Back returns
+
+- **GIVEN** Profile and settings, opened from Home
+- **WHEN** the person taps My regimen, then Back, then Back again
+- **THEN** My regimen opens, the first Back returns to Profile and settings, and the second
+  to Home with "Today's climb"
+- **VERIFY** flow `.maestro/profile/navigation.yaml`
+
+### Requirement: Edit profile
+
+The edit button on the header card SHALL open the Edit profile sheet with name, height, birth
+year and sex. Save SHALL store them in Peak and update the header card and Home's greeting;
+Cancel SHALL change nothing. Height SHALL be typed in centimetres, or in feet and inches when
+height is in ft and in, and stored in centimetres.
+
+#### Scenario: Saving the profile updates the header card and Home's greeting
+
+- **GIVEN** a new install with no name saved and height in cm
+- **WHEN** the person opens Edit profile, types "Ana", height "168", birth year "1990", picks
+  Female and taps Save
+- **THEN** the header card shows "Ana" with the initial "A" and "168 cm"
+- **AND** after Back, Home's title reads "Hi, Ana"
+- **AND** opening Edit profile again, changing the name to "Eva" and tapping Cancel still
+  shows "Ana"
+- **AND** after the app restarts, Profile still shows "Ana" and "168 cm"
+- **VERIFY** flow `.maestro/profile/edit-profile.yaml`
+
+#### Scenario: Height in feet and inches
+
+- **GIVEN** height set to ft and in in the Units dialog
+- **WHEN** the person opens Edit profile, types 5 ft and 6 in and taps Save
+- **THEN** the header card shows "5 ft 6 in"
+- **AND** after switching height to cm in the Units dialog, it shows "168 cm"
+- **AND** typing 12 in shows "Enter 0–11 in" and keeps Save disabled
+- **VERIFY** flow `.maestro/profile/edit-profile-feet-inches.yaml`
+
+#### Scenario: Invalid values keep Save disabled
+
+- **GIVEN** the Edit profile sheet with height in cm (TOM-133, Decision 3)
+- **WHEN** the person types height "30"
+- **THEN** "Enter 100–250 cm" shows under the height field, in the error colour, and Save is
+  disabled
+- **AND** with height "168" and birth year "1900", "Enter a birth year for ages 13 to 100"
+  shows under birth year and Save stays disabled
+- **AND** with birth year "1990" both errors are gone and Save is enabled
+- **VERIFY** flow `.maestro/profile/edit-profile-invalid.yaml`
+
+### Requirement: Goals
+
+Steps, Cardio and Goal weight SHALL each open the Edit goal sheet with a − / + stepper. Save
+SHALL store the goal and show it on Profile; Home's climb card SHALL use the step goal. Goal
+weight SHALL be stored in kilograms and shown in the person's weight unit.
+
+#### Scenario: Raising the step and cardio goals
+
+- **GIVEN** a new install, with goals of 10,000 steps and 120 min of cardio
+- **WHEN** the person taps Steps, taps + once and Save, then taps Cardio, taps + once and Save
+- **THEN** Goals shows Steps "10,500" and Cardio "130 min"
+- **AND** Home's climb card counts toward 10,500 steps
+- **AND** both are still there after the app restarts
+- **VERIFY** flow `.maestro/profile/edit-goals.yaml`
+
+#### Scenario: Goal weight in pounds
+
+- **GIVEN** weight set to lb, no goal weight and no weigh-ins
+- **WHEN** the person taps Goal weight
+- **THEN** the sheet starts at "154 lb" (70 kg rounded to the 1 lb step)
+- **AND WHEN** they tap − four times and Save, Goal weight reads "150.0 lb" and the header card
+  "goal 150.0 lb"
+- **AND** after switching weight to kg in the Units dialog, both read "68.0 kg"
+- **VERIFY** flow `.maestro/profile/goal-weight-lb.yaml`
+
+### Requirement: Units dialog
+
+The Units row SHALL show the three unit settings, such as "kg · cm · km", and open a dialog
+that sets weight (kg or lb), height (cm or ft and in) and distance (km or mi), each on its
+own. OK SHALL save the three settings, and Cancel SHALL change none.
+
+#### Scenario: Each unit is set on its own in the Units dialog
+
+- **GIVEN** units kg, cm and km, and a goal weight of 90 kg
+- **WHEN** the person opens Units, switches Weight to lb and taps OK
+- **THEN** the Units row reads "lb · cm · km" and Goal weight "198.4 lb"
+- **AND WHEN** they open Units again, switch Distance to mi and tap Cancel, the row still
+  reads "lb · cm · km"
+- **AND** after the app restarts, the row still reads "lb · cm · km"
+- **VERIFY** flow `.maestro/profile/units.yaml`
+
+### Requirement: Health Connect row
+
+The Data card SHALL show whether Peak can read from Health Connect: Connected, which opens
+Health Connect's settings, where Peak's permissions are; Not connected, with an inline Connect that asks for the
+permissions; or Not installed, with Get Health Connect.
+
+#### Scenario: Connect from Profile
+
+- **GIVEN** Peak launched with Health Connect permissions denied
+- **WHEN** the person opens Profile
+- **THEN** the Health Connect row reads "Not connected" with a Connect button
+- **AND WHEN** they tap Connect and allow all in Health Connect's screen, the row reads
+  "Connected"
+- **AND WHEN** they tap the row, Health Connect's settings open
+- **VERIFY** flow `.maestro/profile/health-connect-connect.yaml`
+
+#### Scenario: Without Health Connect, the row offers to get it
+
+- **GIVEN** a phone without Health Connect (Android 13 emulator `peak_api33`)
+- **WHEN** the person opens Profile
+- **THEN** the Health Connect row reads "Not installed" with a "Get Health Connect" button
+- **AND** tapping it leaves Peak for Health Connect's store page
+- **VERIFY** flow `.maestro/profile/health-connect-missing.yaml` (tag `no-health-connect`)
+
+### Requirement: Rows for features that come later
+
+Rows for features built in later tickets SHALL be shown greyed out with "Coming soon" and do
+nothing when tapped: Tracking, Back up to Google Drive (its switch off and disabled), Language,
+Privacy policy, Terms of use, and Data sources and licenses (Decision 1).
+
+#### Scenario: Later rows say Coming soon and do nothing
+
+- **GIVEN** Profile and settings
+- **WHEN** the person taps Tracking, Language, Back up to Google Drive, Privacy policy, Terms of
+  use and Data sources and licenses in turn
+- **THEN** each shows "Coming soon", the backup switch stays off, and Profile and settings
+  stays on screen with no dialog or new screen
+- **VERIFY** flow `.maestro/profile/coming-soon.yaml`
+
+### Requirement: Send feedback
+
+Send feedback SHALL open the email app with a new message to Peak's feedback address and the
+subject "Peak feedback <version> (build <n>)". Without an email app, Peak SHALL show "No email
+app found" in a snackbar.
+
+#### Scenario: Send feedback opens the email app
+
+- **GIVEN** a phone with an email app set up
+- **WHEN** the person taps Send feedback
+- **THEN** a new email opens addressed to Peak's feedback address with the subject "Peak
+  feedback 1.0.0 (build 1)"
+- **AND** on a phone with no email app, Profile shows "No email app found" instead
+- **VERIFY** manual (the emulator's email app needs an account and is outside Peak; the intent
+  and the fallback are covered by `ProfileViewModelTest`)
+
+### Requirement: Saved snackbar and Undo
+
+Every save from Edit profile, Edit goal or the Units dialog SHALL close it and show "Profile
+saved" with Undo; Undo SHALL put back the values from before that save (TOM-133, Decision 3).
+
+#### Scenario: Profile saved, and Undo puts the old goal back
+
+- **GIVEN** a step goal of 10,000
+- **WHEN** the person raises it to 10,500 and taps Save
+- **THEN** the sheet closes and the snackbar reads "Profile saved" with Undo
+- **AND WHEN** they tap Undo, Steps reads "10,000" again, also after the app restarts
+- **VERIFY** flow `.maestro/profile/save-undo.yaml`

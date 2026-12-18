@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.core.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
@@ -18,10 +19,20 @@ data class User(
     val goalCalories: Int = 500,
     val goalActiveMinutes: Int = 30,
 
+    /** The goal weight in kg, unrounded; null until the person sets one (TOM-114). */
+    val goalWeightKg: Double? = null,
+
+    /** Minutes of cardio a week (TOM-114). */
+    @ColumnInfo(defaultValue = "120")
+    val goalCardioMinutesWeekly: Int = 120,
+
     val weightUnit: WeightUnit = WeightUnit.KG,
     val lengthUnit: LengthUnit = LengthUnit.CM,
 
+    /** Height in cm, unrounded. */
     val height: Double? = null,
+
+    /** Only the year is asked for; stored as 1 January of that year. */
     val birthDate: LocalDate? = null,
     val gender: Gender? = null,
 

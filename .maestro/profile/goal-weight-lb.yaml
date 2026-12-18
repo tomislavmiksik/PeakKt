@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Goal weight in pounds (profile)
+# No weigh-ins on a fresh install, so the sheet starts at 70 kg.
+- runFlow: ../_peak/open-profile.yaml
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 0 } }
+- scrollUntilVisible:
+    element:
+      id: profile-goal-weight
+    direction: UP
+
+# When: Goal weight
+- tapOn:
+    id: profile-goal-weight
+
+# Then: the sheet starts at 154 lb
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "154" }
+    timeout: 10000
+- assertVisible: { id: edit-goal-unit, text: "lb" }
+- takeScreenshot: goal-weight-lb-start
+
+# And: − four times and Save gives 150.0 lb
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: edit-goal-minus
+- assertVisible: { id: edit-goal-value, text: "150" }
+- tapOn:
+    id: edit-goal-save
+- extendedWaitUntil:
+    visible: { id: profile-goal-weight-value, text: "150.0 lb" }
+    timeout: 10000
+- assertVisible: { id: profile-summary, text: "goal 150.0 lb" }
+
+# And: in kg both read 68.0 kg
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
+- scrollUntilVisible:
+    element:
+      id: profile-summary
+    direction: UP
+- assertVisible: { id: profile-goal-weight-value, text: "68.0 kg" }
+- assertVisible: { id: profile-summary, text: "goal 68.0 kg" }

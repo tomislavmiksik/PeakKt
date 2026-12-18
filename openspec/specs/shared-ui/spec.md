@@ -43,7 +43,8 @@ greeting.
 - **WHEN** Home opens and the user taps the avatar
 - **THEN** the header shows today's date as "<weekday>, <month> <day>" (for example
   "Tuesday, December 8") and the title "Hi"
-- **AND** the tap opens the Profile screen, titled "Profile"
+- **AND** the tap opens the Profile screen, titled "Profile and settings", with a Back button
+  and no avatar
 - **VERIFY** flow `.maestro/shared-ui/header-avatar-profile.yaml`
 
 #### Scenario: Header with a settings icon

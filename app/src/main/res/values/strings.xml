@@ -84,8 +84,111 @@
 
     <!-- Home -->
 
-    <!-- Profile -->
-    <string name="profile_title">Profile</string>
+    <!-- Profile and settings (TOM-114, TOM-133) -->
+    <string name="profile_title">Profile and settings</string>
+    <string name="profile_error">Your profile couldn’t be read. Close Peak and open it again.</string>
+    <string name="profile_add_name">Add your name</string>
+    <string name="profile_add_details">Add your height and goal</string>
+    <string name="profile_summary_separator">" · "</string>
+    <string name="profile_summary_goal">goal %1$s</string>
+    <string name="profile_edit_profile">Edit profile</string>
+    <string name="profile_goals">Goals</string>
+    <string name="profile_goal_steps">Steps</string>
+    <string name="profile_goal_steps_sub">daily goal for the climb</string>
+    <string name="profile_goal_cardio">Cardio</string>
+    <string name="profile_goal_cardio_sub">weekly, HR 120–140</string>
+    <string name="profile_goal_weight">Goal weight</string>
+    <string name="profile_goal_weight_sub">pace 0.5–1% a week</string>
+    <string name="profile_minutes">%1$s min</string>
+    <string name="profile_not_set">Not set</string>
+    <string name="profile_nutrition">Nutrition</string>
+    <string name="profile_my_regimen">My regimen</string>
+    <string name="profile_my_regimen_sub">blocks, day types, schedule, eating window</string>
+    <string name="profile_tracking">Tracking</string>
+    <string name="profile_tracking_sub">blocks or kcal and macros</string>
+    <string name="profile_data">Data</string>
+    <string name="profile_health_connect">Health Connect</string>
+    <string name="profile_health_connect_connected">Connected</string>
+    <string name="profile_health_connect_not_connected">Not connected</string>
+    <string name="profile_health_connect_not_installed">Not installed</string>
+    <string name="profile_health_connect_checking">Checking…</string>
+    <string name="profile_health_connect_connect">Connect</string>
+    <string name="profile_health_connect_get">Get Health Connect</string>
+    <string name="profile_health_connect_open">Open Health Connect</string>
+    <string name="profile_backup">Back up to Google Drive</string>
+    <string name="profile_backup_sub">meals, measurements and photos</string>
+    <string name="profile_units">Units</string>
+    <string name="profile_language">Language</string>
+    <string name="profile_language_sub">English</string>
+    <string name="profile_about">About</string>
+    <string name="profile_version">Version</string>
+    <string name="profile_version_value">%1$s (build %2$d)</string>
+    <string name="profile_privacy">Privacy policy</string>
+    <string name="profile_privacy_sub">What Peak stores and where</string>
+    <string name="profile_terms">Terms of use</string>
+    <string name="profile_feedback">Send feedback</string>
+    <string name="profile_feedback_sub">Opens your email app</string>
+    <string name="profile_feedback_subject">Peak feedback %1$s (build %2$d)</string>
+    <string name="profile_feedback_no_app">No email app found</string>
+    <!-- The feedback address: a dedicated alias, address to come (Decision 7, 2026-12-18). -->
+    <string name="profile_feedback_email" translatable="false">feedback@example.com</string>
+    <string name="profile_licenses">Data sources and licenses</string>
+    <string name="profile_licenses_sub">Health Connect · USDA FoodData Central · Open Food Facts</string>
+    <string name="profile_saved">Profile saved</string>
+    <string name="profile_undo">Undo</string>
+    <string name="profile_save_failed">Couldn’t save. Try again.</string>
+
+    <!-- Edit profile sheet -->
+    <string name="edit_profile_title">Edit profile</string>
+    <string name="edit_profile_intro">Used for greetings and to estimate calories at rest.</string>
+    <string name="edit_profile_name">Name</string>
+    <string name="edit_profile_height">Height</string>
+    <string name="edit_profile_feet">Height, ft</string>
+    <string name="edit_profile_inches">in</string>
+    <string name="edit_profile_unit_cm">cm</string>
+    <string name="edit_profile_unit_ft">ft</string>
+    <string name="edit_profile_birth_year">Birth year</string>
+    <string name="edit_profile_sex">Sex, for the calorie estimate</string>
+    <string name="edit_profile_male">Male</string>
+    <string name="edit_profile_female">Female</string>
+    <string name="edit_profile_note">Everything here stays in Peak.</string>
+    <string name="edit_profile_error_height_cm">Enter 100–250 cm</string>
+    <string name="edit_profile_error_height_ft">Enter 3 ft 4 in – 8 ft 2 in</string>
+    <string name="edit_profile_error_inches">Enter 0–11 in</string>
+    <string name="edit_profile_error_birth_year">Enter a birth year for ages 13 to 100</string>
+    <string name="edit_profile_cancel">Cancel</string>
+    <string name="edit_profile_save">Save</string>
+
+    <!-- Edit goal sheet -->
+    <string name="edit_goal_steps_title">Daily steps</string>
+    <string name="edit_goal_steps_intro">The goal for your climb on Home.</string>
+    <string name="edit_goal_cardio_title">Weekly cardio</string>
+    <string name="edit_goal_cardio_intro">Minutes a week with your heart rate at 120–140.</string>
+    <string name="edit_goal_weight_title">Goal weight</string>
+    <string name="edit_goal_weight_intro">A pace of 0.5–1% of your weight a week is sustainable.</string>
+    <string name="edit_goal_unit_steps">steps</string>
+    <string name="edit_goal_unit_minutes">min</string>
+    <string name="edit_goal_unit_kg">kg</string>
+    <string name="edit_goal_unit_lb">lb</string>
+    <string name="edit_goal_minus">Less</string>
+    <string name="edit_goal_plus">More</string>
+    <string name="edit_goal_average">Your last 4 weeks averaged %1$s steps. A goal you hit most days keeps the streak going.</string>
+
+    <!-- Units dialog (TOM-136's three settings) -->
+    <string name="units_title">Units</string>
+    <string name="units_weight">Weight</string>
+    <string name="units_height">Height</string>
+    <string name="units_distance">Distance</string>
+    <string name="units_kg">kg</string>
+    <string name="units_lb">lb</string>
+    <string name="units_cm">cm</string>
+    <string name="units_ft_in">ft and in</string>
+    <string name="units_km">km</string>
+    <string name="units_mi">mi</string>
+    <string name="units_summary">%1$s · %2$s · %3$s</string>
+    <string name="units_summary_ft_in">ft in</string>
+    <string name="units_ok">OK</string>
+    <string name="units_cancel">Cancel</string>
 
     <!-- Steps -->
     <string name="steps_title">Steps</string>

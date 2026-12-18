@@ -5,6 +5,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -34,4 +36,25 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun setLengthUnit(unit: LengthUnit) = userDao.update { it.copy(lengthUnit = unit) }
 
     override suspend fun setDistanceUnit(unit: DistanceUnit) = preferences.setDistanceUnit(unit)
+
+    override suspend fun saveProfile(details: ProfileDetails) = userDao.update {
+        it.copy(
+            name = details.name?.trim()?.takeIf(String::isNotEmpty),
+            height = details.heightCm,
+            birthDate = details.birthYear?.let { year -> LocalDate.of(year, 1, 1) },
+            gender = details.sex,
+        )
+    }
+
+    override suspend fun setStepGoal(steps: Int) = userDao.update { it.copy(goalSteps = steps) }
+
+    override suspend fun setCardioGoalMinutesWeekly(minutes: Int) =
+        userDao.update { it.copy(goalCardioMinutesWeekly = minutes) }
+
+    override suspend fun setGoalWeightKg(kg: Double) = userDao.update { it.copy(goalWeightKg = kg) }
+
+    override suspend fun restore(user: User, units: Units) {
+        userDao.upsert(user.copy(weightUnit = units.weight, lengthUnit = units.length))
+        preferences.setDistanceUnit(units.distance)
+    }
 }

@@ -48,6 +48,18 @@ next one.
   install an older build mid-flow, so the version 4 database is built from its exported
   schema)
 
+#### Scenario: Updating from database version 6 keeps the profile and adds the goals
+
+- **GIVEN** a database at version 6 with a user "Ana", height 168 cm, a step goal of 12,000
+  and weight in lb (Decision 2)
+- **WHEN** the app opens it with database version 7
+- **THEN** the name, height, step goal and weight unit are unchanged
+- **AND** the goal weight reads as not set and the weekly cardio goal as 120 minutes
+- **AND** a goal weight of 68.04 kg and a cardio goal of 150 minutes can be saved and read back
+- **VERIFY** manual (checked by the instrumented test `MigrationTest`: Maestro can't
+  install an older build mid-flow, so the version 6 database is built from its exported
+  schema)
+
 ### Requirement: Files named after Peak
 
 The database SHALL be stored as `peak_database` and the preferences as

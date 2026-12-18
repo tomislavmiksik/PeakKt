@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Height in feet and inches (profile)
+- runFlow: ../_peak/open-profile.yaml
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }
+
+# When: 5 ft 6 in, Save
+- scrollUntilVisible:
+    element:
+      id: profile-edit
+    direction: UP
+- tapOn:
+    id: profile-edit
+- tapOn:
+    id: edit-profile-height-feet
+- inputText: "5"
+- tapOn:
+    id: edit-profile-height-inches
+- inputText: "6"
+- hideKeyboard
+- takeScreenshot: edit-profile-feet-inches
+- tapOn:
+    id: edit-profile-save
+
+# Then: the header card shows 5 ft 6 in
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "5 ft 6 in" }
+    timeout: 10000
+
+# And: in cm it reads 168 cm
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
+- scrollUntilVisible:
+    element:
+      id: profile-summary
+    direction: UP
+- assertVisible: { id: profile-summary, text: "168 cm" }
+
+# And: 12 inches is refused
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }
+- scrollUntilVisible:
+    element:
+      id: profile-edit
+    direction: UP
+- tapOn:
+    id: profile-edit
+- tapOn:
+    id: edit-profile-height-inches
+- eraseText: 3
+- inputText: "12"
+- hideKeyboard
+- assertVisible: { id: edit-profile-height-error, text: "Enter 0–11 in" }
+- assertVisible: { id: edit-profile-save, enabled: false }
+- takeScreenshot: edit-profile-inches-invalid

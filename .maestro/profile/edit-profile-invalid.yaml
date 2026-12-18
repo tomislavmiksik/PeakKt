@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Invalid values keep Save disabled (profile)
+- runFlow: ../_peak/open-profile.yaml
+- tapOn:
+    id: profile-edit
+
+# When: height 30
+- tapOn:
+    id: edit-profile-height
+- inputText: "30"
+- hideKeyboard
+
+# Then: the height message, and Save disabled
+- assertVisible: { id: edit-profile-height-error, text: "Enter 100–250 cm" }
+- assertVisible: { id: edit-profile-save, enabled: false }
+- takeScreenshot: edit-profile-invalid-height
+
+# And: height 168 with birth year 1900
+- tapOn:
+    id: edit-profile-height
+- eraseText: 3
+- inputText: "168"
+- tapOn:
+    id: edit-profile-birth-year
+- inputText: "1900"
+- hideKeyboard
+- assertNotVisible: { id: edit-profile-height-error }
+- assertVisible: { id: edit-profile-birth-year-error, text: "Enter a birth year for ages 13 to 100" }
+- assertVisible: { id: edit-profile-save, enabled: false }
+- takeScreenshot: edit-profile-invalid-year
+
+# And: birth year 1990 clears the errors and enables Save
+- tapOn:
+    id: edit-profile-birth-year
+- eraseText: 4
+- inputText: "1990"
+- hideKeyboard
+- assertNotVisible: { id: edit-profile-birth-year-error }
+- assertVisible: { id: edit-profile-save, enabled: true }
