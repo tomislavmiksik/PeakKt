@@ -27,13 +27,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
 /**
@@ -101,8 +99,8 @@ fun PeakTabs(
             ) {
                 Box(
                     modifier = Modifier
+                        // The pill is drawn from the track's height (48 dp minimum, less the inset).
                         .fillMaxWidth()
-                        .heightIn(min = dimensionResource(R.dimen.tabs_segment_height))
                         .padding(horizontal = PeakSpacing.md, vertical = PeakSpacing.sm),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
@@ -27,15 +26,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.Duration
@@ -103,9 +104,14 @@ private fun SessionRow(session: ExerciseSession, today: LocalDate) {
             shape = MaterialTheme.shapes.medium,
             color = style.container,
             contentColor = style.content,
-            modifier = Modifier.size(dimensionResource(R.dimen.home_icon_container_small)),
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            // 24 dp icon and 8 dp around it: 40 dp, square.
+            Box(
+                modifier = Modifier
+                    .squareToContent()
+                    .padding(PeakSpacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(style.icon, contentDescription = null)
             }
         }
@@ -202,6 +208,8 @@ private fun ExerciseCategory.style(): CategoryStyle {
 
 //region Previews
 @Preview(widthDp = 390)
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun RecentActivityCard_default_preview() {
     val today = LocalDate.of(2026, 12, 1)

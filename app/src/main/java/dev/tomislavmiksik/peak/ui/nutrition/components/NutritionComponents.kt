@@ -1,12 +1,12 @@
 package dev.tomislavmiksik.peak.ui.nutrition.components
 
-import dev.tomislavmiksik.peak.ui.base.clockTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,13 +18,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AssistChip
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,8 +40,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,9 +53,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import dev.tomislavmiksik.peak.core.domain.GramFormat
-import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import dev.tomislavmiksik.peak.ui.nutrition.LoggedButtons
@@ -93,7 +93,7 @@ fun DayChip(
             Icon(
                 imageVector = dayKind.icon,
                 contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                modifier = Modifier.iconSizedTo(MaterialTheme.typography.labelLarge),
             )
         },
         modifier = modifier
@@ -171,7 +171,7 @@ fun LastMealChip(time: LocalTime, modifier: Modifier = Modifier) {
             imageVector = Icons.Outlined.Schedule,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(AssistChipDefaults.IconSize),
+            modifier = Modifier.iconSizedTo(MaterialTheme.typography.labelLarge),
         )
         Text(
             text = text,
@@ -423,7 +423,9 @@ fun Pips(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(dimensionResource(R.dimen.nutrition_pip_height)),
+            // No fixed height: a 10 dp floor from the spacing scale, like the macros bar.
+            .heightIn(min = PeakSpacing.sm + PeakSpacing.xxs)
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
     ) {
         repeat(count) { index ->

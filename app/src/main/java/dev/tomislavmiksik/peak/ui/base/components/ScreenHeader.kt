@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,14 +104,21 @@ private fun HeaderAvatar(action: HeaderAction.Avatar) {
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier
-            .size(dimensionResource(R.dimen.header_avatar_size))
             .testTag("header-avatar")
             .semantics {
                 contentDescription = description
                 role = Role.Button
             },
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        // Padding around the icon or initials, squared, at least a touch target: 48 dp at the
+        // default text size, larger when the initials grow.
+        Box(
+            modifier = Modifier
+                .sizeIn(minWidth = PeakSpacing.touchTarget, minHeight = PeakSpacing.touchTarget)
+                .squareToContent()
+                .padding(PeakSpacing.md),
+            contentAlignment = Alignment.Center,
+        ) {
             val initials = action.userName?.initials()
             if (initials.isNullOrEmpty()) {
                 Icon(Icons.Default.Person, contentDescription = null)

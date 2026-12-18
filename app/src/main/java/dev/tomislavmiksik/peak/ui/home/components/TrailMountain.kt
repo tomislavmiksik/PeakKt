@@ -80,7 +80,7 @@ fun TrailMountain(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(VIEWBOX_WIDTH / VIEWBOX_HEIGHT),
+            .aspectRatio(TRAIL_MOUNTAIN_ASPECT_RATIO),
     ) {
         val scale = size.width / VIEWBOX_WIDTH
         val matrix = Matrix().apply { scale(scale, scale) }
@@ -173,6 +173,9 @@ private class MountainShapes {
 
 private const val VIEWBOX_WIDTH = 310f
 private const val VIEWBOX_HEIGHT = 160f
+
+/** The mountain's width over its height, for anything standing in for it (the loading skeleton). */
+internal const val TRAIL_MOUNTAIN_ASPECT_RATIO = VIEWBOX_WIDTH / VIEWBOX_HEIGHT
 private const val DOT_ON = 2f
 private const val DOT_OFF = 5f
 private const val FLAG_STROKE = 1.5f

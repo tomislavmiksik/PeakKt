@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -20,18 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import dev.tomislavmiksik.peak.ui.theme.ColorFamily
-import dev.tomislavmiksik.peak.ui.nutrition.components.colors
-import dev.tomislavmiksik.peak.ui.nutrition.components.Pips
-import dev.tomislavmiksik.peak.core.domain.model.Macro
-import dev.tomislavmiksik.peak.ui.nutrition.components.label
-import dev.tomislavmiksik.peak.ui.nutrition.DayKind
-import dev.tomislavmiksik.peak.core.domain.BlockFormat
-import dev.tomislavmiksik.peak.core.domain.GramFormat
-import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
-import dev.tomislavmiksik.peak.ui.nutrition.components.ProgressBar
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -40,10 +26,21 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.BlockFormat
+import dev.tomislavmiksik.peak.core.domain.GramFormat
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
 import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
 import dev.tomislavmiksik.peak.ui.home.model.NutritionToday
+import dev.tomislavmiksik.peak.ui.nutrition.DayKind
+import dev.tomislavmiksik.peak.ui.nutrition.components.Pips
+import dev.tomislavmiksik.peak.ui.nutrition.components.ProgressBar
+import dev.tomislavmiksik.peak.ui.nutrition.components.colors
+import dev.tomislavmiksik.peak.ui.nutrition.components.label
+import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -88,14 +85,13 @@ fun NutritionCard(
             FilledTonalButton(
                 onClick = onLogFirstMealClick,
                 // A minimum, not a fixed height, so large text grows the button instead of clipping.
-                modifier = Modifier
-                    .heightIn(min = dimensionResource(R.dimen.home_button_height_small))
-                    .testTag("home-nutrition-log-first"),
+                // No fixed height: Material's 40 dp minimum, growing with the text.
+                modifier = Modifier.testTag("home-nutrition-log-first"),
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
-                    modifier = Modifier.size(dimensionResource(R.dimen.home_tile_icon)),
+                    modifier = Modifier.iconSizedTo(MaterialTheme.typography.labelLarge),
                 )
                 Text(
                     text = stringResource(R.string.home_nutrition_log_first),
@@ -126,7 +122,7 @@ fun NutritionCard(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(dimensionResource(R.dimen.home_tile_icon)),
+                    modifier = Modifier.iconSizedTo(MaterialTheme.typography.bodyMedium),
                 )
             }
         }

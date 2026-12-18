@@ -3,7 +3,6 @@ package dev.tomislavmiksik.peak.ui.base.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -101,7 +100,7 @@ fun PeakSnackbar(
 
 @Composable
 private fun ToneIcon(tone: SnackbarTone) {
-    val iconModifier = Modifier.size(dimensionResource(R.dimen.snackbar_icon_size))
+    val iconModifier = Modifier.iconSizedTo(MaterialTheme.typography.bodyMedium)
     when (tone) {
         SnackbarTone.Success -> Icon(
             imageVector = Icons.Default.Check,

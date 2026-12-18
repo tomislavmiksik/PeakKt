@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Bedtime
@@ -30,13 +29,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
+import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -127,7 +127,7 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+                modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
             )
             Text(
                 text = stringResource(R.string.onboarding_hc_note),
@@ -178,7 +178,7 @@ private fun MissingNotice() {
             imageVector = Icons.Outlined.Download,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+            modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
         )
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
             Text(
@@ -211,16 +211,18 @@ private fun PermissionRowItem(row: PermissionRow) {
     ) {
         Box(
             modifier = Modifier
-                .size(dimensionResource(R.dimen.onboarding_permission_icon))
+                // A 20 dp glyph and 10 dp around it: 40 dp, square.
+                .squareToContent()
                 .clip(MaterialTheme.shapes.medium)
-                .background(container),
+                .background(container)
+                .padding(PeakSpacing.sm + PeakSpacing.xxs),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = row.icon,
                 contentDescription = null,
                 tint = onContainer,
-                modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+                modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -116,9 +114,13 @@ fun Illustration(
         painter = painter,
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        modifier = modifier.widthIn(max = dimensionResource(R.dimen.empty_state_illustration_width)),
+        // A share of the width: 200 dp on a 411 dp phone, scaling with the screen.
+        modifier = modifier.fillMaxWidth(ILLUSTRATION_WIDTH_FRACTION),
     )
 }
+
+// 200 dp of the 363 dp a 411 dp phone leaves inside the 24 dp margins.
+private const val ILLUSTRATION_WIDTH_FRACTION = 200f / 363f
 
 //region Previews
 @PreviewLightDark
