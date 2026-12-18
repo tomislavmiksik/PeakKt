@@ -32,6 +32,8 @@ numbers by hand.
 - Choose to see nutrition as calories and grams instead of blocks, in Profile's Tracking:
   Nutrition today, Home's card and My regimen then show grams and kcal, and the quick-log
   buttons add grams (TOM-137)
+- Peak in Croatian: choose System default, English or Hrvatski in Profile › Language. On
+  Android 13 and up the same choice is in Settings › Apps › Peak › Language (TOM-138)
 
 ### Fixed
 
