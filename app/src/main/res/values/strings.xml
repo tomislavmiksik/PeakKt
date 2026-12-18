@@ -1,6 +1,6 @@
 <resources>
     <!-- App Name -->
-    <string name="app_name">Peak</string>
+    <string name="app_name" translatable="false">Peak</string>
 
     <!-- Common -->
     <string name="common_back">Back</string>

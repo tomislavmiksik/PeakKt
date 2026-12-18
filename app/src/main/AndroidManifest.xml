@@ -85,6 +85,19 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Peak's language (TOM-138, decided 2026-12-18). Never runs as a service: AppCompat
+             reads its meta-data. On Android 11 and 12 autoStoreLocales keeps the language
+             chosen in Peak in its private files and applies it at start; on 13 and up the
+             system keeps it, and it shows in Settings > Apps > Peak > Language. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
     </application>
 
 </manifest>

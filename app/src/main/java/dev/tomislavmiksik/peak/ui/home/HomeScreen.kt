@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,6 +27,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.headerDate
 import dev.tomislavmiksik.peak.ui.base.components.HeaderAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
@@ -54,7 +54,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
@@ -136,9 +135,7 @@ private fun HomeContent(
             ) {
                 item(key = "header") {
                     ScreenHeader(
-                        subtitle = state.today.format(
-                            DateTimeFormatter.ofPattern(HEADER_DATE_PATTERN, LocalConfiguration.current.locales[0]),
-                        ),
+                        subtitle = headerDate(state.today),
                         title = state.userName?.takeIf { it.isNotBlank() }
                             ?.let { stringResource(R.string.home_greeting, it.substringBefore(' ')) }
                             ?: stringResource(R.string.home_greeting_no_name),
@@ -223,7 +220,6 @@ private val connectFlow = setOf(
     HealthConnection.NoApp,
 )
 
-private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
 
 //region Previews
 private val previewToday = LocalDate.of(2026, 12, 1)

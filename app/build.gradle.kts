@@ -141,6 +141,12 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    androidResources {
+        // Writes locales_config.xml from the values-* folders (TOM-138), so the phone's App
+        // languages setting lists exactly the languages Peak has. English is the default
+        // (res/resources.properties).
+        generateLocaleConfig = true
+    }
 }
 
 ksp {

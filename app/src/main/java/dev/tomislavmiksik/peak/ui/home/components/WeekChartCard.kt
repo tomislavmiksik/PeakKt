@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,7 +37,6 @@ import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** This week's steps, Monday to Sunday, against the step goal. Opens Activity. */
 @Composable
@@ -133,7 +133,8 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
             )
             Row(modifier = Modifier.fillMaxSize()) {
                 days.forEach { day ->
-                    val dayName = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                    val dayName = day.date.dayOfWeek
+                        .getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
                     val dayDescription = when {
                         day.isFuture -> stringResource(R.string.home_week_day_future, dayName)
                         day.isToday -> stringResource(R.string.home_week_day_today, dayName, day.steps.formatCount())
@@ -178,7 +179,7 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
         ) {
             days.forEach { day ->
                 Text(
-                    text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    text = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0]),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                     ),
