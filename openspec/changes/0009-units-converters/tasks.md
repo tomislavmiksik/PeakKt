@@ -2,9 +2,9 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 `DistanceUnit` (KM, MI) next to `WeightUnit` and `LengthUnit`, and `UnitConverter`: kg ↔ lb, cm ↔ in, inches ↔ feet and inches (inches 0–11), km ↔ mi, with the exact factors; replaces `UnitExtensions.kt`. `UnitConverterTest`, including the 20.0–300.0 kg round trip
-- [ ] 1.2 `Units(weight, length, distance)`; `UserRepository.units` (a flow; kg, cm and km when there is no user or no distance setting), `setWeightUnit`, `setLengthUnit` (user table) and `setDistanceUnit` (`PeakPreferencesDataSource`, key `distance_unit`). `UserRepositoryImplTest` with a fake DAO, `PeakPreferencesDataSourceTest`
-- [ ] 1.3 `UnitFormat`: weight, height and distance as text in their units, with the rounding rules (halves up), using the phone's locale. `UnitFormatTest` covers the values in the scenarios
+- [x] 1.1 `DistanceUnit` (KM, MI) next to `WeightUnit` and `LengthUnit`, and `UnitConverter`: kg ↔ lb, cm ↔ in, inches ↔ feet and inches (inches 0–11), km ↔ mi, with the exact factors; replaces `UnitExtensions.kt`. `UnitConverterTest`, including the 20.0–300.0 kg round trip
+- [x] 1.2 `Units(weight, length, distance)`; `UserRepository.units` (a flow; kg, cm and km when there is no user or no distance setting), `setWeightUnit`, `setLengthUnit` (user table) and `setDistanceUnit` (`PeakPreferencesDataSource`, key `distance_unit`). `UserRepositoryImplTest` with a fake DAO, `PeakPreferencesDataSourceTest`. Unit changes go through `UserDao.update`, one transaction, so two quick changes can't overwrite each other
+- [x] 1.3 `UnitFormat`: weight, height and distance as text in their units, with the rounding rules (halves up), using the phone's locale. `UnitFormatTest` covers the values in the scenarios
 
 ## 2. Screens
 
@@ -29,3 +29,4 @@
 
 - 2026-12-18: Every scenario is checked by unit tests for now: nothing on screen changes the units until Profile (TOM-114), and flows can't seed Health Connect weights or steps. TOM-114's flows change the units and check Profile.
 - 2026-12-18: Tomislav chose three separate settings (weight, height, distance) instead of one Metric or Imperial switch. The API TOM-114 builds on is `Units`, `DistanceUnit`, `UserRepository.units`, `setWeightUnit`, `setLengthUnit`, `setDistanceUnit`, `UnitConverter` and `UnitFormat`; `UnitSystem` and `setUnitSystem` are gone.
+- 2026-12-18: The old `UnitExtensions.kt` was unused and is removed. `UnitConverter` and `UnitFormat` live in `core/units/`. `UnitFormat` returns a `UnitText` (string resource and its numbers) that a composable turns into text with `asString()`, so unit labels stay in `strings.xml` (`unit_*`) and can be translated (TOM-138). Heights in feet and inches: `UnitConverter.cmToFeetAndInches` to show, `feetAndInchesToCm` (null for inches outside 0 to 11) to store.

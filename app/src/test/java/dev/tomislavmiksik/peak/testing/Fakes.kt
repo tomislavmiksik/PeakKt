@@ -3,14 +3,19 @@ package dev.tomislavmiksik.peak.testing
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
+import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.Units
+import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
@@ -118,6 +123,32 @@ class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRep
 
 class FakeUserRepository : UserRepository {
     override val user: Flow<User> = flowOf(User())
+
+    /** The unit settings; tests set them directly or through the setters. */
+    val storedUnits = MutableStateFlow(Units())
+    override val units: Flow<Units> = storedUnits
+
+    override suspend fun setWeightUnit(unit: WeightUnit) {
+        storedUnits.value = storedUnits.value.copy(weight = unit)
+    }
+
+    override suspend fun setLengthUnit(unit: LengthUnit) {
+        storedUnits.value = storedUnits.value.copy(length = unit)
+    }
+
+    override suspend fun setDistanceUnit(unit: DistanceUnit) {
+        storedUnits.value = storedUnits.value.copy(distance = unit)
+    }
+}
+
+/** The user table in memory: one row, or none until something is saved. */
+class FakeUserDao : UserDao {
+    val stored = MutableStateFlow<User?>(null)
+    override fun getUser(): Flow<User?> = stored
+    override suspend fun getUserSync(): User? = stored.value
+    override suspend fun upsert(user: User) {
+        stored.value = user
+    }
 }
 
 /** A clock that only moves when a test sets [now]. */

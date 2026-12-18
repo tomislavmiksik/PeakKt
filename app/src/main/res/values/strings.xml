@@ -323,4 +323,12 @@
     <string name="daytype_delete_cancel">Cancel</string>
     <string name="regimen_rest_name">Rest</string>
     <string name="regimen_training_name">Training</string>
+
+    <!-- Units: weight, height and distance in the person's units (TOM-136) -->
+    <string name="unit_weight_kg">%1$s kg</string>
+    <string name="unit_weight_lb">%1$s lb</string>
+    <string name="unit_height_cm">%1$s cm</string>
+    <string name="unit_height_ft_in">%1$s ft %2$s in</string>
+    <string name="unit_distance_km">%1$s km</string>
+    <string name="unit_distance_mi">%1$s mi</string>
 </resources>
