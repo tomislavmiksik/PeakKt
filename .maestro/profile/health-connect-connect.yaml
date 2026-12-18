@@ -1,0 +1,65 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Connect from Profile (profile)
+# Starts with every permission denied (launchApp grants them all unless told otherwise).
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn:
+    id: header-avatar
+
+# Then: Not connected, with Connect
+- scrollUntilVisible:
+    element:
+      id: profile-health-connect-connect
+- assertVisible: { id: profile-health-connect-status, text: "Not connected" }
+- takeScreenshot: profile-health-connect-not-connected
+
+# When: Connect, allow all in Health Connect
+- tapOn:
+    id: profile-health-connect-connect
+# A Health Connect that was never opened first shows its own intro; get past it.
+- runFlow:
+    when:
+      visible: "Get started"
+    commands:
+      - tapOn: "Get started"
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/title
+      text: "Allow Peak to access.*"
+    timeout: 15000
+- tapOn:
+    id: com.android.healthconnect.controller:id/switch_text
+- tapOn:
+    id: com.android.healthconnect.controller:id/primary_button_outline
+
+# Then: Connected
+- extendedWaitUntil:
+    visible: { id: profile-health-connect-status, text: "Connected" }
+    timeout: 15000
+- assertNotVisible: { id: profile-health-connect-connect }
+
+# And: the row opens Health Connect's settings, where Peak's permissions are
+# (apps can't open Peak's own permission page: it needs GRANT_RUNTIME_PERMISSIONS)
+- tapOn:
+    id: profile-health-connect
+- extendedWaitUntil:
+    visible: "App permissions"
+    timeout: 15000
+- assertNotVisible: { id: profile-health-connect }
+- takeScreenshot: profile-health-connect-settings

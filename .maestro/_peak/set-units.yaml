@@ -1,0 +1,25 @@
+# On Profile: opens the Units dialog, picks segment ${WEIGHT}, ${HEIGHT} and ${DISTANCE}
+# (0 = kg / cm / km, 1 = lb / ft and in / mi) and taps OK.
+# Usage: - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 0 } }
+appId: ${APP_ID}
+tags: [helper]
+---
+- scrollUntilVisible:
+    element:
+      id: profile-units
+- tapOn:
+    id: profile-units
+- extendedWaitUntil:
+    visible: { id: units-title }
+    timeout: 10000
+- tapOn:
+    id: units-weight-${WEIGHT}
+- tapOn:
+    id: units-height-${HEIGHT}
+- tapOn:
+    id: units-distance-${DISTANCE}
+- tapOn:
+    id: units-ok
+- extendedWaitUntil:
+    notVisible: { id: units-title }
+    timeout: 10000

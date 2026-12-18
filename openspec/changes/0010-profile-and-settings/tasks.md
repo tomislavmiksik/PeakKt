@@ -23,10 +23,10 @@ main once it merges.
 
 ## 3. Flows
 
-- [ ] 3.1 Update `.maestro/shared-ui/header-avatar-profile.yaml` for the modified scenario ("Profile and settings" instead of the empty state), in its own commit saying why
-- [ ] 3.2 `.maestro/profile/overview.yaml`, `navigation.yaml`, `edit-profile.yaml`, `edit-profile-feet-inches.yaml`, `edit-profile-invalid.yaml`
-- [ ] 3.3 `.maestro/profile/edit-goals.yaml`, `goal-weight-lb.yaml`, `units.yaml`, `save-undo.yaml`, `coming-soon.yaml`
-- [ ] 3.4 `.maestro/profile/health-connect-connect.yaml` (launch with permissions denied) and `health-connect-missing.yaml` (tag `no-health-connect`, `peak_api33`); each flow passes, and fails without the change
+- [x] 3.1 Update `.maestro/shared-ui/header-avatar-profile.yaml` for the modified scenario ("Profile and settings" instead of the empty state), in its own commit saying why
+- [x] 3.2 `.maestro/profile/overview.yaml`, `navigation.yaml`, `edit-profile.yaml`, `edit-profile-feet-inches.yaml`, `edit-profile-invalid.yaml`
+- [x] 3.3 `.maestro/profile/edit-goals.yaml`, `goal-weight-lb.yaml`, `units.yaml`, `save-undo.yaml`, `coming-soon.yaml`
+- [x] 3.4 `.maestro/profile/health-connect-connect.yaml` (launch with permissions denied) and `health-connect-missing.yaml` (tag `no-health-connect`, `peak_api33`); each flow passes, and fails without the change
 
 ## 4. Changelog, checks and verification
 

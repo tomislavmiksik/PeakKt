@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: My regimen opens from Profile, and Back returns (profile)
+- runFlow: ../_peak/open-profile.yaml
+
+# When: My regimen, then Back, then Back again
+- tapOn:
+    id: profile-my-regimen
+- extendedWaitUntil:
+    visible: { id: header-title, text: "My regimen" }
+    timeout: 10000
+- takeScreenshot: profile-navigation-my-regimen
+- back
+- assertVisible: { id: header-title, text: "Profile and settings" }
+- back
+- extendedWaitUntil:
+    visible: "Today's climb"
+    timeout: 10000
+- assertNotVisible: { id: profile-name }

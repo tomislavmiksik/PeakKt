@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: A new install's Profile shows the defaults (profile)
+# Also checks the units scenario "A new install uses kg, cm and km" (units).
+# Expects VERSION_NAME 1.0.0 and a local build (build number 1), as prodRelease is built here.
+- runFlow: ../_peak/open-profile.yaml
+
+# Then: the header card asks for the details
+- assertVisible: { id: header-title, text: "Profile and settings" }
+- assertVisible: { id: profile-name, text: "Add your name" }
+- assertVisible: { id: profile-summary, text: "Add your height and goal" }
+- takeScreenshot: profile-overview-top
+
+# And: Goals shows the defaults
+- assertVisible: { id: profile-goal-steps-value, text: "10,000" }
+- assertVisible: { id: profile-goal-cardio-value, text: "120 min" }
+- assertVisible: { id: profile-goal-weight-value, text: "Not set" }
+
+# And: Data shows Health Connect connected and the units
+- scrollUntilVisible:
+    element:
+      id: profile-units-value
+- assertVisible: { id: profile-health-connect-status, text: "Connected" }
+- assertVisible: { id: profile-units-value, text: "kg · cm · km" }
+
+# And: About shows the version with its build
+- scrollUntilVisible:
+    element:
+      id: profile-version-value
+- assertVisible: { id: profile-version-value, text: "1\\.0\\.0 \\(build 1\\)" }
+- takeScreenshot: profile-overview-bottom

@@ -1,0 +1,55 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Raising the step and cardio goals (profile)
+- runFlow: ../_peak/open-profile.yaml
+
+# When: Steps +1 and Save
+- tapOn:
+    id: profile-goal-steps
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 10000
+- tapOn:
+    id: edit-goal-plus
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- takeScreenshot: edit-goal-steps
+- tapOn:
+    id: edit-goal-save
+
+# And: Cardio +1 and Save
+- extendedWaitUntil:
+    visible: { id: profile-goal-steps-value, text: "10,500" }
+    timeout: 10000
+- tapOn:
+    id: profile-goal-cardio
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "120" }
+    timeout: 10000
+- tapOn:
+    id: edit-goal-plus
+- tapOn:
+    id: edit-goal-save
+
+# Then: Goals shows both
+- extendedWaitUntil:
+    visible: { id: profile-goal-cardio-value, text: "130 min" }
+    timeout: 10000
+- assertVisible: { id: profile-goal-steps-value, text: "10,500" }
+
+# And: Home's climb card counts toward 10,500 steps
+- tapOn:
+    id: profile-back
+- extendedWaitUntil:
+    visible: "of 10,500 steps.*"
+    timeout: 15000
+
+# And: both survive a restart
+- stopApp
+- launchApp
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-goal-steps-value, text: "10,500" }
+    timeout: 10000
+- assertVisible: { id: profile-goal-cardio-value, text: "130 min" }

@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [profile, no-health-connect]
+---
+# Scenario: Without Health Connect, the row offers to get it (profile)
+# Runs only on a device without Health Connect (peak_api33, Android 13); see AGENTS.md.
+# Onboarding by hand: without Health Connect, step 1's Later sits below the notice and
+# needs a scroll, which the shared start-on-home helper doesn't do.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- scrollUntilVisible:
+    element:
+      id: onboarding-hc-later
+- tapOn:
+    id: onboarding-hc-later
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn:
+    id: header-avatar
+
+# Then: Not installed, with Get Health Connect
+- scrollUntilVisible:
+    element:
+      id: profile-health-connect-get
+- assertVisible: { id: profile-health-connect-status, text: "Not installed" }
+- assertVisible:
+    text: "Get Health Connect"
+    childOf:
+      id: profile-health-connect-get
+- takeScreenshot: profile-health-connect-missing
+
+# And: Get Health Connect leaves Peak for its store page
+- tapOn:
+    id: profile-health-connect-get
+- extendedWaitUntil:
+    notVisible: { id: profile-health-connect }
+    timeout: 15000

@@ -1,0 +1,78 @@
+appId: ${APP_ID}
+tags: [profile, units]
+---
+# Scenario: Each unit is set on its own in the Units dialog (profile)
+# Also checks "Each unit is chosen on its own" (units).
+- runFlow: ../_peak/open-profile.yaml
+
+# Given: a goal weight of 90 kg (70 kg + 40 steps of 0.5 kg)
+- tapOn:
+    id: profile-goal-weight
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "70" }
+    timeout: 10000
+- repeat:
+    times: 40
+    commands:
+      - tapOn:
+          id: edit-goal-plus
+- assertVisible: { id: edit-goal-value, text: "90" }
+- tapOn:
+    id: edit-goal-save
+- extendedWaitUntil:
+    visible: { id: profile-goal-weight-value, text: "90.0 kg" }
+    timeout: 10000
+
+# When: Weight lb, OK
+- scrollUntilVisible:
+    element:
+      id: profile-units
+- tapOn:
+    id: profile-units
+- tapOn:
+    id: units-weight-1
+- takeScreenshot: units-dialog
+- tapOn:
+    id: units-ok
+
+# Then: lb · cm · km, and the goal weight in lb
+- extendedWaitUntil:
+    visible: { id: profile-units-value, text: "lb · cm · km" }
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: profile-goal-weight-value
+    direction: UP
+- assertVisible: { id: profile-goal-weight-value, text: "198.4 lb" }
+
+# And: Distance mi, then Cancel, changes nothing
+- scrollUntilVisible:
+    element:
+      id: profile-units
+- tapOn:
+    id: profile-units
+- tapOn:
+    id: units-distance-1
+- tapOn:
+    id: units-cancel
+- assertVisible: { id: profile-units-value, text: "lb · cm · km" }
+
+# And (units): distance mi with OK keeps weight lb and height cm
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 1 } }
+- assertVisible: { id: profile-units-value, text: "lb · cm · mi" }
+
+# And (units): height ft and in, then back to cm, changes neither weight nor distance
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 1, DISTANCE: 1 } }
+- assertVisible: { id: profile-units-value, text: "lb · ft in · mi" }
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 1 } }
+- assertVisible: { id: profile-units-value, text: "lb · cm · mi" }
+
+# And: the units survive a restart
+- stopApp
+- launchApp
+- tapOn:
+    id: header-avatar
+- scrollUntilVisible:
+    element:
+      id: profile-units-value
+- assertVisible: { id: profile-units-value, text: "lb · cm · mi" }

@@ -1,0 +1,13 @@
+# Fresh install, through onboarding to Home, then the avatar opens Profile and settings.
+# Usage in a flow:
+#   - runFlow: ../_peak/open-profile.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow: start-on-home.yaml
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 10000

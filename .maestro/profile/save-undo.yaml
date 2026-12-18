@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Profile saved, and Undo puts the old goal back (profile)
+- runFlow: ../_peak/open-profile.yaml
+
+# When: steps 10,500, Save
+- tapOn:
+    id: profile-goal-steps
+- tapOn:
+    id: edit-goal-plus
+- tapOn:
+    id: edit-goal-save
+
+# Then: the sheet closes and the snackbar offers Undo
+- extendedWaitUntil:
+    visible: "Profile saved"
+    timeout: 10000
+- assertNotVisible: { id: edit-goal-value }
+- assertVisible: { id: profile-goal-steps-value, text: "10,500" }
+- assertVisible: "Undo"
+- takeScreenshot: profile-saved-snackbar
+
+# And: Undo puts back 10,000
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: { id: profile-goal-steps-value, text: "10,000" }
+    timeout: 10000
+
+# And: also after a restart
+- stopApp
+- launchApp
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-goal-steps-value, text: "10,000" }
+    timeout: 10000

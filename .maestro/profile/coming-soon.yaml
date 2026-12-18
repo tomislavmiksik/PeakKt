@@ -1,0 +1,52 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Later rows say Coming soon and do nothing (profile)
+- runFlow: ../_peak/open-profile.yaml
+
+# Tracking
+- scrollUntilVisible:
+    element:
+      id: profile-tracking
+- assertVisible: { id: profile-tracking-coming-soon, text: "Coming soon" }
+- tapOn:
+    id: profile-tracking
+# Still on Profile: nothing opened
+- assertVisible: { id: profile-tracking-coming-soon }
+
+# Back up to Google Drive: switch off and disabled
+- scrollUntilVisible:
+    element:
+      id: profile-backup
+- assertVisible: { id: profile-backup-coming-soon, text: "Coming soon" }
+- assertVisible: { id: profile-backup-switch, checked: false, enabled: false }
+- tapOn:
+    id: profile-backup
+- assertVisible: { id: profile-backup-switch, checked: false }
+
+# Language
+- scrollUntilVisible:
+    element:
+      id: profile-language
+- assertVisible: { id: profile-language-coming-soon, text: "Coming soon" }
+- tapOn:
+    id: profile-language
+- assertNotVisible: { id: units-title }
+
+# Privacy policy, Terms of use, Data sources and licenses
+- scrollUntilVisible:
+    element:
+      id: profile-licenses
+- assertVisible: { id: profile-privacy-coming-soon, text: "Coming soon" }
+- assertVisible: { id: profile-terms-coming-soon, text: "Coming soon" }
+- assertVisible: { id: profile-licenses-coming-soon, text: "Coming soon" }
+- tapOn:
+    id: profile-privacy
+- tapOn:
+    id: profile-terms
+- tapOn:
+    id: profile-licenses
+# Still on Profile: nothing opened
+- assertVisible: { id: profile-version-value }
+- assertVisible: { id: profile-licenses-coming-soon }
+- takeScreenshot: profile-coming-soon

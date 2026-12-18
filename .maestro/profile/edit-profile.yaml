@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Saving the profile updates the header card and Home's greeting (profile)
+- runFlow: ../_peak/open-profile.yaml
+
+# When: Ana, 168 cm, 1990, Female, Save
+- tapOn:
+    id: profile-edit
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- tapOn:
+    id: edit-profile-name
+- inputText: "Ana"
+- tapOn:
+    id: edit-profile-height
+- inputText: "168"
+- tapOn:
+    id: edit-profile-birth-year
+- inputText: "1990"
+- hideKeyboard
+- tapOn:
+    id: edit-profile-sex-1
+- takeScreenshot: edit-profile-filled
+- tapOn:
+    id: edit-profile-save
+
+# Then: the header card shows the name, initial and height
+- extendedWaitUntil:
+    visible: { id: profile-name, text: "Ana" }
+    timeout: 10000
+- assertVisible: { id: profile-initials, text: "A" }
+- assertVisible: { id: profile-summary, text: "168 cm" }
+- takeScreenshot: edit-profile-saved
+
+# And: Home greets Ana
+- tapOn:
+    id: profile-back
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Hi, Ana" }
+    timeout: 10000
+
+# And: Cancel keeps "Ana"
+- tapOn:
+    id: header-avatar
+- tapOn:
+    id: profile-edit
+- tapOn:
+    id: edit-profile-name
+- eraseText: 10
+- inputText: "Eva"
+- hideKeyboard
+- tapOn:
+    id: edit-profile-cancel
+- extendedWaitUntil:
+    visible: { id: profile-name, text: "Ana" }
+    timeout: 10000
+
+# And: after a restart, Profile still shows Ana and 168 cm
+- stopApp
+- launchApp
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-name, text: "Ana" }
+    timeout: 10000
+- assertVisible: { id: profile-summary, text: "168 cm" }
