@@ -24,6 +24,8 @@ numbers by hand.
 
 ### Fixed
 
+- The welcome screen no longer shows step dots and a Skip button that suggested more intro
+  pages; it has one Get started button (TOM-132)
 - The bottom bar's colour now reaches behind the system navigation bar (TOM-129)
 - The day chip shows its icon, and Add food shrinks to an icon when you scroll, so it no
   longer covers the last logged entry (TOM-129)

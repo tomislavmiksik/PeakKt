@@ -19,8 +19,7 @@
     <string name="health_connect_grant_permissions">Grant Permissions</string>
 
     <!-- Onboarding (TOM-111) -->
-    <string name="onboarding_skip">Skip</string>
-    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_brand">Peak</string>
     <string name="onboarding_welcome_title">A small climb every day</string>
     <string name="onboarding_welcome_body">Steps, sleep, heart rate, workouts, weight and nutrition in one place. Data comes from Health Connect and stays on your device.</string>

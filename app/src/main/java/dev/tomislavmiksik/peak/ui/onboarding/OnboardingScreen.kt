@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -36,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,8 +50,6 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
-/** Welcome plus the two steps after it; the dots on Welcome count all three. */
-private const val WELCOME_DOTS = 3
 internal const val STEP_COUNT = 2
 
 @Composable
@@ -145,34 +141,20 @@ internal fun OnboardingStepFrame(
 @Composable
 private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
     OnboardingStepFrame(
+        // One intro screen: no step dots or Skip, which suggested slides that aren't there (TOM-132).
         actions = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Button(
+                onClick = { onAction(OnboardingAction.Next) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
+                    .testTag("onboarding-next"),
             ) {
-                WelcomeDots()
-                Button(
-                    onClick = { onAction(OnboardingAction.Next) },
-                    modifier = Modifier
-                        .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
-                        .testTag("onboarding-next"),
-                ) {
-                    Text(stringResource(R.string.onboarding_next))
-                }
+                Text(stringResource(R.string.onboarding_get_started))
             }
         },
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(
-                onClick = { onAction(OnboardingAction.Next) },
-                modifier = Modifier
-                    .padding(PeakSpacing.sm)
-                    .testTag("onboarding-skip"),
-            ) {
-                Text(stringResource(R.string.onboarding_skip))
-            }
-        }
+        Spacer(Modifier.height(PeakSpacing.xxxl))
         Column(
             modifier = Modifier.padding(horizontal = PeakSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
@@ -202,32 +184,6 @@ private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
                 text = stringResource(R.string.onboarding_welcome_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-/** Position only: the dots aren't buttons, and Welcome doesn't swipe. */
-@Composable
-private fun WelcomeDots() {
-    val description = stringResource(R.string.onboarding_step, 1, WELCOME_DOTS)
-    Row(
-        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-    ) {
-        repeat(WELCOME_DOTS) { index ->
-            Box(
-                modifier = Modifier
-                    .height(dimensionResource(R.dimen.onboarding_dot))
-                    .width(
-                        dimensionResource(
-                            if (index == 0) R.dimen.onboarding_dot_active_width else R.dimen.onboarding_dot
-                        )
-                    )
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(
-                        if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                    ),
             )
         }
     }
