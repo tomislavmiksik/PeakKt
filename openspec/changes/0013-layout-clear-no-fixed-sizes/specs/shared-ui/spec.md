@@ -6,8 +6,8 @@
 
 Every scrolling screen SHALL let its last element scroll fully into view above the bottom
 navigation bar and above a floating button such as Add food, on every screen size and text
-size, and SHALL keep a line the person just logged clear of Add food when the Undo snackbar
-raises it.
+size, and SHALL keep a line the person just logged clear of Add food and of the Undo snackbar
+above it.
 
 #### Scenario: Home's last button scrolls clear of the bottom bar
 
@@ -26,9 +26,9 @@ raises it.
 
 #### Scenario: The line just logged isn't covered by Add food
 
-- **GIVEN** Nutrition today with nothing logged
-- **WHEN** the person taps Protein +1 and the Undo snackbar shows
-- **THEN** the "Logged today" line "1 P" is shown with Add food below it, not over it
+- **GIVEN** Nutrition today with nothing logged, scrolled to the end
+- **WHEN** the person taps Fat +1 and the Undo snackbar shows
+- **THEN** the "Logged today" line "Added with buttons", its time and "1 F" show whole, above the snackbar and Add food
 - **AND** tapping the line's end doesn't open Add food
 - **VERIFY** flow `.maestro/nutrition/logged-clear-of-add-food.yaml`
 

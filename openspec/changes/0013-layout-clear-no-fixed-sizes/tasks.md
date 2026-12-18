@@ -35,3 +35,4 @@
 ## Notes
 
 - 2026-12-18: Tomislav asked to fix it now (no check-in): every decision took the agent's recommendation.
+- 2026-12-18: On device, Add food doesn't rise: Material 3 puts the Undo snackbar above it, over the list. The clearance counts the snackbar too, and the scenario "The line just logged isn't covered by Add food" now starts at the end of the list (where the bug is) and checks the line above both. Compose trims a covered node's bounds, so the flow checks the line's lowest text (its time) is visible; it fails on main's build.

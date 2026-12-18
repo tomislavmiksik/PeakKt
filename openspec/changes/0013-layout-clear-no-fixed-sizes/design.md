@@ -30,14 +30,17 @@ None.
   still below the edge. Whether it happens depends on where the card's top lands, which is why
   it fails on one AVD and passes on another. Fix: the flow scrolls with `centerElement: true`;
   a new flow taps the button after scrolling to the end.
-- **Nutrition today.** Its own `Scaffold` places Add food; the list reserved a guessed
-  `xxxl + xxxl` (96 dp) under the last card. Add food sits 16 dp above the bottom and is 56 dp
-  tall at the default text size, so the guess held only until the Undo snackbar showed: the
-  scaffold lifts the FAB above the snackbar (about 64 dp more), right over the "Logged today"
-  line the person just logged. Fix: measure the FAB's top against the list's bottom
-  (`onGloballyPositioned`), pad the list by that plus `lg`, and when the padding grows while
-  the last card was clear, scroll the list by the overlap so the line stays clear
-  (`ui/base/FabClearance.kt`, pure functions with unit tests).
+- **Nutrition today.** Its own `Scaffold` places Add food and the Undo snackbar; the list
+  reserved a guessed `xxxl + xxxl` (96 dp) under the last card. Add food sits 16 dp above the
+  bottom and is 56 dp tall at the default text size, so the guess cleared it only at that size;
+  and Material 3 puts the snackbar above Add food, over the list. Logging from the end of the
+  list therefore put the "Logged today" line just added under the snackbar for its 10 seconds
+  (before/after in the report). Fix: measure the tops of Add food and of the snackbar against
+  the list's bottom (`onGloballyPositioned`), pad the list by the higher one plus `lg`, and when
+  that room grows over a last card that was clear, scroll the list by the overlap
+  (`ui/base/FabClearance.kt`, pure functions with unit tests). While the list is at its top,
+  cards further down still pass under Add food until the person scrolls, as with any floating
+  button.
 
 ### Inventory of fixed sizes on main (f28ca27)
 
