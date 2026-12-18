@@ -13,13 +13,13 @@ main once it merges.
 
 ## 2. Screens
 
-- [ ] 2.1 Profile and settings screen: header card and the Goals, Nutrition, Data and About cards; strings; theme tokens only; previews (new install, filled in, lb / ft in / mi, Not connected, Not installed; light and dark; font scale)
-- [ ] 2.2 Edit profile sheet (cm and ft-in variants, (D3) error states) with previews
-- [ ] 2.3 Edit goal sheet (steps with presets and average, cardio, goal weight in kg and lb) with previews
-- [ ] 2.4 (D5) Units dialog with three two-segment switches, with previews
-- [ ] 2.5 (D1) "Coming soon" rows and the disabled backup switch, with previews
-- [ ] 2.6 Health Connect row actions, Send feedback (address in `profile_feedback_email`, placeholder until Tomislav gives it), version from `BuildConfig`
-- [ ] 2.7 Wire `ProfileRoute` and My regimen in `MainScreen`; remove the empty-state Profile; test IDs from design.md, with `testTagsAsResourceId` inside the sheets and the dialog
+- [x] 2.1 Profile and settings screen: header card and the Goals, Nutrition, Data and About cards; strings; theme tokens only; previews (new install, filled in, lb / ft in / mi, Not connected, Not installed; light and dark; font scale)
+- [x] 2.2 Edit profile sheet (cm and ft-in variants, (D3) error states) with previews
+- [x] 2.3 Edit goal sheet (steps with presets and average, cardio, goal weight in kg and lb) with previews
+- [x] 2.4 (D5) Units dialog with three two-segment switches, with previews
+- [x] 2.5 (D1) "Coming soon" rows and the disabled backup switch, with previews
+- [x] 2.6 Health Connect row actions, Send feedback (address in `profile_feedback_email`, placeholder until Tomislav gives it), version from `BuildConfig`
+- [x] 2.7 Wire `ProfileRoute` and My regimen in `MainScreen`; remove the empty-state Profile; test IDs from design.md, with `testTagsAsResourceId` inside the sheets and the dialog
 
 ## 3. Flows
 

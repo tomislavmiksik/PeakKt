@@ -1,8 +1,5 @@
 package dev.tomislavmiksik.peak.ui.home
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +20,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -38,6 +34,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
+import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.home.components.ClimbCard
 import dev.tomislavmiksik.peak.ui.home.components.NutritionCard
@@ -225,17 +222,6 @@ private val connectFlow = setOf(
     HealthConnection.Denied,
     HealthConnection.NoApp,
 )
-
-private fun Context.openHealthConnectSettings() {
-    try {
-        startActivity(
-            Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    } catch (_: ActivityNotFoundException) {
-        openHealthConnectInstall()
-    }
-}
 
 private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
 

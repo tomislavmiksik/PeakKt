@@ -110,7 +110,10 @@ fun MainScreen(
                 ProgressScreen()
             }
             composable<ProfileRoute> {
-                ProfileScreen()
+                ProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
+                )
             }
             composable<MyRegimenRoute> {
                 MyRegimenScreen(onBack = { navController.popBackStack() })
