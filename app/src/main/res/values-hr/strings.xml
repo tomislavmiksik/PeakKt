@@ -275,6 +275,7 @@
     <string name="regimen_done">Gotovo</string>
     <string name="regimen_block_size">Veličina bloka</string>
     <string name="regimen_block_grams_suffix">g</string>
+    <string name="regimen_block_carb_label">UH</string>
     <string name="regimen_block_error">Unesi od 1 do 100 g</string>
     <string name="regimen_block_note">Promjene vrijede od danas. Prošli dani ostaju točni jer se upisi spremaju u gramima.</string>
     <string name="regimen_day_types">Vrste dana</string>

@@ -17,7 +17,7 @@
 
 - [x] 2.1 Glossary from decision 2 into design.md
 - [x] 2.2 `values-hr/strings.xml`: all 286 strings and the plural (`one`, `few`, `other`), format arguments kept; lint passes
-- [ ] 2.3 Look through every screen's previews in Croatian at font scale 1.3 for text that no longer fits; fix layouts that clip
+- [x] 2.3 Look through every screen's previews in Croatian at font scale 1.3 for text that no longer fits; fix layouts that clip
 
 ## 3. Screens
 
@@ -60,3 +60,4 @@
 - 2026-12-18: 5.1/5.2 on emulator-5562 at f23d416: the 4 language flows pass; full suite 50 of 51 after reruns. `home-card` fails as on main's build on this AVD. The first pass lost 26 flows to the emulator dropping offline; on rerun 4 more failed because the emulator's stylus handwriting tutorial covered text fields, and passed with `stylus_handwriting_enabled 0`. Report: `.agents/runs/20261218-tom138-full-suite/report.md`.
 - 2026-12-18: 2.3 still open: Croatian at font scale 1.3 shows no clipped text, but My regimen's Carbs field label breaks mid-word ("Ugljikohidr / ati"). Shorten that label ("UH" or "Ugljik.") or keep it: Tomislav's call in the wording review. Screenshots (1.0 and 1.3): `.agents/runs/20261218-tom138-full-suite/advisory/`.
 - 2026-12-18: Remaining: rebase after TOM-137, translate its strings, rerun, then 6.4 (manual scenarios, Tomislav's wording review) and archive.
+- 2026-12-18: 2.3 done: Tomislav chose "UH" for the Carbs field label in My regimen › Block size (Croatian only; English keeps "Carbs"). It has its own string, `regimen_block_carb_label`, so the shared `nutrition_macro_carb` stays "Ugljikohidrati" elsewhere. Recorded in the glossary in design.md. Unit tests 156/156, detekt and `lintDevDebug` pass; not rechecked on a device (no emulator for this change).

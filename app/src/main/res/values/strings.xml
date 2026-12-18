@@ -412,6 +412,8 @@
     <string name="regimen_done">Done</string>
     <string name="regimen_block_size">Block size</string>
     <string name="regimen_block_grams_suffix">g</string>
+    <!-- Carbs field label in Block size: Croatian shortens it so three fields fit side by side at large text -->
+    <string name="regimen_block_carb_label">Carbs</string>
     <string name="regimen_block_error">Enter 1 to 100 g</string>
     <string name="regimen_block_note">Changes apply from today. Past days stay accurate because logs are stored in grams.</string>
     <string name="regimen_block_note_macros">Day type targets are counted in blocks of these sizes.</string>

@@ -74,7 +74,8 @@ Agreed by Tomislav on 2026-12-18 (decision 2). The reference for every later pas
 - Stay in English: **Peak**, **Health Connect**, **Google Drive**, **kcal**, unit symbols
   (kg, lb, cm, km, mi, g, min, h).
 - block → blok (blokovi; "½ bloka"), protein → proteini (short "P"), carbs → ugljikohidrati
-  (short "UH" where space is tight), fat → masti, macros → makronutrijenti
+  (short "UH" where space is tight; My regimen's Block size field label is "UH", Tomislav
+  2026-12-18, because "Ugljikohidrati" broke mid-word at font scale 1.3), fat → masti, macros → makronutrijenti
 - Training day → Trening (dan treninga in sentences), Rest day → Odmor (dan odmora)
 - day type → vrsta dana, schedule → raspored, eating window / last meal → zadnji obrok
 - My regimen → Moj režim, Nutrition → Prehrana, Progress → Napredak, Activity → Aktivnost,

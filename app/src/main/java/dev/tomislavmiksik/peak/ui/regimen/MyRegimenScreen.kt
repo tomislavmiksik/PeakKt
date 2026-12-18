@@ -291,7 +291,11 @@ private fun RowScope.BlockSizeField(
     OutlinedTextField(
         value = text,
         onValueChange = { onAction(MyRegimenAction.BlockSizeChanged(macro, it)) },
-        label = { Text(macro.label()) },
+        label = {
+            Text(
+                if (macro == Macro.Carb) stringResource(R.string.regimen_block_carb_label) else macro.label(),
+            )
+        },
         suffix = { Text(stringResource(R.string.regimen_block_grams_suffix)) },
         isError = isError,
         supportingText = if (isError) {
