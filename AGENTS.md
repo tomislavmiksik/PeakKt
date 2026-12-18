@@ -51,6 +51,12 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-18: No fixed sizes in UI: no width, height or size in dp, and no fixed-size dimens;
+  layouts use weights, fill, wrap content and intrinsic sizes, and touch targets use
+  minimums. Existing fixed sizes go in a separate cleanup. (Tomislav.)
+- 2026-12-18: Change 0010 (Profile and settings) carries TOM-114 with its sub-issue TOM-133
+  (save and validation states of the sheets) in one change and one PR, because the sheets
+  need their range checks either way and the states add only two scenarios. (Tomislav.)
 - 2026-12-14: Versions follow the kit's setup (kit D38): `VERSION_NAME` in `version.properties`
   (started at 1.0.0, was `"1.0"`), `versionCode` from CI's `BUILD_NUMBER` (1 locally),
   `CHANGELOG.md` with a line per change, and the one-button Release workflow. It builds

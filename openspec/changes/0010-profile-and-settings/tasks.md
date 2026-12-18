@@ -30,8 +30,8 @@ main once it merges.
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 (D3) AGENTS.md: note that this change carries TOM-114 with its sub-issue TOM-133 (decided 2026-12-18)
-- [ ] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-114 (and TOM-133)
+- [x] 4.1 (D3) AGENTS.md: note that this change carries TOM-114 with its sub-issue TOM-133 (decided 2026-12-18)
+- [x] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-114 (and TOM-133)
 - [ ] 4.3 `./gradlew testDevDebugUnitTest detekt` and the instrumented `MigrationTest` pass (JDK 21)
 - [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554, `no-health-connect` on emulator-5556); link the report under Notes
 
