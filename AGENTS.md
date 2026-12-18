@@ -18,7 +18,7 @@ default JDK (24) breaks detekt.
 | Task | Command |
 |---|---|
 | Build and install for development | `ANDROID_SERIAL=emulator-5554 ./gradlew installDevDebug` (ID `dev.tomislavmiksik.peak.dev`) |
-| Unit tests, lint | `./gradlew testDevDebugUnitTest detekt` |
+| Unit tests, lint | `./gradlew testDevDebugUnitTest detekt lintDevDebug` (lint fails on a string without its Croatian translation; `app/lint-baseline.xml` holds findings from before TOM-138) |
 | Build for the flows | `ANDROID_SERIAL=emulator-5554 ./gradlew installProdRelease` |
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
 | Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak --exclude-tags no-health-connect .maestro` |
@@ -57,6 +57,14 @@ default JDK (24) breaks detekt.
 - 2026-12-18: Change 0010 (Profile and settings) carries TOM-114 with its sub-issue TOM-133
   (save and validation states of the sheets) in one change and one PR, because the sheets
   need their range checks either way and the states add only two scenarios. (Tomislav.)
+- 2026-12-18: Peak is in English and Croatian (`values-hr`). The language is Android's
+  per-app language through AppCompat (`AppCompatDelegate.setApplicationLocales`,
+  `MainActivity` is an `AppCompatActivity`, `autoStoreLocales` for Android 11 and 12), not
+  our own setting. Every new string needs its Croatian translation in the same change
+  (lint `MissingTranslation` is an error), following the glossary in change 0012's
+  `design.md`; Tomislav reviews the wording. Flows run on emulators in English; a flow
+  that changes Peak's language sets it back to System default before it ends.
+  (Tomislav, TOM-138.)
 - 2026-12-14: Versions follow the kit's setup (kit D38): `VERSION_NAME` in `version.properties`
   (started at 1.0.0, was `"1.0"`), `versionCode` from CI's `BUILD_NUMBER` (1 locally),
   `CHANGELOG.md` with a line per change, and the one-button Release workflow. It builds

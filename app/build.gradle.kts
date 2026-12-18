@@ -147,6 +147,12 @@ android {
         // (res/resources.properties).
         generateLocaleConfig = true
     }
+    lint {
+        // Every English string needs its Croatian translation, and the reverse (TOM-138).
+        error += listOf("MissingTranslation", "ExtraTranslation")
+        // Findings from before TOM-138; new ones fail the check.
+        baseline = file("lint-baseline.xml")
+    }
 }
 
 ksp {
