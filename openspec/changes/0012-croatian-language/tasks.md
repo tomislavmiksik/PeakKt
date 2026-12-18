@@ -1,0 +1,52 @@
+# Tasks: 0012 Croatian language and the in-app language choice
+
+<!-- Groups follow the commit order (implement-change skill). Group 1 waits for decision 1,
+     group 4 for TOM-114 on main. The translation pass (group 2) runs now and again after the
+     rebase (design.md, "The translation pass"). -->
+
+## 1. Data and logic
+
+- [ ] 1.1 Decision 1 (AppCompat): `appcompat` 1.6.1 → 1.7.x in `gradle/libs.versions.toml`; `MainActivity` extends `AppCompatActivity`; `AppLocalesMetadataHolderService` (disabled, not exported, `autoStoreLocales=true`) in the manifest with a comment; check the merged manifest
+- [ ] 1.2 `androidResources.generateLocaleConfig = true` and `res/resources.properties` (`unqualifiedResLocale=en`); `app_name` marked `translatable="false"`; the build's generated `locales_config.xml` lists en and hr
+- [ ] 1.3 `AppLanguage` (System, English, Croatian ↔ `LocaleListCompat`, the language System default resolves to); unit tests
+- [ ] 1.4 Locale from the configuration: header date as a skeleton (`HomeScreen`, `NutritionScreen`), weekday names (`WeekChartCard`, `RecentActivityCard`), `BlockFormat`, `LocalDateExtensions`, nutrition components; unit tests for "utorak, 1. prosinca" and "0,5"
+- [ ] 1.5 My regimen's reserved day type names include the Croatian names of Training and Rest; unit test
+- [ ] 1.6 Lint: `MissingTranslation` and `ExtraTranslation` as errors, `lint-baseline.xml` for today's other findings (decision 3); `./gradlew lintDevDebug` fails with a string removed from `values-hr` and passes with it back
+
+## 2. Croatian text (translation pass)
+
+- [ ] 2.1 Glossary from decision 2 into design.md
+- [ ] 2.2 `values-hr/strings.xml`: all 286 strings and the plural (`one`, `few`, `other`), format arguments kept; lint passes
+- [ ] 2.3 Look through every screen's previews in Croatian at font scale 1.3 for text that no longer fits; fix layouts that clip
+
+## 3. Screens
+
+- [ ] 3.1 `LanguageDialog` composable (radio rows, resolved line under System default, Cancel / OK) with previews (each selection, System default resolving to English and Hrvatski, Croatian locale, light/dark, font scale) and the test IDs in design.md, `testTagsAsResourceId` inside the dialog
+
+## 4. After TOM-114, TOM-136 and TOM-137 are on main
+
+- [ ] 4.1 Rebase on main; run the translation pass again for the strings they added or changed (design.md); record the pass's commit under Notes
+- [ ] 4.2 Profile's Language row: shows the current choice (`profile-language-value`), opens the dialog, OK applies it; replace "Coming soon". If TOM-114 archived a spec for the row, add its MODIFIED copy to this change
+- [ ] 4.3 Check whether `clearState` resets the language on Android 13+; if not, add `.maestro/_peak/reset-language.yaml` and call it first in the language flows
+
+## 5. Flows
+
+- [ ] 5.1 `.maestro/language/choose-croatian.yaml`, `cancel.yaml`, `system-default.yaml`, `croatian-dates.yaml`; each ends on System default, passes, and fails without the change
+- [ ] 5.2 The full suite still passes on the English emulators (no existing flow changed)
+
+## 6. Changelog, checks and verification
+
+- [ ] 6.1 AGENTS.md: add `lintDevDebug` to the "Unit tests, lint" command (decision 3), and a Decisions line for the language choice and the flows' English emulators (decisions 1 and 4)
+- [ ] 6.2 Add a line to CHANGELOG.md under Unreleased: "Peak in Croatian: choose System default, English or Hrvatski in Profile › Language (TOM-138)"
+- [ ] 6.3 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass (JDK 21)
+- [ ] 6.4 Verify on Android with the verify-change skill, including the manual scenarios (Croatian phone, App languages setting, Android 12, plurals); Tomislav's wording review of `values-hr` (decision 2); link the report under Notes
+
+## Workflow follow-up
+
+- Once every task is ticked and the report is linked, archive the change before opening the pull request (implement-change skill).
+- The pull request lists the commits by part as a reading guide (implement-change skill).
+
+## Notes
+
+- 2026-12-18: Drafted from TOM-138. Strings to translate at this point: 286 strings and 1 plural; TOM-136's branch adds 4 more so far. The canvas's Language dialog was read (System default with "English" underneath, English, Hrvatski, Cancel, OK). Decisions 1–4 open; nothing built.
+- 2026-12-18: Tomislav agreed to the scenarios and took every recommendation (decisions 1–4 A). Glossary in design.md. Build everything except the Profile row and the flows that open the dialog from Profile (group 4 and the language flows wait for TOM-114 on main).
