@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The line just logged isn't covered by Add food (shared-ui)
+# At the end of the list, logging brings up the Undo snackbar above Add food; the list moves
+# up so the new "Logged today" line stays above both. Compose trims a covered node's bounds
+# and leaves a fully covered one out of the accessibility tree, so the line's second row (the
+# time, the lowest text) being visible means nothing covers the line; on main's build the
+# snackbar hides it. The `above` checks and the tap on the line's end (which would open Add
+# food if it covered the line) make the positions explicit.
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+- scrollUntilVisible:
+    element: { id: nutrition-log-first }
+    centerElement: true
+- swipe: { direction: UP, duration: 600 }
+- waitForAnimationToEnd
+- tapOn: { id: nutrition-fat-plus }
+- extendedWaitUntil:
+    visible: { id: snackbar-message }
+    timeout: 5000
+- waitForAnimationToEnd
+- assertVisible: { id: nutrition-logged-buttons-blocks, text: "1 F" }
+- assertVisible:
+    id: nutrition-logged-buttons
+    containsDescendants:
+      - text: "Added with buttons"
+      - text: '\d{1,2}:\d\d.*'
+- assertVisible:
+    id: nutrition-logged-buttons
+    above: { id: snackbar-message }
+- assertVisible:
+    id: nutrition-logged-buttons
+    above: { id: nutrition-add-food }
+- takeScreenshot: logged-clear-of-add-food
+- tapOn: { id: nutrition-logged-buttons-blocks }
+- assertNotVisible: { id: placeholder-back }
+- assertVisible: { id: nutrition-logged-buttons-blocks, text: "1 F" }
