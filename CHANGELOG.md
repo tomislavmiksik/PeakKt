@@ -29,6 +29,9 @@ numbers by hand.
   inches, and km or mi; connect Health Connect; see the app version and send feedback.
   Saving shows "Profile saved" with Undo, and values out of range are explained under the
   field (TOM-114, TOM-133)
+- Choose to see nutrition as calories and grams instead of blocks, in Profile's Tracking:
+  Nutrition today, Home's card and My regimen then show grams and kcal, and the quick-log
+  buttons add grams (TOM-137)
 
 ### Fixed
 
