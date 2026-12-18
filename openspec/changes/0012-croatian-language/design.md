@@ -76,6 +76,8 @@ Agreed by Tomislav on 2026-12-18 (decision 2). The reference for every later pas
 - block → blok (blokovi; "½ bloka"), protein → proteini (short "P"), carbs → ugljikohidrati
   (short "UH" where space is tight; My regimen's Block size field label is "UH", Tomislav
   2026-12-18, because "Ugljikohidrati" broke mid-word at font scale 1.3), fat → masti, macros → makronutrijenti
+- Tracking → Praćenje; Calories and macros → Kalorije i makronutrijenti; Macros today →
+  Makronutrijenti danas. After "g" the macro is genitive: "25 g proteina / ugljikohidrata / masti"
 - Training day → Trening (dan treninga in sentences), Rest day → Odmor (dan odmora)
 - day type → vrsta dana, schedule → raspored, eating window / last meal → zadnji obrok
 - My regimen → Moj režim, Nutrition → Prehrana, Progress → Napredak, Activity → Aktivnost,

@@ -429,4 +429,36 @@
     <string name="unit_height_ft_in">%1$s ft %2$s in</string>
     <string name="unit_distance_km">%1$s km</string>
     <string name="unit_distance_mi">%1$s mi</string>
+    <!-- Tracking dialog (TOM-137) -->
+    <string name="tracking_title">Praćenje</string>
+    <string name="tracking_blocks">Blokovi</string>
+    <string name="tracking_blocks_description">Broji blokove P, UH i M. Najbolje uz režim.</string>
+    <string name="tracking_macros">Kalorije i makronutrijenti</string>
+    <string name="tracking_macros_description">Grami i kcal, kao u većini aplikacija za praćenje prehrane.</string>
+    <string name="tracking_note">Tvoji upisi ostaju isti. Mijenja se samo kako ih Peak prikazuje.</string>
+    <string name="tracking_ok">U redu</string>
+    <string name="tracking_cancel">Odustani</string>
+    <!-- Calories and macros (TOM-137). The *_mass names always follow "g", so they are genitive. -->
+    <string name="home_nutrition_of_grams">/ %1$s g</string>
+    <string name="home_nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="nutrition_macros_title">Makronutrijenti danas</string>
+    <string name="nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="nutrition_kcal_to_go">Još %1$d kcal</string>
+    <string name="nutrition_kcal_over_goal">%1$d kcal iznad cilja</string>
+    <string name="nutrition_kcal_bar_description">%1$d od %2$d kcal</string>
+    <string name="nutrition_macro_protein_mass">proteina</string>
+    <string name="nutrition_macro_carb_mass">ugljikohidrata</string>
+    <string name="nutrition_macro_fat_mass">masti</string>
+    <string name="nutrition_grams_count">%1$s / %2$d g</string>
+    <string name="nutrition_grams_to_go">Još %1$s g</string>
+    <string name="nutrition_grams_over_goal">%1$s g iznad cilja</string>
+    <string name="nutrition_grams_bar_description">%1$s od %2$d g %3$s</string>
+    <string name="nutrition_plus_grams">+%1$s g</string>
+    <string name="nutrition_minus_grams_description">Ukloni %1$s g %2$s</string>
+    <string name="nutrition_plus_grams_description">Dodaj %1$s g %2$s</string>
+    <string name="nutrition_logged_grams">%1$s g %2$s</string>
+    <string name="nutrition_snackbar_logged_grams">Upisano: +%1$s g %2$s</string>
+    <string name="nutrition_snackbar_removed_grams">Uklonjeno: %1$s g %2$s</string>
+    <string name="regimen_block_note_macros">Ciljevi vrsta dana broje se u blokovima ovih veličina.</string>
+    <string name="regimen_grams_chip">%1$d g %2$s</string>
 </resources>
