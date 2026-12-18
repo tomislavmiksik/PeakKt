@@ -2,8 +2,8 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 `FixedLayoutSize` detekt rule in `detekt-rules`, registered in `PeakRuleSetProvider` and `detekt.yml`; `FixedLayoutSizeTest` passes
-- [ ] 1.2 `FabClearance.kt` (list padding and scroll-by from the FAB's top) with `FabClearanceTest`
+- [x] 1.1 `FixedLayoutSize` detekt rule in `detekt-rules`, registered in `PeakRuleSetProvider` and `detekt.yml`; `FixedLayoutSizeTest` passes
+- [x] 1.2 `ui/base/FabClearance.kt` (list padding and scroll-by from the FAB's top) with `FabClearanceTest`
 
 ## 2. Screens
 

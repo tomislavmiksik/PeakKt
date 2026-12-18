@@ -37,7 +37,7 @@ None.
   line the person just logged. Fix: measure the FAB's top against the list's bottom
   (`onGloballyPositioned`), pad the list by that plus `lg`, and when the padding grows while
   the last card was clear, scroll the list by the overlap so the line stays clear
-  (`FabClearance.kt`, a pure function with unit tests).
+  (`ui/base/FabClearance.kt`, pure functions with unit tests).
 
 ### Inventory of fixed sizes on main (f28ca27)
 

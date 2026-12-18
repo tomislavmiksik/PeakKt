@@ -568,3 +568,7 @@ peak:
     active: true
     # ui/theme is where the tokens are defined.
     excludes: ['**/ui/theme/**', '**/test/**', '**/androidTest/**']
+  FixedLayoutSize:
+    # Turned on once the existing fixed sizes are gone (0013).
+    active: false
+    excludes: ['**/test/**', '**/androidTest/**']

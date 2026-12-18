@@ -10,6 +10,6 @@ class PeakRuleSetProvider : RuleSetProvider {
 
     override fun instance(config: Config): RuleSet = RuleSet(
         ruleSetId,
-        listOf(HardcodedDesignValue(config)),
+        listOf(HardcodedDesignValue(config), FixedLayoutSize(config)),
     )
 }
