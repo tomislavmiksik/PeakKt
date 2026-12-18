@@ -11,8 +11,8 @@
 
 ## 2. Screens
 
-- [ ] 2.1 `TrackingDialog` component as on the canvas (radio rows, note, Cancel / OK), with test IDs and `testTagsAsResourceId`; previews (Blocks, Calories and macros selected; light/dark; font scale)
-- [ ] 2.2 Nutrition today in Calories and macros: "Macros today", kcal summary, gram rows with bars, gram button labels and content descriptions, snackbar and Logged today in grams; strings; previews for both modes (empty, logged, over goal)
+- [x] 2.1 `TrackingDialog` component as on the canvas (radio rows, note, Cancel / OK), with test IDs and `testTagsAsResourceId`; previews (Blocks, Calories and macros selected; light/dark; font scale)
+- [x] 2.2 Nutrition today in Calories and macros: "Macros today", kcal summary, gram rows with bars, gram button labels and content descriptions, snackbar and Logged today in grams; strings; previews for both modes (empty, logged, over goal)
 - [ ] 2.3 Home's Nutrition card and My regimen in Calories and macros (gram values, kcal line, block size note); previews for both modes. Screenshots of 2.2 and 2.3 to Tomislav before the flows (the layout isn't on the canvas)
 - [ ] 2.4 After rebasing on main with TOM-114: wire the dialog into Profile's Tracking row (value, "Coming soon" removed), Profile view model reads and saves the choice; copy TOM-114's `profile` Tracking row requirement into `specs/profile/spec.md` under MODIFIED; validate
 
@@ -37,3 +37,5 @@
 - 2026-12-18: Draft. Tracking choice in DataStore, not Room (Tomislav). Merge order 0009 (TOM-136), 0010 (TOM-114), then this; 2.4 and the flows wait for TOM-114 on main. Expect a small conflict with TOM-136 in `PeakPreferencesDataSource`. The kcal layout isn't on the canvas: proposal.md describes it; screenshots at 2.3.
 - 2026-12-18: Scenarios agreed; every decision taken as recommended (A, A, A) and the assumptions confirmed (Tomislav).
 - 2026-12-18: One change for the whole ticket (7 scenarios, no Room change), as Tomislav prefers fewer, bigger changes.
+- 2026-12-18: 1.x, 2.1 and 2.2 done; 2.3 built, waiting for Tomislav's OK on the screenshots (`.agents/runs/20261218-0011-tracking-kcal-macros/advisory/`, not committed) before it's ticked. 2.4 and the flows wait for TOM-114 on main. The macros UI is in `ui/nutrition/components/MacrosComponents.kt` (detekt's TooManyFunctions on `NutritionComponents.kt`). The buttons are labelled with whole grams ("+13 g" for half of 25 g) as assumed; the exact 12.5 g is stored.
+- 2026-12-18: Screenshots from the dev build on `peak_api33` (Android 13, no Health Connect) at emulator-5560, read-only: `mak_api36` couldn't start a second copy because emulator-5554 runs it without `-read-only`. Calories and macros was shown by a temporary, uncommitted change that made the preference default to Macros; reverted after the screenshots. Home shows its "Health Connect isn't installed" header there, which is that phone, not this change.
