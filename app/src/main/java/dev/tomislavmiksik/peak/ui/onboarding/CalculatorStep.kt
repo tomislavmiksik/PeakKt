@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,12 +58,14 @@ import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
 import dev.tomislavmiksik.peak.core.domain.InvalidInput
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
 import dev.tomislavmiksik.peak.ui.base.components.widthOfMeasuredText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private const val PERCENT = 100
@@ -70,7 +73,7 @@ private const val PERCENT = 100
 @Composable
 internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
     OnboardingStepFrame(
-        progressStep = 2,
+        progressStep = 4,
         actions = {
             if (state.saveFailed) {
                 Text(
@@ -107,12 +110,16 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
         },
     ) {
         StepHeader(
-            step = 2,
+            step = 4,
             illustration = R.drawable.illustration_blocks,
             title = stringResource(R.string.onboarding_calc_title),
             body = stringResource(R.string.onboarding_calc_body),
             titleTestTag = "onboarding-calc-title",
         )
+        state.goalResult?.let { result ->
+            Spacer(Modifier.height(PeakSpacing.lg))
+            FromGoalRow(state.goal, result.targetKcal, onChange = { onAction(OnboardingAction.ChangeGoal) })
+        }
         Spacer(Modifier.height(PeakSpacing.lg))
         PeakTabs(
             first = stringResource(R.string.onboarding_calc_training),
@@ -223,6 +230,51 @@ private fun NumberRow(
 }
 
 private const val FIELD_WIDTH_SAMPLE = "000000"
+
+/** "From your goal": the goal, pace and kcal the calories started from, with Change (TOM-124). */
+@Composable
+private fun FromGoalRow(goal: GoalInputs, kcal: Int, onChange: () -> Unit) {
+    val picked = goal.goal ?: return
+    val kcalText = NumberFormat.getIntegerInstance().format(kcal)
+    val pace = goal.pace(picked)
+    val value = if (picked == WeightGoal.MAINTAIN || pace == null) {
+        stringResource(R.string.onboarding_calc_from_goal_maintain, stringResource(picked.titleRes()), kcalText)
+    } else {
+        stringResource(
+            R.string.onboarding_calc_from_goal_paced,
+            stringResource(picked.titleRes()),
+            stringResource(pace.labelRes()),
+            kcalText,
+        )
+    }
+    Row(
+        modifier = Modifier
+            .padding(horizontal = PeakSpacing.lg)
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(start = PeakSpacing.lg, end = PeakSpacing.xs, top = PeakSpacing.sm, bottom = PeakSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
+            Text(
+                text = stringResource(R.string.onboarding_calc_from_goal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("onboarding-calc-from-goal-value"),
+            )
+        }
+        TextButton(onClick = onChange, modifier = Modifier.testTag("onboarding-calc-change")) {
+            Text(stringResource(R.string.onboarding_calc_change))
+        }
+    }
+}
 
 @Composable
 private fun SuggestionCard(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
@@ -538,6 +590,20 @@ private fun CalculatorUnlikelyPreview() = PeakPreview {
 private fun CalculatorAdjustedPreview() = PeakPreview {
     OnboardingScreen(
         state = calculatorState(inputs = DayInputs(kcal = "1920", counts = BlockCounts(5, 6, 5))),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CalculatorFromGoalPreview() = PeakPreview {
+    OnboardingScreen(
+        state = calculatorState(inputs = DayInputs(kcal = "2180")).copy(
+            aboutYou = sampleAboutYou,
+            goal = GoalInputs(goal = WeightGoal.LOSE),
+            calculatorStartKcal = 2180,
+        ),
         onAction = {},
     )
 }
