@@ -46,7 +46,7 @@ import java.util.Locale
 @Composable
 fun MacrosCard(
     rows: List<MacroRow>,
-    estimateKcal: Int,
+    eatenKcal: Int,
     targetKcal: Int,
     onAdjust: (Macro, Double) -> Unit,
     modifier: Modifier = Modifier,
@@ -58,7 +58,7 @@ fun MacrosCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("nutrition-macros-title"),
             )
-            KcalSummary(estimateKcal = estimateKcal, targetKcal = targetKcal)
+            KcalSummary(eatenKcal = eatenKcal, targetKcal = targetKcal)
         }
         rows.forEach { row ->
             MacroRowItem(
@@ -72,7 +72,7 @@ fun MacrosCard(
 
 /** "~180 / 1670 kcal", a bar in the primary colour, and "1490 kcal to go". */
 @Composable
-private fun KcalSummary(estimateKcal: Int, targetKcal: Int) {
+private fun KcalSummary(eatenKcal: Int, targetKcal: Int) {
     val scheme = MaterialTheme.colorScheme
     val colors = ColorFamily(
         color = scheme.primary,
@@ -81,20 +81,20 @@ private fun KcalSummary(estimateKcal: Int, targetKcal: Int) {
         onContainer = scheme.onPrimaryContainer,
         track = scheme.surfaceContainerHighest,
     )
-    val barDescription = stringResource(R.string.nutrition_kcal_bar_description, estimateKcal, targetKcal)
+    val barDescription = stringResource(R.string.nutrition_kcal_bar_description, eatenKcal, targetKcal)
     Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
         Text(
-            text = stringResource(R.string.nutrition_kcal, estimateKcal, targetKcal),
+            text = stringResource(R.string.nutrition_kcal, eatenKcal, targetKcal),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.testTag("nutrition-kcal"),
         )
         ProgressBar(
-            value = estimateKcal.toDouble(),
+            value = eatenKcal.toDouble(),
             target = targetKcal.toDouble(),
             colors = colors,
             modifier = Modifier.clearAndSetSemantics { contentDescription = barDescription },
         )
-        val left = targetKcal - estimateKcal
+        val left = targetKcal - eatenKcal
         Text(
             text = when {
                 left > 0 -> stringResource(R.string.nutrition_kcal_to_go, left)
@@ -233,7 +233,7 @@ private fun MacrosCardPreview() = PeakPreview {
             MacroRow(Macro.Carb, 0.5, 5, gramsPerBlock = 30, canRemove = true),
             MacroRow(Macro.Fat, 0.0, 5, gramsPerBlock = 10, canRemove = false),
         ),
-        estimateKcal = 180,
+        eatenKcal = 180,
         targetKcal = 1670,
         onAdjust = { _, _ -> },
         modifier = Modifier.padding(PeakSpacing.lg),
@@ -249,7 +249,7 @@ private fun MacrosCardEmptyPreview() = PeakPreview {
             MacroRow(Macro.Carb, 0.0, 5, gramsPerBlock = 30, canRemove = false),
             MacroRow(Macro.Fat, 0.0, 5, gramsPerBlock = 10, canRemove = false),
         ),
-        estimateKcal = 0,
+        eatenKcal = 0,
         targetKcal = 1670,
         onAdjust = { _, _ -> },
         modifier = Modifier.padding(PeakSpacing.lg),

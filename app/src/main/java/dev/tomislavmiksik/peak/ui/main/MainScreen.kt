@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.ui.activity.ActivityScreen
+import dev.tomislavmiksik.peak.ui.food.AddFoodScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
@@ -49,6 +50,8 @@ fun MainScreen(
         currentDestination?.hasRoute<NutritionRoute>() == true -> BottomNavDestination.Nutrition
         // A Nutrition setting, so the Nutrition tab.
         currentDestination?.hasRoute<MyRegimenRoute>() == true -> BottomNavDestination.Nutrition
+        navBackStackEntry?.takeIf { it.destination.hasRoute<AddFoodRoute>() }
+            ?.toRoute<AddFoodRoute>()?.fromNutrition == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
@@ -93,6 +96,7 @@ fun MainScreen(
                             HomeDestination.Nutrition -> navController.navigateToTab(BottomNavDestination.Nutrition)
                             HomeDestination.Weight -> navController.navigateToTab(BottomNavDestination.Progress)
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
+                            HomeDestination.AddFood -> navController.navigate(AddFoodRoute(fromNutrition = false))
                             else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
                         }
                     },
@@ -103,7 +107,7 @@ fun MainScreen(
             }
             composable<NutritionRoute> {
                 NutritionScreen(
-                    onAddFood = { navController.navigate(PlaceholderRoute(PlaceholderKind.AddFood)) },
+                    onAddFood = { navController.navigate(AddFoodRoute(fromNutrition = true)) },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
                 )
             }
@@ -114,6 +118,12 @@ fun MainScreen(
                 ProfileScreen(
                     onBack = { navController.popBackStack() },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
+                )
+            }
+            composable<AddFoodRoute> {
+                AddFoodScreen(
+                    onBack = { navController.popBackStack() },
+                    onAdded = { navController.popBackStack() },
                 )
             }
             composable<MyRegimenRoute> {
@@ -142,8 +152,8 @@ private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
     HomeDestination.Sleep -> PlaceholderKind.Sleep
     HomeDestination.HeartRate -> PlaceholderKind.HeartRate
     HomeDestination.Energy -> PlaceholderKind.Energy
-    HomeDestination.AddFood -> PlaceholderKind.AddFood
-    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile, HomeDestination.Weight ->
+    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile, HomeDestination.Weight,
+    HomeDestination.AddFood ->
         error("$this has a real screen and isn't routed to a placeholder")
 }
 

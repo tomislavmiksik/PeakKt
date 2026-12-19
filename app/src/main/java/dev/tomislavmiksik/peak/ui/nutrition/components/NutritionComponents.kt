@@ -42,6 +42,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import dev.tomislavmiksik.peak.ui.nutrition.LoggedFoodRow
+import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -190,7 +194,7 @@ fun LastMealChip(time: LocalTime, modifier: Modifier = Modifier) {
 @Composable
 fun BlocksCard(
     rows: List<MacroRow>,
-    estimateKcal: Int,
+    eatenKcal: Int,
     targetKcal: Int,
     proteinGrams: Double,
     onAdjust: (Macro, Double) -> Unit,
@@ -204,7 +208,7 @@ fun BlocksCard(
                 modifier = Modifier.testTag("nutrition-blocks-title"),
             )
             Text(
-                text = stringResource(R.string.nutrition_estimate, estimateKcal, targetKcal, proteinGrams.roundToInt()),
+                text = stringResource(R.string.nutrition_estimate, eatenKcal, targetKcal, proteinGrams.roundToInt()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("nutrition-estimate"),
@@ -496,7 +500,10 @@ fun QuickLogCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** What was logged today: the buttons' entry, or the empty state with "Log first meal". */
+/**
+ * What was logged today: the buttons' entry and each food (TOM-116), by time, or the empty state
+ * with "Log first meal". A food row has a Remove icon button.
+ */
 @Composable
 fun LoggedTodayCard(
     logged: LoggedButtons?,
@@ -504,10 +511,14 @@ fun LoggedTodayCard(
     modifier: Modifier = Modifier,
     locale: Locale = Locale.getDefault(),
     tracking: NutritionTracking = NutritionTracking.Blocks,
+    foods: List<LoggedFoodRow> = emptyList(),
+    onRemoveFood: (Long) -> Unit = {},
 ) {
+    val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+    val croatian = rememberCroatianNames()
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
         Text(stringResource(R.string.nutrition_logged_title), style = MaterialTheme.typography.titleMedium)
-        if (logged == null) {
+        if (logged == null && foods.isEmpty()) {
             Text(
                 text = stringResource(R.string.nutrition_logged_empty_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -525,32 +536,108 @@ fun LoggedTodayCard(
                     .testTag("nutrition-log-first"),
             ) { Text(stringResource(R.string.nutrition_log_first)) }
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("nutrition-logged-buttons"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.nutrition_logged_buttons), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = logged.at.format(
-                            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            val rows: List<Pair<LocalTime, Any>> =
+                (listOfNotNull(logged?.let { it.at to it }) + foods.map { it.at to it }).sortedBy { it.first }
+            rows.forEach { (_, row) ->
+                when (row) {
+                    is LoggedButtons -> ButtonsRow(row, tracking, timeFormat)
+                    is LoggedFoodRow -> FoodRow(
+                        food = row,
+                        croatian = croatian,
+                        tracking = tracking,
+                        timeFormat = timeFormat,
+                        onRemove = { onRemoveFood(row.entryId) },
                     )
                 }
-                Spacer(modifier = Modifier.width(PeakSpacing.sm))
-                Text(
-                    text = if (tracking == NutritionTracking.Macros) logged.gramsText() else logged.blocksText(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    modifier = Modifier.testTag("nutrition-logged-buttons-blocks"),
-                )
             }
         }
     }
 }
+
+@Composable
+private fun ButtonsRow(logged: LoggedButtons, tracking: NutritionTracking, timeFormat: DateTimeFormatter) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("nutrition-logged-buttons"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.nutrition_logged_buttons), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = logged.at.format(timeFormat),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.width(PeakSpacing.sm))
+        Text(
+            text = if (tracking == NutritionTracking.Macros) logged.gramsText() else logged.blocksText(),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            modifier = Modifier.testTag("nutrition-logged-buttons-blocks"),
+        )
+    }
+}
+
+@Composable
+private fun FoodRow(
+    food: LoggedFoodRow,
+    croatian: Boolean,
+    tracking: NutritionTracking,
+    timeFormat: DateTimeFormatter,
+    onRemove: () -> Unit,
+) {
+    val tag = "nutrition-logged-food-${food.entryId}"
+    val name = food.displayName(croatian)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("$tag-name"))
+            Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+                Text(
+                    text = stringResource(R.string.nutrition_logged_food_grams, GramFormat.format(food.grams)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("$tag-grams"),
+                )
+                Text(
+                    text = food.at.format(timeFormat),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            text = if (tracking == NutritionTracking.Macros) {
+                amountText(food.macroGrams) { GramFormat.round(it) > 0 }.map { (macro, value) ->
+                    stringResource(R.string.nutrition_logged_grams, GramFormat.format(value), macro.shortName())
+                }.joinToString(" · ")
+            } else {
+                amountText(food.blocks) { it > EPSILON }.map { (macro, value) ->
+                    stringResource(R.string.nutrition_logged_block, BlockFormat.format(value), macro.shortName())
+                }.joinToString(" · ")
+            },
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            modifier = Modifier.testTag("$tag-amount"),
+        )
+        IconButton(onClick = onRemove, modifier = Modifier.testTag("$tag-remove")) {
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.nutrition_logged_food_remove, name),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The macros worth showing, in order; a food row's amount leaves out zeros like the buttons' row. */
+private inline fun amountText(values: Map<Macro, Double>, keep: (Double) -> Boolean): List<Pair<Macro, Double>> =
+    Macro.entries.mapNotNull { macro -> values[macro]?.takeIf(keep)?.let { macro to it } }
 
 /** "1 P · ½ C": the macros the buttons added, leaving out zeros. */
 @Composable
@@ -683,7 +770,7 @@ private fun MacroRowFractionPreview() = PeakPreview {
 private fun BlocksCardPreview() = PeakPreview {
     BlocksCard(
         rows = listOf(sampleRow(Macro.Protein, 1.0, 4), sampleRow(Macro.Carb, 0.5, 5), sampleRow(Macro.Fat, 0.0, 5)),
-        estimateKcal = 180,
+        eatenKcal = 180,
         targetKcal = 1670,
         proteinGrams = 25.0,
         onAdjust = { _, _ -> },
@@ -707,6 +794,54 @@ private fun LoggedTodayCardPreview() = PeakPreview {
         onLogFirstMealClick = {},
         modifier = Modifier.padding(PeakSpacing.lg),
         locale = Locale.US,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun LoggedTodayCardFoodsPreview() = PeakPreview {
+    LoggedTodayCard(
+        logged = LoggedButtons(
+            blocks = mapOf(Macro.Protein to 1.0, Macro.Carb to 0.0, Macro.Fat to 0.0),
+            at = LocalTime.of(8, 30),
+        ),
+        foods = listOf(
+            LoggedFoodRow(
+                entryId = 7,
+                name = "Chicken, breast, boneless, skinless, raw",
+                nameHr = "Pileća prsa, bez kosti i kože, sirova",
+                grams = 222.0,
+                at = LocalTime.of(13, 5),
+                blocks = mapOf(Macro.Protein to 2.0, Macro.Carb to 0.0, Macro.Fat to 0.43),
+                macroGrams = mapOf(Macro.Protein to 50.0, Macro.Carb to 0.0, Macro.Fat to 4.3),
+            ),
+        ),
+        onLogFirstMealClick = {},
+        modifier = Modifier.padding(PeakSpacing.lg),
+        locale = Locale.US,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun LoggedTodayCardFoodsMacrosPreview() = PeakPreview {
+    LoggedTodayCard(
+        logged = null,
+        foods = listOf(
+            LoggedFoodRow(
+                entryId = 7,
+                name = "Chicken, breast, boneless, skinless, raw",
+                nameHr = null,
+                grams = 200.0,
+                at = LocalTime.of(13, 5),
+                blocks = emptyMap(),
+                macroGrams = mapOf(Macro.Protein to 45.0, Macro.Carb to 0.0, Macro.Fat to 3.86),
+            ),
+        ),
+        onLogFirstMealClick = {},
+        modifier = Modifier.padding(PeakSpacing.lg),
+        locale = Locale.US,
+        tracking = NutritionTracking.Macros,
     )
 }
 
