@@ -1,35 +1,41 @@
-# Tasks: 0016 Add food: built-in USDA foods, search and grams
+# Tasks: 0016 Add food: USDA foods, search, grams and stored kcal
 
-<!-- Starts once the decisions in proposal.md are taken. More than one review's worth by the
-     kit's measure (stored data and a new screen, 12 new scenarios); kept as one change as
-     Tomislav prefers fewer, bigger changes. Commits by part make it readable in order. -->
+<!-- More than one review's worth by the kit's measure (stored data, kcal and a new screen);
+     kept as one change as Tomislav prefers fewer, bigger changes, with the barcode, Open Food
+     Facts and the offline state in change 0019. Commits by part make it readable in order. -->
 
 ## 1. Data and logic
 
-- [ ] 1.1 `tools/usda/`: `foods.csv` (fdcId, short English and Croatian names, category; about 200) for Tomislav's review, `build_foods.py`, `README.md` with the licence and citation; generate `app/src/main/assets/foods/usda-foods.json`
-- [ ] 1.2 `Food`: `nameHr`, `searchText`, `category`; database version 8 with `AutoMigration(7, 8)`, schema `8.json`; `MigrationTest` 7 → 8
-- [ ] 1.3 `FoodRepository` (domain) and `FoodRepositoryImpl` with `BuiltInFoodSeeder` (once per dataset version, upsert by fdcId, USDA only) and normalised search; unit tests for normalising ("Pileća" → "pileca"), ordering, seeding twice, and an instrumented `BuiltInFoodSeederTest`
-- [ ] 1.4 `NutritionRepository.addFood`, removing and restoring a food entry, food entries in `NutritionDay`; food maths (grams → macros, main macro, shortcuts, kcal) in `core/domain`; unit tests with the scenarios' numbers (111 / 222 / 56 g, 266 kcal, 2 P, 0.6 F, ~290 kcal)
-- [ ] 1.5 `AddFoodViewModel` (query, results, no results, error, selected food, grams, tracking mode, add); unit tests
+- [x] 1.1 `tools/usda/build_foods.py` and `README.md` (licence, citation, how to rebuild); generate `app/src/main/assets/foods/usda-foods.json` (8,202 foods, SR Legacy 2018-04 and Foundation 2026-10-29, version 1)
+- [x] 1.2 `tools/usda/names-hr.csv` with Croatian drafts for the 409 Foundation foods; `app/src/main/assets/foods/usda-foods-hr.json`
+- [ ] 1.3 Libraries: `androidx.paging` runtime and Compose, `room-paging`; check the merged manifest adds nothing
+- [ ] 1.4 `peak_database` version 8: `BlockLog.kcal`, `Food.nameHr`; `AutoMigration(7, 8)` with the kcal backfill; schema `8.json`; `MigrationTest` 7 → 8
+- [ ] 1.5 `FoodCatalogDatabase` (`peak_food_catalog`: foods, FTS4, meta), excluded in `backup_rules.xml` and `data_extraction_rules.xml`; `FoodCatalogSeeder` (streaming, versions, mutex); unit tests for normalising and the FTS query; instrumented `FoodCatalogSeederTest`
+- [ ] 1.6 `FoodCatalogUpdater` behind `BuildConfig.FOOD_CATALOG_URL` (empty: off); unit test `FoodCatalogUpdaterTest` with a fake
+- [ ] 1.7 `FoodRepository` with a paged search (ranking, hidden rows, display language)
+- [ ] 1.8 kcal: button entries store 4 / 4 / 9 plus the hidden share, `DayTotals.kcal`, `NutritionDay` eaten kcal; Nutrition today and Home read stored kcal; the target stays `BlockCalculator.totalKcal`; unit tests with the scenarios' numbers
+- [ ] 1.9 `NutritionRepository.addFood` (copies the catalogue food into `food`), remove and restore an entry, food entries in `NutritionDay`; food maths in `core/domain` with unit tests (111 / 222 / 56 g, 249 and 123 kcal, 2 P, 0.4 F)
+- [ ] 1.10 `AddFoodViewModel`; unit tests
 
 ## 2. Screens
 
-- [ ] 2.1 `AddFoodScreen` (search field, list, no results, error, footer) with test IDs and previews; strings in `values` and `values-hr`
-- [ ] 2.2 Selected food sheet (chip, stepper and field, shortcuts, preview, Add) for Blocks and Calories and macros, with test IDs and previews; screenshots to Tomislav before the flows
+- [ ] 2.1 `AddFoodScreen` (search field, paged list, no results, error, footer) with test IDs and previews; strings in `values` and `values-hr`
+- [ ] 2.2 Selected food sheet for Blocks and for Calories and macros (F8 A), with test IDs and previews
 - [ ] 2.3 Navigation: `AddFoodRoute` from Nutrition today and Home, back with the "Added" snackbar and Undo; remove `PlaceholderKind.AddFood`
-- [ ] 2.4 Logged today's food rows with Remove and Undo, in both modes; previews
+- [ ] 2.4 Logged today's food rows with the Remove icon button and Undo; kcal lines without "~"; previews
 
 ## 3. Flows
 
-- [ ] 3.1 `.maestro/food/search-offline.yaml`, `browse.yaml`, `search-croatian.yaml`, `no-results.yaml`
+- [ ] 3.1 `.maestro/food/search-offline.yaml`, `browse.yaml`, `search-croatian.yaml`, `search-words.yaml`, `no-results.yaml`
 - [ ] 3.2 `.maestro/food/grams-stepper.yaml`, `block-shortcuts.yaml`, `grams-range.yaml`
-- [ ] 3.3 `.maestro/food/add-to-today.yaml`, `add-undo.yaml`, `add-macros.yaml`, `remove-food.yaml`; each passes and fails without the change; the existing nutrition and home flows still pass
+- [ ] 3.3 `.maestro/food/add-to-today.yaml`, `add-undo.yaml`, `add-macros.yaml`, `remove-food.yaml`
+- [ ] 3.4 Update the kcal values in the existing flows the modified scenarios name, in a commit that says why; every flow passes
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 Add a line to CHANGELOG.md under Unreleased (Added), for the people who use the app, ending with "(TOM-99, TOM-116)"
+- [ ] 4.1 CHANGELOG.md under Unreleased: Added (foods, Add food, TOM-99, TOM-116), Changed (kcal counted from what was logged, TOM-116)
 - [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` passes (JDK 21); `./gradlew --stop`
-- [ ] 4.3 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554 under the shared lock); link the report under Notes
+- [ ] 4.3 Verify on Android with the verify-change skill (`prodRelease`, `APP_ID=dev.coralforge.peak`, emulator-5554 under the shared lock); link the report under Notes
 
 ## Workflow follow-up
 
@@ -38,4 +44,6 @@
 
 ## Notes
 
-- 2026-12-19: Spec written; waiting for Tomislav's decisions 1 to 8 in proposal.md. Scenario "A food row can be removed and brought back" depends on decision 7 (B); "Croatian names and searching without accents" on decision 3 (A). If TOM-141/TOM-142 merge first, rebase and run flows with `APP_ID=dev.coralforge.peak`.
+- 2026-12-19: First draft (200 foods) revised after Tomislav's answers: full SR Legacy and Foundation data, Croatian names linked by `fdcId`, Paging 3, stored kcal, no meals, Remove icon button, F1 (Cloudflare file behind a per-flavour URL), F6 (change 0019), F8 A. F9 and F10 built with the recommendation. Rebased on origin/main 7c58605 (app ID `dev.coralforge.peak`).
+- 2026-12-19: USDA downloads used: `FoodData_Central_sr_legacy_food_json_2018-04.zip` (13.5 MB) and `FoodData_Central_foundation_food_json_2026-10-29.zip` (0.7 MB) from https://fdc.nal.usda.gov/download-datasets, kept outside the repo.
+- Croatian names for the 7,793 SR Legacy foods: drafted in batches after this change (they fall back to English meanwhile); Tomislav reviews `names-hr.csv`.

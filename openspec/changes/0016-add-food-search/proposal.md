@@ -1,50 +1,65 @@
-# 0016 Add food: built-in USDA foods, search and grams
+# 0016 Add food: USDA foods, search, grams and stored kcal
 
 Ticket: [ticket.md](ticket.md)
-Status: draft
+Status: agreed (Tomislav, 2026-12-19; F9 and F10 built with the recommendation, see there)
 
 ## Why
 
 Nutrition today can only add whole and half blocks with buttons. People eat foods, not
-blocks: they want to find "chicken breast", say how many grams they ate, and have Peak work
-out the blocks (or grams and kcal). That needs a food list that works without internet from
-the first launch (TOM-99) and the Add food screen to log from it (TOM-116).
+blocks: they want to find "chicken breast", say how many grams they ate, and see the kcal
+and macros they have eaten and what is left for the day. That needs a food list that works
+without internet from the first launch (TOM-99), the Add food screen to log from it
+(TOM-116), and kcal stored on every log entry.
 
 ## What Changes
 
-- Peak ships with about 200 common foods from USDA FoodData Central (Foundation and SR
-  Legacy, public domain), with kcal, protein, carbs and fat per 100 g. They are on the phone
-  from the first launch and after an update, and work without internet.
-- Add food replaces the "Coming soon" placeholder. It opens from Nutrition today's Add food
-  button, Logged today's "Log first meal" and Home's "Log first meal" (all three already
-  lead to the placeholder).
-- **Search:** one field; results update as the person types, matching any part of the name,
-  ignoring case and Croatian accents ("pileca" finds "Pileća"). Each result shows its name,
-  kcal and macros per 100 g, and its block size ("1 P = 111 g", for the macro it is richest
-  in). Before anything is typed, the list shows all foods A–Z.
-- **No results:** "No results for “xyzzy”" with a hint to try a simpler word. No Add by hand
-  or Scan barcode buttons yet (those features don't exist; see the decisions).
-- **Selected food** (a sheet over the list, as the canvas' "sheet" layout): name, source and
-  per-100 g values, the "1 P = 111 g" chip, a grams field with − and + (10 g steps,
-  1 to 2000 g), shortcuts ½, 1 and 2 blocks of the food's main macro, a preview of the
-  kcal and each macro in grams and blocks, the note "Saved exactly in grams, so past days
-  stay right if you change block size.", and the Add button.
-- **Adding** logs the food's exact grams and its protein, carb and fat grams to today, goes
-  back to Nutrition today, and shows "Added: Chicken breast, raw · 222 g" with Undo. Today's
-  rows, the kcal estimate, Home's card and Logged today include it. Logged today lists each
-  food on its own row (name, grams, time, and its blocks or grams by the Tracking choice),
-  under or above the "Added with buttons" row by time.
-- **Calories and macros:** the screen shows grams and kcal only: no "1 P = …" chip and no
-  block shortcuts (see the decisions).
+- **Foods:** Peak ships every generic food from USDA FoodData Central, SR Legacy (final
+  release, April 2018) and Foundation (October 2026): 8,202 foods with kcal, protein, carbs
+  and fat per 100 g, one JSON keyed by `fdcId`. Branded Foods are left out (US products only,
+  about 2 GB). The foods are in Room from the first launch and after an update, and work
+  without internet.
+- **Croatian names** come from a separate translation linked by `fdcId` (so a new USDA
+  release keeps them). Agents draft them, Tomislav reviews them; a food without a Croatian
+  name shows its English USDA name. 409 drafted so far (every Foundation food).
+- **Add food** replaces the "Coming soon" placeholder. It opens from Nutrition today's Add
+  food button, Logged today's "Log first meal" and Home's "Log first meal".
+- **Search:** one field; results update as the person types. Every typed word matches the
+  start of a word in the English or Croatian name, in any order, ignoring case and accents
+  ("pileca prsa" finds "Pileća prsa, …"; "raw breast chicken" finds "Chicken, breast, …").
+  Generic foods come before restaurant and US brand entries (F9). With nothing typed, all
+  foods show A–Z. The list is paged (Paging 3), so 8,000 rows scroll smoothly.
+- **No results:** "No results for “xyzzy”" with a hint to try a simpler word.
+- **Selected food sheet:** name, source and per-100 g values, the "1 P = 111 g" chip, a grams
+  field with − and + (10 g steps, 1 to 2000 g), shortcuts ½, 1 and 2 blocks of the food's
+  main macro, a preview of the kcal and each macro, the note "Saved exactly in grams, so past
+  days stay right if you change block size.", and "Add to today" (no meals, F5).
+- **kcal is stored (F4):** every log entry stores its kcal with its protein, carb and fat
+  grams. A food entry stores the food's USDA kcal × grams. A button entry (−, +½, +1) has no
+  food, so it stores 4 / 4 / 9 kcal per gram of protein, carbs and fat plus the same hidden
+  share the day's target uses (F10). The day's kcal is the sum of stored kcal, shown against
+  the day's target without "~" ("249 / 1670 kcal"), with "1421 kcal to go" in Calories and
+  macros. The target itself is unchanged and stays behind its current source (change 0018,
+  TOM-121, may change how it is computed).
+- **Updates without a release (F1):** at start Peak checks a versioned food list (and
+  Croatian names) at an address set per build flavour, and downloads what is newer. The
+  address isn't decided yet, so the check is off while it is empty.
+- **Backups:** the catalogue lives in its own database file, left out of Android's backup
+  (25 MB limit) and device transfer, and filled again from the bundled or downloaded list
+  when missing. A food the person logs is copied into Peak's own database, which is backed
+  up with the logs.
+- **Adding** logs the exact grams, kcal and macros to today, goes back to where Add food was
+  opened, and shows "Added: <name> · 222 g" with Undo.
+- **Logged today** lists each food on its own row (name, grams, time, and its blocks or grams
+  by the Tracking choice), with a Remove icon button and Undo in the snackbar (F7).
 - A footer "Data: USDA FoodData Central" on the search screen.
 
 ## Out of Scope
 
-- The Food API and live search (TOM-106), Open Food Facts and barcodes (TOM-103), custom
-  foods and the "Add by hand" form (design gap, TOM-119), saved meals (TOM-117), favourites.
-- Source chips (All, Mine, USDA, Open Food Facts) and the offline banner: with only built-in
-  foods there is one source and nothing goes online (see the decisions).
-- Editing a logged food's grams (the canvas' Edit log entry sheet, TOM-119).
+- Pending F6, proposed as change 0019: the barcode scanner, Open Food Facts, the remote
+  source (TOM-106), source chips and the offline state (banner, Retry, skeleton).
+- Custom foods and the "Add by hand" form (TOM-119), saved meals (TOM-117), meals (F5),
+  favourites, editing a logged food's grams (Edit log entry sheet, TOM-119).
+- How the day's kcal target is computed (TOM-121, change 0018).
 - The Data sources and licenses screen (TOM-139); this change adds only the footer line.
 
 ## Capabilities
@@ -56,134 +71,136 @@ the first launch (TOM-99) and the Add food screen to log from it (TOM-116).
 
 ### Modified Capabilities
 
-- `nutrition`: Logged today lists added foods; adding a food changes today's totals like
-  the buttons do (the existing requirements are unchanged; one requirement is added).
-- `local-data`: the database moves from version 7 to 8 (new columns on `food`) and fills the
-  built-in foods.
+- `nutrition`: entries store kcal; the day's kcal is stored kcal, not an estimate (Blocks
+  today, Switching today's day type, Macros today, Quick log in grams, Home shows today's
+  grams: the "~" values change); Logged today lists foods with Remove.
+- `regimen`: Block size's scenario shows the day's kcal without "~" (92 instead of ~90).
+- `local-data`: database version 8 (kcal on entries, food columns, search index), filled
+  with the built-in foods.
 
 ## Impact
 
-- Screens: new Add food screen and Selected food sheet; Nutrition today's Logged today card
-  and snackbar; navigation from Nutrition today and Home.
-- API: none.
-- Data on the device: about 200 rows in the existing `food` table (source USDA), plus new
-  nullable columns (Croatian name, a normalised search text, category) in database
-  version 8, an automatic migration. A bundled asset of about 60 to 100 KB. Food log entries
-  use the existing `block_log` columns (`foodId`, `foodGrams`); no change there. Cleared
-  with the app's data; the built-in foods come back on the next open.
-- Permissions, libraries and services: none. No new dependency (Room and Kotlin
-  serialization are already in the project). Google Play's Data safety form doesn't change:
-  nothing leaves the phone.
-- Licence: FoodData Central is public domain (CC0 1.0); USDA asks for the citation
-  "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2019.
-  fdc.nal.usda.gov." It goes in the footer (short form) and in `tools/usda/README.md`
-  (full form), and later on TOM-139's screen.
+- Screens: new Add food screen and Selected food sheet; Nutrition today's kcal line, Logged
+  today and snackbar; Home's card kcal line; navigation from Nutrition today and Home.
+- API: when the build's `food.catalog.url` is set, a GET of `<url>/manifest.json` at start
+  and of the files it names (no personal data; the INTERNET permission is already declared).
+  Empty for every flavour until the Cloudflare location is decided.
+- Data on the device: `peak_database` version 8: `block_log` gains `kcal` (filled for
+  existing rows by the migration: from the food when it has one, else 4 / 4 / 9 plus the
+  hidden share), `food` gains a nullable `nameHr`; logged USDA foods are copied into `food`.
+  A new database file `peak_food_catalog` holds the 8,202 built-in foods with an FTS4 search
+  table (about 3 MB), left out of backups and refilled when missing. Downloaded lists (F1)
+  go in `files/food-catalog/`, also left out of backups. Cleared with the app's data; the
+  catalogue comes back on the next start.
+- App size: the two JSON assets are 1.75 MB, about 0.3 MB compressed in the APK.
+- Permissions: none. Libraries: `androidx.paging` (runtime and Compose) and `room-paging`,
+  androidx, no native code, no permissions or manifest entries (decided by Tomislav,
+  2026-12-19). Google Play's Data safety form doesn't change: nothing leaves the phone.
+- Licence: FoodData Central is public domain (CC0 1.0); USDA asks for the citation in
+  `tools/usda/README.md`. The footer shows the short form; TOM-139 shows the full one.
 
 ## Decisions
 
-### 1. How the built-in foods get into the database
+### F1. How the food list gets updated
 
-- Options: A. a bundled JSON file in `assets/` and a small seeder that writes the foods into
-  Room the first time foods are read, keyed by `fdcId`, with a dataset version so a later
-  app update can add or correct foods; B. a prepopulated SQLite file opened with Room's
-  `createFromAsset`; C. the rows written as SQL inside the 7 → 8 migration.
-- Recommended: A, because it works the same for fresh installs, phones updating from
-  version 7, and after `clearState`; a corrected dataset is just a new file. B only applies
-  when the database is first created, so existing installs would never get the foods, and
-  the file must match the schema exactly at every version. C needs a second copy for fresh
-  installs and puts 200 rows of SQL in code.
-- Means: database version 8 (an automatic migration adding nullable columns to `food`) and
-  a migration test. No FTS4 table: 200 rows search in well under a millisecond with a plain
-  match on a normalised column; FTS can come with TOM-106 when the cache grows. The list
-  comes from a Python script in `tools/usda/` (run by hand, not at build time) that reads
-  USDA's bulk CSV download and a hand-picked list of `fdcId`s; the generated JSON is
-  committed, so builds need no network. The Progress change (0017) may also raise the
-  database version; whichever merges second renumbers to 9.
-- Decided: open
+- Options: A. bundled JSON only: new foods or names come with an app update; B. Firebase
+  Remote Config: the app pulls a new list at start; C. a static JSON (a manifest plus
+  files) on Cloudflare, checked at start, with the bundled JSON as the offline seed.
+- Recommended: C. B doesn't fit: a Remote Config template is limited to 1 MB in total and
+  the list is 1.75 MB, so it could only carry a version and a URL, which is C plus a
+  Firebase SDK and a Data safety entry.
+- Means: a download, a version check, no SDK. Hosting on Cloudflare (free tier).
+- Decided: C, the bundled JSON with a dataset version seeded into Room, and at start a check
+  of a versioned foods JSON (and the Croatian names) on Cloudflare, downloaded when newer.
+  The location isn't decided (something like https://peak.coralforge.dev/foods/), so the
+  address is a per-flavour setting (`food.catalog.url` in `application.properties`, as
+  `BuildConfig.FOOD_CATALOG_URL`), off while empty, unit-tested with a fake. No Firebase
+  (Tomislav, 2026-12-19). Backups: the catalogue is a separate database file excluded from
+  backup, and logged foods are copied into the backed-up database (Tomislav asked to keep the
+  catalogue out of the 25 MB Auto Backup; the way is the agent's, in design.md).
 
-### 2. How many foods, and which
+### F2. How many foods
 
-- Options: A. about 200 generic foods across meat and poultry, fish, eggs and dairy, grains,
-  bread and pasta, legumes, vegetables, fruit, nuts and seeds, oils and fats, and a few
-  drinks and sweets, including what Croatian kitchens use that USDA has (sauerkraut,
-  polenta, prosciutto, sardines, mackerel, cottage cheese, buckwheat, barley); B. about 100,
-  the most common only; C. about 400 for broader coverage.
-- Recommended: A, with the list (name, category, fdcId) committed in the change for you to
-  skim before the asset is built. Dishes USDA doesn't have (ćevapi, ajvar, burek, sarma)
-  wait for Open Food Facts or custom foods.
-- Means: the asset stays under 100 KB either way. Each food is raw unless it is usually
-  eaten cooked (rice and pasta come as both dry and cooked).
-- Decided: open
+- Decided: every SR Legacy and Foundation food, one JSON keyed by `fdcId`; Branded left out
+  (Tomislav, 2026-12-19). 8,202 foods: 7,793 SR Legacy and 409 Foundation; 15 entries without
+  any macro were skipped. 202 SR Legacy foods were re-analysed in Foundation and point to the
+  newer row (`replacedBy`); search hides the older one.
 
-### 3. Croatian names
+### F3. Croatian names
 
-- Options: A. every food gets a short Croatian name ("Pileća prsa, sirova"), written by me
-  and reviewed by you; the app shows the name in its language, and search matches both
-  languages; B. English names only, with Croatian search words for about 100 common foods
-  (the ticket's original plan: "piletina" finds "Chicken breast, raw"); C. English only.
-- Recommended: A, because the app is already in Croatian (TOM-138) and a Croatian screen
-  with "Chicken, broilers or fryers, breast, meat only, raw" reads badly. I also shorten
-  the English names ("Chicken breast, raw"); USDA's full name and `fdcId` stay in the asset.
-- Means: about an hour of your review of 200 names. A few search words per food can be added
-  in either option (for example "piletina").
-- Decided: open
+- Decided: a separate translation linked by `fdcId`, drafted by agents, reviewed and
+  corrected by Tomislav; missing names fall back to English (Tomislav, 2026-12-19). English
+  names stay USDA's own. `tools/usda/names-hr.csv` has 409 drafts (all Foundation foods);
+  the SR Legacy names are drafted in batches during the build, generic foods first.
 
-### 4. What adding a food puts into today's tracking
+### F4. kcal on log entries
 
-- Options: A. one log entry with the food's exact grams and its protein, carb and fat grams;
-  blocks and kcal are worked out from those grams as for the buttons, so the kcal estimate
-  stays "~" (macros plus the hidden share); B. as A, and also store the food's own USDA kcal
-  on the entry so the kcal line uses it for food entries (a new `block_log` column); C.
-  round the food to whole or half blocks.
-- Recommended: A, because it is what the app already stores (TOM-98) and switching Tracking
-  never changes what was logged. The sheet still shows the food's USDA kcal ("222 g is
-  266 kcal"); the day's estimate can differ by a few percent (290 there). B can come later
-  without losing data, since the food link and grams are kept.
-- Means: no change to `block_log`. C loses precision and contradicts "Saved exactly in
-  grams".
-- Decided: open
+- Decided: store kcal on every entry, alongside protein, carb and fat grams; Tracking
+  compares stored kcal eaten with the day's target and shows what's left (Tomislav,
+  2026-12-19). See F10 for entries without a food.
 
-### 5. "Add to <meal>"
+### F5. Meals
 
-- Options: A. no meals: the button says "Add to today", and Logged today lists foods by
-  time; B. meal slots (Breakfast, Lunch, Dinner, Snack), picked by the time of day and
-  changeable, stored on each entry (a new column), with Logged today grouped by meal.
-- Recommended: A, because nothing else in the app has meals yet, and the canvas' meal rows
-  in Logged today are saved meals (TOM-117). Meal slots can be added with saved meals.
-- Means: B adds a column, a picker and two or three scenarios.
-- Decided: open
+- Decided: no meals for now; the button says "Add to today" (Tomislav, 2026-12-19).
 
-### 6. Sources, barcode, offline and "Add by hand"
+### F6. Barcode, Open Food Facts and the offline state
 
-- Options: A. leave them out until they exist: no source chips, no barcode button, no
-  offline banner or skeleton, and No results shows only the hint; B. show the chips and
-  buttons disabled with "Coming soon".
-- Recommended: A, because with built-in foods only there is one source, nothing goes
-  online (so there is no offline state to show), and disabled controls invite taps that do
-  nothing. TOM-106 adds the chips, the offline banner and Retry; TOM-103 the barcode
-  button; the custom food form "Add by hand".
-- Means: the ticket's "sources" and "offline" parts move to TOM-106; I'd note that on the
-  ticket when it closes.
-- Decided: open
+- Options: A. now, in change 0019 right after this one: a barcode button with the Google
+  code scanner (Play services, no camera permission) or CameraX with ML Kit (camera
+  permission), Open Food Facts lookups, the source chips and the offline state; B. later,
+  with TOM-106.
+- Recommended: A as change 0019, with the Google code scanner, so 0016 stays one review.
+- Means: Open Food Facts is ODbL (attribution and share-alike for the data); a lookup sends
+  the barcode to openfoodfacts.org, which goes on the Data safety form.
+- Decided: A, in its own change 0019 after this one: Google's code scanner with no CAMERA
+  permission, Open Food Facts lookups (own User-Agent, its rate limits, ODbL attribution),
+  a USDA search when a barcode isn't found with the barcode remembered on the device, USDA
+  and Open Food Facts results labelled by source (the source chips), and an offline state
+  when Open Food Facts can't be reached (Tomislav, 2026-12-19).
 
-### 7. Removing a logged food after the snackbar has gone
+### F7. Removing a logged food
 
-- Options: A. Undo only for now; the Edit log entry sheet (TOM-119) adds changing and
-  removing later; B. a Remove action on each food row in Logged today now (an icon button
-  with Undo), one more scenario.
-- Recommended: B, because otherwise a wrong food stays in the day with no way out once
-  the snackbar is gone.
-- Means: B adds an icon button per food row and one flow.
-- Decided: open
+- Decided: a single Remove icon button per food row, plus Undo in the snackbar (Tomislav,
+  2026-12-19).
 
-### 8. Add food in Calories and macros
+### F8. Add food in Calories and macros
 
-- Options: A. no block chip or block shortcuts; the preview shows kcal and grams only;
-  B. keep the block shortcuts in both modes; C. replace them with gram shortcuts (50, 100,
-  200 g).
-- Recommended: A, as Calories and macros hides blocks everywhere else (TOM-137).
+The person can set Tracking to "Calories and macros" (TOM-137), and then Peak hides blocks
+everywhere. The question is what the selected food sheet shows in that mode.
+
+- Options: A. no "1 P = 111 g" chip and no ½ / 1 / 2 block shortcuts; the preview shows kcal
+  and grams only ("200 g is 224 kcal", "Protein 45 g"); B. keep the block chip and shortcuts
+  in both modes; C. replace the block shortcuts with gram shortcuts (50, 100, 200 g).
+- Recommended: A, so Calories and macros never shows blocks.
 - Means: C adds three buttons that the stepper and field already cover.
-- Decided: open
+- Decided: A, grams and kcal only (Tomislav, 2026-12-19)
+
+### F9. Restaurant and US brand entries (new)
+
+SR Legacy includes 1,189 restaurant and brand entries such as "KFC, Fried Chicken, …",
+"APPLEBEE'S, …" and "Yogurt, Greek, …, CHOBANI".
+
+- Options: A. keep them, listed after generic foods in search and in the A–Z list; B. hide
+  them unless the search names the brand; C. leave them out of the asset.
+- Recommended: A, because they are real data some people look for, and ranking keeps them
+  out of the way. They are marked by category (Fast Foods, Restaurant Foods) and by brand
+  names in capitals.
+- Decided: open (built with A, the agent's recommendation; Tomislav answered everything
+  around it without objecting. Changing to B or C changes ranking only)
+
+### F10. kcal for button entries (new)
+
+The −, +½ and +1 buttons log grams of one macro without a food.
+
+- Options: A. 4 / 4 / 9 kcal per gram of protein, carbs and fat, plus the 15 % hidden share
+  the day's target already adds for the other food in a block (+1 protein = 115 kcal); B.
+  4 / 4 / 9 only (+1 protein = 100 kcal).
+- Recommended: A, so a day logged with buttons to exactly its blocks reaches exactly its kcal
+  target. If TOM-121 changes the target's formula, button kcal should follow it.
+- Means: the existing scenarios' kcal change from "~180" to "184" (A) or "160" (B); existing
+  entries are filled the same way by the migration.
+- Decided: open (built with A, the agent's recommendation; switching to B changes one
+  constant and the scenarios' kcal numbers)
 
 ## Assumptions
 
@@ -191,22 +208,27 @@ the first launch (TOM-99) and the Add food screen to log from it (TOM-116).
   − and + change it by 10 g (− disabled at 10 g or less, + at 1990 g or more); outside the
   range, or empty, Add is disabled and the field says "1 to 2000 g" in the error colour
   (input that blocks going on).
-- Block shortcuts use the macro with the most blocks per 100 g at the day's block sizes
-  (protein for chicken, carbs for rice). For a food with almost none of any macro (water,
-  black coffee) there are no shortcuts and no chip.
-- Grams and macros on the sheet show as whole grams, rounded half up; blocks with
-  `BlockFormat` ("2", "1½", "0.6"), as elsewhere.
-- Search: case- and accent-insensitive, any part of the name in either language; names
-  that start with the text come first, then A–Z. Results update as the person types, with
-  no search button.
-- The list loads from the phone in under a frame, so there is no loading skeleton; a
-  failure to read the database shows an error with Retry (never an empty list).
-- Back from the sheet closes it; Back from Add food returns where it was opened.
-- The footer reads "Data: USDA FoodData Central" (Croatian: "Podaci: USDA FoodData
-  Central").
-- Strings in English and Croatian (`values-hr`), as every screen now has.
+- Block shortcuts use the macro with the most blocks per 100 g at the day's block sizes. A
+  food with almost none of any macro (water, black coffee) has no shortcuts and no chip.
+- kcal shows as whole kcal, rounded half up; stored kcal keeps decimals. Grams show as whole
+  grams; blocks with `BlockFormat` ("2", "1½", "0.4").
+- Search uses an FTS4 table over normalised names (lower case, accents removed, "đ" as
+  "d"), each typed word as a prefix: about 0.05 ms per query on a laptop for 8,000 rows,
+  against about 1 ms for a plain LIKE, which also misses words in another order.
+- Ranking: generic before restaurant and brand entries, Foundation before SR Legacy, then
+  A–Z by the shown name.
+- The list loads from the phone; the first page arrives within a frame, so there is no
+  loading skeleton. A database error shows a message with Retry, never an empty list.
+- The first seeding writes 8,202 rows in one transaction (about a second on a mid-range
+  phone), in the background at app start; Add food waits for it if opened before it ends.
+- After Add, Peak returns where Add food was opened. The "Added" snackbar with Undo shows on
+  Nutrition today; opened from Home, Add returns to Home and its card shows the new values
+  (Home has no Undo snackbar).
+- Back from the sheet closes it; Back from Add food returns where it was opened, and so does
+  Add.
+- Strings in English and Croatian (`values-hr`).
 
 ## Open Questions
 
 - The database version: if the Progress change (0017) also needs version 8, the one that
-  merges second takes 9. No action needed now.
+  merges second takes 9.
