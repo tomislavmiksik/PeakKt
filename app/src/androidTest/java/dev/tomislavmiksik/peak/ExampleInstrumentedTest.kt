@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("dev.tomislavmiksik.peak", appContext.packageName)
+        // Each flavour adds its suffix (.dev, .staging) to the Play ID.
+        assertTrue(appContext.packageName.startsWith("dev.coralforge.peak"))
     }
 }

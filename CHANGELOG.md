@@ -35,6 +35,12 @@ numbers by hand.
 - Peak in Croatian: choose System default, English or Hrvatski in Profile › Language. On
   Android 13 and up the same choice is in Settings › Apps › Peak › Language (TOM-138)
 
+### Changed
+
+- Peak's app ID is now dev.coralforge.peak, the one it has on Google Play. A copy installed
+  before this is a separate app: install the new one, and set it up and connect Health
+  Connect again (TOM-142)
+
 ### Fixed
 
 - The welcome screen no longer shows step dots and a Skip button that suggested more intro

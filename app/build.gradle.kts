@@ -46,7 +46,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.tomislavmiksik.peak"
+        applicationId = "dev.coralforge.peak"
         minSdk = 30
         targetSdk = 36
         versionCode = appVersionCode

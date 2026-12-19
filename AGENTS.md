@@ -17,12 +17,12 @@ default JDK (24) breaks detekt.
 
 | Task | Command |
 |---|---|
-| Build and install for development | `ANDROID_SERIAL=emulator-5554 ./gradlew installDevDebug` (ID `dev.tomislavmiksik.peak.dev`) |
+| Build and install for development | `ANDROID_SERIAL=emulator-5554 ./gradlew installDevDebug` (ID `dev.coralforge.peak.dev`) |
 | Unit tests, lint | `./gradlew testDevDebugUnitTest detekt lintDevDebug` (lint fails on a string without its Croatian translation; `app/lint-baseline.xml` holds findings from before TOM-138) |
 | Build for the flows | `ANDROID_SERIAL=emulator-5554 ./gradlew installProdRelease` |
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
-| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.tomislavmiksik.peak --exclude-tags no-health-connect .maestro` |
-| Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.tomislavmiksik.peak --include-tags no-health-connect .maestro` |
+| Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.coralforge.peak --exclude-tags no-health-connect .maestro` |
+| Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.coralforge.peak --include-tags no-health-connect .maestro` |
 | Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick patch, minor or major (`.github/workflows/release.yml`). Builds `prodRelease`; never edit `version.properties` or tag by hand |
 
 - Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
@@ -42,15 +42,18 @@ default JDK (24) breaks detekt.
   included, so flows start connected. A flow that needs them denied (to reach Health
   Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
   Health Connect records for flows that check Home is still open.
-- Build: `prodRelease`, app ID `dev.tomislavmiksik.peak` (not debuggable; R8 off as in release).
+- Build: `prodRelease`, app ID `dev.coralforge.peak` (not debuggable; R8 off as in release).
 - Close the dev build before a run (`adb -s emulator-5554 shell am force-stop
-  dev.tomislavmiksik.peak.dev`). When a flow leaves the release app, Android brings the dev
+  dev.coralforge.peak.dev`). When a flow leaves the release app, Android brings the dev
   build's task forward, and if that copy is on Home the Back-to-exit flows see its Home and fail.
 - Test IDs: `Modifier.testTag("<screen>-<element>")`, for example `onboarding-title`.
   `MainActivity` sets `testTagsAsResourceId = true` on the root, so Maestro's `id:` sees them.
 
 ### Decisions
 
+- 2026-12-19: The app ID is `dev.coralforge.peak` (dev and staging add `.dev`, `.staging`),
+  the package name of the Google Play app, which Play never lets change. The Kotlin
+  `namespace` stays `dev.tomislavmiksik.peak`. (Tomislav, TOM-142.)
 - 2026-12-18: No fixed sizes in UI: no width, height or size in dp, and no fixed-size dimens;
   layouts use weights, fill, wrap content and intrinsic sizes, and touch targets use
   minimums. Existing fixed sizes go in a separate cleanup. (Tomislav.)
