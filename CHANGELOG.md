@@ -46,12 +46,17 @@ numbers by hand.
   your past weigh-ins from other apps, and checks again every hour in the background. Peak
   now also asks Health Connect for access to past data and to data in the background
   (TOM-104)
+- Add food: search about 8,000 built-in USDA foods in English or Croatian, without internet,
+  pick the grams with a stepper or block shortcuts, see the kcal and macros, and add the food
+  to today; Logged today lists each food with Remove and Undo (TOM-116, TOM-99)
 
 ### Changed
 
 - Peak's app ID is now dev.coralforge.peak, the one it has on Google Play. A copy installed
   before this is a separate app: install the new one, and set it up and connect Health
   Connect again (TOM-142)
+- Nutrition today and Home count the kcal you actually logged, stored with each entry, instead
+  of an estimate (TOM-116)
 
 ### Fixed
 
