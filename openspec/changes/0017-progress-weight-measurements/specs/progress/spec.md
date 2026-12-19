@@ -91,10 +91,10 @@ of range SHALL show an inline error and keep Save disabled; Cancel SHALL store n
 
 ### Requirement: Weight and body fat sync with Health Connect
 
-When Peak can write to Health Connect, saving weight or body fat SHALL also save it there, once
-per day; Peak SHALL read weight and body fat from Health Connect, from every app, when Progress
-or Home opens and on pull to refresh, without counting Peak's own records twice. Body
-measurements SHALL stay in Peak.
+While Peak may write to Health Connect, it SHALL save weight and body fat there too (one record
+per day), including entries saved before; it SHALL read them from every app, all history on the
+first sync, when Progress, Home or Profile opens, on pull to refresh and hourly in the
+background, without counting its own twice. The latest per day wins; Health Connect wins ties.
 
 #### Scenario: A weigh-in saved to Health Connect comes back after Peak's data is cleared
 
@@ -107,6 +107,15 @@ measurements SHALL stay in Peak.
   record was replaced, not added
 - **VERIFY** flow `.maestro/progress/health-connect-sync.yaml`
 
+#### Scenario: Entries saved before connecting go to Health Connect once connected
+
+- **GIVEN** Peak with Health Connect permissions denied, and weight "93.5" logged today, so it is
+  in Peak only
+- **WHEN** the person connects Health Connect from Profile and allows all
+- **THEN** after Peak's data is cleared and onboarding is done again, Profile's header card
+  reads "93.5 kg": the entry reached Health Connect
+- **VERIFY** flow `.maestro/progress/health-connect-connect-later.yaml`
+
 #### Scenario: A weigh-in from another app shows on Progress and Home
 
 - **GIVEN** Peak connected to Health Connect, and a scale app that wrote 88.4 kg today and
@@ -115,9 +124,11 @@ measurements SHALL stay in Peak.
 - **THEN** the weight card reads "88.6 kg" labelled "Health Connect", and Home's weight card
   reads "88.6 kg"
 - **AND** after the scale app deletes today's record, the next refresh reads "88.8 kg"
-- **VERIFY** manual (flows can't write another app's Health Connect records; covered by
-  `MeasurementRepositoryImplTest` and `ProgressViewModelTest` with a fake Health Connect, and by
-  hand with Health Connect's own "Add data" on the emulator)
+- **AND** with Peak closed, a new weigh-in from the scale app reaches Peak within the hourly
+  background sync, so Home shows it on opening without a refresh
+- **VERIFY** manual (flows can't write another app's Health Connect records or wait for
+  WorkManager; covered by `MeasurementRepositoryImplTest` and `WeightTrendTest` with a fake
+  Health Connect, and by hand on the emulator)
 
 #### Scenario: Without write access, the entry stays in Peak with a note
 

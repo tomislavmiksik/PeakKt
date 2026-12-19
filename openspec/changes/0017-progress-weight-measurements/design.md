@@ -66,12 +66,19 @@ No API. Everything lives in Room's existing `measurement` table (version 7, no m
   and a `clientRecordVersion` (epoch millis), so writing again on the same day replaces the
   record in Health Connect, and reading them back matches Peak's row instead of adding one
   (also after `clearState`, when Room is empty: the record then becomes Peak's row for that day).
-- Sync (`MeasurementRepository.syncFromHealthConnect()`): reads `WeightRecord` and
-  `BodyFatRecord` for the window (first sync: 365 days, recorded in DataStore; later: 30 days),
-  upserts them, and deletes rows with a `healthConnectId` inside the window that Health Connect
-  no longer returns. Runs when Progress or Home starts and on pull to refresh, in
-  `viewModelScope` (no background work). A failure throws; the screen keeps its data and shows
-  the error snackbar.
+- Sync (`MeasurementRepository.sync()`, one at a time behind a `Mutex`): reads `WeightRecord`
+  and `BodyFatRecord` for the window (first sync: everything Health Connect gives, which is all
+  history with `READ_HEALTH_DATA_HISTORY`, recorded as done in DataStore; later: the last 30
+  days), keeps the latest per Health Connect ID, upserts other apps' records, matches Peak's own
+  by `clientRecordId` (re-creating Peak's row after `clearState`), and deletes rows whose
+  record is gone inside the window. Then it pushes Peak's rows that have no Health Connect ID
+  yet, if the write permission is granted. Runs when Progress, Home or Profile starts, on pull to
+  refresh, right after Health Connect is connected, and hourly in the background. A failed read
+  throws; the screen keeps its data and shows the error snackbar.
+- Background: `HealthSyncWorker` (`@HiltWorker` `CoroutineWorker`), unique periodic work every
+  hour, enqueued with `KEEP` when the app starts. It does nothing without the read permissions;
+  outside the foreground Health Connect only answers with `READ_HEALTH_DATA_IN_BACKGROUND`.
+  A failure returns `retry()`.
 - Write (`MeasurementRepository.save(entry)`): Room first, then Health Connect for weight and
   body fat if the write permission is granted. A Health Connect failure returns
   `SavedLocallyOnly`, which shows the note snackbar; the Room row stays.
@@ -80,9 +87,10 @@ No API. Everything lives in Room's existing `measurement` table (version 7, no m
   = vs the 7 days before; since start = weekly average − earliest weigh-in; 8 weekly points;
   To goal = weekly average − goal weight. Home's existing `buildWeeklyWeight` moves here so Home
   and Progress agree.
-- `HealthConnectRepository` gains `readWeights(range)`, `readBodyFat(range)`,
-  `writeWeight(...)`, `writeBodyFat(...)`, `canWrite...()`; `HealthConnectClientWrapper` already
-  lists the permissions.
+- `HealthConnectRepository` gains `readBodyRecords(type, since)`, `writeBodyRecord(...)`,
+  `deleteBodyRecord(...)` and `grantedPermissions()`. `HealthConnectClientWrapper.PERMISSIONS`
+  adds the already declared background and history permissions, so onboarding and Profile ask
+  for them.
 
 ## Technical Choices
 
@@ -90,9 +98,13 @@ No API. Everything lives in Room's existing `measurement` table (version 7, no m
   Room; one source means they never disagree and work without Health Connect.
 - **`clientRecordId` per day** instead of storing only the returned record ID: it makes the
   write idempotent, and survives Peak's data being cleared or reinstalled.
-- **No WorkManager**: syncing when the screens open is enough for a weekly average and avoids a
-  background-read declaration on Google Play. (`READ_HEALTH_DATA_IN_BACKGROUND` is declared in
-  the manifest but unused; for the release lane to consider in TOM-35.)
+- **WorkManager for the background sync** (Decision 2, Tomislav): the Jetpack way to run
+  periodic work that survives restarts; Health Connect's own guide uses it for background reads.
+  Hilt's worker factory replaces WorkManager's default initializer (removed from the merged
+  manifest with `tools:node="remove"`). An hour is a balance between "in sync at all times" and
+  battery; Android may stretch it in Doze.
+- **Window instead of Health Connect's changes API**: a 30-day re-read finds edits and deletions
+  with no token to keep or expire; older edits in other apps are rare. The first sync reads all.
 - **Chart drawn with Compose `Canvas`**, no chart library (no new dependency).
 
 ## Risks
