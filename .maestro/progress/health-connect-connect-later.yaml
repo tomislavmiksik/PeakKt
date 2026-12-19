@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Entries saved before connecting go to Health Connect once connected (progress)
+# Given: Health Connect denied, 93.5 logged today in Peak only
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "93.5" } }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "93.5 kg" }
+    timeout: 10000
+
+# When: Connect from Profile, allow all
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- scrollUntilVisible:
+    element: { id: profile-health-connect-connect }
+- tapOn: { id: profile-health-connect-connect }
+- runFlow:
+    when:
+      visible: "Get started"
+    commands:
+      - tapOn: "Get started"
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/title
+      text: "Allow Peak to access.*"
+    timeout: 15000
+- runFlow: ../_peak/allow-all-health-connect.yaml
+- extendedWaitUntil:
+    visible: { id: profile-health-connect-status, text: "Connected" }
+    timeout: 15000
+# Give the sync that follows connecting a moment to write.
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Then: after Peak's data is cleared, the entry comes back from Health Connect
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: ".*93\\.5 kg.*" }
+    timeout: 15000

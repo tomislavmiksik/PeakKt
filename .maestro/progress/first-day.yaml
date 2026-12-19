@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: First day shows the empty state (progress)
+# Given: a fresh install, Health Connect denied, so Peak holds nothing
+- runFlow: ../_peak/start-on-progress-offline.yaml
+
+# Then: the first-day state with both buttons
+- assertVisible: { id: empty-state-title, text: "Your progress starts here" }
+- assertVisible: { id: empty-state-primary, containsDescendants: [ { text: "Log first weigh-in" } ] }
+- assertVisible: { id: empty-state-secondary, containsDescendants: [ { text: "Add measurements" } ] }
+- assertNotVisible: { id: progress-new-measurement }
+- takeScreenshot: progress-first-day
+
+# When: Log first weigh-in -> the sheet, Today, weight empty
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- assertVisible: { id: measurement-date, text: "Today" }
+- assertNotVisible: { id: measurement-weight, text: ".+" }
+- assertNotVisible: { id: measurement-weight-hint }
+# The weight field takes focus; the keyboard covers the rest of the sheet.
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-hc-note, text: "Saved in Peak." }
+- assertVisible: { id: measurement-save, enabled: false }
+- takeScreenshot: progress-sheet-empty
+
+# And: + fills 70.0, Save enabled
+- scrollUntilVisible:
+    element: { id: measurement-weight-plus }
+    direction: UP
+- tapOn: { id: measurement-weight-plus }
+- assertVisible: { id: measurement-weight, text: "70.0" }
+# (no hideKeyboard: + doesn't open the keyboard, and without one it would press Back)
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: true }
+
+# When: Cancel -> the first-day state again, nothing saved
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000
+- assertVisible: { id: empty-state-title, text: "Your progress starts here" }
