@@ -1,0 +1,69 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: The sample person's goals show their daily kcal (onboarding)
+# The sample person: Male, 25 years, 186 cm, 94.1 kg, On my feet (design.md, Flows).
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+
+# When: About you with the sample person, Next
+- runFlow: ../_peak/about-you-sample.yaml
+
+# Then: Step 3 of 4, three cards, nothing picked, Continue disabled
+- assertVisible: "Step 3 of 4"
+- assertVisible: { id: goal-card-lose, checked: false }
+- assertVisible: { id: goal-card-maintain, checked: false }
+- assertVisible: { id: goal-card-gain, checked: false }
+- assertVisible: { id: goal-continue, enabled: false }
+- takeScreenshot: goal-sample-none
+
+# And: Lose weight shows ~2,180 a day, about 0.5 kg a week, Standard picked
+- tapOn:
+    id: goal-card-lose
+- assertVisible: { id: goal-card-lose, checked: true }
+- assertVisible: { id: goal-kcal-lose, text: "~2,180" }
+- assertVisible: "kcal a day"
+- assertVisible: { id: goal-meaning, text: "About 0.5 kg a week." }
+- assertVisible: { id: goal-pace-standard, checked: true }
+- assertVisible: { id: goal-pace-gentle, checked: false }
+- assertVisible: { id: goal-kcal-short-maintain, text: "~2,730 kcal" }
+- assertVisible: { id: goal-continue, enabled: true }
+- takeScreenshot: goal-sample-lose
+
+# And: Gentle, ~2,450
+- tapOn:
+    id: goal-pace-gentle
+- assertVisible: { id: goal-kcal-lose, text: "~2,450" }
+- assertVisible: { id: goal-pace-gentle, checked: true }
+
+# And: Maintain, ~2,730, keeps the weight
+- tapOn:
+    id: goal-card-maintain
+- assertVisible: { id: goal-kcal-maintain, text: "~2,730" }
+- assertVisible: { id: goal-meaning, text: "Keeps your weight about where it is." }
+- assertNotVisible: { id: goal-pace-gentle }
+- takeScreenshot: goal-sample-maintain
+
+# And: Gain weight, ~3,000 on Gentle, ~3,280 on Standard
+- scrollUntilVisible:
+    element:
+      id: goal-card-gain
+- tapOn:
+    id: goal-card-gain
+- scrollUntilVisible:
+    element:
+      id: goal-pace-standard
+- assertVisible: { id: goal-kcal-gain, text: "~3,000" }
+- assertVisible: { id: goal-pace-gentle, checked: true }
+- tapOn:
+    id: goal-pace-standard
+- assertVisible: { id: goal-kcal-gain, text: "~3,280" }
+- takeScreenshot: goal-sample-gain

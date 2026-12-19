@@ -1,0 +1,60 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: After Later, About you is empty and Next waits for every answer (onboarding)
+# Starts with every permission denied, so Peak has no Health Connect access and nothing to
+# pre-fill (see health-connect-allow.yaml).
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+
+# When: Later
+- tapOn:
+    id: onboarding-hc-later
+
+# Then: Step 2 of 4, empty fields, the note, and Next disabled
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+      text: "About you"
+    timeout: 10000
+- assertVisible: "Step 2 of 4"
+- assertVisible:
+    id: about-you-no-hc-note
+    text: "Health Connect isn.t connected, so type these in. Connect later in Profile and Peak keeps your weight up to date."
+- assertVisible: { id: about-you-age, text: "" }
+- assertVisible: { id: about-you-height, text: "" }
+- assertVisible: { id: about-you-weight, text: "" }
+- assertVisible: { id: about-you-next, enabled: false }
+- takeScreenshot: about-you-empty
+
+# And: Male, 25, 186 and 94.1 still leave Next disabled
+- tapOn:
+    id: about-you-sex-0
+- tapOn:
+    id: about-you-age
+- inputText: "25"
+- tapOn:
+    id: about-you-height
+- inputText: "186"
+- tapOn:
+    id: about-you-weight
+- inputText: "94.1"
+- hideKeyboard
+- assertVisible: { id: about-you-next, enabled: false }
+
+# And: On my feet enables Next
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-on-feet
+- tapOn:
+    id: about-you-activity-on-feet
+- assertVisible: { id: about-you-next, enabled: true }
+- takeScreenshot: about-you-filled

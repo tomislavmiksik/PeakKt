@@ -1,0 +1,43 @@
+# On About you (step 2): fills in the sample person (Male, 25 years, 186 cm, 94.1 kg) and the
+# activity in ACTIVITY (default on-feet: sitting, on-feet, training, very-active), then Next
+# to Your goal. Each field is cleared first, since Health Connect or Peak may have filled it
+# (change 0018).
+# Usage in a flow:
+#   - runFlow: ../_peak/about-you-sample.yaml
+#   - runFlow:
+#       file: ../_peak/about-you-sample.yaml
+#       env:
+#         ACTIVITY: training
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 10000
+- tapOn:
+    id: about-you-sex-0
+- tapOn:
+    id: about-you-age
+- eraseText: 6
+- inputText: "25"
+- tapOn:
+    id: about-you-height
+- eraseText: 6
+- inputText: "186"
+- tapOn:
+    id: about-you-weight
+- eraseText: 6
+- inputText: "94.1"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-${ACTIVITY || 'on-feet'}
+- tapOn:
+    id: about-you-activity-${ACTIVITY || 'on-feet'}
+- tapOn:
+    id: about-you-next
+- extendedWaitUntil:
+    visible:
+      id: goal-title
+    timeout: 5000

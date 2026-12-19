@@ -1,0 +1,93 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: A value out of range shows its message and disables Next (onboarding)
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 10000
+
+# Given: the sample person, On my feet, Next enabled
+- tapOn:
+    id: about-you-sex-0
+- tapOn:
+    id: about-you-age
+- inputText: "25"
+- tapOn:
+    id: about-you-height
+- inputText: "186"
+- tapOn:
+    id: about-you-weight
+- inputText: "94.1"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-on-feet
+- tapOn:
+    id: about-you-activity-on-feet
+- assertVisible: { id: about-you-next, enabled: true }
+
+# When: weight 940
+- scrollUntilVisible:
+    element:
+      id: about-you-weight
+    direction: UP
+- tapOn:
+    id: about-you-weight
+- eraseText: 6
+- inputText: "940"
+- hideKeyboard
+
+# Then: "Enter 35–300 kg" under weight, Next disabled, no other message
+- assertVisible: { id: about-you-weight-error, text: "Enter 35–300 kg" }
+- assertNotVisible: { id: about-you-age-error }
+- assertNotVisible: { id: about-you-height-error }
+- assertVisible: { id: about-you-next, enabled: false }
+- takeScreenshot: about-you-invalid-weight
+
+# And: weight 94.1 again, body fat 75: "Enter 3–60 %", Next disabled
+- tapOn:
+    id: about-you-weight
+- eraseText: 6
+- inputText: "94.1"
+- hideKeyboard
+- assertNotVisible: { id: about-you-weight-error }
+- scrollUntilVisible:
+    element:
+      id: about-you-composition-toggle
+- tapOn:
+    id: about-you-composition-toggle
+- scrollUntilVisible:
+    element:
+      id: about-you-body-fat
+    centerElement: true
+- tapOn:
+    id: about-you-body-fat
+- inputText: "75"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-you-body-fat-error
+- assertVisible: { id: about-you-body-fat-error, text: "Enter 3–60 %" }
+- assertVisible: { id: about-you-next, enabled: false }
+- takeScreenshot: about-you-invalid-body-fat
+
+# And: body fat cleared, Next enabled (body fat is optional)
+- tapOn:
+    id: about-you-body-fat
+- eraseText: 6
+- hideKeyboard
+- assertNotVisible: { id: about-you-body-fat-error }
+- assertVisible: { id: about-you-next, enabled: true }

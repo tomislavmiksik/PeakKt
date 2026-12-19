@@ -1,0 +1,92 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: A goal below the floor is raised to it, with a calm notice (onboarding)
+# Female, 60 years, 155 cm, 50 kg, Mostly sitting: resting 1,008, maintenance 1,209.
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 10000
+- tapOn:
+    id: about-you-sex-1
+- tapOn:
+    id: about-you-age
+- inputText: "60"
+- tapOn:
+    id: about-you-height
+- inputText: "155"
+- tapOn:
+    id: about-you-weight
+- inputText: "50"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-sitting
+- tapOn:
+    id: about-you-activity-sitting
+- tapOn:
+    id: about-you-next
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+
+# When: Lose weight (Standard)
+- tapOn:
+    id: goal-card-lose
+
+# Then: ~1,200 with the notice
+- assertVisible: { id: goal-kcal-lose, text: "~1,200" }
+- assertVisible:
+    id: goal-floor-note
+    text: "Peak doesn.t suggest less than 1,200 kcal or your energy at rest, whichever is higher."
+- takeScreenshot: goal-floor-lose
+
+# And: Gentle also ~1,200 with the notice; Maintain ~1,210 without it
+- scrollUntilVisible:
+    element:
+      id: goal-pace-gentle
+- tapOn:
+    id: goal-pace-gentle
+- assertVisible: { id: goal-kcal-lose, text: "~1,200" }
+- assertVisible: { id: goal-floor-note }
+- tapOn:
+    id: goal-card-maintain
+- assertVisible: { id: goal-kcal-maintain, text: "~1,210" }
+- assertNotVisible: { id: goal-floor-note }
+
+# And: Why for Lose on Standard shows each step and the floor
+- tapOn:
+    id: goal-card-lose
+- scrollUntilVisible:
+    element:
+      id: goal-pace-standard
+- tapOn:
+    id: goal-pace-standard
+- scrollUntilVisible:
+    element:
+      id: goal-why
+- tapOn:
+    id: goal-why
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~1,200 kcal?" }
+    timeout: 5000
+- assertVisible: { id: goal-why-row-0-label, text: "At rest" }
+- assertVisible: { id: goal-why-row-0-value, text: "1,010 kcal" }
+- assertVisible: { id: goal-why-row-1-label, text: "× 1.2 · Mostly sitting" }
+- assertVisible: { id: goal-why-row-1-value, text: "1,210 kcal" }
+- assertVisible: { id: goal-why-row-2-label, text: "− 550 · Standard pace" }
+- assertVisible: { id: goal-why-row-2-value, text: "660 kcal" }
+- assertVisible: { id: goal-why-row-3-label, text: "Raised to Peak.s floor" }
+- assertVisible: { id: goal-why-row-3-value, text: "1,200 kcal" }
+- takeScreenshot: goal-floor-why
