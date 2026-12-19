@@ -56,6 +56,15 @@ Following the canvas pages "Core" (Progress) and "Progress · features":
 - Logging for a past date.
 - Height from or to Health Connect (TOM-140).
 
+## Next Changes
+
+- **0020 Photos** (TOM-104's photos, TOM-113's Photos tab): Measurements / Photos tabs, add a
+  photo with the system camera app or the Photo Picker, saved to `Pictures/Peak` through
+  MediaStore (Decision 5), the photo grid by pose, first-vs-latest compare; removes the two
+  unused media permissions.
+- **0021 TOM-102**: weekly change rule, pace banner on Progress, pace chip on Home's weight
+  card, adaptive maintenance estimate with its unit tests.
+
 ## Capabilities
 
 ### New Capabilities
@@ -174,8 +183,12 @@ Following the canvas pages "Core" (Progress) and "Progress · features":
   stay in Peak on this phone"; uninstalling Peak deletes them (until TOM-134 backs them up);
   the release lane's Data safety answers list photos as "stored on the device, not
   collected". (b) the two media permissions stay, plus Play's declaration form.
-- Decided: open, moved to change 0020. Nothing about photos is built here, and no permission is
-  removed from the manifest (Tomislav, 2026-12-19)
+- Decided: for change 0020, not built here: photos go in `Pictures/Peak` through MediaStore,
+  which needs no permission on Android 10 and later; new photos come from the system camera app
+  by intent (no CAMERA permission), existing ones through the Photo Picker; 0020 removes
+  `READ_MEDIA_IMAGES` and `READ_MEDIA_VISUAL_USER_SELECTED`, to avoid Google Play's permission
+  declarations. After a reinstall or on a new phone, photos are added again through the Picker
+  until TOM-134 (Drive backup) (Tomislav, 2026-12-19)
 
 ## Assumptions
 
