@@ -91,6 +91,7 @@ fun MainScreen(
                         when (destination) {
                             HomeDestination.Activity -> navController.navigateToTab(BottomNavDestination.Activity)
                             HomeDestination.Nutrition -> navController.navigateToTab(BottomNavDestination.Nutrition)
+                            HomeDestination.Weight -> navController.navigateToTab(BottomNavDestination.Progress)
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
                             else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
                         }
@@ -141,9 +142,8 @@ private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
     HomeDestination.Sleep -> PlaceholderKind.Sleep
     HomeDestination.HeartRate -> PlaceholderKind.HeartRate
     HomeDestination.Energy -> PlaceholderKind.Energy
-    HomeDestination.Weight -> PlaceholderKind.Weight
     HomeDestination.AddFood -> PlaceholderKind.AddFood
-    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile ->
+    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile, HomeDestination.Weight ->
         error("$this has a real screen and isn't routed to a placeholder")
 }
 
