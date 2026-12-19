@@ -1,0 +1,25 @@
+# On Health Connect's permission screen ("Allow Peak to access…"): Allow all, Allow, then on
+# "Allow additional access for Peak?" (past data and background, TOM-104) both switches and Allow.
+# Usage: - runFlow: ../_peak/allow-all-health-connect.yaml
+appId: ${APP_ID}
+tags: [helper]
+---
+- tapOn:
+    id: com.android.healthconnect.controller:id/switch_text
+- tapOn:
+    id: com.android.healthconnect.controller:id/primary_button_outline
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/title
+      text: "Allow additional access for Peak\\?"
+    timeout: 15000
+- tapOn: "Access past data"
+- tapOn: "Access data in the background"
+- tapOn:
+    id: com.android.healthconnect.controller:id/primary_button_outline
+    text: "Allow"
+- extendedWaitUntil:
+    notVisible:
+      id: com.android.healthconnect.controller:id/title
+      text: "Allow additional access for Peak\\?"
+    timeout: 15000
