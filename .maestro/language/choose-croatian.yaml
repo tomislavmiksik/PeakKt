@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [language]
+---
+# Scenario: Choosing Hrvatski switches Peak to Croatian (language)
+# Emulators stay in English (decision 4): System default starts in English.
+- runFlow: ../_peak/open-profile.yaml
+- assertVisible: { id: header-title, text: "Profile and settings" }
+
+# When: Language, Hrvatski, OK
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: hr
+
+# Then: still on Profile, now in Croatian, and the row says Hrvatski
+- assertVisible: { id: profile-language-value, text: "Hrvatski" }
+- assertVisible: { id: profile-language, containsDescendants: [ { text: "Jezik" } ] }
+- scrollUntilVisible:
+    element:
+      id: profile-title
+    direction: UP
+- assertVisible: { id: header-title, text: "Profil i postavke" }
+- takeScreenshot: choose-croatian-profile
+
+# And: Home and the bottom navigation in Croatian after going back
+- tapOn:
+    id: profile-back
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Bok" }
+    timeout: 10000
+- assertVisible: { id: nav-home, containsDescendants: [ { text: "Početna" } ] }
+- assertVisible: { id: nav-nutrition, containsDescendants: [ { text: "Prehrana" } ] }
+- takeScreenshot: choose-croatian-home
+
+# And: still Croatian after closing and opening Peak
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Bok" }
+    timeout: 15000
+- assertVisible: { id: nav-home, containsDescendants: [ { text: "Početna" } ] }
+
+# Back to System default, so later flows start in English (decision 4)
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: system
+- assertVisible: { id: profile-language-value, text: "System default" }

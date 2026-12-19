@@ -187,6 +187,22 @@ class MyRegimenViewModelTest {
     }
 
     @Test
+    fun `the built-in names are taken in Croatian too`() = runTest(dispatcher) {
+        val viewModel = loaded()
+
+        viewModel.act(MyRegimenAction.NewDayTypeClick)
+        viewModel.act(MyRegimenAction.Sheet.NameChanged("Odmor"))
+        advanceUntilIdle()
+        var state = viewModel.stateFlow.value
+        assertEquals(NameError.Taken("rest", null), state.nameError(state.sheet!!))
+
+        viewModel.act(MyRegimenAction.Sheet.NameChanged("dan treninga"))
+        advanceUntilIdle()
+        state = viewModel.stateFlow.value
+        assertEquals(NameError.Taken("training", null), state.nameError(state.sheet!!))
+    }
+
+    @Test
     fun `adding Refeed lists it after Rest with its kcal`() = runTest(dispatcher) {
         val viewModel = loaded()
 

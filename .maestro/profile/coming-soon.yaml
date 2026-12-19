@@ -16,15 +16,6 @@ tags: [profile]
     id: profile-backup
 - assertVisible: { id: profile-backup-switch, checked: false }
 
-# Language
-- scrollUntilVisible:
-    element:
-      id: profile-language
-- assertVisible: { id: profile-language-coming-soon, text: "Coming soon" }
-- tapOn:
-    id: profile-language
-- assertNotVisible: { id: units-title }
-
 # Privacy policy, Terms of use, Data sources and licenses
 - scrollUntilVisible:
     element:

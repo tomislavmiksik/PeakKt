@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -42,7 +43,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun RecentActivityCard(
@@ -138,7 +138,7 @@ private fun sessionMeta(session: ExerciseSession, today: LocalDate): String {
         today.minusDays(1) -> stringResource(R.string.home_recent_yesterday, time)
         else -> stringResource(
             R.string.home_recent_day,
-            start.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+            start.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0]),
             time,
         )
     }

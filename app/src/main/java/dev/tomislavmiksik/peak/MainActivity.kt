@@ -1,9 +1,9 @@
 package dev.tomislavmiksik.peak
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -22,8 +22,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.tomislavmiksik.peak.ui.platform.rootnav.RootNavScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
+// AppCompatActivity, not ComponentActivity: AppCompat applies the language chosen in Peak
+// (AppCompatDelegate.setApplicationLocales) on Android 11 and 12 too (TOM-138).
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private var pendingPermissionCallback: ((Set<String>) -> Unit)? = null
 

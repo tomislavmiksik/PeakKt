@@ -1,0 +1,30 @@
+# On Profile and settings, picks a language in the Language dialog and taps OK. Peak redraws
+# in that language and stays on Profile (TOM-138).
+# Usage in a flow (LANGUAGE is system, en or hr):
+#   - runFlow:
+#       file: ../_peak/set-language.yaml
+#       env:
+#         LANGUAGE: hr
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element:
+      id: profile-language
+- tapOn:
+    id: profile-language
+- extendedWaitUntil:
+    visible:
+      id: language-title
+    timeout: 5000
+- tapOn:
+    id: language-option-${LANGUAGE}
+- tapOn:
+    id: language-ok
+- extendedWaitUntil:
+    notVisible:
+      id: language-title
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: profile-language-value

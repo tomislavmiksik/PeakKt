@@ -141,6 +141,18 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    androidResources {
+        // Writes locales_config.xml from the values-* folders (TOM-138), so the phone's App
+        // languages setting lists exactly the languages Peak has. English is the default
+        // (res/resources.properties).
+        generateLocaleConfig = true
+    }
+    lint {
+        // Every English string needs its Croatian translation, and the reverse (TOM-138).
+        error += listOf("MissingTranslation", "ExtraTranslation")
+        // Findings from before TOM-138; new ones fail the check.
+        baseline = file("lint-baseline.xml")
+    }
 }
 
 ksp {

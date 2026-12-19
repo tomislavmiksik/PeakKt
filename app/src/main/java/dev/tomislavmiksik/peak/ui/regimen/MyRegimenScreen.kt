@@ -291,7 +291,14 @@ private fun RowScope.BlockSizeField(
     OutlinedTextField(
         value = text,
         onValueChange = { onAction(MyRegimenAction.BlockSizeChanged(macro, it)) },
-        label = { Text(macro.label()) },
+        label = {
+            // Croatian shows "UH" so the three fields fit at large text; TalkBack still reads the full word.
+            val fullName = macro.label()
+            Text(
+                text = if (macro == Macro.Carb) stringResource(R.string.regimen_block_carb_label) else fullName,
+                modifier = Modifier.semantics { contentDescription = fullName },
+            )
+        },
         suffix = { Text(stringResource(R.string.regimen_block_grams_suffix)) },
         isError = isError,
         supportingText = if (isError) {

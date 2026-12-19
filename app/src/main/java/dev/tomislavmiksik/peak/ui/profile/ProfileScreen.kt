@@ -31,16 +31,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.health.connect.client.PermissionController
@@ -56,6 +59,8 @@ import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.core.language.AppLanguage
+import dev.tomislavmiksik.peak.core.language.AppLanguages
 import dev.tomislavmiksik.peak.core.units.UnitFormat
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -66,6 +71,8 @@ import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
+import dev.tomislavmiksik.peak.ui.language.LanguageDialog
+import dev.tomislavmiksik.peak.ui.language.languageName
 import dev.tomislavmiksik.peak.ui.profile.components.ComingSoonRow
 import dev.tomislavmiksik.peak.ui.profile.components.EditGoalSheet
 import dev.tomislavmiksik.peak.ui.profile.components.EditProfileSheet
@@ -139,6 +146,11 @@ fun ProfileScreen(
         }
     }
 
+    // Peak's language is Android's per-app language, not ViewModel state (TOM-138). OK recreates
+    // the activity in the new language, which reads it again; the dialog doesn't reopen.
+    val language = remember { AppLanguages.current() }
+    var languageDialogOpen by remember { mutableStateOf(false) }
+
     ProfileContent(
         state = state,
         onAction = viewModel::trySendAction,
@@ -146,7 +158,21 @@ fun ProfileScreen(
         onOpenMyRegimen = onOpenMyRegimen,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
+        language = language,
+        onLanguageClick = { languageDialogOpen = true },
     )
+
+    if (languageDialogOpen) {
+        LanguageDialog(
+            current = language,
+            systemLanguage = AppLanguages.systemLanguage(context),
+            onConfirm = { picked ->
+                languageDialogOpen = false
+                if (picked != language) AppLanguages.set(picked)
+            },
+            onDismiss = { languageDialogOpen = false },
+        )
+    }
 }
 
 /** A new email to Peak's feedback address; false when the phone has no email app. */
@@ -171,6 +197,8 @@ private fun ProfileContent(
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    language: AppLanguage = AppLanguage.System,
+    onLanguageClick: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -215,7 +243,7 @@ private fun ProfileContent(
                     HeaderCard(user, state.units, state.latestWeightKg, onAction, horizontal)
                     GoalsCard(user, state.units, onAction, horizontal)
                     NutritionCard(state.tracking, onOpenMyRegimen, onAction, horizontal)
-                    DataCard(state.healthConnect, state.units, onAction, horizontal)
+                    DataCard(state.healthConnect, state.units, language, onAction, onLanguageClick, horizontal)
                     AboutCard(state.version, onAction, horizontal)
                 }
             }
@@ -397,7 +425,9 @@ private fun NutritionCard(
 private fun DataCard(
     healthConnect: HealthConnectStatus?,
     units: Units,
+    language: AppLanguage,
     onAction: (ProfileAction) -> Unit,
+    onLanguageClick: () -> Unit,
     modifier: Modifier,
 ) {
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
@@ -416,11 +446,11 @@ private fun DataCard(
             tag = "profile-units",
             onClick = { onAction(ProfileAction.UnitsClick) },
         )
-        // TOM-138.
-        ComingSoonRow(
+        SettingsRow(
             title = stringResource(R.string.profile_language),
-            subtitle = stringResource(R.string.profile_language_sub),
+            value = languageName(language),
             tag = "profile-language",
+            onClick = onLanguageClick,
         )
     }
 }
@@ -478,9 +508,16 @@ private fun previewState(
 private val filledUser = User(name = "Tomislav Miksik", height = 186.0, goalWeightKg = 90.0)
 
 @Composable
-private fun ProfilePreview(state: ProfileState) = PeakPreview {
-    ProfileContent(state = state, onAction = {}, onBack = {}, onOpenMyRegimen = {})
+private fun ProfilePreview(state: ProfileState, language: AppLanguage = AppLanguage.System) = PeakPreview {
+    ProfileContent(state = state, onAction = {}, onBack = {}, onOpenMyRegimen = {}, language = language)
 }
+
+/** Peak set to Hrvatski (TOM-138): the screen in Croatian, and the Language row says so. */
+@Preview(locale = "hr", name = "In Croatian")
+@PreviewFontScale
+@Composable
+private fun ProfileCroatianPreview() =
+    ProfilePreview(previewState(user = filledUser, latestWeightKg = 94.1), language = AppLanguage.Croatian)
 
 @PreviewLightDark
 @PreviewFontScale

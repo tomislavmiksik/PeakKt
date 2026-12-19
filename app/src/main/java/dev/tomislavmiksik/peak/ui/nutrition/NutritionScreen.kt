@@ -47,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
@@ -62,6 +61,7 @@ import dev.tomislavmiksik.peak.core.domain.GramFormat
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.headerDate
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
@@ -82,7 +82,6 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 /** Nutrition today (TOM-100, TOM-115). */
@@ -206,9 +205,7 @@ private fun NutritionContent(
             item(key = "header") {
                 ScreenHeader(
                     title = stringResource(R.string.nutrition_title),
-                    subtitle = state.date.format(
-                        DateTimeFormatter.ofPattern(HEADER_DATE_PATTERN, LocalConfiguration.current.locales[0]),
-                    ),
+                    subtitle = headerDate(state.date),
                 )
             }
             when (content) {
@@ -417,8 +414,6 @@ private fun DayTypePickerContent(options: List<DayTypeOption>, today: String?, o
         }
     }
 }
-
-private const val HEADER_DATE_PATTERN = "EEEE, MMMM d"
 
 //region Previews
 private val previewDate = LocalDate.of(2026, 12, 8)

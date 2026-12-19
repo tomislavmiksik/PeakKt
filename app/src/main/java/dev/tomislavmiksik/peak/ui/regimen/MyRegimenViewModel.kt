@@ -333,10 +333,13 @@ data class MyRegimenState(
     }
 }
 
-/** A built-in type's names, with and without "day", so "Rest" can't be added twice. */
+/**
+ * A built-in type's names, with and without "day", in English and Croatian (TOM-138), so
+ * "Rest" or "Odmor" can't be added twice whichever language Peak is in.
+ */
 private fun DayTypeCard.reservedNames(): List<String> = when (id) {
-    BuiltInDayType.Training.id -> listOf("Training", "Training day")
-    BuiltInDayType.Rest.id -> listOf("Rest", "Rest day")
+    BuiltInDayType.Training.id -> listOf("Training", "Training day", "Trening", "Dan treninga")
+    BuiltInDayType.Rest.id -> listOf("Rest", "Rest day", "Odmor", "Dan odmora")
     else -> listOfNotNull(name)
 }
 
