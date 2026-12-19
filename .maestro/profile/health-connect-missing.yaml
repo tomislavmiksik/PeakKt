@@ -17,6 +17,11 @@ tags: [profile, no-health-connect]
       id: onboarding-hc-later
 - tapOn:
     id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
 - tapOn:
     id: onboarding-calc-save
 - extendedWaitUntil:

@@ -2,17 +2,8 @@ appId: ${APP_ID}
 tags: [onboarding]
 ---
 # Scenario: Empty calories disable Save and start (onboarding)
-# Expects no stored data (clearState). Later skips Health Connect.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: onboarding-title
-    timeout: 15000
-- tapOn:
-    id: onboarding-next
-- tapOn:
-    id: onboarding-hc-later
+# Expects no stored data (clearState). The helper goes through About you and Your goal to 1700 kcal.
+- runFlow: ../_peak/to-calculator.yaml
 - assertVisible:
     id: onboarding-calc-kcal
     text: "1700"

@@ -1,0 +1,83 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: The calculator starts at the goal's kcal, and Change goes back (onboarding)
+# Default block sizes 25 / 30 / 10 g.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+
+# When: Continue
+- tapOn:
+    id: goal-continue
+
+# Then: Step 4 of 4, From your goal, 2180 kcal, 6 / 6 / 6 blocks
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title }
+    timeout: 5000
+- assertVisible: "Step 4 of 4"
+- assertVisible: "From your goal"
+- assertVisible: { id: onboarding-calc-from-goal-value, text: "Lose weight · Standard · ~2,180 kcal" }
+- assertVisible: { id: onboarding-calc-kcal, text: "2180" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-protein-grams, text: "150 g" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "60 g" }
+- takeScreenshot: calculator-from-goal-lose
+
+# And: Rest day also 2180, 6 / 6 / 6
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-tab-1
+    direction: UP
+- tapOn:
+    id: onboarding-calc-tab-1
+- assertVisible: { id: onboarding-calc-kcal, text: "2180" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "6" }
+
+# And: Change opens Your goal with Lose weight picked; Maintain gives 2730, 7 / 8 / 8
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-change
+    direction: UP
+- tapOn:
+    id: onboarding-calc-change
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- assertVisible: { id: goal-card-lose, checked: true }
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-from-goal-value, text: "Maintain · ~2,730 kcal" }
+    timeout: 5000
+- assertVisible: { id: onboarding-calc-kcal, text: "2730" }
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-note
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "7" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "8" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "8" }
+- takeScreenshot: calculator-from-goal-maintain

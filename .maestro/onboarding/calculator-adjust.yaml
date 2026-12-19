@@ -3,17 +3,8 @@ tags: [onboarding]
 ---
 # Scenario: Every block can be set by hand, and the calories follow (onboarding)
 # Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g (100, 120
-# and 90 kcal a block). Later skips Health Connect.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: onboarding-title
-    timeout: 15000
-- tapOn:
-    id: onboarding-next
-- tapOn:
-    id: onboarding-hc-later
+# and 90 kcal a block). The helper goes through About you and Your goal to 1700 kcal.
+- runFlow: ../_peak/to-calculator.yaml
 
 # Given: the suggestion for 1700 kcal, 4 / 5 / 5
 - scrollUntilVisible:
