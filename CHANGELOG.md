@@ -42,3 +42,5 @@ numbers by hand.
 - The bottom bar's colour now reaches behind the system navigation bar (TOM-129)
 - The day chip shows its icon, and Add food shrinks to an icon when you scroll, so it no
   longer covers the last logged entry (TOM-129)
+- What you just logged on Nutrition today stays in view above Add food and the Undo message,
+  and icons, buttons and charts grow with large text instead of keeping fixed sizes (TOM-141)

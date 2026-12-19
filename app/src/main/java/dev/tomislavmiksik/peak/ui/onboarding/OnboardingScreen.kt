@@ -8,17 +8,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +50,14 @@ import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
 internal const val STEP_COUNT = 2
+
+/** Onboarding's big buttons: 52 dp tall at the default text size, from padding around the label. */
+internal val onboardingButtonPadding = PaddingValues(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg)
+
+// Shares of the 363 dp a 411 dp phone leaves inside the 24 dp margins: 300 and 200 dp.
+private const val WELCOME_ILLUSTRATION_FRACTION = 300f / 363f
+private const val STEP_ILLUSTRATION_FRACTION = 200f / 363f
+private const val STEP_ILLUSTRATION_ASPECT_RATIO = 200f / 140f
 
 @Composable
 fun OnboardingRouteScreen(
@@ -145,9 +152,9 @@ private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
         actions = {
             Button(
                 onClick = { onAction(OnboardingAction.Next) },
+                contentPadding = onboardingButtonPadding,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
                     .testTag("onboarding-next"),
             ) {
                 Text(stringResource(R.string.onboarding_get_started))
@@ -164,7 +171,9 @@ private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
                 contentDescription = stringResource(R.string.onboarding_welcome_illustration),
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .size(dimensionResource(R.dimen.onboarding_welcome_illustration)),
+                    // A share of the width: 300 × 300 dp on a 411 dp phone.
+                    .fillMaxWidth(WELCOME_ILLUSTRATION_FRACTION)
+                    .aspectRatio(1f),
             )
             Spacer(Modifier.height(PeakSpacing.lg))
             Text(
@@ -203,7 +212,7 @@ private fun StepProgress(step: Int) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(dimensionResource(R.dimen.onboarding_progress_height))
+                    .heightIn(min = PeakSpacing.xs)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(
                         if (index < step) {
@@ -237,8 +246,9 @@ internal fun StepHeader(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(vertical = PeakSpacing.sm)
-                .width(dimensionResource(R.dimen.onboarding_step_illustration_width))
-                .height(dimensionResource(R.dimen.onboarding_step_illustration_height)),
+                // A share of the width: 200 × 140 dp on a 411 dp phone.
+                .fillMaxWidth(STEP_ILLUSTRATION_FRACTION)
+                .aspectRatio(STEP_ILLUSTRATION_ASPECT_RATIO),
         )
         Text(
             text = stringResource(R.string.onboarding_step, step, STEP_COUNT),

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -75,6 +75,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
@@ -83,11 +84,11 @@ import dev.tomislavmiksik.peak.ui.regimen.components.DayTypeSheetHost
 import dev.tomislavmiksik.peak.ui.regimen.components.LastMealTimeDialog
 import dev.tomislavmiksik.peak.ui.regimen.components.dayTypeName
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** My regimen (TOM-105, TOM-118). */
 @Composable
@@ -480,8 +481,10 @@ private fun ScheduleCellItem(
         )
         Box(
             contentAlignment = Alignment.Center,
+            // At least a touch target, squared, so the letter grows the circle at large text sizes.
             modifier = Modifier
-                .size(PeakSpacing.touchTarget)
+                .sizeIn(minWidth = PeakSpacing.touchTarget, minHeight = PeakSpacing.touchTarget)
+                .squareToContent()
                 .clip(CircleShape)
                 .background(
                     if (isTraining) {

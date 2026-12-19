@@ -1,14 +1,11 @@
 package dev.tomislavmiksik.peak.ui.home.components
 
-import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
-import dev.tomislavmiksik.peak.core.units.UnitFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.MonitorWeight
@@ -19,14 +16,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.core.units.UnitFormat
+import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -55,9 +56,14 @@ fun WeightCard(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(dimensionResource(R.dimen.home_icon_container)),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                // 24 dp icon and 10 dp around it: 44 dp, square.
+                Box(
+                    modifier = Modifier
+                        .squareToContent()
+                        .padding(PeakSpacing.sm + PeakSpacing.xxs),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(Icons.Outlined.MonitorWeight, contentDescription = null)
                 }
             }
@@ -127,6 +133,8 @@ private fun WeightValue(weight: WeeklyWeight, unit: WeightUnit) {
 
 //region Previews
 @Preview(widthDp = 390)
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun WeightCard_default_preview() {
     PeakTheme {

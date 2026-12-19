@@ -3,3 +3,6 @@ peak:
   HardcodedDesignValue:
     active: true
     excludes: ['**/ui/theme/**', '**/test/**', '**/androidTest/**']
+  FixedLayoutSize:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']

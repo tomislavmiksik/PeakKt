@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario: Home's last button scrolls clear of the bottom bar (shared-ui)
+# Swipes Home to its end, then checks the Nutrition card's "Log first meal" whole and above
+# the bar: its label is visible (a clipped node loses it), it sits above nav-home, and a tap
+# on it opens Add food (a tap on the bar would stay on Home).
+- runFlow: ../_peak/start-on-home.yaml
+
+- repeat:
+    times: 4
+    commands:
+      - swipe: { direction: UP, duration: 500 }
+- waitForAnimationToEnd
+- assertVisible: { id: home-nutrition-log-first, containsDescendants: [ { text: "Log first meal" } ] }
+- assertVisible:
+    id: home-nutrition-log-first
+    above: { id: nav-home }
+- takeScreenshot: home-end-clear-of-bottom-bar
+- tapOn: { id: home-nutrition-log-first }
+- assertVisible: { id: placeholder-back }

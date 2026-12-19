@@ -1,54 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only one-off component sizes live here. Spacing is PeakSpacing, radii are MaterialTheme.shapes. -->
-
-    <!-- Icon Sizes -->
-    <dimen name="icon_sm">24dp</dimen>
-    <dimen name="icon_md">32dp</dimen>
-    <dimen name="icon_lg">80dp</dimen>
-
-    <!-- Chart -->
-    <dimen name="chart_bar_min_height">4dp</dimen>
+    <!-- Only line weights drawn inside canvases live here: layouts have no fixed sizes
+         (AGENTS.md, 2026-12-18; detekt's FixedLayoutSize). Spacing is PeakSpacing, radii are
+         MaterialTheme.shapes. -->
 
     <!-- Border -->
     <dimen name="border_width_sm">1dp</dimen>
     <dimen name="border_width_md">2dp</dimen>
 
-    <!-- Onboarding -->
-    <dimen name="onboarding_welcome_illustration">300dp</dimen>
-    <dimen name="onboarding_step_illustration_width">200dp</dimen>
-    <dimen name="onboarding_step_illustration_height">140dp</dimen>
-    <dimen name="onboarding_progress_height">4dp</dimen>
-    <dimen name="onboarding_permission_icon">40dp</dimen>
-    <dimen name="onboarding_permission_glyph">20dp</dimen>
-    <dimen name="onboarding_button_height">52dp</dimen>
-    <dimen name="onboarding_number_field_width">88dp</dimen>
-
-    <!-- Shared components (ui/base/components) -->
-    <dimen name="header_avatar_size">48dp</dimen>
-    <dimen name="snackbar_icon_size">18dp</dimen>
-    <dimen name="tabs_segment_height">40dp</dimen>
-    <dimen name="empty_state_illustration_width">200dp</dimen>
-
-    <!-- Home -->
-    <dimen name="home_button_height_small">40dp</dimen>
-    <dimen name="home_icon_container">44dp</dimen>
-    <dimen name="home_icon_container_small">40dp</dimen>
-    <dimen name="home_tile_icon">18dp</dimen>
-    <dimen name="home_illustration_width">220dp</dimen>
-    <dimen name="home_progress_bar_height">6dp</dimen>
-    <dimen name="home_chart_height">134dp</dimen>
-    <dimen name="home_chart_bar_width">28dp</dimen>
-    <dimen name="home_chart_goal_label_space">32dp</dimen>
+    <!-- Home: the week chart's goal line and the climb trail -->
     <dimen name="home_chart_dash">4dp</dimen>
     <dimen name="home_trail_width">4dp</dimen>
     <dimen name="home_trail_base_width">5dp</dimen>
     <dimen name="home_trail_dots_width">2dp</dimen>
     <dimen name="home_trail_marker_radius">7dp</dimen>
     <dimen name="home_trail_marker_stroke">3dp</dimen>
-    <dimen name="home_skeleton_line">12dp</dimen>
-    <dimen name="home_skeleton_title">36dp</dimen>
-    <dimen name="home_skeleton_block">150dp</dimen>
-    <dimen name="nutrition_pip_height">10dp</dimen>
-    <dimen name="nutrition_skeleton_row">72dp</dimen>
 </resources>

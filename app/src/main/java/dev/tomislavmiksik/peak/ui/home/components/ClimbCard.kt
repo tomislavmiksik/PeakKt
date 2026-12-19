@@ -1,15 +1,12 @@
 package dev.tomislavmiksik.peak.ui.home.components
 
-import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
-import dev.tomislavmiksik.peak.core.units.UnitFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,13 +26,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.units.UnitFormat
+import dev.tomislavmiksik.peak.ui.base.components.heightOfText
+import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
+import dev.tomislavmiksik.peak.ui.base.components.squareOfText
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
-import kotlinx.coroutines.delay
 import java.time.Instant
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun ClimbCard(
@@ -221,7 +225,7 @@ private fun ClimbSkeleton(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(PeakSpacing.md),
+                    modifier = Modifier.squareOfText(MaterialTheme.typography.bodySmall),
                     strokeWidth = dimensionResource(R.dimen.border_width_md),
                 )
                 Text(
@@ -234,17 +238,18 @@ private fun ClimbSkeleton(modifier: Modifier = Modifier) {
         SkeletonBlock(
             Modifier
                 .fillMaxWidth(SKELETON_TITLE_FRACTION)
-                .height(dimensionResource(R.dimen.home_skeleton_title)),
+                .heightOfText(MaterialTheme.typography.headlineMedium),
         )
         SkeletonBlock(
             Modifier
                 .fillMaxWidth(SKELETON_LINE_FRACTION)
-                .height(dimensionResource(R.dimen.home_skeleton_line)),
+                .heightOfText(MaterialTheme.typography.bodySmall, lines = SKELETON_LINE_LINES),
         )
         SkeletonBlock(
             Modifier
+                // Where the mountain will be, in its proportions.
                 .fillMaxWidth()
-                .height(dimensionResource(R.dimen.home_skeleton_block)),
+                .aspectRatio(TRAIL_MOUNTAIN_ASPECT_RATIO),
         )
     }
 }
@@ -266,7 +271,8 @@ private fun ClimbPrompt(
         TrailMountain(
             progress = 0f,
             showHiker = false,
-            modifier = Modifier.width(dimensionResource(R.dimen.home_illustration_width)),
+            // A share of the width: 220 dp on a 411 dp phone.
+            modifier = Modifier.fillMaxWidth(PROMPT_MOUNTAIN_FRACTION),
         )
         Text(
             text = title,
@@ -287,7 +293,7 @@ private fun ClimbPrompt(
 private fun PrimaryAction(text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.height(PeakSpacing.touchTarget),
+        modifier = Modifier.heightIn(min = PeakSpacing.touchTarget),
     ) {
         Text(text)
     }
@@ -304,11 +310,11 @@ private fun WaitingAction() {
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
         modifier = Modifier
-            .height(PeakSpacing.touchTarget)
+            .heightIn(min = PeakSpacing.touchTarget)
             .semantics { contentDescription = label },
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(dimensionResource(R.dimen.home_tile_icon)),
+            modifier = Modifier.iconSizedTo(MaterialTheme.typography.labelLarge),
             strokeWidth = dimensionResource(R.dimen.border_width_md),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -327,6 +333,11 @@ private const val THREE_QUARTERS = 0.75f
 private const val ALMOST = 0.9f
 private const val SKELETON_TITLE_FRACTION = 0.45f
 private const val SKELETON_LINE_FRACTION = 0.6f
+
+// bodySmall's 16 sp line × 0.75: 12 dp at the default text size.
+private const val SKELETON_LINE_LINES = 0.75f
+// 220 dp of the 339 dp inside the card on a 411 dp phone.
+private const val PROMPT_MOUNTAIN_FRACTION = 220f / 339f
 
 //region Previews
 private val previewProgress = ClimbUiState.Progress(
@@ -355,6 +366,8 @@ private fun ClimbPreview(state: ClimbUiState) {
 }
 
 @Preview(widthDp = 390)
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun ClimbCard_default_preview() = ClimbPreview(previewProgress)
 

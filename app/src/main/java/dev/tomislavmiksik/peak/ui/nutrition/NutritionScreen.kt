@@ -1,56 +1,61 @@
 package dev.tomislavmiksik.peak.ui.nutrition
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import dev.tomislavmiksik.peak.ui.nutrition.components.LastMealChip
-import dev.tomislavmiksik.peak.ui.regimen.components.dayTypeName
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -58,8 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import dev.tomislavmiksik.peak.core.domain.GramFormat
-import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.headerDate
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -67,22 +72,27 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.base.components.heightOfText
+import dev.tomislavmiksik.peak.ui.base.fabClearance
+import dev.tomislavmiksik.peak.ui.base.scrollToKeepEndClear
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.DayChip
+import dev.tomislavmiksik.peak.ui.nutrition.components.LastMealChip
 import dev.tomislavmiksik.peak.ui.nutrition.components.LoggedTodayCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.MacrosCard
-import dev.tomislavmiksik.peak.ui.nutrition.components.massName
 import dev.tomislavmiksik.peak.ui.nutrition.components.MovedTrainingNotice
 import dev.tomislavmiksik.peak.ui.nutrition.components.QuickLogCard
+import dev.tomislavmiksik.peak.ui.nutrition.components.massName
 import dev.tomislavmiksik.peak.ui.nutrition.components.shortName
+import dev.tomislavmiksik.peak.ui.regimen.components.dayTypeName
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
-import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /** Nutrition today (TOM-100, TOM-115). */
 @Composable
@@ -168,12 +178,51 @@ private fun NutritionContent(
     val fabExpanded by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
+    // Room under the last card follows what floats over the list's end: Add food (taller at
+    // large text sizes) and, while it shows, the Undo snackbar above it. Positions are in root
+    // coordinates.
+    val density = LocalDensity.current
+    var listBottom by remember { mutableFloatStateOf(0f) }
+    var fabTop by remember { mutableStateOf<Float?>(null) }
+    var snackbarTop by remember { mutableStateOf<Float?>(null) }
+    val clearance = fabClearance(
+        listBottomPx = listBottom,
+        fabTopPx = listOfNotNull(fabTop.takeIf { content is NutritionContent.Loaded }, snackbarTop).minOrNull(),
+        gapPx = with(density) { PeakSpacing.lg.toPx() },
+    )
+    var appliedClearance by remember { mutableFloatStateOf(clearance) }
+    LaunchedEffect(clearance) {
+        val old = appliedClearance
+        appliedClearance = clearance
+        // The Undo snackbar came up over the line just logged: move the list up by the overlap.
+        val info = listState.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull()?.takeIf { it.index == info.totalItemsCount - 1 }
+        val scroll = scrollToKeepEndClear(
+            lastItemBottomPx = last?.let { (it.offset + it.size).toFloat() },
+            viewportHeightPx = info.viewportSize.height.toFloat(),
+            oldClearancePx = old,
+            newClearancePx = clearance,
+        )
+        if (scroll > 0f) {
+            // Let the new padding lay out first, so there is room to scroll into.
+            withFrameNanos { }
+            listState.animateScrollBy(scroll)
+        }
+    }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         // The app's scaffold already handles the bars; this one only places the FAB and snackbar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { PeakSnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            PeakSnackbarHost(
+                hostState = snackbarHostState,
+                // Empty, the host has no height and covers nothing.
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    snackbarTop = coordinates.boundsInRoot().top.takeIf { coordinates.size.height > 0 }
+                },
+            )
+        },
         floatingActionButton = {
             if (content is NutritionContent.Loaded) {
                 ExtendedFloatingActionButton(
@@ -188,7 +237,9 @@ private fun NutritionContent(
                         )
                     },
                     text = { Text(addFood) },
-                    modifier = Modifier.testTag("nutrition-add-food"),
+                    modifier = Modifier
+                        .onGloballyPositioned { fabTop = it.boundsInRoot().top }
+                        .testTag("nutrition-add-food"),
                 )
             }
         },
@@ -197,9 +248,9 @@ private fun NutritionContent(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            // Room under the last card for the FAB.
-            contentPadding = PaddingValues(bottom = PeakSpacing.xxxl + PeakSpacing.xxxl),
+                .padding(padding)
+                .onGloballyPositioned { listBottom = it.boundsInRoot().bottom },
+            contentPadding = PaddingValues(bottom = with(density) { clearance.toDp() }),
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         ) {
             item(key = "header") {
@@ -303,13 +354,14 @@ private fun LoadingCard(modifier: Modifier = Modifier) {
         SkeletonBlock(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(dimensionResource(R.dimen.home_skeleton_title)),
+                .heightOfText(MaterialTheme.typography.headlineMedium),
         )
         repeat(Macro.entries.size) {
             SkeletonBlock(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(dimensionResource(R.dimen.nutrition_skeleton_row)),
+                    // Three body lines: 72 dp at the default text size, like a macro's row.
+                    .heightOfText(MaterialTheme.typography.bodyLarge, lines = SKELETON_ROW_LINES),
             )
         }
     }
@@ -414,6 +466,8 @@ private fun DayTypePickerContent(options: List<DayTypeOption>, today: String?, o
         }
     }
 }
+
+private const val SKELETON_ROW_LINES = 3f
 
 //region Previews
 private val previewDate = LocalDate.of(2026, 12, 8)

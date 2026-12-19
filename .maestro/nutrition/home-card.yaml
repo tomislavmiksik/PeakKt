@@ -5,8 +5,11 @@ tags: [nutrition]
 - runFlow: ../_peak/start-on-nutrition.yaml
 
 - tapOn: { id: nav-home }
+# Centred, not just visible: Compose reports a clipped node's visible bounds, so a 2 px sliver
+# of the button above the bottom bar already counted as fully visible (TOM-141).
 - scrollUntilVisible:
     element: { id: home-nutrition-log-first }
+    centerElement: true
 - assertVisible: { id: home-nutrition-day, text: "Training day" }
 - assertVisible: { id: home-nutrition-log-first, containsDescendants: [ { text: "Log first meal" } ] }
 - takeScreenshot: home-card-empty
@@ -21,6 +24,7 @@ tags: [nutrition]
 - tapOn: { id: nav-home }
 - scrollUntilVisible:
     element: { id: home-nutrition-fat-size }
+    centerElement: true
 - assertVisible: { id: home-nutrition-day, text: "Training day" }
 - assertVisible: { id: home-nutrition-protein, text: "1 / 4" }
 - assertVisible: { id: home-nutrition-carb, text: "0 / 5" }

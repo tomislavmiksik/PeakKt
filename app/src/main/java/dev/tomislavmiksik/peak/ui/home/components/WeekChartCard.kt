@@ -4,14 +4,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,6 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.home.model.DaySteps
 import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
@@ -91,24 +95,26 @@ fun WeekChartCard(
 private fun WeekBars(days: List<DaySteps>, goal: Long) {
     // Bars and the goal line share one plotting area, with the day labels below it, so a day
     // that hits the goal meets the line exactly at any font size.
-    val plotHeight = dimensionResource(R.dimen.home_chart_height) - PeakSpacing.xl
-    val goalSpace = dimensionResource(R.dimen.home_chart_goal_label_space)
-    val minBar = dimensionResource(R.dimen.chart_bar_min_height)
-    val barArea = plotHeight - goalSpace
+    // The goal label's room above the bars: two of its lines, so it grows with the text size.
+    val goalSpace = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() } * 2
+    val minBar = PeakSpacing.xs
     // The goal line sits at the top of the bar area unless a day went past it.
     val scaleMax = maxOf(goal, days.maxOfOrNull { it.steps } ?: 0L).coerceAtLeast(1L)
-    val goalY = goalSpace + barArea * (1f - goal.toFloat() / scaleMax)
     val outline = MaterialTheme.colorScheme.outline
     val dash = dimensionResource(R.dimen.home_chart_dash)
     val lineWidth = dimensionResource(R.dimen.border_width_sm)
     val goalLabelGap = PeakSpacing.xxs
 
     Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
-        Box(
+        // The plot keeps its proportions: 110 dp tall on a 411 dp phone.
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(plotHeight),
+                .aspectRatio(PLOT_ASPECT_RATIO),
         ) {
+            val plotHeight = maxHeight
+            val barArea = (plotHeight - goalSpace).coerceAtLeast(minBar)
+            val goalY = goalSpace + barArea * (1f - goal.toFloat() / scaleMax)
             Canvas(Modifier.fillMaxSize()) {
                 drawLine(
                     color = outline,
@@ -140,10 +146,11 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
                         day.isToday -> stringResource(R.string.home_week_day_today, dayName, day.steps.formatCount())
                         else -> stringResource(R.string.home_week_day_steps, dayName, day.steps.formatCount())
                     }
-                    val barHeight = if (day.isFuture || day.steps == 0L) {
-                        minBar
+                    // The bar's share of the plot's height; the minimum shows empty days.
+                    val barShare = if (day.isFuture || day.steps == 0L) {
+                        0f
                     } else {
-                        maxOf(minBar, barArea * (day.steps.toFloat() / scaleMax))
+                        barArea / plotHeight * (day.steps.toFloat() / scaleMax)
                     }
                     Box(
                         // The bar's height and colour carry the data, so TalkBack reads it as text.
@@ -155,8 +162,9 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(dimensionResource(R.dimen.home_chart_bar_width))
-                                .height(barHeight)
+                                .fillMaxWidth(BAR_WIDTH_FRACTION)
+                                .heightIn(min = minBar)
+                                .fillMaxHeight(barShare)
                                 .background(
                                     color = when {
                                         day.isFuture || day.steps == 0L ->
@@ -196,8 +204,14 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
     }
 }
 
+// 347 × 110 dp on a 411 dp phone; bars 28 dp of a 49.6 dp day column.
+private const val PLOT_ASPECT_RATIO = 347f / 110f
+private const val BAR_WIDTH_FRACTION = 28f / (347f / 7f)
+
 //region Previews
 @Preview(widthDp = 390)
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun WeekChartCard_preview() {
     val today = LocalDate.of(2026, 12, 1)

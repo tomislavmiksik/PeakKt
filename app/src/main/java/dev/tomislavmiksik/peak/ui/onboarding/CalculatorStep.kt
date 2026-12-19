@@ -10,22 +10,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,9 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -59,6 +59,8 @@ import dev.tomislavmiksik.peak.core.domain.InvalidInput
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
+import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
+import dev.tomislavmiksik.peak.ui.base.components.widthOfMeasuredText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlin.math.roundToInt
@@ -85,18 +87,18 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
                 OutlinedButton(
                     onClick = { onAction(OnboardingAction.Manual) },
                     enabled = !state.isSaving,
-                    modifier = Modifier
-                        .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
-                        .testTag("onboarding-calc-manual"),
+                    // 16 dp above and below the label: 52 dp at the default text size, growing with it.
+                    contentPadding = onboardingButtonPadding,
+                    modifier = Modifier.testTag("onboarding-calc-manual"),
                 ) {
                     Text(stringResource(R.string.onboarding_calc_manual))
                 }
                 Button(
                     onClick = { onAction(OnboardingAction.Save) },
                     enabled = state.canSave,
+                    contentPadding = onboardingButtonPadding,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = dimensionResource(R.dimen.onboarding_button_height))
                         .testTag("onboarding-calc-save"),
                 ) {
                     Text(stringResource(R.string.onboarding_calc_save))
@@ -175,7 +177,18 @@ private fun NumberRow(
         var field by remember { mutableStateOf(TextFieldValue(value)) }
         var selectAllOnNextChange by remember { mutableStateOf(false) }
         if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
-        val fontScale = LocalDensity.current.fontScale
+        // Widths from the text, so they follow the text size: the field fits six digits in its own
+        // style plus its 16 dp inner padding (about 88 dp by default), and the unit column fits
+        // "kcal", so both rows' fields line up.
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val fieldStyle = MaterialTheme.typography.titleMedium
+        val unitStyle = MaterialTheme.typography.bodyMedium
+        val kcal = stringResource(R.string.onboarding_calc_unit_kcal)
+        val fieldWidth = with(density) {
+            measurer.measure(FIELD_WIDTH_SAMPLE, fieldStyle).size.width.toDp()
+        } + PeakSpacing.lg * 2
+        val unitWidth = with(density) { measurer.measure(kcal, unitStyle).size.width.toDp() } + PeakSpacing.sm
         OutlinedTextField(
             value = field,
             onValueChange = { changed ->
@@ -189,33 +202,27 @@ private fun NumberRow(
                 if (changed.text != value) onValueChange(changed.text)
             },
             singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+            textStyle = fieldStyle.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
             shape = MaterialTheme.shapes.small,
             modifier = Modifier
-                // Grows with the text size, less than the text does: four digits still fit at 200%
-                // and the label next to it keeps its line.
-                .width(dimensionResource(R.dimen.onboarding_number_field_width) * fieldGrowth(fontScale))
+                .widthOfMeasuredText(fieldWidth)
                 .onFocusChanged { if (it.isFocused) selectAllOnNextChange = true }
                 .semantics { contentDescription = "$label, $unit" }
                 .testTag(testTag),
         )
         Text(
             text = unit,
-            style = MaterialTheme.typography.bodyMedium,
+            style = unitStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
-            // Wide enough for "kcal" at any text size, so both fields line up.
-            modifier = Modifier.widthIn(min = PeakSpacing.xxl * fontScale.coerceAtLeast(1f)),
+            modifier = Modifier.widthIn(min = unitWidth),
         )
     }
 }
 
-/** 1 at normal text size, 1.3 at 200%. */
-private fun fieldGrowth(fontScale: Float) = 1f + (fontScale.coerceAtLeast(1f) - 1f) * FIELD_GROWTH_PER_SCALE
-
-private const val FIELD_GROWTH_PER_SCALE = 0.3f
+private const val FIELD_WIDTH_SAMPLE = "000000"
 
 @Composable
 private fun SuggestionCard(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
@@ -304,7 +311,7 @@ private fun ValidSuggestion(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(dimensionResource(R.dimen.onboarding_permission_glyph)),
+                modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
             )
             Text(
                 text = stringResource(R.string.onboarding_calc_warning),
@@ -383,26 +390,38 @@ private fun BlockTile(
             .fillMaxHeight()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(PeakSpacing.md),
+            // The steppers' 48 dp touch areas reach into the tile's padding: 4 dp at the sides
+            // and bottom, so their 32 dp circles sit 12 dp from the edges, as the text does.
+            .padding(
+                start = PeakSpacing.xs,
+                end = PeakSpacing.xs,
+                top = PeakSpacing.md,
+                bottom = if (adjust != null) PeakSpacing.xs else PeakSpacing.md,
+            ),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
     ) {
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.headlineMedium,
-            color = color,
-            modifier = Modifier.testTag("$testTag-blocks"),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(R.string.onboarding_calc_grams, grams),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("$testTag-grams"),
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = PeakSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = color,
+                modifier = Modifier.testTag("$testTag-blocks"),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_calc_grams, grams),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("$testTag-grams"),
+            )
+        }
         if (adjust != null) {
             Spacer(Modifier.weight(1f))
             adjust()
@@ -423,30 +442,50 @@ private fun BlockStepper(
     onChange: (delta: Int) -> Unit,
     testTag: String,
 ) {
+    // No top padding: each button's 48 dp touch area already leaves 8 dp above its circle.
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = PeakSpacing.sm),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        FilledTonalIconButton(
-            onClick = { onChange(-1) },
+        StepButton(
+            icon = Icons.Outlined.Remove,
+            label = decreaseLabel,
             enabled = canDecrease,
-            modifier = Modifier
-                .size(PeakSpacing.xxl)
-                .testTag("$testTag-decrease"),
-        ) {
-            Icon(Icons.Outlined.Remove, contentDescription = decreaseLabel)
-        }
-        FilledTonalIconButton(
-            onClick = { onChange(1) },
+            onClick = { onChange(-1) },
+            modifier = Modifier.testTag("$testTag-decrease"),
+        )
+        StepButton(
+            icon = Icons.Outlined.Add,
+            label = increaseLabel,
             enabled = canIncrease,
-            modifier = Modifier
-                .size(PeakSpacing.xxl)
-                .testTag("$testTag-increase"),
-        ) {
-            Icon(Icons.Outlined.Add, contentDescription = increaseLabel)
-        }
+            onClick = { onChange(1) },
+            modifier = Modifier.testTag("$testTag-increase"),
+        )
+    }
+}
+
+/**
+ * A small round tonal button: 4 dp around a 24 dp icon, a 32 dp circle, inside Surface's
+ * 48 dp minimum touch area (minimumInteractiveComponentSize), which it takes in the layout.
+ */
+@Composable
+private fun StepButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = IconButtonDefaults.filledTonalIconButtonColors()
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+        contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
+        modifier = modifier,
+    ) {
+        Icon(icon, contentDescription = label, modifier = Modifier.padding(PeakSpacing.xs))
     }
 }
 
