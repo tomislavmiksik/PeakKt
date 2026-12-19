@@ -233,6 +233,11 @@ dependencies {
     // Health Connect
     implementation(libs.health.connect.client)
 
+    // Background Health Connect sync (TOM-104)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
     // Peak's detekt rules. Not transitive, so the app's Kotlin stdlib doesn't leak into detekt's classpath.
     detektPlugins(project(":detekt-rules")) { isTransitive = false }
 }

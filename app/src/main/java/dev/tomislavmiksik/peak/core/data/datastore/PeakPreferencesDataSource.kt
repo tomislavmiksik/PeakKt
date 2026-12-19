@@ -22,6 +22,7 @@ class PeakPreferencesDataSource @Inject constructor(
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val DISTANCE_UNIT_KEY = stringPreferencesKey("distance_unit")
         private val NUTRITION_TRACKING_KEY = stringPreferencesKey("nutrition_tracking")
+        private val BODY_HISTORY_SYNCED_KEY = booleanPreferencesKey("body_history_synced")
     }
 
     /** Kilometres until the person picks miles; an unknown stored value also reads as km. */
@@ -63,6 +64,19 @@ class PeakPreferencesDataSource @Inject constructor(
     suspend fun setTracking(tracking: NutritionTracking) {
         dataStore.edit { preferences ->
             preferences[NUTRITION_TRACKING_KEY] = tracking.name
+        }
+    }
+
+    /**
+     * True once weight and body fat were read from Health Connect with all of their history
+     * (TOM-104); later syncs read the last 30 days.
+     */
+    suspend fun isBodyHistorySynced(): Boolean =
+        dataStore.data.firstOrNull()?.get(BODY_HISTORY_SYNCED_KEY) ?: false
+
+    suspend fun setBodyHistorySynced(synced: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[BODY_HISTORY_SYNCED_KEY] = synced
         }
     }
 }

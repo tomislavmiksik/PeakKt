@@ -51,6 +51,10 @@ ui = "1.10.0"
 # Health Connect
 healthConnect = "1.1.0"
 
+# Background work (TOM-104: Health Connect sync)
+work = "2.12.0"
+androidxHilt = "1.4.0"
+
 # Dokka
 dokka = "2.3.0"
 
@@ -121,6 +125,9 @@ androidx-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
 
 # Health Connect
 health-connect-client = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "androidxHilt" }
 
 
 [plugins]

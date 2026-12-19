@@ -34,6 +34,9 @@ class HealthConnectClientWrapper @Inject constructor(
         return HealthConnectClient.getSdkStatus(context)
     }
 
+    /** Peak's own package, to tell its Health Connect records from other apps'. */
+    val packageName: String get() = context.packageName
+
     /** User-facing app name for [packageName], or null if it isn't installed. */
     fun appLabel(packageName: String): String? {
         val pm = context.packageManager
@@ -65,6 +68,10 @@ class HealthConnectClientWrapper @Inject constructor(
             HealthPermission.getWritePermission(WeightRecord::class),
             HealthPermission.getReadPermission(BodyFatRecord::class),
             HealthPermission.getWritePermission(BodyFatRecord::class),
+            // Weight and body fat stay in sync while Peak is closed, and the first sync reads all
+            // of the history (TOM-104, Decisions 2 and 3). Declared since TOM-111.
+            HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
+            HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY,
         )
     }
 }
