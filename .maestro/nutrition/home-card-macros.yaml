@@ -26,6 +26,6 @@ tags: [nutrition]
 - assertVisible: { id: home-nutrition-protein, text: "25 / 100 g" }
 - assertVisible: { id: home-nutrition-carb, text: "0 / 150 g" }
 - assertVisible: { id: home-nutrition-fat, text: "5 / 50 g" }
-- assertVisible: { id: home-nutrition-kcal, text: "~170 / 1670 kcal" }
+- assertVisible: { id: home-nutrition-kcal, text: "~170 / 1700 kcal" }
 - assertNotVisible: { id: home-nutrition-log-first }
 - takeScreenshot: home-card-macros-logged
