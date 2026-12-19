@@ -20,7 +20,7 @@ out of range.
   Connect"
 - **AND** no note about typing values in shows
 - **VERIFY** manual (flows can't seed Health Connect records yet, see Open Questions; the
-  pre-fill logic is covered by `AboutYouViewModelTest`)
+  pre-fill logic is covered by `OnboardingViewModelTest`)
 
 #### Scenario: After Later, About you is empty and Next waits for every answer
 
