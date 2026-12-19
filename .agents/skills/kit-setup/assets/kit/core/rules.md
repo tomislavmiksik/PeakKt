@@ -53,6 +53,10 @@ decisions easy and the mobile-specific work safe.
   a ticket that can be read two ways, the scenarios, the first screen built (with a
   screenshot), and anything that changes the plan. Then wait. Ask when you are unsure
   rather than guess, but never about what has an obvious answer.
+- **Several agents at once** (the `implement-change` skill, "Several changes at once"):
+  name each after its ticket, and each also appends its stage lines to
+  `.agents/runs/<change>/status.md`, so the developer can follow every agent in a
+  terminal pane without the lead relaying updates.
 - **In a non-interactive run** nobody answers: keep the stage lines, take the
   recommendation at each check-in, and list it as open in the hand-over.
 

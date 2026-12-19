@@ -131,6 +131,24 @@ changelog, archive), and the description lists them with links. The reviewer can
 spec first, then step through the parts from the Commits tab, and skip what doesn't need
 their eyes.
 
+## Several changes at once
+
+A developer can run several tickets in parallel, one agent per change, each in its own git
+worktree (D39; the `implement-change` skill, "Several changes at once"). A lead agent hands
+out change numbers, branches, worktrees and the merge order before anyone starts, and
+collects every agent's decisions into one message. Each agent writes its progress to
+`.agents/runs/<change>/status.md`, which the developer follows in a terminal pane per agent.
+
+The limits are shared things, not agents:
+
+- **The device.** Agents share one running emulator or simulator and take a lock before
+  each flow run (the `maestro` skill, "Run flows"); two runs on one device break both.
+- **Memory.** An emulator takes about 8 GB and a build 3 to 5 GB. On a 32 to 36 GB
+  computer, three agents and one emulator is about the limit; builds run in parallel,
+  device runs one at a time.
+- **Merges.** Changes merge in the order agreed; after each merge the next rebases, runs
+  its checks again and reruns its flows.
+
 ## Releases
 
 Versions follow `MAJOR.MINOR.PATCH` (semver.org), kept in one file; the build number comes
@@ -194,9 +212,9 @@ current Apple and Google requirements is planned, after the other planned skills
 
 ## Not yet covered
 
-- How several agents hand work to each other and split it is deliberately left for
-  later. For now, one agent (or one person) works on one change at a time, and
-  `tasks.md` is the shared task list.
+- Agents handing work to each other inside one change is left for later: one agent works
+  on one change, and `tasks.md` is its shared task list. Several changes at once are
+  covered (below, and D39).
 - These skills are planned, in this order:
   - one skill per common integration (push notifications, crash reporting, analytics);
   - discovery that offers choices;

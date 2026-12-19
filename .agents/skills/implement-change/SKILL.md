@@ -95,6 +95,37 @@ branch, even a small fix: it gets its own branch and pull request.
   report's path on to the developer. It starts without your reasoning, so it judges the
   screenshots against the scenarios as a reviewer would. Without it, verify yourself.
 
+## Several changes at once
+
+When the developer asks for several tickets in parallel, one agent (the lead) sets them
+up and each change gets its own agent. Most trouble comes from shared things: the
+device, the computer's memory, and the order of merges. Settle them before any agent
+starts.
+
+1. **Hand everything out up front** and tell the developer in one message: for each
+   ticket its change number, branch (the ticket's), a git worktree (a second checkout of
+   the repository in its own folder, `git worktree add ../<app>-<ticket> -b <branch>
+   origin/main`), and the merge order. Copy the untracked files a build needs (env and
+   properties files the template ignores) into each worktree.
+2. **Name each agent after its ticket,** "INV-12 quantity stepper", in the tool's name
+   or description field, and use the kit's `ticket-worker` subagent where the tool has
+   it (`--harness`). The developer then sees which agent does what.
+3. **Progress goes to a file, not the conversation.** Each agent appends its stage lines
+   to `.agents/runs/<change>/status.md` in its worktree (a line per stage: time, stage,
+   result). The developer follows them without spending tokens: one terminal pane per
+   agent running `tail -f` on its file. The lead reads a file only when asked where
+   things stand; relaying every update would fill its context.
+4. **Decisions come back together.** Each agent writes its spec and lists its decisions;
+   the lead puts all of them to the developer in one message and waits.
+5. **One device, one run at a time.** Agents share the running emulator or simulator and
+   take its lock before every flow run (the `maestro` skill, "Run flows"). Builds may run
+   in parallel; device runs don't. Budget memory: an emulator needs about 8 GB and each
+   build 3 to 5 GB, so a 32 to 36 GB computer runs about three agents and one emulator.
+   Agents stop the build daemons they started when they finish building
+   (`./gradlew --stop`).
+6. **Merge in order.** After each merge, the next change rebases onto the main branch,
+   runs its checks again and reruns its flows before its pull request.
+
 ## Archive before the pull request
 
 Archive the change as the last commit before its pull request opens, once the
