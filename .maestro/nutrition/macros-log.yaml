@@ -21,8 +21,8 @@ tags: [nutrition]
 - assertVisible: { id: nutrition-protein-count, text: "25 / 100 g" }
 - assertVisible: { id: nutrition-protein-left, text: "75 g to go" }
 # 25 g protein and 15 g carbs
-- assertVisible: { id: nutrition-kcal, text: "~180 / 1700 kcal" }
-- assertVisible: { id: nutrition-kcal-left, text: "1520 kcal to go" }
+- assertVisible: { id: nutrition-kcal, text: "184 / 1700 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1516 kcal to go" }
 - takeScreenshot: macros-log-rows
 - scrollUntilVisible:
     element: { id: nutrition-logged-buttons-blocks }

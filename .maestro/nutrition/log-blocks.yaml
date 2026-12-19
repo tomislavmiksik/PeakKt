@@ -13,7 +13,7 @@ tags: [nutrition]
 - assertVisible: { id: nutrition-protein-left, text: "3 to go" }
 - assertVisible: { id: nutrition-carb-left, text: "4½ to go" }
 # 25 g protein and 15 g carbs
-- assertVisible: { id: nutrition-estimate, text: "~180 / 1670 kcal · 25 g protein" }
+- assertVisible: { id: nutrition-estimate, text: "184 / 1670 kcal · 25 g protein" }
 - takeScreenshot: log-blocks-rows
 - scrollUntilVisible:
     element: { id: nutrition-logged-buttons-blocks }
