@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -255,12 +256,16 @@ private fun FoodResults(
             )
         }
 
-        refresh is LoadState.Loading && results.itemCount == 0 -> Box(
+        // Also between a cleared search and its first page: a list holding only the footer
+        // would keep the footer in view and open the new list scrolled down.
+        results.itemCount == 0 -> Box(
             modifier = modifier.fillMaxWidth().padding(PeakSpacing.xl),
             contentAlignment = Alignment.TopCenter,
         ) { CircularProgressIndicator(modifier = Modifier.testTag("food-loading")) }
 
         else -> LazyColumn(
+            // Each search starts at the top.
+            state = remember(query) { LazyListState() },
             modifier = modifier
                 .fillMaxWidth()
                 .testTag("food-list"),
