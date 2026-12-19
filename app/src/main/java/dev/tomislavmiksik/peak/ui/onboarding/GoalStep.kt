@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -303,21 +303,27 @@ private fun PaceChip(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        border = if (selected) {
-            BorderStroke(PeakSpacing.selectedOutline, MaterialTheme.colorScheme.primary)
-        } else {
-            BorderStroke(PeakSpacing.outline, MaterialTheme.colorScheme.outlineVariant)
-        },
-        shape = MaterialTheme.shapes.medium,
+    val shape = MaterialTheme.shapes.medium
+    Box(
         modifier = modifier
             .heightIn(min = PeakSpacing.touchTarget)
+            .clip(shape)
+            .border(
+                if (selected) {
+                    BorderStroke(PeakSpacing.selectedOutline, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(PeakSpacing.outline, MaterialTheme.colorScheme.outlineVariant)
+                },
+                shape,
+            )
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(horizontal = PeakSpacing.md, vertical = PeakSpacing.sm)
             .testTag(testTag),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
