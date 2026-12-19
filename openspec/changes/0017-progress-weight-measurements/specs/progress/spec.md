@@ -20,8 +20,8 @@ sheet, and Add measurements.
   Peak holds no weigh-ins or measurements
 - **WHEN** the person taps Progress in the bottom bar
 - **THEN** "Your progress starts here" shows with "Log first weigh-in" and "Add measurements"
-- **AND WHEN** they tap Log first weigh-in, the New measurement sheet opens with today's date
-  and the weight at "70.0 kg"
+- **AND WHEN** they tap Log first weigh-in, the New measurement sheet opens with "Today" and an
+  empty weight field, and + fills it with "70.0"
 - **AND WHEN** they tap Cancel, the empty state is still there
 - **VERIFY** flow `.maestro/progress/first-day.yaml`
 
@@ -30,7 +30,7 @@ sheet, and Add measurements.
 Progress SHALL show the 7-day average weight with the change since the first weigh-in, an
 8-week chart of weekly averages with the goal weight as a line, and chips for This week, To goal
 (with a goal weight) and Body fat (with a body fat entry). Home's weight card and Profile's
-header card SHALL use the same weigh-ins.
+header card SHALL use the same weigh-ins, and Home's weight card SHALL open the Progress tab.
 
 #### Scenario: Logging a first weigh-in fills Progress, Home and Profile
 
@@ -40,7 +40,7 @@ header card SHALL use the same weigh-ins.
   Save
 - **THEN** the sheet closes, "Measurement saved" shows, and the weight card reads "94.2 kg",
   with the chips To goal "4.2 kg" and Body fat "21.8 %"
-- **AND** Home's weight card reads "94.2 kg"
+- **AND** Home's weight card reads "94.2 kg", and tapping it opens the Progress tab
 - **AND** Profile's header card reads "94.2 kg · goal 90.0 kg" after the height
 - **AND** after the app restarts, Progress still reads "94.2 kg"
 - **VERIFY** flow `.maestro/progress/log-weight.yaml`
@@ -102,7 +102,8 @@ background, without counting its own twice. The latest per day wins; Health Conn
 - **WHEN** the person logs weight "93.7" on Progress, then Peak's data is cleared and they go
   through onboarding again (Health Connect permissions still granted)
 - **THEN** Progress shows the weight card labelled "Health Connect", not the first-day state
-- **AND** Profile's header card reads "93.7 kg", and New measurement starts at "93.7 kg"
+- **AND** Profile's header card reads "93.7 kg", and New measurement shows "last 93.7 kg" under
+  weight
 - **AND** logging "93.9" today and clearing Peak's data again gives "93.9 kg" there: the day's
   record was replaced, not added
 - **VERIFY** flow `.maestro/progress/health-connect-sync.yaml`

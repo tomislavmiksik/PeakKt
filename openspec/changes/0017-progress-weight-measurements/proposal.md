@@ -197,9 +197,11 @@ Following the canvas pages "Core" (Progress) and "Progress · features":
 - Ranges: weight 30–300 kg (66–661 lb) in 0.1 steps, body fat 3–60 %, lengths 10–250 cm
   (4–98 in). Out-of-range input shows "Enter 30–300 kg" (and the like) and keeps Save
   disabled, as Profile's sheets do. Save needs at least one value.
-- The weight stepper starts at the latest weigh-in, else 70 kg (154 lb), and steps by 0.1 kg
-  or 0.2 lb.
-- Lengths follow the Height setting: cm, or inches to 0.5 in when height is in ft and in.
+- The weight field starts empty, with "last 94.2 kg" under it, so opening the sheet for body
+  measurements never logs a weight by accident. The first − or + fills in the latest weigh-in
+  (else 70.0 kg, 154.3 lb); then they step by 0.1 kg or 0.2 lb. (Refined while building,
+  2026-12-19; scenario "First day shows the empty state" says so.)
+- Lengths follow the Height setting: cm, or inches when height is in ft and in, both to 0.1.
   Weight follows the Weight setting.
 - The design's hips measurement (in the data model, not on the canvas) isn't shown.
 - With Health Connect not connected, the weight card has no "Health Connect" label and the

@@ -70,7 +70,9 @@ No API. Everything lives in Room's existing `measurement` table (version 7, no m
   and `BodyFatRecord` for the window (first sync: everything Health Connect gives, which is all
   history with `READ_HEALTH_DATA_HISTORY`, recorded as done in DataStore; later: the last 30
   days), keeps the latest per Health Connect ID, upserts other apps' records, matches Peak's own
-  by `clientRecordId` (re-creating Peak's row after `clearState`), and deletes rows whose
+  by `clientRecordId` (re-creating Peak's row after `clearState`; when Peak's entry of that day
+  was logged later, offline or after a failed write, Peak's entry wins and replaces the record;
+  otherwise Health Connect's wins, ties included), and deletes rows whose
   record is gone inside the window. Then it pushes Peak's rows that have no Health Connect ID
   yet, if the write permission is granted. Runs when Progress, Home or Profile starts, on pull to
   refresh, right after Health Connect is connected, and hourly in the background. A failed read
@@ -115,9 +117,11 @@ No API. Everything lives in Room's existing `measurement` table (version 7, no m
   (Profile's header and the sheet's starting value), which the per-day `clientRecordId` keeps
   deterministic, not an average that older runs' records would shift.
 - `launchApp` per-permission denial for Health Connect's write permissions
-  (`health-connect-write-refused.yaml`) needs checking on the emulator; if Maestro can't deny
-  one Health Connect permission, the scenario becomes manual (revoke in Health Connect's
-  settings) and the reason is noted.
+  (`health-connect-write-refused.yaml`): checked on emulator-5554, Maestro denies single Health
+  Connect permissions by their full names, so the scenario has a real flow.
+- Asking for past data and background access adds Health Connect's second screen, "Allow
+  additional access for Peak?", after the data permissions. The shared helper
+  `.maestro/_peak/allow-all-health-connect.yaml` answers both.
 - Health Connect rate limits reads; one read per screen start and per refresh is well inside
   them.
 - Number input: the decimal separator follows the locale (Croatian uses a comma); parsing
