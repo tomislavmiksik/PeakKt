@@ -13,6 +13,11 @@ numbers by hand.
 
 ### Added
 
+- Onboarding asks about you (sex, age, height, weight, activity and, if you have it, body
+  fat) and your goal (lose, maintain or gain, gentle or standard), shows the daily calories
+  that come out of it and why, and starts the block calculator from them. In Calories and
+  macros, Nutrition counts down from your goal's calories (TOM-121, TOM-122, TOM-123,
+  TOM-124)
 - Nutrition today: count protein, carb and fat blocks against today's target with −, +½ and
   +1, see the day's kcal and protein estimate and what you logged, and undo a tap
   (TOM-100, TOM-115)
