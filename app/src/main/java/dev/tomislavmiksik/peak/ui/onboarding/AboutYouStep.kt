@@ -355,7 +355,7 @@ private fun BodyFatCard(inputs: AboutYouInputs, onAction: (OnboardingAction) -> 
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = PeakSpacing.touchTarget)
-                .testTag("about-you-body-fat-toggle"),
+                .testTag("about-you-composition-toggle"),
         ) {
             Row(
                 modifier = Modifier.padding(PeakSpacing.lg),

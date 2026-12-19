@@ -90,7 +90,7 @@ Navigation stays inside the onboarding route as today (Back moves `step` back).
 - **About you** (`AboutYouStep.kt`): sex two-segment switch (shared), age, height, weight
   fields (numeric keyboard, unit suffix from `Units`), activity radio cards, body fat
   expander. Test IDs: `about-you-sex-male`, `about-you-sex-female`, `about-you-age`,
-  `about-you-height`, `about-you-weight`, `about-you-body-fat-toggle`,
+  `about-you-height`, `about-you-weight`, `about-you-composition-toggle`,
   `about-you-body-fat`, `about-you-<field>-error`, `about-you-<field>-from-hc`,
   `about-you-activity-sitting|on-feet|training|very-active`, `about-you-no-hc-note`,
   `about-you-next`.
