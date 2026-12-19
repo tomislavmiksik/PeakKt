@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Adding in Calories and macros counts grams and kcal (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: chicken breast raw
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- assertNotVisible: { id: food-row-2646170-chip }
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+
+# The sheet in grams: no block chip, no shortcuts, no blocks in the preview (decision F8)
+- assertNotVisible: { id: food-sheet-chip }
+- assertNotVisible: { id: food-shortcut-one }
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: "200"
+- hideKeyboard
+- assertVisible: { id: food-preview-kcal, text: "200 g is 224 kcal" }
+- assertVisible: { id: food-preview-protein, text: "45 g" }
+- takeScreenshot: add-macros-sheet
+- tapOn: { id: food-add }
+- extendedWaitUntil:
+    visible: "Added: Chicken, breast, boneless, skinless, raw · 200 g"
+    timeout: 10000
+
+# Then: grams and kcal against today's targets
+- assertVisible: { id: nutrition-protein-count, text: "45 / 100 g" }
+- assertVisible: { id: nutrition-protein-left, text: "55 g to go" }
+- assertVisible: { id: nutrition-kcal, text: "224 / 1670 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1446 kcal to go" }
+- scrollUntilVisible:
+    element: { id: "nutrition-logged-food-[0-9]+-grams" }
+    centerElement: true
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "200 g" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-amount", text: "45 g P · 4 g F" }
+- takeScreenshot: add-macros

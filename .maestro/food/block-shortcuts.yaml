@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Block shortcuts set the grams (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: chicken breast raw
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+
+# The shortcuts: ½, 1 and 2 protein blocks
+- assertVisible: { id: food-shortcut-half, containsDescendants: [ { text: "½ P · 56 g" } ] }
+- assertVisible: { id: food-shortcut-one, containsDescendants: [ { text: "1 P · 111 g" } ] }
+- assertVisible: { id: food-shortcut-two, containsDescendants: [ { text: "2 P · 222 g" } ] }
+
+# When: 2 P
+- tapOn: { id: food-shortcut-two }
+- assertVisible: { id: food-grams, text: "222" }
+- assertVisible: { id: food-preview-kcal, text: "222 g is 249 kcal" }
+- assertVisible: { id: food-preview-protein, text: "50 g · 2 P" }
+- takeScreenshot: block-shortcuts

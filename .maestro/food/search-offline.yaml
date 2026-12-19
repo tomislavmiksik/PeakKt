@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [food]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: A fresh install finds a built-in food without internet (food)
+- runFlow: ../_peak/start-on-home.yaml
+- setAirplaneMode: enabled
+
+# When: Home's "Log first meal", then "chicken breast raw"
+- scrollUntilVisible:
+    element: { id: home-nutrition-log-first }
+    centerElement: true
+- tapOn: { id: home-nutrition-log-first }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- hideKeyboard
+
+# Then: the chicken with its values per 100 g and its block chip
+- extendedWaitUntil:
+    visible: { id: food-row-2646170-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+- assertVisible: { id: food-row-2646170-macros, text: "112 kcal · 23 g P · 0 g C · 2 g F per 100 g" }
+- assertVisible: { id: food-row-2646170-chip, text: "1 P = 111 g" }
+- takeScreenshot: search-offline
+# And: the USDA attribution at the end of the list
+- scrollUntilVisible:
+    element: { id: food-attribution }
+- assertVisible: { id: food-attribution, text: "Data: USDA FoodData Central" }

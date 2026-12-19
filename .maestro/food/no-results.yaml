@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: No results (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: xyzzy
+- extendedWaitUntil:
+    visible: { id: food-no-results-title, text: "No results for “xyzzy”" }
+    timeout: 10000
+- assertVisible: "Try a simpler word, or check the spelling."
+- takeScreenshot: no-results
+
+# And: clearing the field brings back the A–Z list
+# No hideKeyboard here: with the keyboard already closed it would press Back.
+- tapOn: { id: food-search-clear }
+- extendedWaitUntil:
+    visible: { text: "Abiyuch, raw", below: { id: food-search } }
+    timeout: 10000
+- assertNotVisible: { id: food-no-results }

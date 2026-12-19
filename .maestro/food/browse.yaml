@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Before anything is typed, generic foods show A–Z (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-list }
+    timeout: 10000
+- hideKeyboard
+
+# Then: "Abiyuch, raw" first, then "Acerola juice, raw"
+- assertVisible:
+    text: "Abiyuch, raw"
+    below: { id: food-search }
+- assertVisible:
+    text: "Acerola juice, raw"
+    below: { text: "Abiyuch, raw" }
+# Restaurant and US brand entries come after every generic food (Maestro matches text
+# without case, so name them).
+- assertNotVisible: { text: "APPLEBEE'S, .*" }
+- assertNotVisible: { text: "Fast foods, .*" }
+- takeScreenshot: browse

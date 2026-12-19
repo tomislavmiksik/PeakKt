@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Adding chicken counts its blocks and kcal today (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/add-chicken.yaml
+
+# Then: 2 P and 0.4 F, with the chicken's kcal
+- assertVisible: { id: nutrition-protein-count, text: "2 / 4" }
+- assertVisible: { id: nutrition-protein-left, text: "2 to go" }
+- assertVisible: { id: nutrition-fat-count, text: "0.4 / 5" }
+- assertVisible: { id: nutrition-estimate, text: "249 / 1670 kcal · 50 g protein" }
+- takeScreenshot: add-to-today
+
+# And: Logged today lists the chicken
+- scrollUntilVisible:
+    element: { id: "nutrition-logged-food-[0-9]+-grams" }
+    centerElement: true
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-name", text: "Chicken, breast, boneless, skinless, raw" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "222 g" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-amount", text: "2 P · 0.4 F" }
+- takeScreenshot: add-to-today-logged
+
+# And: Home's card counts it
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-protein }
+    centerElement: true
+- assertVisible: { id: home-nutrition-protein, text: "2 / 4" }
