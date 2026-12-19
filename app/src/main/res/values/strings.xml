@@ -634,7 +634,7 @@
     <string name="add_food_preview_kcal">%1$d g is %2$d kcal</string>
     <string name="add_food_preview_blocks">%1$s g · %2$s %3$s</string>
     <string name="add_food_preview_grams">%1$s g</string>
-    <string name="add_food_exact_note">Peak logs the exact grams. Blocks are rounded only on screen.</string>
+    <string name="add_food_exact_note">Saved exactly in grams, so past days stay right if you change block size.</string>
     <string name="add_food_add">Add to today</string>
     <string name="add_food_failed">Couldn\'t add the food. Try again.</string>
     <string name="nutrition_snackbar_food_added">Added: %1$s · %2$s g</string>

@@ -622,7 +622,7 @@
     <string name="add_food_preview_kcal">%1$d g ima %2$d kcal</string>
     <string name="add_food_preview_blocks">%1$s g · %2$s %3$s</string>
     <string name="add_food_preview_grams">%1$s g</string>
-    <string name="add_food_exact_note">Peak sprema točne grame. Blokovi se zaokružuju samo na zaslonu.</string>
+    <string name="add_food_exact_note">Sprema se točno u gramima, pa prošli dani ostaju točni i kad promijeniš veličinu bloka.</string>
     <string name="add_food_add">Dodaj u danas</string>
     <string name="add_food_failed">Hrana nije dodana. Pokušaj ponovno.</string>
     <string name="nutrition_snackbar_food_added">Dodano: %1$s · %2$s g</string>
