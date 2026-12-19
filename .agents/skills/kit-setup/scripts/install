@@ -20,8 +20,8 @@ What it writes into the project (see docs/harnesses.md):
                 .claude/settings.local.json in .gitignore
   with --mcp:   Maestro's MCP server in each chosen tool's project config
   with --harness (optional extras for Claude Code and opencode, see docs/harnesses.md):
-                .agents/kit/hooks/ and, per tool, a change-verifier subagent (.claude/agents/,
-                .opencode/agents/), read-only commands allowed without a prompt, and asking before
+                .agents/kit/hooks/ and, per tool, the change-verifier and ticket-worker subagents
+                (.claude/agents/, .opencode/agents/), read-only commands allowed without a prompt, and asking before
                 kit-managed files are edited (.claude/settings.json, opencode.json); for Claude Code
                 also a hook that sends a finished but unverified change back to verify-change
 
@@ -90,7 +90,7 @@ schema: mobile-agent-kit
 """
 HARNESS = KIT / "harness"
 HARNESS_HOOKS = ("protect-kit-files.py", "verify-before-done.py")
-HARNESS_AGENT = "change-verifier.md"
+HARNESS_AGENTS = ("change-verifier.md", "ticket-worker.md")
 HARNESS_AGENT_PATHS = {"claude": ".claude/agents", "opencode": ".opencode/agents"}
 # Edits under these ask first: the next kit update replaces them (rule: one source of truth).
 KIT_MANAGED_PATHS = (".agents/skills/", ".claude/skills/", ".agents/kit/", "openspec/schemas/mobile-agent-kit/")
@@ -507,7 +507,7 @@ class Installer:
 
     # -- optional harness extras (docs/harnesses.md) -------------------------
     def harness_files(self) -> None:
-        """Hooks, the change-verifier subagent and permission rules for Claude Code and opencode.
+        """Hooks, the change-verifier and ticket-worker subagents and permission rules for Claude Code and opencode.
         The process works without them; the installer removes them again when --harness is off."""
         hooks = self.project / ".agents/kit/hooks"
         uses = {tool: self.harness and tool in self.tools for tool in HARNESS_AGENT_PATHS}
@@ -517,11 +517,12 @@ class Installer:
             elif self.managed_remove(hooks / hook, hooks, kit_copy=(HARNESS / "hooks" / hook).read_bytes()) == "remove":
                 self.note("remove", hooks / hook)
         for tool, folder in HARNESS_AGENT_PATHS.items():
-            source, target = HARNESS / tool / "agents" / HARNESS_AGENT, self.project / folder / HARNESS_AGENT
-            if uses[tool]:
-                self.managed_single(source, target)
-            elif self.managed_remove(target, target.parent, kit_copy=source.read_bytes()) == "remove":
-                self.note("remove", target)
+            for agent in HARNESS_AGENTS:
+                source, target = HARNESS / tool / "agents" / agent, self.project / folder / agent
+                if uses[tool]:
+                    self.managed_single(source, target)
+                elif self.managed_remove(target, target.parent, kit_copy=source.read_bytes()) == "remove":
+                    self.note("remove", target)
         previous = self.previous.get("harnessAdded", {})
         if uses["claude"] or previous.get("claude"):
             self.claude_settings(uses["claude"], previous.get("claude", []))

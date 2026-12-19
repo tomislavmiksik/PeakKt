@@ -250,6 +250,25 @@ echo "ios: exit $?"
 
 - An app on one platform runs only that platform's command, and needs no
   `--exclude-tags`.
+- **One run per device at a time.** Two Maestro runs on one emulator or simulator break
+  each other: both fail with `DeviceServerDiedException` or lose elements mid-flow. When
+  other agents, sessions or tools may use the same device, take its lock in the same
+  shell command as the run, so the lock goes when the run ends, failed or not:
+
+  ```sh
+  lock="$HOME/.cache/mobile-agent-kit/locks/emulator-5554"; mkdir -p "${lock%/*}"
+  until mkdir "$lock" 2>/dev/null; do
+    pid=$(cut -d' ' -f1 "$lock/owner" 2>/dev/null)
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then rm -rf "$lock"; continue; fi
+    echo "emulator-5554 is busy: $(cat "$lock/owner" 2>/dev/null)"; sleep 60
+  done
+  echo "$$ 0001-quantity-stepper" > "$lock/owner"; trap 'rm -rf "$lock"' EXIT
+  maestro test --udid emulator-5554 … .maestro > "$run/android/maestro.log" 2>&1
+  ```
+
+  The owner line names the change, so a waiting agent can say who it waits for. A lock
+  whose process has gone is stale and is taken over. Use the same lock folder for every
+  app and every tool on the computer. Installing a build (`adb install`) doesn't need it.
 - To run a single flow, give its path instead of `.maestro`.
 - Check new or edited flows first: `maestro check-syntax .maestro/items/x.yaml`.
 - `--exclude-tags` adds to the `excludeTags` in `config.yaml`, so helpers stay skipped.
@@ -298,6 +317,19 @@ echo "ios: exit $?"
 ## Flaky flows
 
 A flow that sometimes fails is a bug. Find the cause; don't add retries.
+
+First rule out the device. Many flows failing at once, or failing within milliseconds,
+with `DeviceServerDiedException`, `UNAVAILABLE` or the device missing from `adb devices`,
+is the environment, not the app:
+
+- another Maestro run on the same device (`pgrep -fl maestro`, and see the lock in
+  [Run flows](#run-flows));
+- the computer short of memory: an emulator needs about 8 GB, and a Gradle or Xcode build
+  3 to 5 GB more (`top -o mem` on macOS). Stop build daemons you started
+  (`./gradlew --stop`), and run one emulator at a time;
+- the emulator stopped: start it again and rerun the failed flows.
+
+Rerun only the failed flows, and say in the report how many were rerun and why.
 
 - Missing wait after a network call: add `extendedWaitUntil`.
 - Animation still running: wait for the final element, not the transition.

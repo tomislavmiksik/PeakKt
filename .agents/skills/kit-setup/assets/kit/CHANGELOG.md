@@ -3,6 +3,22 @@
 What changed in each kit version, for the developer updating an app. Decisions are in
 `docs/decisions.md` (Dn).
 
+## Unreleased
+
+- **Several changes at once** (D39). `implement-change` has a section for running tickets
+  in parallel: a lead hands out change numbers, branches, worktrees and the merge order
+  first, names each agent after its ticket, and collects all decisions into one message.
+  Each agent appends its stage lines to `.agents/runs/<change>/status.md`, so the
+  developer follows every agent in a terminal pane without spending tokens.
+- **A device lock** (D39). The `maestro` skill takes a lock on the emulator or simulator
+  in the same command as the run, so agents, sessions and tools never run flows on one
+  device at once. "Flaky flows" now starts by ruling out the device: another run, low
+  memory, a stopped emulator.
+- **`ticket-worker` subagent** with `--harness`, for Claude Code and opencode, next to
+  `change-verifier`.
+- **`verify-change`:** for a change with no behaviour, the developer may choose a smaller
+  set of flows instead of all; the report names them and the reason.
+
 ## 0.7.0 (2026-12-14)
 
 - **Pull requests sized for one review** (D37). One ticket is one change and one pull

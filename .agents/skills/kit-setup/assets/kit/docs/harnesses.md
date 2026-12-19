@@ -96,6 +96,7 @@ Codex, Copilot and Cursor keep working with the skills alone.
 |---|---|---|
 | **Read-only commands without a prompt:** `git status`/`diff`/`log`/`show`/`rev-parse`, `adb devices`, `xcrun simctl list`, `emulator -list-avds`, `maestro --version`, the mock API's health check, and OpenSpec's `list`, `show`, `validate` and `status` | `permissions.allow` in `.claude/settings.json` | `permissions` rules in `opencode.json`, first in the list so the project's own rules win |
 | **A `change-verifier` subagent:** it runs the `verify-change` skill with fresh context, without the reasoning of the agent that wrote the change, and may write only the run folder and the report link in `tasks.md` | `.claude/agents/change-verifier.md` | `.opencode/agents/change-verifier.md`, with edit rules that enforce that limit |
+| **A `ticket-worker` subagent,** one per ticket when the developer asks for several at once: it carries its change from spec to report in its own worktree, writes its stage lines to `.agents/runs/<change>/status.md`, takes the device lock before flows, and returns its decisions to the lead (D39). Named after its ticket, so the developer sees which agent does what | `.claude/agents/ticket-worker.md` | `.opencode/agents/ticket-worker.md` |
 | **Ask before editing kit-managed files** (`.agents/skills/`, `.claude/skills/`, `.agents/kit/`, the kit's OpenSpec schema): the next kit update replaces them, so per-app rules go in `AGENTS.md` | A `PreToolUse` hook, `.agents/kit/hooks/protect-kit-files.py` | `edit` rules with `ask` in `opencode.json` |
 | **A finished change goes to verification:** when every task of an active change is ticked (or only verification is left) and `tasks.md` links no report, the agent is sent back once to verify, or to say why it stops first | A `Stop` hook, `.agents/kit/hooks/verify-before-done.py` | None: opencode's hooks are JavaScript plugins, which the kit doesn't ship (D2) |
 
@@ -109,10 +110,11 @@ What to know:
   a line why it stops. It looks only at changes whose `tasks.md` changed in the last 12
   hours, and never fires twice in a row.
 - **The subagents are used when the agent tool offers them.** `implement-change` hands
-  verification to `change-verifier` where it exists; without it, the agent runs
-  `verify-change` itself, exactly as before.
-- **The files are the kit's.** Like the skills, `.claude/agents/change-verifier.md`,
-  `.opencode/agents/change-verifier.md` and `.agents/kit/hooks/` are replaced on update and
+  verification to `change-verifier` where it exists, and starts a `ticket-worker` per
+  ticket for parallel work; without them, the agent runs `verify-change` itself and the
+  lead starts a general agent per ticket with the same instructions.
+- **The files are the kit's.** Like the skills, the subagents in `.claude/agents/` and
+  `.opencode/agents/` and `.agents/kit/hooks/` are replaced on update and
   kept with a note if edited. Your own entries in `.claude/settings.json` and
   `opencode.json` are left alone.
 - **opencode 2 syntax** (`permissions`, `.opencode/agents/`), checked with opencode 2.4.3;

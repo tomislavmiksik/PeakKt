@@ -60,6 +60,10 @@ passed; `items/edit-notes` failed"), before the report is written.
      skill in non-interactive mode, and say so in the report.
    - A change with `skip_specs: true` in `.openspec.yaml` changes no behaviour, so it
      has no scenarios: run every flow, and say in the report that the change has none.
+     The developer may choose a smaller set instead, when the change can only break a
+     few things (a new app ID can break install, launch and permissions). Offer it with
+     the flows you would run and why; never pick it yourself. The report names the
+     flows that ran, the developer's decision and its reason under *Needs attention*.
 2. **Check coverage.**
    `openspec validate <name> --strict` passes, and
    every scenario ends with a VERIFY line naming flow files that exist, or
@@ -92,8 +96,9 @@ passed; `items/edit-notes` failed"), before the report is written.
    folder (the `maestro` skill, "Run flows"). Note each platform's exit code.
 7. **Read the results.** For each failure, open the failing step's screenshot and
    `maestro.log`, and decide: app bug, flow bug, or environment. Fix environment
-   problems (a dropped device, a stale build, the backend not running) and run that
-   platform again. Don't change app code or flows while verifying: if a flow is wrong,
+   problems (a dropped device, another run on the same device, a computer short of
+   memory, a stale build, the backend not running; the `maestro` skill, "Flaky flows")
+   and rerun the failed flows. Don't change app code or flows while verifying: if a flow is wrong,
    say so in the report; fixing it is a separate step.
 8. **Check the evidence against the scenarios.** A passing flow proves only what it
    asserts. Open the screenshots each scenario's flows took next to the scenario and
