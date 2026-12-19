@@ -4,6 +4,7 @@ import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -43,6 +44,19 @@ class UserRepositoryImpl @Inject constructor(
             height = details.heightCm,
             birthDate = details.birthYear?.let { year -> LocalDate.of(year, 1, 1) },
             gender = details.sex,
+        )
+    }
+
+    override suspend fun saveEnergyProfile(profile: EnergyProfile) = userDao.update {
+        it.copy(
+            gender = profile.sex,
+            birthDate = LocalDate.of(profile.birthYear, 1, 1),
+            height = profile.heightCm,
+            activityLevel = profile.activity,
+            bodyFatPercent = profile.bodyFatPercent,
+            weightGoal = profile.goal,
+            weightGoalPace = profile.pace,
+            goalKcal = profile.goalKcal,
         )
     }
 

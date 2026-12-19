@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import dev.tomislavmiksik.peak.core.data.local.converters.Converters
+import dev.tomislavmiksik.peak.core.data.local.converters.EnergyConverters
 import dev.tomislavmiksik.peak.core.data.local.converters.NutritionConverters
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
@@ -44,7 +45,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         WeekSchedule::class,
         DailyTarget::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -55,11 +56,14 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 5, to = 6),
         // Only adds user.goalWeightKg (nullable) and user.goalCardioMinutesWeekly (default 120) (TOM-114).
         AutoMigration(from = 6, to = 7),
+        // Only adds nullable user columns for About you and Your goal, and daily_target.kcal (TOM-121).
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @TypeConverters(
     Converters::class,
     NutritionConverters::class,
+    EnergyConverters::class,
 )
 abstract class PeakDatabase : RoomDatabase() {
     abstract fun healthSnapshotDao(): HealthSnapshotDao

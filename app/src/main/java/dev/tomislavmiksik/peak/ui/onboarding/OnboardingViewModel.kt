@@ -1,31 +1,50 @@
 package dev.tomislavmiksik.peak.ui.onboarding
 
 import android.database.SQLException
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.local.entity.Gender
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
+import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
+import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
+import dev.tomislavmiksik.peak.core.domain.model.GoalPace
+import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
+import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
+import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
+@Suppress("TooManyFunctions", "LongParameterList") // One flow of five steps; each handler is small.
 class OnboardingViewModel @Inject constructor(
     private val healthConnectRepository: HealthConnectRepository,
     private val regimenRepository: RegimenRepository,
     private val preferencesDataSource: PeakPreferencesDataSource,
+    private val userRepository: UserRepository,
+    private val measurementRepository: MeasurementRepository,
+    private val savedStateHandle: SavedStateHandle,
+    private val clock: Clock,
 ) : BaseViewModel<OnboardingState, OnboardingEvent, OnboardingAction>(
-    initialState = OnboardingState()
+    initialState = OnboardingSavedState.restore(savedStateHandle) ?: OnboardingState()
 ) {
 
     init {
@@ -40,6 +59,12 @@ class OnboardingViewModel @Inject constructor(
                 // Keeps the defaults on screen; saving will fail visibly if the database is broken.
             }
         }
+        // About you and Your goal survive the process being stopped in the background (TOM-123).
+        viewModelScope.launch { stateFlow.collect { OnboardingSavedState.save(it, savedStateHandle) } }
+        // Restored on About you or later: fill in what Peak knows again, keeping the answers.
+        if (state.step >= OnboardingStep.AboutYou && !state.isAboutYouLoaded) {
+            viewModelScope.launch { sendAction(OnboardingAction.Internal.AboutYouLoaded(prefill(AboutYouInputs()))) }
+        }
     }
 
     override fun handleAction(action: OnboardingAction) {
@@ -47,11 +72,20 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.Next -> goTo(OnboardingStep.HealthConnect)
             OnboardingAction.Back -> goBack()
             OnboardingAction.Connect -> connect()
-            OnboardingAction.Later -> goTo(OnboardingStep.Calculator)
-            // Whatever was granted, step 2 comes next; Home shows the matching state afterwards.
-            is OnboardingAction.PermissionsResult -> mutableStateFlow.update {
-                it.copy(isRequestingPermissions = false, step = OnboardingStep.Calculator)
+            OnboardingAction.Later -> openAboutYou()
+            // Whatever was granted, About you comes next; Home shows the matching state afterwards.
+            is OnboardingAction.PermissionsResult -> {
+                mutableStateFlow.update { it.copy(isRequestingPermissions = false) }
+                openAboutYou()
             }
+
+            is OnboardingAction.AboutYou -> updateAboutYou(action)
+            OnboardingAction.AboutYouNext -> if (state.aboutYou.canGoOn) goTo(OnboardingStep.Goal)
+            is OnboardingAction.PickGoal -> updateGoal { it.copy(goal = action.goal) }
+            is OnboardingAction.PickPace -> updateGoal { it.copy(paces = it.paces + (action.goal to action.pace)) }
+            is OnboardingAction.ShowWhy -> updateGoal { it.copy(isWhyOpen = action.show) }
+            OnboardingAction.GoalContinue -> goalContinue()
+            OnboardingAction.ChangeGoal -> goTo(OnboardingStep.Goal)
 
             is OnboardingAction.SelectDay -> mutableStateFlow.update { it.copy(selectedDay = action.day) }
             // New calories: the split starts over.
@@ -63,7 +97,7 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.Save -> save()
             // My regimen opens as onboarding's own step: Back returns here, Done finishes.
             OnboardingAction.Manual -> sendEvent(OnboardingEvent.NavigateToMyRegimen)
-            OnboardingAction.ManualDone -> finish(OnboardingEvent.NavigateToHome)
+            OnboardingAction.ManualDone -> manualDone()
             // Back from Google Play: Health Connect may be installed now.
             OnboardingAction.Resumed -> checkHealthConnect()
             is OnboardingAction.Internal.HealthConnectAvailable -> mutableStateFlow.update {
@@ -72,6 +106,11 @@ class OnboardingViewModel @Inject constructor(
 
             is OnboardingAction.Internal.BlockSizesLoaded -> mutableStateFlow.update {
                 it.copy(blockSizes = action.sizes)
+            }
+
+            is OnboardingAction.Internal.AboutYouLoaded -> mutableStateFlow.update {
+                // Anything typed while the read ran stays; only empty answers are filled in.
+                it.copy(aboutYou = it.aboutYou.withPrefill(action.inputs), isAboutYouLoaded = true)
             }
 
             OnboardingAction.Internal.SaveFailed -> mutableStateFlow.update {
@@ -90,10 +129,16 @@ class OnboardingViewModel @Inject constructor(
     private fun goTo(step: OnboardingStep) = mutableStateFlow.update { it.copy(step = step) }
 
     private fun goBack() {
+        if (state.goal.isWhyOpen) {
+            updateGoal { it.copy(isWhyOpen = false) }
+            return
+        }
         val previous = when (state.step) {
             OnboardingStep.Welcome -> return
             OnboardingStep.HealthConnect -> OnboardingStep.Welcome
-            OnboardingStep.Calculator -> OnboardingStep.HealthConnect
+            OnboardingStep.AboutYou -> OnboardingStep.HealthConnect
+            OnboardingStep.Goal -> OnboardingStep.AboutYou
+            OnboardingStep.Calculator -> OnboardingStep.Goal
         }
         goTo(previous)
     }
@@ -110,6 +155,123 @@ class OnboardingViewModel @Inject constructor(
             else -> sendEvent(OnboardingEvent.OpenHealthConnectInstall)
         }
     }
+
+    // region About you
+
+    /**
+     * Opens About you. The first time, it fills in what Peak already knows: sex, age and height
+     * from the profile, and weight and body fat from Health Connect (or Peak's latest weigh-in).
+     * A failed read leaves the fields empty: onboarding never stops on it.
+     */
+    private fun openAboutYou() {
+        goTo(OnboardingStep.AboutYou)
+        if (state.isAboutYouLoaded) return
+        viewModelScope.launch {
+            sendAction(OnboardingAction.Internal.AboutYouLoaded(prefill(AboutYouInputs())))
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Health Connect throws a mix of exception types.
+    private suspend fun prefill(current: AboutYouInputs): AboutYouInputs {
+        val user = try {
+            userRepository.user.first()
+        } catch (_: SQLException) {
+            null
+        }
+        val connected = try {
+            healthConnectRepository.getStatus() == HealthConnectStatus.Connected
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (connected) {
+            // Copies Health Connect's weight and body fat into Peak first (TOM-104's sync).
+            try {
+                measurementRepository.sync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Peak's own copies are still there; About you starts from those.
+            }
+        }
+        val latestWeight = latest(MeasurementType.WEIGHT)
+        val latestBodyFat = latest(MeasurementType.BODY_FAT)
+        val weight = latestWeight?.value?.toDouble()
+        val age = user?.birthDate?.let { LocalDate.now(clock).year - it.year }?.takeIf { it in AboutYouValidation.AGE }
+        // Another app's record, copied from Health Connect, is marked "From Health Connect".
+        val hcWeight = latestWeight?.takeIf { it.sourceApp != null }?.value?.toDouble()?.toFieldText()
+        val hcBodyFat = latestBodyFat?.takeIf { it.sourceApp != null }?.value?.toDouble()?.toFieldText()
+        val bodyFat = latestBodyFat?.value?.toDouble()?.toFieldText()
+        return current.copy(
+            sex = current.sex ?: user?.gender?.takeIf { it != Gender.OTHER },
+            age = current.age.ifBlank { age?.toString().orEmpty() },
+            height = current.height.ifBlank { user?.height?.toFieldText().orEmpty() },
+            weight = current.weight.ifBlank { weight?.toFieldText().orEmpty() },
+            bodyFat = current.bodyFat.ifBlank { bodyFat.orEmpty() },
+            activity = current.activity ?: user?.activityLevel,
+            hasHealthConnect = connected,
+            weightFromHealthConnect = hcWeight,
+            bodyFatFromHealthConnect = hcBodyFat,
+            prefilledWeightKg = weight?.let { AboutYouValidation.parse(it.toFieldText()) },
+        )
+    }
+
+    /** Peak's newest weigh-in or body fat entry, its own or copied from Health Connect. */
+    private suspend fun latest(type: MeasurementType) = try {
+        measurementRepository.getMeasurementData(type).maxByOrNull { it.timestamp }
+    } catch (_: SQLException) {
+        null
+    }
+
+    private fun updateAboutYou(action: OnboardingAction.AboutYou) = mutableStateFlow.update {
+        val inputs = it.aboutYou
+        it.copy(
+            aboutYou = when (action) {
+                is OnboardingAction.AboutYou.Sex -> inputs.copy(sex = action.sex)
+                is OnboardingAction.AboutYou.Text -> when (action.field) {
+                    AboutYouField.Age -> inputs.copy(age = action.text.digitsOnly(AGE_DIGITS))
+                    AboutYouField.Height -> inputs.copy(height = action.text.decimal())
+                    AboutYouField.Weight -> inputs.copy(weight = action.text.decimal())
+                    AboutYouField.BodyFat -> inputs.copy(bodyFat = action.text.decimal())
+                }
+
+                is OnboardingAction.AboutYou.Activity -> inputs.copy(activity = action.level)
+                OnboardingAction.AboutYou.ToggleBodyFat -> inputs.copy(isBodyFatOpen = !inputs.isBodyFatOpen)
+            },
+        )
+    }
+
+    // endregion
+
+    // region Your goal
+
+    private fun updateGoal(change: (GoalInputs) -> GoalInputs) =
+        mutableStateFlow.update { it.copy(goal = change(it.goal)) }
+
+    /**
+     * Opens the calculator with both day types at the goal's kcal (Decision 3). Coming back
+     * with the same kcal keeps what the person did there; a new goal starts it over.
+     */
+    private fun goalContinue() {
+        val kcal = state.goalResult?.targetKcal ?: return
+        mutableStateFlow.update {
+            if (it.calculatorStartKcal == kcal) {
+                it.copy(step = OnboardingStep.Calculator)
+            } else {
+                it.copy(
+                    step = OnboardingStep.Calculator,
+                    calculatorStartKcal = kcal,
+                    inputs = BuiltInDayType.entries.associateWith { DayInputs(kcal = kcal.toString()) },
+                    selectedDay = BuiltInDayType.Training,
+                )
+            }
+        }
+    }
+
+    // endregion
+
+    // region Calculator
 
     private fun updateDay(change: (DayInputs) -> DayInputs) = mutableStateFlow.update {
         it.copy(inputs = it.inputs + (it.selectedDay to change(it.inputs.getValue(it.selectedDay))), saveFailed = false)
@@ -130,16 +292,59 @@ class OnboardingViewModel @Inject constructor(
             mutableStateFlow.update { it.copy(selectedDay = invalidDay) }
             return
         }
-        val inputs = state.inputs
+        val snapshot = state
         mutableStateFlow.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
             try {
                 val sizes = regimenRepository.blockSizes.first()
-                regimenRepository.save(sizes, BuiltInDayType.entries.map { targetsFor(it, inputs.getValue(it), sizes) })
+                regimenRepository.save(
+                    sizes,
+                    BuiltInDayType.entries.map { targetsFor(it, snapshot.inputs.getValue(it), sizes) },
+                )
+                saveProfile(snapshot)
                 finish(OnboardingEvent.NavigateToHome)
             } catch (_: SQLException) {
                 sendAction(OnboardingAction.Internal.SaveFailed)
             }
+        }
+    }
+
+    private fun manualDone() {
+        val snapshot = state
+        viewModelScope.launch {
+            try {
+                saveProfile(snapshot)
+                finish(OnboardingEvent.NavigateToHome)
+            } catch (_: SQLException) {
+                sendAction(OnboardingAction.Internal.SaveFailed)
+            }
+        }
+    }
+
+    /** About you and Your goal on the profile, and a typed weight as a weigh-in (Decision 7). */
+    private suspend fun saveProfile(snapshot: OnboardingState) {
+        val about = snapshot.aboutYou
+        val profile = about.profile
+        val goal = snapshot.goal.goal
+        val result = snapshot.goalResult
+        // Only after About you and Your goal were answered (not when Done comes straight from step 1).
+        if (profile == null || goal == null || result == null) return
+        userRepository.saveEnergyProfile(
+            EnergyProfile(
+                sex = requireNotNull(about.sex),
+                birthYear = LocalDate.now(clock).year - profile.age,
+                heightCm = profile.heightCm,
+                activity = profile.activity,
+                bodyFatPercent = profile.bodyFatPercent,
+                goal = goal,
+                pace = snapshot.goal.pace(goal).takeIf { goal != WeightGoal.MAINTAIN },
+                goalKcal = result.targetKcal,
+            )
+        )
+        // A weight left as it was pre-filled is already in Peak. A typed one is today's weigh-in,
+        // which Progress's repository also writes to Health Connect when Peak may (TOM-104).
+        if (profile.weightKg != about.prefilledWeightKg) {
+            measurementRepository.saveToday(mapOf(MeasurementType.WEIGHT to profile.weightKg))
         }
     }
 
@@ -167,14 +372,30 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
+    // endregion
+
     private companion object {
         const val KCAL_DIGITS = 4
+        const val AGE_DIGITS = 3
+        const val DECIMAL_LENGTH = 5
+    }
+
+    /** Digits with at most one decimal separator, a dot or a comma. */
+    private fun String.decimal(): String {
+        var separator = false
+        return filter { c ->
+            when {
+                c.isDigit() -> true
+                (c == '.' || c == ',') && !separator -> true.also { separator = true }
+                else -> false
+            }
+        }.take(DECIMAL_LENGTH)
     }
 }
 
 private fun String.digitsOnly(maxLength: Int) = filter(Char::isDigit).take(maxLength)
 
-enum class OnboardingStep { Welcome, HealthConnect, Calculator }
+enum class OnboardingStep { Welcome, HealthConnect, AboutYou, Goal, Calculator }
 
 /** Protein, carb and fat block counts. */
 data class BlockCounts(val protein: Int, val carbs: Int, val fat: Int) {
@@ -217,6 +438,7 @@ data class DayInputs(
     }
 
     companion object {
+        /** Only until a goal sets the calories (previews). */
         const val DEFAULT_KCAL = "1700"
     }
 }
@@ -226,6 +448,11 @@ data class OnboardingState(
     val step: OnboardingStep = OnboardingStep.Welcome,
     val isHealthConnectAvailable: Boolean = false,
     val isRequestingPermissions: Boolean = false,
+    val aboutYou: AboutYouInputs = AboutYouInputs(),
+    val isAboutYouLoaded: Boolean = false,
+    val goal: GoalInputs = GoalInputs(),
+    /** The goal kcal the calculator's calories started from; a different goal starts them over. */
+    val calculatorStartKcal: Int? = null,
     val selectedDay: BuiltInDayType = BuiltInDayType.Training,
     val inputs: Map<BuiltInDayType, DayInputs> = BuiltInDayType.entries.associateWith { DayInputs() },
     val blockSizes: BlockSizes = BlockSizes.DEFAULT,
@@ -237,6 +464,13 @@ data class OnboardingState(
     val suggestion: BlockSuggestion get() = suggestionFor(selectedDay)
 
     val canSave: Boolean get() = !isSaving && suggestion.hasBlocks()
+
+    /** Each goal's numbers at its pace; empty until About you is valid. */
+    val goalResults: Map<WeightGoal, EnergyResult>
+        get() = aboutYou.profile?.let { resultsFor(it, goal) }.orEmpty()
+
+    /** The picked goal's numbers. */
+    val goalResult: EnergyResult? get() = goal.goal?.let { goalResults[it] }
 
     fun suggestionFor(day: BuiltInDayType): BlockSuggestion = inputs.getValue(day).suggestion(blockSizes)
 
@@ -261,6 +495,21 @@ sealed class OnboardingAction {
     data object Connect : OnboardingAction()
     data object Later : OnboardingAction()
     data class PermissionsResult(val granted: Set<String>) : OnboardingAction()
+
+    /** An answer on About you. */
+    sealed class AboutYou : OnboardingAction() {
+        data class Sex(val sex: Gender) : AboutYou()
+        data class Text(val field: AboutYouField, val text: String) : AboutYou()
+        data class Activity(val level: ActivityLevel) : AboutYou()
+        data object ToggleBodyFat : AboutYou()
+    }
+
+    data object AboutYouNext : OnboardingAction()
+    data class PickGoal(val goal: WeightGoal) : OnboardingAction()
+    data class PickPace(val goal: WeightGoal, val pace: GoalPace) : OnboardingAction()
+    data class ShowWhy(val show: Boolean) : OnboardingAction()
+    data object GoalContinue : OnboardingAction()
+    data object ChangeGoal : OnboardingAction()
     data class SelectDay(val day: BuiltInDayType) : OnboardingAction()
     data class CaloriesChanged(val text: String) : OnboardingAction()
     data class AdjustBlocks(val macro: Macro, val delta: Int) : OnboardingAction()
@@ -272,6 +521,7 @@ sealed class OnboardingAction {
     sealed class Internal : OnboardingAction() {
         data class HealthConnectAvailable(val available: Boolean) : Internal()
         data class BlockSizesLoaded(val sizes: BlockSizes) : Internal()
+        data class AboutYouLoaded(val inputs: AboutYouInputs) : Internal()
         data object SaveFailed : Internal()
     }
 }

@@ -17,6 +17,9 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
+import dev.tomislavmiksik.peak.core.domain.model.GoalPace
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -177,6 +180,55 @@ class MigrationTest {
             val saved = db.userDao().getUserSync()!!
             assertEquals(68.04, saved.goalWeightKg!!, 0.0)
             assertEquals(150, saved.goalCardioMinutesWeekly)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun migrate7To8_keepsTheProfile_andAddsTheGoalAnswers() = runBlocking {
+        val today = LocalDate.of(2026, 12, 19)
+        createVersion(7) { db ->
+            db.execSQL(
+                "INSERT INTO user (id, name, goalSteps, goalCalories, goalActiveMinutes, weightUnit, " +
+                    "lengthUnit, height, createdAt, goalCardioMinutesWeekly) " +
+                    "VALUES (1, 'Ana', 12000, 500, 30, 'KG', 'CM', 168.0, 0, 120)"
+            )
+            db.execSQL(
+                "INSERT INTO daily_target (date, dayTypeId, proteinBlocks, carbBlocks, fatBlocks, " +
+                    "proteinBlockGrams, carbBlockGrams, fatBlockGrams) " +
+                    "VALUES (${today.toEpochDay()}, NULL, 4, 5, 5, 7, 9, 3)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val user = db.userDao().getUserSync()!!
+            assertEquals("Ana", user.name)
+            assertEquals(168.0, user.height!!, 0.0)
+            assertEquals(null, user.activityLevel)
+            assertEquals(null, user.weightGoal)
+            assertEquals(null, user.goalKcal)
+            val target = db.dailyTargetDao().observeByDate(today).first()!!
+            assertEquals(4, target.proteinBlocks)
+            assertEquals(null, target.kcal)
+
+            // The new columns can be written and read back.
+            db.userDao().upsert(
+                user.copy(
+                    activityLevel = ActivityLevel.ON_FEET,
+                    bodyFatPercent = 21.8,
+                    weightGoal = WeightGoal.LOSE,
+                    weightGoalPace = GoalPace.STANDARD,
+                    goalKcal = 2180,
+                )
+            )
+            val saved = db.userDao().getUserSync()!!
+            assertEquals(ActivityLevel.ON_FEET, saved.activityLevel)
+            assertEquals(21.8, saved.bodyFatPercent!!, 0.0)
+            assertEquals(WeightGoal.LOSE, saved.weightGoal)
+            assertEquals(GoalPace.STANDARD, saved.weightGoalPace)
+            assertEquals(2180, saved.goalKcal)
         } finally {
             db.close()
         }

@@ -18,6 +18,7 @@ import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
@@ -238,6 +239,20 @@ class FakeUserRepository : UserRepository {
             height = details.heightCm,
             birthDate = details.birthYear?.let { LocalDate.of(it, 1, 1) },
             gender = details.sex,
+        )
+    }
+
+    override suspend fun saveEnergyProfile(profile: EnergyProfile) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(
+            gender = profile.sex,
+            birthDate = LocalDate.of(profile.birthYear, 1, 1),
+            height = profile.heightCm,
+            activityLevel = profile.activity,
+            bodyFatPercent = profile.bodyFatPercent,
+            weightGoal = profile.goal,
+            weightGoalPace = profile.pace,
+            goalKcal = profile.goalKcal,
         )
     }
 

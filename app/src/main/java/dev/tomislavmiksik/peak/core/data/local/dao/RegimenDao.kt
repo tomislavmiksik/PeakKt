@@ -53,6 +53,7 @@ interface RegimenDao {
                         proteinBlockGrams = regimen.proteinBlockGrams,
                         carbBlockGrams = regimen.carbBlockGrams,
                         fatBlockGrams = regimen.fatBlockGrams,
+                        kcal = dayType.calcKcal,
                     )
                 )
             }
@@ -93,6 +94,7 @@ interface RegimenDao {
                     proteinBlocks = rest.proteinBlocks,
                     carbBlocks = rest.carbBlocks,
                     fatBlocks = rest.fatBlocks,
+                    kcal = rest.calcKcal,
                 )
             )
         }

@@ -3,7 +3,11 @@ package dev.tomislavmiksik.peak.core.data.user
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
+import dev.tomislavmiksik.peak.core.domain.model.GoalPace
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -112,5 +116,36 @@ class UserRepositoryImplTest {
 
         assertEquals(before, repository().user.first())
         assertEquals(Units(), repository().units.first())
+    }
+
+    @Test
+    fun `the energy profile keeps the name, goals and units, and stores the goal and its kcal`() = runTest {
+        dao.stored.value = User(name = "Ana", goalSteps = 12_000, weightUnit = WeightUnit.LBS)
+
+        repository().saveEnergyProfile(
+            EnergyProfile(
+                sex = Gender.MALE,
+                birthYear = 2001,
+                heightCm = 186.0,
+                activity = ActivityLevel.ON_FEET,
+                bodyFatPercent = 21.8,
+                goal = WeightGoal.LOSE,
+                pace = GoalPace.STANDARD,
+                goalKcal = 2180,
+            )
+        )
+
+        val user = repository().user.first()
+        assertEquals("Ana", user.name)
+        assertEquals(12_000, user.goalSteps)
+        assertEquals(WeightUnit.LBS, user.weightUnit)
+        assertEquals(Gender.MALE, user.gender)
+        assertEquals(LocalDate.of(2001, 1, 1), user.birthDate)
+        assertEquals(186.0, user.height!!, 0.0)
+        assertEquals(ActivityLevel.ON_FEET, user.activityLevel)
+        assertEquals(21.8, user.bodyFatPercent!!, 0.0)
+        assertEquals(WeightGoal.LOSE, user.weightGoal)
+        assertEquals(GoalPace.STANDARD, user.weightGoalPace)
+        assertEquals(2180, user.goalKcal)
     }
 }

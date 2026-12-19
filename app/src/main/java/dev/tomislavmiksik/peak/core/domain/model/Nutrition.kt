@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.core.domain.model
 
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -30,13 +31,23 @@ data class MacroGrams(
     }
 }
 
-/** A day's block targets: whole blocks per macro and the grams in each block. */
+/**
+ * A day's block targets: whole blocks per macro and the grams in each block, and [kcal], the
+ * calories its day type was saved with from the calculator (null when set by hand, TOM-121).
+ */
 data class BlockTargets(
     val protein: Int,
     val carb: Int,
     val fat: Int,
     val sizes: BlockSizes,
+    val kcal: Int? = null,
 ) {
+    /** The blocks' kcal: their calories plus the hidden share (Blocks' target). */
+    val blocksKcal: Int get() = BlockCalculator.totalKcal(protein, carb, fat, sizes)
+
+    /** Calories and macros' target: the saved kcal, else the blocks' (Decision 2 of 0018). */
+    val macrosKcal: Int get() = kcal ?: blocksKcal
+
     operator fun get(macro: Macro): Int = when (macro) {
         Macro.Protein -> protein
         Macro.Carb -> carb

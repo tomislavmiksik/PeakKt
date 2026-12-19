@@ -121,7 +121,8 @@ fun NutritionDay.toNutritionToday(tracking: NutritionTracking = NutritionTrackin
         fat = blocks(Macro.Fat),
         tracking = tracking,
         estimateKcal = BlockCalculator.estimateKcal(eaten),
-        targetKcal = BlockCalculator.totalKcal(targets.protein, targets.carb, targets.fat, targets.sizes),
+        // Calories and macros counts against the day type's saved kcal (TOM-121).
+        targetKcal = if (tracking == NutritionTracking.Macros) targets.macrosKcal else targets.blocksKcal,
     )
 }
 

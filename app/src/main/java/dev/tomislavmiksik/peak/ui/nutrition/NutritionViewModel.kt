@@ -150,7 +150,8 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
             )
         },
         estimateKcal = BlockCalculator.estimateKcal(eaten),
-        targetKcal = BlockCalculator.totalKcal(targets.protein, targets.carb, targets.fat, targets.sizes),
+        targetKcal = targets.blocksKcal,
+        macrosTargetKcal = targets.macrosKcal,
         proteinGrams = eaten.protein,
         logged = buttons?.let { entry ->
             LoggedButtons(
@@ -194,9 +195,12 @@ sealed interface NutritionContent {
         val movedFrom: DayOfWeek?,
         val rows: List<MacroRow>,
         val estimateKcal: Int,
+        /** Blocks' target: the blocks' kcal. */
         val targetKcal: Int,
         val proteinGrams: Double,
         val logged: LoggedButtons?,
+        /** Calories and macros' target: the day type's saved kcal, else the blocks' (TOM-121). */
+        val macrosTargetKcal: Int = targetKcal,
     ) : NutritionContent
 }
 
