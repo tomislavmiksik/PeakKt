@@ -36,8 +36,8 @@ Central".
 - **WHEN** the user opens Add food from Nutrition today's Add food button
 - **THEN** the list starts with "Abiyuch, raw", then "Acerola juice, raw"
 - **AND** no restaurant or US brand entry (such as "APPLEBEE'S, …") is among the first rows
-- **AND** the list keeps loading as the user scrolls (checked by the unit test
-  `FoodPagingTest`: a flow can't scroll 8,000 rows)
+- **AND** the list keeps loading as the user scrolls (checked by the instrumented test
+  `FoodCatalogSeederTest`: a flow can't scroll 8,000 rows)
 - **VERIFY** flow `.maestro/food/browse.yaml`
 
 ### Requirement: Food list updates without an app release

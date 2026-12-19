@@ -48,7 +48,7 @@ Calories and macros sheet, out of range), `@PreviewLightDark` and `@PreviewFontS
   today and Home (`MainScreen.kt`); `PlaceholderKind.AddFood` and its string go.
 - Add pops back to where Add food was opened and hands the added entry to Nutrition today
   for the snackbar (via the back stack entry's saved state, or a shared one-shot event in
-  `NutritionRepository`). Opened from Home, Add returns to Home and its snackbar shows there.
+  `NutritionRepository`): built as `AddedFoodNotices`, a singleton Nutrition today reads. Opened from Home, Add returns to Home without a snackbar (Home has none); the food shows in Logged today.
 - System Back and predictive back work normally (no interception): Back closes the sheet,
   then the screen.
 
