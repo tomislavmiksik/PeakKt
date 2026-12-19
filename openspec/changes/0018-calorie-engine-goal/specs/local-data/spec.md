@@ -51,6 +51,7 @@ next one.
 - **THEN** the name, height, birth year, sex, goal weight and Training day type are unchanged
 - **AND** activity level, goal, pace, goal kcal and body fat read as not set
 - **AND** On my feet, Lose weight on Standard, 2,180 kcal and 21.8 % can be saved and read back
+- **AND** a daily target stored at version 7 keeps its blocks, and its kcal reads as not set
 - **VERIFY** manual (checked by the instrumented test `MigrationTest`: Maestro can't
   install an older build mid-flow, so the version 7 database is built from its exported
   schema)

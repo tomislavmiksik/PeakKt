@@ -1,7 +1,7 @@
 # 0018 Calorie engine and goal onboarding
 
 Ticket: [ticket.md](ticket.md) (TOM-121, with TOM-122, TOM-123 and TOM-124 per Decision 1)
-Status: draft
+Status: agreed
 
 ## Why
 
@@ -22,7 +22,8 @@ from who the person is and what they want, and explained.
     Jeor.
   - × activity: 1.2 / 1.375 / 1.55 / 1.725.
   - ± pace: Maintain 0; Lose Gentle −275, Standard −550; Gain Gentle +275, Standard +550.
-  - Rounded to 10 kcal; never below the energy at rest (Decision 5), with a calm notice.
+  - Rounded to 10 kcal; never below the larger of the energy at rest and 1,200 kcal
+    (Decision 5), with a calm notice when it is raised to that floor.
 - **Onboarding becomes four steps** (TOM-124): Welcome → Health Connect (1 of 4) → About you
   (2 of 4) → Your goal (3 of 4) → Block calculator (4 of 4) → Home. Connect, Don't allow,
   Later and "not installed" all go on to About you.
@@ -40,9 +41,11 @@ from who the person is and what they want, and explained.
   with Change back to Your goal, and the calories start at the goal's kcal for both day
   types (Decision 3), split into blocks as today (Decision 4).
 - **Save and start** also stores the About you answers, goal and pace on the profile, and
-  the goal's kcal as calculated. The daily target on Nutrition and Home stays the blocks'
-  kcal (Decision 2): 2,180 kcal from the goal is 6 / 6 / 6 blocks, so Nutrition counts down
-  from 2,140.
+  the goal's kcal as calculated. The day's kcal target depends on Tracking (Decision 2): in
+  Calories and macros it is the kcal the day type was saved with (the goal's 2,180), in
+  Blocks the blocks' kcal (6 / 6 / 6 = 2,140). The kcal a day type is saved with is kept on
+  each day's target, so past days keep theirs; a day type whose blocks were set by hand in
+  My regimen has no saved kcal and uses the blocks' kcal in both modes.
 - Back from About you and Your goal goes to the previous step and keeps what was entered.
 
 ## Out of Scope
@@ -57,7 +60,7 @@ from who the person is and what they want, and explained.
   the pre-fill; see Coordination in design.md.
 - The illustrations are the canvas's placeholders, drawn as simple vector paths; Storyset
   versions come in their own ticket.
-- Existing installs do not see the new steps (Decision 6).
+- Anything for existing installs (Decision 6: the app isn't released).
 
 ## Capabilities
 
@@ -73,7 +76,10 @@ from who the person is and what they want, and explained.
   "Back between steps"); new requirements "About you", "Your goal", "Goal calories" and
   "Calculator starts from the goal".
 - `local-data`: "App updates keep stored data" (migration 7 → 8 for the profile's new
-  columns, Decision 7).
+  columns and the day's kcal, Decisions 2 and 7).
+- `nutrition`: "Macros today" and "Home shows today's grams" (in Calories and macros the
+  kcal target is the day type's saved kcal, Decision 2), and their scenarios' numbers
+  (the Nutrition helper saves 1700 kcal, so "~0 / 1700 kcal" instead of 1670).
 
 ## Impact
 
@@ -83,8 +89,9 @@ from who the person is and what they want, and explained.
 - API: none.
 - Data on the device: new nullable `user` columns `activityLevel`, `weightGoal`,
   `weightGoalPace`, `goalKcal` and (Decision 7) `bodyFatPercent`; sex, birth year and height
-  go in the existing `gender`, `birthDate` and `height` columns. Room 7 → 8 by
-  `@AutoMigration`. Weight typed on About you: Decision 7.
+  go in the existing `gender`, `birthDate` and `height` columns. New nullable `kcal` on
+  `daily_target` (copied from the day type's `calcKcal`, Decision 2). Room 7 → 8 by
+  `@AutoMigration`. A weight typed on About you is a weigh-in (Decision 7).
 - Permissions, libraries and services: none new with the recommended options. Weight and
   body fat are read with the Health Connect read permissions Peak already declares. Adding
   height from Health Connect would need `READ_HEIGHT` (Decision 8).
@@ -110,7 +117,7 @@ from who the person is and what they want, and explained.
 - Means: (a) one review of roughly 2,000 lines, a good third of it tests; four tickets
   closed by one PR, so AGENTS.md records the exception as it did for 0007 and 0010.
   (b) and (c) two reviews of about half that each.
-- Decided: open
+- Decided: (a) one change, TOM-121 to TOM-124; the size exception is recorded in AGENTS.md (Tomislav, 2026-12-19)
 
 ### 2. Which number is the day's kcal target
 
@@ -125,7 +132,7 @@ from who the person is and what they want, and explained.
   storage free to evolve. The day's target is still real: it comes from the engine.
 - Means: (a) no change to Nutrition or Home. (b) a migration on `day_type` and
   `daily_target`, which 0016 is also touching, and two numbers that differ by up to ~60 kcal.
-- Decided: open
+- Decided: (c) mode-dependent: in Calories and macros the day's target is the kcal the day type was saved with from the calculator (the goal's real kcal, 2,180); in Blocks it is the blocks' kcal (2,140). The kcal is stored with the day type and each day's target. The Food lane (0016) stores real kcal per entry, and "kcal to go" compares those with this target (Tomislav, 2026-12-19)
 
 ### 3. One goal, two day types
 
@@ -136,7 +143,7 @@ from who the person is and what they want, and explained.
 - Recommended: (a). It is what the goal means, it needs no schedule to be correct, and (b)
   can come later with TOM-125's calculator once the week's schedule is known.
 - Means: (a) both tabs show 2,180 and 6 / 6 / 6 for the sample person.
-- Decided: open
+- Decided: (a) both day types start at the goal's kcal (Tomislav, 2026-12-19)
 
 ### 4. Default block split
 
@@ -150,7 +157,7 @@ from who the person is and what they want, and explained.
   existing block flow, while (b) changes the calculator's existing scenarios and needs the
   weight passed into it. Say (b) now and it goes in here, adding about one scenario.
 - Means: (a) at low targets protein stays low (1,700 kcal → 100 g).
-- Decided: open
+- Decided: (a) 30 / 40 / 30 for now; it can be changed later (Tomislav, 2026-12-19)
 
 ### 5. Safety floor
 
@@ -164,7 +171,7 @@ from who the person is and what they want, and explained.
 - Means: (a) a 70-year-old woman, 150 cm, 45 kg, mostly sitting, gets ~880 kcal for
   "Lose" with the notice, and the calculator then shows its unusual-numbers notice too. (b)
   gives her 1,200 instead.
-- Decided: open
+- Decided: the larger of the energy at rest and 1,200 kcal, with the muted notice whenever the target is raised to that floor (Tomislav, 2026-12-19)
 
 ### 6. People who finished onboarding before this update
 
@@ -177,7 +184,7 @@ from who the person is and what they want, and explained.
   not possible: activity and goal were never asked.
 - Means: (a) an updated install keeps its targets; `activityLevel`, `weightGoal`, pace and
   `goalKcal` stay empty until TOM-125.
-- Decided: open
+- Decided: the app isn't released, so nothing is built for existing installs; real Room migrations stay (project rule from 0003) (Tomislav, 2026-12-19)
 
 ### 7. Where the About you answers are stored
 
@@ -196,7 +203,7 @@ from who the person is and what they want, and explained.
 - Means: (a) Room 8 (whichever lane merges second renumbers); a migration test; one
   `measurement` row per onboarding. (c) avoids the migration clash but splits the profile
   across two stores and breaks Profile's Undo snapshot.
-- Decided: open
+- Decided: (a) About you in Room; a weight typed there is a weigh-in that syncs to Health Connect like any other (Tomislav, 2026-12-19)
 
 ### 8. Height from Health Connect
 
@@ -208,7 +215,7 @@ from who the person is and what they want, and explained.
   Health Connect" note then shows only under weight and body fat. A height rarely changes.
 - Means: (a) no new permission; one field more to type. (b) also touches the permission
   list the Health Connect step shows.
-- Decided: open
+- Decided: (a) typed only; height stays with TOM-140 (Tomislav, 2026-12-19)
 
 ### 9. The ticket's equations, activity factors and paces as they are
 
@@ -223,7 +230,7 @@ from who the person is and what they want, and explained.
   no design shows yet. All values live in one config object, so they can change later.
 - Means: (a) the copy says "about", since the 7,700 kcal per kg rule overestimates loss
   over time (Hall 2011); TOM-102 corrects the target from the weight trend later.
-- Decided: open
+- Decided: (a) as the ticket gives them (Tomislav, 2026-12-19)
 
 ## Assumptions
 
@@ -240,8 +247,8 @@ from who the person is and what they want, and explained.
 - Numbers on Your goal show with "~" and the locale's thousands separator, as the design
   ("~2,180 kcal a day"); "Why this number?" rows show the rounded energy at rest ("1,980
   kcal").
-- The floor notice reads "This is as low as Peak goes: about what your body uses at rest.",
-  in the muted notice style (surfaceContainerLow, Outlined.Info, onSurface).
+- The floor notice reads "Peak doesn't suggest less than 1,200 kcal or your energy at rest,
+  whichever is higher.", in the muted notice style (surfaceContainerLow, Outlined.Info, onSurface).
 - Your goal starts with nothing picked; Lose starts on Standard and Gain on Gentle (the
   design); the choice survives rotation and process death (SavedStateHandle).
 - Reduce motion (Android's "Remove animations") turns off the expand animation.

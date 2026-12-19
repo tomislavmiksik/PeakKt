@@ -85,16 +85,18 @@ The goal's kcal SHALL be the engine's: energy at rest from a measured value if g
 Cunningham when body fat is known, else Ten Haaf for "Training 3–5× a week" and "Very
 active", else Mifflin–St Jeor; times the activity factor (1.2, 1.375, 1.55, 1.725); plus
 the pace (Maintain 0, Gentle ±275, Standard ±550 kcal); rounded to 10 kcal. A goal below the
-energy at rest SHALL be raised to it, with a neutral notice, never in the error colour.
+larger of the energy at rest and 1,200 kcal SHALL be raised to it, with a neutral notice,
+never in the error colour.
 
-#### Scenario: A goal below the energy at rest is raised to it, with a calm notice
+#### Scenario: A goal below the floor is raised to it, with a calm notice
 
-- **GIVEN** About you with Female, age "70", height "150", weight "45" and Mostly sitting
+- **GIVEN** About you with Female, age "60", height "155", weight "50" and Mostly sitting
 - **WHEN** the person taps Next and picks Lose weight
-- **THEN** the card shows "~880" with the notice "This is as low as Peak goes: about what
-  your body uses at rest." on a neutral surface with an info icon
-- **AND** Gentle shows "~880" with the same notice, and Maintain "~1,050" without it
-- **AND** "Why this number?" for Lose shows "At rest" "880 kcal" as the last row's value
+- **THEN** the card shows "~1,200" with the notice "Peak doesn't suggest less than 1,200 kcal
+  or your energy at rest, whichever is higher." on a neutral surface with an info icon
+- **AND** Gentle shows "~1,200" with the same notice, and Maintain "~1,210" without it
+- **AND** "Why this number?" for Lose shows "At rest" "1,010 kcal", "× 1.2 · Mostly sitting"
+  "1,210 kcal", "− 550 · Standard pace" "660 kcal" and "Raised to Peak's floor" "1,200 kcal"
 - **VERIFY** flow `.maestro/onboarding/goal-floor.yaml` (the notice's colours from its
   screenshot and the previews, checked in the report)
 
@@ -117,13 +119,12 @@ About you answers, the goal and pace, and the goal's kcal on the profile, with t
   shows "Maintain · ~2,730 kcal", calories "2730" and 7, 8 and 8 blocks
 - **VERIFY** flow `.maestro/onboarding/calculator-from-goal.yaml`
 
-#### Scenario: Save and start keeps the profile, and Nutrition counts down from the blocks
+#### Scenario: Save and start keeps the profile, and Nutrition counts down from the goal
 
-- **GIVEN** the calculator for the sample person, Lose weight on Standard, Tracking on
-  Calories and macros afterwards
-- **WHEN** the person taps Save and start, then opens Nutrition on a Training day
-- **THEN** "Macros today" shows "~0 / 2140 kcal" and "2140 kcal to go" (6 / 6 / 6 blocks
-  are 2,140 kcal)
+- **GIVEN** the calculator for the sample person, Lose weight on Standard
+- **WHEN** the person taps Save and start, sets Tracking to Calories and macros and opens
+  Nutrition on a Training day
+- **THEN** "Macros today" shows "~0 / 2180 kcal" and "2180 kcal to go"
 - **AND** Profile's header card shows "186 cm · 94.1 kg", and Edit profile shows Male and
   birth year (this year − 25)
 - **AND** after the app restarts, the same holds

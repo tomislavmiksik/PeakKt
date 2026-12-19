@@ -18,8 +18,8 @@ data class EnergyResult(
     val restingKcal: Double,        // unrounded; shown rounded to 10
     val formula: RestingFormula,    // Measured, Cunningham, TenHaaf, MifflinStJeor
     val maintenanceKcal: Int,       // × activity, rounded to 10
-    val targetKcal: Int,            // ± pace, rounded to 10, never below resting (D5)
-    val cappedAtResting: Boolean,
+    val targetKcal: Int,            // ± pace, rounded to 10, never below max(resting, 1,200) (D5)
+    val raisedToFloor: Boolean,
     val rows: List<ExplanationRow>, // At rest → × activity → ± pace, for "Why this number?"
 )
 
@@ -40,8 +40,8 @@ object EnergyCalculator {
 - Unit tests (`EnergyCalculatorTest`): each equation against hand-worked values, the four
   activity levels, the five goal and pace combinations, the formula choice (sitting and on
   feet → Mifflin; training and very active → Ten Haaf; body fat → Cunningham, also when
-  active; measured → used as is), the design's sample case, the floor case (female 70 y,
-  150 cm, 45 kg, sitting: Lose → 880, capped), and every number the scenarios name.
+  active; measured → used as is), the design's sample case, the floor case (female 60 y,
+  155 cm, 50 kg, sitting: Lose → 1,200, raised), and every number the scenarios name.
 
 Worked numbers used by the scenarios:
 
@@ -50,7 +50,7 @@ Worked numbers used by the scenarios:
 | Sample, On my feet (Mifflin) | 1,983.5 → 1,980 | 2,730 | 2,180 / 2,450 | 3,000 / 3,280 |
 | Sample, Training (Ten Haaf) | 9,344.6 kJ = 2,233.4 → 2,230 | 3,460 | | |
 | Sample + 21.8 % fat, On my feet (Cunningham) | 2,118.9 → 2,120 | 2,910 | | |
-| Female 70, 150, 45, sitting (Mifflin) | 876.5 → 880 | 1,050 | 880 / 880 capped | |
+| Female 60, 155, 50, sitting (Mifflin) | 1,007.75 → 1,010 | 1,210 | 660 → 1,200 / 934 → 1,200 (floor) | |
 
 ## Stored data (Decision 7)
 
@@ -69,6 +69,11 @@ year − age) and `height`. The weight from About you is saved as a `measurement
 for today when it was typed or changed; a value left as Health Connect gave it is not
 saved again. `UserRepository.saveEnergyProfile(...)` writes it all in one transaction with
 the blocks (the onboarding save already writes blocks and the finished flag).
+
+`daily_target` gets a nullable `kcal` (Decision 2): copied from the day type's `calcKcal`
+whenever a day's target is written from its day type (Nutrition's first look at a date, a
+regimen save for today, a day type change). Nutrition and Home use it in Calories and macros,
+and the blocks' kcal when it is null and in Blocks.
 
 **Room version:** this change takes 8. Changes 0016 (Food) and 0017 (Progress) may also add
 a version; whichever merges second rebases, renumbers its migration and schema to the next
