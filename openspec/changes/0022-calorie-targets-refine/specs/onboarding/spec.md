@@ -111,7 +111,7 @@ floor.
 - **THEN** the card shows "~1,830" at 0.5 kg and Maintain "~2,380"
 - **AND** at 1 kg it shows "~1,280" without the floor notice (below the energy at rest of
   1,980, above 1,200)
-- **AND** a man of 30, 186 cm and 94 kg, Mostly sitting, losing 0.5 kg a week gets 1,800
+- **AND** a man of 30, 178 cm and 94 kg, Mostly sitting, losing 0.5 kg a week gets 1,740
   kcal (Tomislav's case, unit test)
 - **VERIFY** flow `.maestro/onboarding/goal-sitting.yaml`; unit test `EnergyCalculatorTest`
   for Tomislav's case

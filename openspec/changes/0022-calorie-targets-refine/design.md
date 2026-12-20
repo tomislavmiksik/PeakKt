@@ -23,7 +23,7 @@ Worked numbers (rounded to 10, half up):
 | Sample, Mostly sitting | 1,980 | 2,380 | 2,110 / 1,830 / 1,560 / 1,280 | |
 | Sample, Physical work | 1,980 | 2,980 | | |
 | Sample + 21.8 % fat, On my feet (Cunningham) | 2,118.9 → 2,120 | 2,910 | | |
-| Tomislav (M 30, 186, 94), Mostly sitting | 1,957.5 → 1,960 | 2,350 | 2,070 / 1,800 / 1,520 / 1,250 | |
+| Tomislav (M 30, 178, 94), Mostly sitting | 1,907.5 → 1,910 | 2,290 | 2,010 / 1,740 / 1,460 / 1,190 → 1,200 (floor) | |
 | Female 60, 155, 50, Mostly sitting | 1,007.75 → 1,010 | 1,210 | 1,200 (floor) at every pace | |
 
 ## Stored data

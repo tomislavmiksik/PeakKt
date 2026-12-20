@@ -1,11 +1,11 @@
 # 0022 Calorie targets refined
 
 Ticket: [ticket.md](ticket.md) (TOM-121, a refinement of change 0018; no new ticket)
-Status: draft
+Status: agreed
 
 ## Why
 
-Tomislav (male, 186 cm, about 94 kg) got about 2,800 kcal a day to lose weight from change
+Tomislav (male, 178 cm, about 94 kg) got about 2,800 kcal a day to lose weight from change
 0018's engine; he has lived on 1,800 for years. The activity levels count training on top of
 daily life, the floor never goes below the energy at rest (about 1,960 kcal for him), and the
 fastest loss is 0.5 kg a week. Maintain and gain come out too high for the same reasons.
@@ -35,8 +35,8 @@ fastest loss is 0.5 kg a week. Maintain and gain come out too high for the same 
   disabled. "Use Peak's estimate" goes back. The calculator's row then reads "Lose weight ·
   Your own number · 1,800 kcal", and its calories start there, for both day types, as with
   the estimate.
-- **What it gives:** Tomislav's case (30 years, 186 cm, 94 kg, Mostly sitting, lose 0.5 kg a
-  week) comes out at ~1,800; the design's sample person (25, 186, 94.1, On my feet) keeps
+- **What it gives:** Tomislav's case (30 years, 178 cm, 94 kg, Mostly sitting, lose 0.5 kg a
+  week) comes out at ~1,740; the design's sample person (25, 186, 94.1, On my feet) keeps
   ~2,180 / ~2,730 / ~3,000.
 - Answers stored by 0018 read as the new ones: "Training 3–5× a week" as Mostly sitting,
   "Very active" as Physical work, Gentle as 0.25 and Standard as 0.5 kg a week.
@@ -120,5 +120,6 @@ fastest loss is 0.5 kg a week. Maintain and gain come out too high for the same 
 - "Why this number?" still explains Peak's estimate while an own number is on.
 - The pace chips read "0.25 kg", "0.5 kg", "0.75 kg", "1 kg" under the label "Per week".
 - Croatian follows change 0012's glossary; Tomislav reviews the wording.
-- Tomislav's age isn't known to the lane: the unit test uses 30 (1,800 kcal; 25 gives 1,830,
-  35 gives 1,770).
+- Tomislav is 178 cm (corrected 2026-12-20; 186 cm is only the design's sample person). His
+  age isn't known to the lane: the unit test uses 30 (1,740 kcal; 25 gives 1,770, 35 gives
+  1,710).

@@ -4,7 +4,7 @@ Groups follow the commit order.
 
 ## 1. Engine, data and logic
 
-- [ ] 1.1 `EnergyCalculator`/`EnergyConfig`: three activity levels (1.2 / 1.375 / 1.5), no Ten Haaf, four paces each way, plain 1,200 floor; `EnergyCalculatorTest` covers the design's table, Tomislav's case (30, 186, 94, sitting, 0.5 kg → 1,800) and the floor
+- [ ] 1.1 `EnergyCalculator`/`EnergyConfig`: three activity levels (1.2 / 1.375 / 1.5), no Ten Haaf, four paces each way, plain 1,200 floor; `EnergyCalculatorTest` covers the design's table, Tomislav's case (30, 178, 94, sitting, 0.5 kg → 1,740) and the floor
 - [ ] 1.2 `ActivityLevel` and `GoalPace` values; `EnergyConverters` and `OnboardingSavedState` read 0018's names (Decision 1); `EnergyConvertersTest`; `MigrationTest` and fakes use the new names
 - [ ] 1.3 `OnboardingViewModel`: own number (toggle, text, validation 1–6,000, floor, reset), saved state, calculator start and save use it; `OnboardingViewModelTest`
 

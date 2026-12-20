@@ -14,7 +14,7 @@ of the current process").
 > multiplication is kind of weird. I think we shouldn't add any, uh, training calories to the
 > total. I'm not sure, honestly.
 
-His case: male, 186 cm, about 94 kg.
+His case: male, 186 cm, about 94 kg. (Corrected by Tomislav on 2026-12-20: he is 178 cm; 186 cm is the design's sample person.)
 
 The main session's findings and Tomislav's answers, as relayed (he isn't sure about the
 details, so the lane takes sensible recommendations):
