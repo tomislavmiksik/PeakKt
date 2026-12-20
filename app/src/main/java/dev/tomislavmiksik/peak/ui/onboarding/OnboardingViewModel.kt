@@ -9,6 +9,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
+import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
@@ -217,9 +218,12 @@ class OnboardingViewModel @Inject constructor(
         )
     }
 
-    /** Peak's newest weigh-in or body fat entry, its own or copied from Health Connect. */
+    /**
+     * Peak's newest weigh-in or body fat entry, its own or copied from Health Connect, by Progress's
+     * rule: the latest wins, and Health Connect wins a tie.
+     */
     private suspend fun latest(type: MeasurementType) = try {
-        measurementRepository.getMeasurementData(type).maxByOrNull { it.timestamp }
+        WeightTrend.latest(measurementRepository.getMeasurementData(type), type)
     } catch (_: SQLException) {
         null
     }
