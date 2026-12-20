@@ -7,8 +7,9 @@ tags: [food, language]
     file: ../_peak/set-language.yaml
     env:
       LANGUAGE: hr
+# The back arrow sits above the title: scroll until it shows, not only the title.
 - scrollUntilVisible:
-    element: { id: profile-title }
+    element: { id: profile-back }
     direction: UP
 - tapOn: { id: profile-back }
 - extendedWaitUntil:
