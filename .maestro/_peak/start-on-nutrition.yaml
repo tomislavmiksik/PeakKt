@@ -27,7 +27,8 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
     id: goal-continue
 
 # Training: 1700 kcal
-- tapOn:
+# Double tap selects the whole number: a single tap can leave the cursor mid-number.
+- doubleTapOn:
     id: onboarding-calc-kcal
 - eraseText: 5
 - inputText: "1700"
@@ -39,7 +40,8 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
     direction: UP
 - tapOn:
     id: onboarding-calc-tab-1
-- tapOn:
+# Double tap selects the whole number: a single tap can leave the cursor mid-number.
+- doubleTapOn:
     id: onboarding-calc-kcal
 - eraseText: 5
 - inputText: "1500"
