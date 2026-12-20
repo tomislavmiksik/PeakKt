@@ -25,8 +25,8 @@
 
 ## 4. Finish
 
-- [ ] 4.1 CHANGELOG
-- [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug`; `./gradlew --stop`
+- [x] 4.1 CHANGELOG
+- [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug`; `./gradlew --stop`
 - [ ] 4.3 Flows on emulator-5554; report
 - [ ] 4.4 Archive
 
@@ -40,3 +40,9 @@
   adds its scanner activity, init provider and Google's `datatransport` diagnostics (design.md,
   for TOM-35). `search-offline` (change 0016) now expects the footer with Open Food Facts.
   Unit tests 211, all passing; detekt and lint clean.
+- 2026-12-20: Verification on emulator-5558: food flows 16/16, instrumented 21/21, suite 69/75.
+  Not run on this build: nutrition first-day, home-card, home-card-macros, macros-over-goal,
+  minus and tracking-dialog (the emulator went away). The airplane-mode flows lose adb on that
+  AVD; run them on emulator-5554. Search debounce raised to 350 ms (f206b54) after four food
+  flows saw the old list. Report: `.agents/runs/0019-report/report.md` (not committed). 4.3 and
+  4.4 wait for the six flows.
