@@ -29,4 +29,4 @@ onFlowComplete:
 # And: the USDA attribution at the end of the list
 - scrollUntilVisible:
     element: { id: food-attribution }
-- assertVisible: { id: food-attribution, text: "Data: USDA FoodData Central" }
+- assertVisible: { id: food-attribution, text: "Data: USDA FoodData Central · Open Food Facts \\(ODbL\\)" }

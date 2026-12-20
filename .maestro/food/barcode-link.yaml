@@ -1,0 +1,52 @@
+appId: ${APP_ID}
+tags: [food, online]
+---
+# Scenario: An unknown barcode is linked to a picked food and found next time (food)
+# Needs internet: Open Food Facts answers that it doesn't know 3850999000010.
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+# When: Add food, then a barcode Open Food Facts doesn't know
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: "3850999000010"
+
+# Then: "No product" and the way to pick a food for it
+- extendedWaitUntil:
+    visible: { id: food-barcode-not-found-title, text: "No product for 3850999000010" }
+    timeout: 20000
+- assertVisible: { id: food-barcode-pick, containsDescendants: [ { text: "Pick a food for this barcode" } ] }
+- takeScreenshot: barcode-link-not-found
+
+# And: pick the chicken and add 100 g
+- tapOn: { id: food-barcode-pick }
+- assertVisible: { id: food-barcode-linking-text, text: "Pick the food for barcode 3850999000010" }
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+- assertVisible: { id: food-grams, text: "100" }
+- tapOn: { id: food-add }
+- extendedWaitUntil:
+    visible: "Added: Chicken, breast, boneless, skinless, raw · 100 g"
+    timeout: 10000
+
+# And: the same barcode now opens the chicken
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: "3850999000010"
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+- takeScreenshot: barcode-link-found

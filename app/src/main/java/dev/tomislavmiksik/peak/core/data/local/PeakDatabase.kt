@@ -7,6 +7,7 @@ import androidx.room.TypeConverters
 import dev.tomislavmiksik.peak.core.data.local.converters.Converters
 import dev.tomislavmiksik.peak.core.data.local.converters.EnergyConverters
 import dev.tomislavmiksik.peak.core.data.local.converters.NutritionConverters
+import dev.tomislavmiksik.peak.core.data.local.dao.BarcodeLinkDao
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
@@ -17,6 +18,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.SavedMealDao
 import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
+import dev.tomislavmiksik.peak.core.data.local.entity.BarcodeLink
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
@@ -44,8 +46,9 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         SavedMealItem::class,
         WeekSchedule::class,
         DailyTarget::class,
+        BarcodeLink::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -60,6 +63,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 7, to = 8),
         // Adds block_log.kcal, filled for existing entries, and food.nameHr (TOM-116).
         AutoMigration(from = 8, to = 9, spec = Migration8To9::class),
+        // Only adds barcode_link (change 0019).
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(
@@ -78,5 +83,6 @@ abstract class PeakDatabase : RoomDatabase() {
     abstract fun savedMealDao(): SavedMealDao
     abstract fun weekScheduleDao(): WeekScheduleDao
     abstract fun dailyTargetDao(): DailyTargetDao
+    abstract fun barcodeLinkDao(): BarcodeLinkDao
 
 }

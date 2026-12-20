@@ -12,6 +12,8 @@ import kotlinx.serialization.json.Json
 data class FoodListManifest(
     val foods: FoodListFile,
     val namesHr: FoodListFile,
+    /** Open Food Facts products (change 0019); absent in older manifests. */
+    val offProducts: FoodListFile? = null,
 )
 
 @Serializable
@@ -45,6 +47,24 @@ data class FoodRecord(
 data class FoodNamesDocument(
     val version: Int,
     val names: Map<String, String>,
+)
+
+/** Open Food Facts products keyed by barcode (change 0019), as `tools/off/build_off.py` writes them. */
+@Serializable
+data class OffProductsDocument(
+    val version: Int,
+    val products: Map<String, OffProductRecord>,
+)
+
+@Serializable
+data class OffProductRecord(
+    val name: String,
+    val brands: String? = null,
+    val quantity: String? = null,
+    val kcal: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
 )
 
 internal val FoodListJson = Json { ignoreUnknownKeys = true }

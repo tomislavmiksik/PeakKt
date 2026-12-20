@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,8 +22,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -59,6 +68,8 @@ import androidx.paging.compose.itemKey
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
+import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -70,12 +81,14 @@ import dev.tomislavmiksik.peak.ui.food.components.blockChipText
 import dev.tomislavmiksik.peak.ui.food.components.per100gText
 import dev.tomislavmiksik.peak.ui.food.components.previewChicken
 import dev.tomislavmiksik.peak.ui.food.components.previewFoods
+import dev.tomislavmiksik.peak.ui.food.components.previewSkyr
+import dev.tomislavmiksik.peak.ui.food.components.sourceText
 import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Add food (TOM-116): search the built-in foods and add one to today. */
+/** Add food (TOM-116): search the foods, scan a barcode (change 0019) and add one to today. */
 @Composable
 fun AddFoodScreen(
     onBack: () -> Unit,
@@ -89,6 +102,7 @@ fun AddFoodScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val context = LocalContext.current
 
     LaunchedEffect(croatian) { viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian)) }
     EventsEffect(viewModel) { event ->
@@ -100,6 +114,21 @@ fun AddFoodScreen(
                     ToneSnackbarVisuals(resources.getString(R.string.add_food_failed), SnackbarTone.Error),
                 )
             }
+            AddFoodEvent.OpenScanner -> startBarcodeScan(
+                context = context,
+                onCode = { viewModel.trySendAction(AddFoodAction.Scanned(it)) },
+                onUnavailable = {
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            ToneSnackbarVisuals(
+                                resources.getString(R.string.add_food_scan_unavailable),
+                                SnackbarTone.Error,
+                            ),
+                        )
+                    }
+                },
+            )
         }
     }
 
@@ -162,15 +191,24 @@ private fun AddFoodContent(
                 onValueChange = { onAction(AddFoodAction.QueryChange(it)) },
                 placeholder = { Text(stringResource(R.string.add_food_search)) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    {
+                trailingIcon = {
+                    Row {
+                        if (state.query.isNotEmpty()) {
+                            IconButton(
+                                onClick = { onAction(AddFoodAction.QueryChange("")) },
+                                modifier = Modifier.testTag("food-search-clear"),
+                            ) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.add_food_clear)) }
+                        }
                         IconButton(
-                            onClick = { onAction(AddFoodAction.QueryChange("")) },
-                            modifier = Modifier.testTag("food-search-clear"),
-                        ) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.add_food_clear)) }
+                            onClick = { onAction(AddFoodAction.Scan) },
+                            modifier = Modifier.testTag("food-scan"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.QrCodeScanner,
+                                contentDescription = stringResource(R.string.add_food_scan),
+                            )
+                        }
                     }
-                } else {
-                    null
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -180,16 +218,31 @@ private fun AddFoodContent(
                     .focusRequester(focusRequester)
                     .testTag("food-search"),
             )
-            FoodResults(
-                results = results,
-                query = state.query,
-                croatian = croatian,
-                tracking = state.tracking,
-                sizes = state.sizes,
-                onPick = { onAction(AddFoodAction.Pick(it)) },
-                onRetry = { onAction(AddFoodAction.Retry) },
-                modifier = Modifier.weight(1f),
-            )
+            SourceChips(selected = state.source, onSelect = { onAction(AddFoodAction.SourceChange(it)) })
+            state.linking?.let { code ->
+                LinkingNotice(code = code, onCancel = { onAction(AddFoodAction.CancelLinking) })
+            }
+            val barcode = state.barcode
+            if (barcode != null) {
+                BarcodePanel(
+                    barcode = barcode,
+                    onAction = onAction,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                FoodResults(
+                    results = results,
+                    query = state.query,
+                    croatian = croatian,
+                    tracking = state.tracking,
+                    sizes = state.sizes,
+                    online = state.online,
+                    onPick = { onAction(AddFoodAction.Pick(it)) },
+                    onRetry = { onAction(AddFoodAction.Retry) },
+                    onSearchOnline = { onAction(AddFoodAction.SearchOnline) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
     state.sheet?.let { sheet ->
@@ -211,11 +264,14 @@ private fun FoodResults(
     croatian: Boolean,
     tracking: NutritionTracking,
     sizes: BlockSizes,
+    online: OnlineState?,
     onPick: (FoodItem) -> Unit,
     onRetry: () -> Unit,
+    onSearchOnline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val refresh = results.loadState.refresh
+    val noResults = refresh is LoadState.NotLoading && results.itemCount == 0 && query.isNotBlank()
     when {
         // A failed read is an error with Retry, never "no results".
         refresh is LoadState.Error -> Column(
@@ -237,28 +293,9 @@ private fun FoodResults(
             ) { Text(stringResource(R.string.common_retry)) }
         }
 
-        refresh is LoadState.NotLoading && results.itemCount == 0 && query.isNotBlank() -> Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(PeakSpacing.lg)
-                .testTag("food-no-results"),
-            verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
-        ) {
-            Text(
-                text = stringResource(R.string.add_food_no_results_title, query.trim()),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.testTag("food-no-results-title"),
-            )
-            Text(
-                text = stringResource(R.string.add_food_no_results_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         // Also between a cleared search and its first page: a list holding only the footer
         // would keep the footer in view and open the new list scrolled down.
-        results.itemCount == 0 -> Box(
+        results.itemCount == 0 && !noResults -> Box(
             modifier = modifier.fillMaxWidth().padding(PeakSpacing.xl),
             contentAlignment = Alignment.TopCenter,
         ) { CircularProgressIndicator(modifier = Modifier.testTag("food-loading")) }
@@ -271,7 +308,10 @@ private fun FoodResults(
                 .testTag("food-list"),
             contentPadding = PaddingValues(bottom = PeakSpacing.xl),
         ) {
-            items(count = results.itemCount, key = results.itemKey { it.id }) { index ->
+            if (noResults) {
+                item(key = "no-results") { NoResults(query) }
+            }
+            items(count = results.itemCount, key = results.itemKey { it.key }) { index ->
                 results[index]?.let { food ->
                     FoodRow(
                         food = food,
@@ -282,6 +322,17 @@ private fun FoodResults(
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = PeakSpacing.lg))
                 }
+            }
+            if (query.isNotBlank()) {
+                onlineSection(
+                    online = online,
+                    query = query,
+                    croatian = croatian,
+                    tracking = tracking,
+                    sizes = sizes,
+                    onPick = onPick,
+                    onSearchOnline = onSearchOnline,
+                )
             }
             item(key = "attribution") {
                 Text(
@@ -304,8 +355,10 @@ private fun FoodRow(
     tracking: NutritionTracking,
     sizes: BlockSizes,
     onClick: () -> Unit,
+    tagPrefix: String = "food-row",
 ) {
-    val tag = "food-row-${food.id}"
+    val tag = food.barcode?.takeIf { food.origin == FoodOrigin.OpenFoodFacts }
+        ?.let { "$tagPrefix-off-$it" } ?: "$tagPrefix-${food.id}"
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
@@ -323,6 +376,12 @@ private fun FoodRow(
                 modifier = Modifier.testTag("$tag-name"),
             )
             Text(
+                text = sourceText(food),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("$tag-source"),
+            )
+            Text(
                 text = per100gText(food),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -337,6 +396,234 @@ private fun FoodRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("$tag-chip"),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoResults(query: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(PeakSpacing.lg)
+            .testTag("food-no-results"),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
+    ) {
+        Text(
+            text = stringResource(R.string.add_food_no_results_title, query.trim()),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag("food-no-results-title"),
+        )
+        Text(
+            text = stringResource(R.string.add_food_no_results_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** All, USDA, Open Food Facts (change 0019). */
+@Composable
+private fun SourceChips(selected: FoodSourceFilter, onSelect: (FoodSourceFilter) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = PeakSpacing.lg)
+            .testTag("food-sources"),
+    ) {
+        listOf(
+            Triple(FoodSourceFilter.All, R.string.add_food_chip_all, "food-source-all"),
+            Triple(FoodSourceFilter.Usda, R.string.add_food_source_usda, "food-source-usda"),
+            Triple(FoodSourceFilter.OpenFoodFacts, R.string.add_food_source_off, "food-source-off"),
+        ).forEach { (source, label, tag) ->
+            FilterChip(
+                selected = selected == source,
+                onClick = { onSelect(source) },
+                label = { Text(stringResource(label)) },
+                modifier = Modifier
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .testTag(tag),
+            )
+        }
+    }
+}
+
+/** A muted notice (AGENTS.md, muted colours): an icon, text and an optional action. */
+@Composable
+private fun FoodNotice(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm)
+            .testTag(tag),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+            modifier = Modifier.padding(start = PeakSpacing.md, top = PeakSpacing.xs, bottom = PeakSpacing.xs),
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = PeakSpacing.sm)
+                    .testTag("$tag-text"),
+            )
+            action?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun LinkingNotice(code: String, onCancel: () -> Unit) {
+    FoodNotice(
+        text = stringResource(R.string.add_food_barcode_linking, code),
+        icon = Icons.Outlined.Info,
+        tag = "food-barcode-linking",
+    ) {
+        IconButton(onClick = onCancel, modifier = Modifier.testTag("food-barcode-linking-cancel")) {
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.add_food_barcode_linking_cancel))
+        }
+    }
+}
+
+@Composable
+private fun OfflineNotice(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    FoodNotice(
+        text = stringResource(R.string.add_food_offline),
+        icon = Icons.Outlined.WifiOff,
+        tag = "food-offline",
+        modifier = modifier,
+    ) {
+        TextButton(
+            onClick = onRetry,
+            modifier = Modifier
+                .heightIn(min = PeakSpacing.touchTarget)
+                .testTag("food-offline-retry"),
+        ) { Text(stringResource(R.string.common_retry)) }
+    }
+}
+
+/** A typed or scanned barcode: looking it up, not found (link a food), or offline. */
+@Composable
+private fun BarcodePanel(barcode: BarcodeState, onAction: (AddFoodAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        when (barcode) {
+            is BarcodeState.Looking -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+                modifier = Modifier
+                    .padding(PeakSpacing.lg)
+                    .testTag("food-barcode-looking"),
+            ) {
+                CircularProgressIndicator()
+                Text(
+                    text = stringResource(R.string.add_food_barcode_looking, barcode.code),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            is BarcodeState.NotFound -> Column(
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                modifier = Modifier
+                    .padding(PeakSpacing.lg)
+                    .testTag("food-barcode-not-found"),
+            ) {
+                Text(
+                    text = stringResource(R.string.add_food_barcode_not_found, barcode.code),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("food-barcode-not-found-title"),
+                )
+                Text(
+                    text = stringResource(R.string.add_food_barcode_not_found_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(
+                    onClick = { onAction(AddFoodAction.LinkBarcode) },
+                    modifier = Modifier
+                        .heightIn(min = PeakSpacing.touchTarget)
+                        .testTag("food-barcode-pick"),
+                ) { Text(stringResource(R.string.add_food_barcode_pick)) }
+            }
+            is BarcodeState.Offline -> OfflineNotice(onRetry = { onAction(AddFoodAction.BarcodeRetry) })
+        }
+    }
+}
+
+/** "Search Open Food Facts online" at the end of the results, and what it found (O5, option A). */
+@Suppress("LongParameterList") // A LazyListScope builder: the row's display settings and two callbacks.
+private fun androidx.compose.foundation.lazy.LazyListScope.onlineSection(
+    online: OnlineState?,
+    query: String,
+    croatian: Boolean,
+    tracking: NutritionTracking,
+    sizes: BlockSizes,
+    onPick: (FoodItem) -> Unit,
+    onSearchOnline: () -> Unit,
+) {
+    when (online) {
+        null -> item(key = "online-search") {
+            TextButton(
+                onClick = onSearchOnline,
+                modifier = Modifier
+                    .padding(horizontal = PeakSpacing.sm)
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .testTag("food-search-online"),
+            ) { Text(stringResource(R.string.add_food_search_online)) }
+        }
+        OnlineState.Loading -> item(key = "online-loading") {
+            Box(modifier = Modifier.fillMaxWidth().padding(PeakSpacing.lg), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(modifier = Modifier.testTag("food-online-loading"))
+            }
+        }
+        OnlineState.Offline -> item(key = "online-offline") { OfflineNotice(onRetry = onSearchOnline) }
+        is OnlineState.Found -> {
+            item(key = "online-title") {
+                Text(
+                    text = stringResource(R.string.add_food_online),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier
+                        .padding(start = PeakSpacing.lg, end = PeakSpacing.lg, top = PeakSpacing.lg)
+                        .semantics { heading() }
+                        .testTag("food-online-title"),
+                )
+            }
+            if (online.foods.isEmpty()) {
+                item(key = "online-none") {
+                    Text(
+                        text = stringResource(R.string.add_food_online_none, query.trim()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(PeakSpacing.lg),
+                    )
+                }
+            }
+            online.foods.forEach { food ->
+                item(key = "online-${food.key}") {
+                    FoodRow(
+                        food = food,
+                        croatian = croatian,
+                        tracking = tracking,
+                        sizes = sizes,
+                        onClick = { onPick(food) },
+                        tagPrefix = "food-online",
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = PeakSpacing.lg))
+                }
             }
         }
     }
@@ -413,6 +700,90 @@ private fun AddFoodSheetPreview() = PeakPreview {
         focusSearch = false,
     )
 }
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AddFoodBothSourcesPreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(
+            query = "skyr",
+            online = OnlineState.Found(listOf(previewSkyr.copy(barcode = "3838600123456", brand = "Dukat"))),
+        ),
+        results = previewItems(listOf(previewSkyr) + previewFoods.take(1)),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun AddFoodOnlineOfflinePreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(query = "skyr", source = FoodSourceFilter.OpenFoodFacts, online = OnlineState.Offline),
+        results = previewItems(listOf(previewSkyr)),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun AddFoodBarcodeLookingPreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(query = "3850108031454", barcode = BarcodeState.Looking("3850108031454")),
+        results = previewItems(emptyList()),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AddFoodBarcodeNotFoundPreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(query = "3850999000010", barcode = BarcodeState.NotFound("3850999000010")),
+        results = previewItems(emptyList()),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AddFoodBarcodeOfflinePreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(query = "3850999000010", barcode = BarcodeState.Offline("3850999000010")),
+        results = previewItems(emptyList()),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun AddFoodLinkingPreview() = PeakPreview {
+    AddFoodContent(
+        state = AddFoodState(query = "chicken", linking = "3850999000010"),
+        results = previewItems(previewFoods),
+        croatian = false,
+        onAction = {},
+        onBack = {},
+        focusSearch = false,
+    )
+}
+
 @PreviewLightDark
 @Composable
 private fun AddFoodErrorPreview() = PeakPreview {

@@ -41,6 +41,7 @@ ksp = "2.3.15"
 
 # OSS Licenses
 ossLicenses = "17.1.0"
+codeScanner = "16.1.0"
 
 # Code Quality
 detekt = "1.23.8"
@@ -120,6 +121,7 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "j
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
 # OSS Licenses
+play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
 play-services-oss-licenses = { group = "com.google.android.gms", name = "play-services-oss-licenses", version.ref = "ossLicenses" }
 
 # Datastore preferences

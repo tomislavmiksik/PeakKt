@@ -18,6 +18,10 @@ import dev.tomislavmiksik.peak.core.data.food.catalog.FoodCatalogUpdater
 import dev.tomislavmiksik.peak.core.data.food.catalog.FoodListRemote
 import dev.tomislavmiksik.peak.core.data.food.catalog.OkHttpFoodListRemote
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
+import dev.tomislavmiksik.peak.core.data.food.off.OpenFoodFactsClient
+import okhttp3.OkHttpClient
+import java.time.Clock
+import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
@@ -48,6 +52,19 @@ abstract class FoodModule {
         @Provides
         @Named(FoodCatalogUpdater.FOOD_CATALOG_URL)
         fun provideFoodCatalogUrl(): String = BuildConfig.FOOD_CATALOG_URL
+
+        @Provides
+        @Singleton
+        fun provideOpenFoodFactsClient(clock: Clock): OpenFoodFactsClient = OpenFoodFactsClient(
+            callFactory = OkHttpClient.Builder()
+                .connectTimeout(OFF_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(OFF_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build(),
+            userAgent = OpenFoodFactsClient.userAgent(BuildConfig.VERSION_NAME, BuildConfig.OFF_CONTACT),
+            clock = clock,
+        )
+
+        private const val OFF_TIMEOUT_SECONDS = 10L
 
         @Provides
         fun provideFoodListRemote(@Named(FoodCatalogUpdater.FOOD_CATALOG_URL) url: String): FoodListRemote =

@@ -49,6 +49,10 @@ numbers by hand.
 - Add food: search about 8,000 built-in USDA foods in English or Croatian, without internet,
   pick the grams with a stepper or block shortcuts, see the kcal and macros, and add the food
   to today; Logged today lists each food with Remove and Undo (TOM-116, TOM-99)
+- Add food: scan or type a product's barcode, find products sold in Croatia and its
+  neighbours from Open Food Facts even without internet, search Open Food Facts online for
+  anything missing, filter by source, and teach Peak an unknown barcode by picking its food
+  (TOM-103)
 
 ### Changed
 

@@ -50,6 +50,8 @@ data class CatalogMeta(
     @PrimaryKey val id: Int = SINGLE_ROW,
     val foodsVersion: Int,
     val namesHrVersion: Int,
+    /** The Open Food Facts products' version (change 0019); 0 for none. */
+    val offVersion: Int = 0,
 ) {
     companion object {
         const val SINGLE_ROW = 1

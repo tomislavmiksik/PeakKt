@@ -18,12 +18,19 @@ import javax.inject.Singleton
 data class FoodCatalogSeedPlan(
     val foods: Pick,
     val namesHr: Pick,
+    /** Open Food Facts products (change 0019); null when no manifest names them. */
+    val offProducts: Pick? = null,
 ) {
     data class Pick(val origin: FoodListOrigin, val file: FoodListFile)
 
     /** Whether a catalogue filled from [meta] is older than this plan (or empty). */
     fun isNewerThan(meta: CatalogMeta?): Boolean =
-        meta == null || foods.file.version != meta.foodsVersion || namesHr.file.version != meta.namesHrVersion
+        meta == null || foods.file.version != meta.foodsVersion ||
+            namesHr.file.version != meta.namesHrVersion || (offProducts?.file?.version ?: 0) != meta.offVersion
+
+    val isAllBundled: Boolean
+        get() = foods.origin == FoodListOrigin.Bundled && namesHr.origin == FoodListOrigin.Bundled &&
+            offProducts?.origin != FoodListOrigin.Downloaded
 
     companion object {
         fun of(bundled: FoodListManifest, downloaded: FoodListManifest?): FoodCatalogSeedPlan {
@@ -33,9 +40,15 @@ data class FoodCatalogSeedPlan(
                 } else {
                     Pick(FoodListOrigin.Bundled, bundledFile)
                 }
+            val off = when {
+                bundled.offProducts != null -> pick(bundled.offProducts, downloaded?.offProducts)
+                downloaded?.offProducts != null -> Pick(FoodListOrigin.Downloaded, downloaded.offProducts)
+                else -> null
+            }
             return FoodCatalogSeedPlan(
                 foods = pick(bundled.foods, downloaded?.foods),
                 namesHr = pick(bundled.namesHr, downloaded?.namesHr),
+                offProducts = off,
             )
         }
     }
@@ -65,9 +78,7 @@ class FoodCatalogSeeder @Inject constructor(
                 fill(plan)
             } catch (e: SerializationException) {
                 // A broken download: fall back to the bundled list rather than an empty catalogue.
-                val allBundled = plan.foods.origin == FoodListOrigin.Bundled &&
-                    plan.namesHr.origin == FoodListOrigin.Bundled
-                if (allBundled) throw e
+                if (plan.isAllBundled) throw e
                 fill(FoodCatalogSeedPlan.of(store.bundledManifest(), null))
             }
             true
@@ -80,9 +91,17 @@ class FoodCatalogSeeder @Inject constructor(
             .use { FoodListJson.decodeFromStream<FoodListDocument>(it) }
         val names = store.open(plan.namesHr.origin, plan.namesHr.file.path)
             .use { FoodListJson.decodeFromStream<FoodNamesDocument>(it) }
+        val products = plan.offProducts?.let { pick ->
+            store.open(pick.origin, pick.file.path).use { FoodListJson.decodeFromStream<OffProductsDocument>(it) }
+        }
         dao.replaceAll(
             foods = foods.foods.values.map { it.toCatalogFood(names.names[it.fdcId.toString()]) },
-            meta = CatalogMeta(foodsVersion = plan.foods.file.version, namesHrVersion = plan.namesHr.file.version),
+            products = products?.products?.map { (code, record) -> record.toCatalogProduct(code) }.orEmpty(),
+            meta = CatalogMeta(
+                foodsVersion = plan.foods.file.version,
+                namesHrVersion = plan.namesHr.file.version,
+                offVersion = plan.offProducts?.file?.version ?: 0,
+            ),
         )
     }
 }
@@ -105,5 +124,21 @@ internal fun FoodRecord.toCatalogFood(nameHr: String?): CatalogFood {
         searchText = FoodSearchText.index(name, hr),
         sortEn = FoodSearchText.normalize(name),
         sortHr = FoodSearchText.normalize(hr ?: name),
+    )
+}
+
+internal fun OffProductRecord.toCatalogProduct(code: String): CatalogProduct {
+    val brand = brands?.split(',')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+    return CatalogProduct(
+        code = code,
+        name = name,
+        brand = brand,
+        quantity = quantity?.takeIf { it.isNotBlank() },
+        kcal = kcal,
+        protein = protein,
+        carbs = carbs,
+        fat = fat,
+        searchText = FoodSearchText.index(name, brand),
+        sort = FoodSearchText.normalize(name),
     )
 }

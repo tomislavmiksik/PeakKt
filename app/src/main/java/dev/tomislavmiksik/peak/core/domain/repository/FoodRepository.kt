@@ -1,19 +1,37 @@
 package dev.tomislavmiksik.peak.core.domain.repository
 
 import androidx.paging.PagingData
+import dev.tomislavmiksik.peak.core.domain.model.BarcodeResult
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
+import dev.tomislavmiksik.peak.core.domain.model.OnlineFoods
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The foods Add food searches (TOM-116). Today that is the built-in USDA catalogue on the phone;
- * remote sources (Open Food Facts, TOM-106) plug in behind this interface without screen changes.
+ * The foods Add food searches (TOM-116): the built-in USDA foods and the offline Open Food Facts
+ * products on the phone, Open Food Facts online for anything missing, and barcodes
+ * (change 0019).
  */
 interface FoodRepository {
 
     /**
-     * Foods matching every typed word as the start of a word in either name, generic foods first;
-     * all foods A–Z when [query] is blank. Sorted by the name shown: Croatian when [croatian].
-     * Waits for the catalogue to be filled on a first start.
+     * Foods matching every typed word as the start of a word in either name, generic USDA foods
+     * first, then Open Food Facts products, then USDA brand entries; everything A–Z when
+     * [query] is blank. Sorted by the name shown: Croatian when [croatian]. Waits for the
+     * catalogue to be filled on a first start.
      */
-    fun search(query: String, croatian: Boolean): Flow<PagingData<FoodItem>>
+    fun search(
+        query: String,
+        croatian: Boolean,
+        source: FoodSourceFilter = FoodSourceFilter.All,
+    ): Flow<PagingData<FoodItem>>
+
+    /** A barcode: linked on this phone, logged before, offline products, then online. */
+    suspend fun lookupBarcode(code: String): BarcodeResult
+
+    /** Open Food Facts' online search for [terms]; one request. */
+    suspend fun searchOnline(terms: String): OnlineFoods
+
+    /** Remembers that [code] is the food [foodId] in Peak's own database. */
+    suspend fun linkBarcode(code: String, foodId: Long)
 }

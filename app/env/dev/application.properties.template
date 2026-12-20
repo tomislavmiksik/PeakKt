@@ -18,3 +18,7 @@ network.timeout=30
 
 # Food list updates (TOM-116): base URL of manifest.json and the food files; empty turns the check off
 food.catalog.url=
+
+# Contact in the User-Agent Peak sends to Open Food Facts (change 0019), for example an e-mail
+# address. Empty: left out.
+off.contact=

@@ -202,19 +202,26 @@ class NutritionRepositoryImpl @Inject constructor(
     /** The food's ID in Peak's own database, copying a catalogue food the first time it is logged. */
     private suspend fun localFoodId(food: FoodItem): Long {
         if (food.origin == FoodOrigin.Custom) return food.id
-        val source = FoodSource.USDA
-        val fdcId = food.id.toString()
-        return foodDao.findBySourceId(source, fdcId)?.id ?: foodDao.insert(
-            Food(
-                name = food.name,
-                nameHr = food.nameHr,
-                kcalPer100g = food.kcalPer100g,
-                proteinPer100g = food.per100g.protein,
-                carbPer100g = food.per100g.carb,
-                fatPer100g = food.per100g.fat,
-                source = source,
-                fdcId = fdcId,
-            ),
+        val existing = when (food.origin) {
+            // An Open Food Facts product is known by its barcode (change 0019).
+            FoodOrigin.OpenFoodFacts -> food.barcode?.let { foodDao.findByBarcode(it) }
+            else -> foodDao.findBySourceId(FoodSource.USDA, food.id.toString())
+        }
+        return existing?.id ?: foodDao.insert(food.toLocalFood())
+    }
+
+    private fun FoodItem.toLocalFood(): Food {
+        val off = origin == FoodOrigin.OpenFoodFacts
+        return Food(
+            name = name,
+            nameHr = nameHr,
+            kcalPer100g = kcalPer100g,
+            proteinPer100g = per100g.protein,
+            carbPer100g = per100g.carb,
+            fatPer100g = per100g.fat,
+            source = if (off) FoodSource.OFF else FoodSource.USDA,
+            fdcId = if (off) null else id.toString(),
+            barcode = barcode,
         )
     }
 

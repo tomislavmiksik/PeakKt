@@ -5,17 +5,23 @@ import androidx.paging.PagingSource
 /** The catalogue table in memory, for what the seeder and updater use; search needs SQLite (instrumented tests). */
 class FakeCatalogFoodDao : CatalogFoodDao {
     val foods = mutableMapOf<Long, CatalogFood>()
+    val products = mutableMapOf<String, CatalogProduct>()
     var meta: CatalogMeta? = null
     var replaceCount = 0
 
-    override fun searchEn(match: String): PagingSource<Int, CatalogFood> = error("Needs SQLite")
-    override fun searchHr(match: String): PagingSource<Int, CatalogFood> = error("Needs SQLite")
-    override fun browseEn(): PagingSource<Int, CatalogFood> = error("Needs SQLite")
-    override fun browseHr(): PagingSource<Int, CatalogFood> = error("Needs SQLite")
+    override fun searchEn(match: String, usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
+    override fun searchHr(match: String, usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
+    override fun browseEn(usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
+    override fun browseHr(usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
     override suspend fun get(fdcId: Long): CatalogFood? = foods[fdcId]
+    override suspend fun product(code: String): CatalogProduct? = products[code]
     override suspend fun count(): Int = foods.size
     override suspend fun meta(): CatalogMeta? = meta
     override suspend fun deleteAll() = foods.clear()
+    override suspend fun deleteAllProducts() = products.clear()
+    override suspend fun insertProducts(products: List<CatalogProduct>) {
+        products.forEach { this.products[it.code] = it }
+    }
     override suspend fun insertAll(foods: List<CatalogFood>) {
         foods.forEach { this.foods[it.fdcId] = it }
     }
@@ -24,10 +30,12 @@ class FakeCatalogFoodDao : CatalogFoodDao {
         this.meta = meta
     }
 
-    override suspend fun replaceAll(foods: List<CatalogFood>, meta: CatalogMeta) {
+    override suspend fun replaceAll(foods: List<CatalogFood>, products: List<CatalogProduct>, meta: CatalogMeta) {
         replaceCount++
         deleteAll()
+        deleteAllProducts()
         insertAll(foods)
+        insertProducts(products)
         setMeta(meta)
     }
 }
@@ -65,6 +73,13 @@ class FakeFoodCatalogStore(
         fun food(fdcId: Long, name: String, kcal: Double = 100.0, extra: String = "") =
             """"$fdcId":{"fdcId":$fdcId,"dataType":"Foundation","name":"$name",""" +
                 """"kcal":$kcal,"protein":10,"carbs":5,"fat":2$extra}"""
+
+        fun offProducts(version: Int, vararg records: String) =
+            """{"version":$version,"products":{${records.joinToString(",")}}}"""
+
+        fun offProduct(code: String, name: String, kcal: Double = 62.0) =
+            """"$code":{"name":"$name","brands":"z bregov, Ljubljanske","kcal":$kcal,""" +
+                """"protein":11,"carbs":4,"fat":0.2}"""
 
         fun names(version: Int, vararg pairs: Pair<Long, String>) =
             """{"version":$version,"names":{${pairs.joinToString(",") { (id, name) -> "\"$id\":\"$name\"" }}}}"""

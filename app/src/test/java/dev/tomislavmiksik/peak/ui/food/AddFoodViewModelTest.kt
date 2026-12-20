@@ -5,12 +5,15 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
+import dev.tomislavmiksik.peak.core.domain.model.BarcodeResult
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
 import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
+import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.domain.model.OnlineFoods
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
@@ -52,12 +55,43 @@ class AddFoodViewModelTest {
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val notices = AddedFoodNotices()
     private val searches = mutableListOf<Pair<String, Boolean>>()
+    private val sources = mutableListOf<FoodSourceFilter>()
+    private val lookups = mutableListOf<String>()
+    private val links = mutableMapOf<String, Long>()
+    private var barcodes: (String) -> BarcodeResult = { BarcodeResult.NotFound(it) }
+    private var online: OnlineFoods = OnlineFoods.Unreachable
+    private val onlineSearches = mutableListOf<String>()
     private val foods = object : FoodRepository {
-        override fun search(query: String, croatian: Boolean): Flow<PagingData<FoodItem>> {
+        override fun search(query: String, croatian: Boolean, source: FoodSourceFilter): Flow<PagingData<FoodItem>> {
             searches += query to croatian
+            sources += source
             return flowOf(PagingData.empty())
         }
+
+        override suspend fun lookupBarcode(code: String): BarcodeResult {
+            lookups += code
+            return barcodes(code)
+        }
+
+        override suspend fun searchOnline(terms: String): OnlineFoods {
+            onlineSearches += terms
+            return online
+        }
+
+        override suspend fun linkBarcode(code: String, foodId: Long) {
+            links[code] = foodId
+        }
     }
+    private val skyr = FoodItem(
+        id = 0,
+        name = "Skyr natur",
+        nameHr = null,
+        origin = FoodOrigin.OpenFoodFacts,
+        kcalPer100g = 62.0,
+        per100g = MacroGrams(protein = 11.0, carb = 4.0, fat = 0.2),
+        barcode = "3850108031454",
+        brand = "z bregov",
+    )
     private val chicken = FoodItem(
         id = 2646170,
         name = "Chicken, breast, boneless, skinless, raw",
@@ -203,13 +237,13 @@ class AddFoodViewModelTest {
         val (viewModel, _) = createViewModel()
         assertTrue(searches.isEmpty())
         viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = true))
-        testScheduler.advanceTimeBy(200)
+        testScheduler.advanceTimeBy(400)
         runCurrent()
         assertEquals(listOf("" to true), searches)
 
         viewModel.trySendAction(AddFoodAction.QueryChange("pile"))
         viewModel.trySendAction(AddFoodAction.QueryChange("pileca"))
-        testScheduler.advanceTimeBy(200)
+        testScheduler.advanceTimeBy(400)
         runCurrent()
         assertEquals(listOf("" to true, "pileca" to true), searches)
 
@@ -217,5 +251,115 @@ class AddFoodViewModelTest {
         runCurrent()
         assertEquals(NutritionTracking.Macros, viewModel.stateFlow.value.tracking)
         assertEquals(BlockSizes.DEFAULT, viewModel.stateFlow.value.sizes)
+    }
+
+    // Change 0019: barcodes, source chips and Open Food Facts online.
+
+    @Test
+    fun `a typed barcode is looked up once it settles and opens the sheet`() = vmTest {
+        barcodes = { BarcodeResult.Found(skyr) }
+        val (viewModel, _) = createViewModel()
+        "3850108031454".indices.forEach { end ->
+            viewModel.trySendAction(AddFoodAction.QueryChange("3850108031454".substring(0, end + 1)))
+        }
+        runCurrent()
+        assertEquals(BarcodeState.Looking("3850108031454"), viewModel.stateFlow.value.barcode)
+        testScheduler.advanceTimeBy(500)
+        runCurrent()
+
+        assertEquals(listOf("3850108031454"), lookups)
+        assertEquals(skyr, viewModel.sheet.food)
+        assertNull(viewModel.stateFlow.value.barcode)
+        assertEquals("", viewModel.stateFlow.value.query)
+    }
+
+    @Test
+    fun `a scanned code is looked up at once, as if typed`() = vmTest {
+        barcodes = { BarcodeResult.Found(skyr) }
+        val (viewModel, events) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.Scan)
+        runCurrent()
+        assertEquals(listOf(AddFoodEvent.OpenScanner), events)
+
+        viewModel.trySendAction(AddFoodAction.Scanned("3850108031454"))
+        runCurrent()
+        assertEquals(listOf("3850108031454"), lookups)
+        assertEquals(skyr, viewModel.sheet.food)
+    }
+
+    @Test
+    fun `digits without a valid check digit are searched as text, not looked up`() {
+        assertTrue(AddFoodViewModel.isBarcode("3850108031454"))
+        assertTrue(AddFoodViewModel.isBarcode("3850999000010"))
+        assertTrue(AddFoodViewModel.isBarcode("96385074"))
+        assertFalse(AddFoodViewModel.isBarcode("3850999000012"))
+        assertFalse(AddFoodViewModel.isBarcode("38501080"))
+        assertFalse(AddFoodViewModel.isBarcode("1234567"))
+        assertFalse(AddFoodViewModel.isBarcode("385010803145a"))
+    }
+
+    @Test
+    fun `an unknown barcode is linked to the food added next`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.Scanned("3850999000010"))
+        runCurrent()
+        assertEquals(BarcodeState.NotFound("3850999000010"), viewModel.stateFlow.value.barcode)
+
+        viewModel.trySendAction(AddFoodAction.LinkBarcode)
+        runCurrent()
+        assertEquals("3850999000010", viewModel.stateFlow.value.linking)
+        assertNull(viewModel.stateFlow.value.barcode)
+        viewModel.trySendAction(AddFoodAction.Pick(chicken))
+        viewModel.trySendAction(AddFoodAction.Add)
+        runCurrent()
+
+        assertEquals(mapOf("3850999000010" to db.foods.value.single().id), links)
+        assertNull(viewModel.stateFlow.value.linking)
+    }
+
+    @Test
+    fun `offline is not "not found", and Retry looks again`() = vmTest {
+        barcodes = { BarcodeResult.Unreachable(it) }
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.Scanned("3850999000010"))
+        runCurrent()
+        assertEquals(BarcodeState.Offline("3850999000010"), viewModel.stateFlow.value.barcode)
+
+        barcodes = { BarcodeResult.NotFound(it) }
+        viewModel.trySendAction(AddFoodAction.BarcodeRetry)
+        runCurrent()
+        assertEquals(BarcodeState.NotFound("3850999000010"), viewModel.stateFlow.value.barcode)
+        assertEquals(2, lookups.size)
+    }
+
+    @Test
+    fun `the source chip filters the search`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = false))
+        testScheduler.advanceTimeBy(400)
+        runCurrent()
+        viewModel.trySendAction(AddFoodAction.SourceChange(FoodSourceFilter.Usda))
+        runCurrent()
+        assertEquals(listOf(FoodSourceFilter.All, FoodSourceFilter.Usda), sources)
+        assertEquals(FoodSourceFilter.Usda, viewModel.stateFlow.value.source)
+    }
+
+    @Test
+    fun `online search runs on a tap, says offline, and resets when the words change`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.QueryChange("skyr"))
+        viewModel.trySendAction(AddFoodAction.SearchOnline)
+        runCurrent()
+        assertEquals(OnlineState.Offline, viewModel.stateFlow.value.online)
+
+        online = OnlineFoods.Found(listOf(skyr))
+        viewModel.trySendAction(AddFoodAction.SearchOnline)
+        runCurrent()
+        assertEquals(OnlineState.Found(listOf(skyr)), viewModel.stateFlow.value.online)
+        assertEquals(listOf("skyr", "skyr"), onlineSearches)
+
+        viewModel.trySendAction(AddFoodAction.QueryChange("skyr natur"))
+        runCurrent()
+        assertNull(viewModel.stateFlow.value.online)
     }
 }

@@ -107,6 +107,9 @@ class FakeNutritionDb {
 
         override suspend fun getById(id: Long): Food? = foods.value.firstOrNull { it.id == id }
 
+        override suspend fun findByBarcode(barcode: String): Food? =
+            foods.value.filter { it.barcode == barcode }.minByOrNull { it.id }
+
         override fun observeFavorites(): Flow<List<Food>> = foods.map { all -> all.filter { it.isFavorite } }
 
         override fun searchByName(query: String): Flow<List<Food>> =

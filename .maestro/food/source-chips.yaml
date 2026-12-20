@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Products and foods with their sources, and the source chips (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+# When: Add food, "skyr natur"
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: skyr natur
+
+# Then: the Open Food Facts product with its brand, source and values
+- extendedWaitUntil:
+    visible: { id: food-row-off-3850108031454-name, text: "Skyr natur" }
+    timeout: 10000
+- assertVisible: { id: food-row-off-3850108031454-source, text: "z bregov · Open Food Facts" }
+- assertVisible: { id: food-row-off-3850108031454-macros, text: "62 kcal · 11 g P · 4 g C · 0 g F per 100 g" }
+- takeScreenshot: source-chips-all
+
+# And: the USDA chip leaves it out, and USDA has nothing for these words
+- tapOn: { id: food-source-usda }
+- extendedWaitUntil:
+    visible: { id: food-no-results-title, text: "No results for “skyr natur”" }
+    timeout: 10000
+- assertNotVisible: { id: food-row-off-3850108031454 }
+- takeScreenshot: source-chips-usda
+
+# And: the Open Food Facts chip brings it back
+- tapOn: { id: food-source-off }
+- extendedWaitUntil:
+    visible: { id: food-row-off-3850108031454 }
+    timeout: 10000
+
+# And: the footer credits both sources
+- scrollUntilVisible:
+    element: { id: food-attribution }
+- assertVisible: { id: food-attribution, text: "Data: USDA FoodData Central · Open Food Facts \\(ODbL\\)" }

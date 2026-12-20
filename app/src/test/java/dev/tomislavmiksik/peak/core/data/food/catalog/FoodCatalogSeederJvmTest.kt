@@ -112,8 +112,21 @@ class FoodCatalogSeederJvmTest {
         // The manifest the app reads first names these files and versions.
         val manifest = FoodListJson.decodeFromString<FoodListManifest>(File(assets, "manifest.json").readText())
         assertEquals(
-            FoodListManifest(FoodListFile(1, "usda-foods.json"), FoodListFile(1, "usda-foods-hr.json")),
+            FoodListManifest(
+                FoodListFile(1, "usda-foods.json"),
+                FoodListFile(1, "usda-foods-hr.json"),
+                FoodListFile(1, "off-products.json"),
+            ),
             manifest,
         )
+
+        // The offline Open Food Facts products (change 0019), with the flows' Skyr.
+        val products = FoodListJson.decodeFromString<OffProductsDocument>(File(assets, "off-products.json").readText())
+        assertEquals(14273, products.products.size)
+        val skyr = products.products.getValue("3850108031454").toCatalogProduct("3850108031454")
+        assertEquals("Skyr natur", skyr.name)
+        assertEquals("z bregov", skyr.brand)
+        assertEquals(62.0, skyr.kcal, 1e-9)
+        assertTrue(products.products.keys.all { it.all(Char::isDigit) })
     }
 }
