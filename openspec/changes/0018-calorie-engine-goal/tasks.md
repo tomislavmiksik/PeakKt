@@ -30,8 +30,8 @@ rest as recommended). Groups follow the commit order.
 
 - [x] 4.1 (D1) AGENTS.md: record that change 0018 carries TOM-121 with TOM-122, TOM-123 and TOM-124
 - [x] 4.2 Add lines to CHANGELOG.md under Unreleased, for the people who use the app, ending with TOM-121 (and TOM-122, TOM-123, TOM-124)
-- [ ] 4.3 `./gradlew testDevDebugUnitTest detekt lintDevDebug` and the instrumented `MigrationTest` pass (JDK 21); `./gradlew --stop` afterwards
-- [ ] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554 under the shared lock, `APP_ID=dev.coralforge.peak`); `no-health-connect` flow per AGENTS.md if emulator-5556 is free, else listed as not run; link the report under Notes
+- [x] 4.3 `./gradlew testDevDebugUnitTest detekt lintDevDebug` and the instrumented `MigrationTest` pass (JDK 21); `./gradlew --stop` afterwards
+- [x] 4.4 Verify on Android with the verify-change skill (`prodRelease` on emulator-5554 under the shared lock, `APP_ID=dev.coralforge.peak`); `no-health-connect` flow per AGENTS.md if emulator-5556 is free, else listed as not run; link the report under Notes
 
 ## Workflow follow-up
 
@@ -46,3 +46,4 @@ rest as recommended). Groups follow the commit order.
 - 2026-12-19: 1.3b's tests went into `NutritionTodayViewModelTest` (real repository over the in-memory tables) and `HomeViewModelTest` (the card in both modes) rather than `NutritionRepositoryImplTest` and `HomeModelsTest`. Typed weights go to Peak's weigh-ins; writing them to Health Connect is the Progress change's sync (0017).
 - 2026-12-19: First flow run: the radio cards and pace chips report `checked`, not `selected`, to Maestro (Compose maps Role.RadioButton that way); the body fat toggle's test ID was renamed `about-you-composition-toggle` so it no longer starts with the field's ID; in Calories and macros My regimen shows grams ("175 g P").
 
+- 2026-12-20: Verified on emulator-5554 on the final commits: 69 of 69 flows and MigrationTest 5 of 5 pass. `health-connect-missing` on emulator-5556 not run (no other emulators, Tomislav); open. Report: `.agents/runs/0018-calorie-engine-goal/report.md`. Profile's flows and the profile spec delta follow About you's saved height and weigh-in.
