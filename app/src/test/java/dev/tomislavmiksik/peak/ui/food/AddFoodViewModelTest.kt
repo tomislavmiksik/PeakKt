@@ -237,13 +237,13 @@ class AddFoodViewModelTest {
         val (viewModel, _) = createViewModel()
         assertTrue(searches.isEmpty())
         viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = true))
-        testScheduler.advanceTimeBy(200)
+        testScheduler.advanceTimeBy(400)
         runCurrent()
         assertEquals(listOf("" to true), searches)
 
         viewModel.trySendAction(AddFoodAction.QueryChange("pile"))
         viewModel.trySendAction(AddFoodAction.QueryChange("pileca"))
-        testScheduler.advanceTimeBy(200)
+        testScheduler.advanceTimeBy(400)
         runCurrent()
         assertEquals(listOf("" to true, "pileca" to true), searches)
 
@@ -336,7 +336,7 @@ class AddFoodViewModelTest {
     fun `the source chip filters the search`() = vmTest {
         val (viewModel, _) = createViewModel()
         viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = false))
-        testScheduler.advanceTimeBy(200)
+        testScheduler.advanceTimeBy(400)
         runCurrent()
         viewModel.trySendAction(AddFoodAction.SourceChange(FoodSourceFilter.Usda))
         runCurrent()

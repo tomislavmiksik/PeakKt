@@ -218,7 +218,10 @@ class AddFoodViewModel @Inject constructor(
     companion object {
         /** The route's argument name (see `AddFoodRoute`). */
         const val FROM_NUTRITION = "fromNutrition"
-        private const val SEARCH_DEBOUNCE_MS = 150L
+        // Long enough that typing a word runs one search, not one per letter: with the Open Food
+        // Facts products each search sorts both sources, and a queue of them made a slow phone
+        // show the old list for over 10 s (run 0019-run2).
+        private const val SEARCH_DEBOUNCE_MS = 350L
         private const val GRAMS_DIGITS = 4
         private const val BARCODE_SETTLE_MS = 400L
         private val BARCODE = Regex("\\d{8,14}")
