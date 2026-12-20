@@ -8,8 +8,9 @@ tags: [onboarding]
     id: onboarding-calc-kcal
     text: "1700"
 
-# When: the calories are cleared
-- tapOn:
+# When: the calories are cleared (double tap selects the number: a single tap can leave the
+# cursor mid-number, and the backspaces then miss the digits after it)
+- doubleTapOn:
     id: onboarding-calc-kcal
 - eraseText: 5
 - hideKeyboard
