@@ -1,25 +1,28 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
-# Scenario: First day shows the empty state (progress)
-# Given: a fresh install, Health Connect denied, so Peak holds nothing
+# Scenario: Progress opens on About you's weigh-in (progress)
+# Given: a fresh install that finished onboarding with Health Connect denied, About you's weight
+# 94.1 kg, so Peak holds that one weigh-in (TOM-121, Tomislav 2026-12-20)
 - runFlow: ../_peak/start-on-progress-offline.yaml
 
-# Then: the first-day state with both buttons
-- assertVisible: { id: empty-state-title, text: "Your progress starts here" }
-- assertVisible: { id: empty-state-primary, containsDescendants: [ { text: "Log first weigh-in" } ] }
-- assertVisible: { id: empty-state-secondary, containsDescendants: [ { text: "Add measurements" } ] }
-- assertNotVisible: { id: progress-new-measurement }
-- takeScreenshot: progress-first-day
+# Then: the weight card with 94.1 kg from Peak, not the first-day state
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertNotVisible: { id: progress-weight-source }
+- assertNotVisible: { id: empty-state-title }
+- assertVisible: { id: progress-new-measurement }
+- takeScreenshot: progress-about-you-weigh-in
 
-# When: Log first weigh-in -> the sheet, Today, weight empty
-- tapOn: { id: empty-state-primary }
+# When: New measurement -> the sheet, Today, weight empty with "last 94.1 kg" under it
+- tapOn: { id: progress-new-measurement }
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
 - assertVisible: { id: measurement-date, text: "Today" }
 - assertNotVisible: { id: measurement-weight, text: ".+" }
-- assertNotVisible: { id: measurement-weight-hint }
+- assertVisible: { id: measurement-weight-hint, text: "last 94.1 kg" }
 # The weight field takes focus; the keyboard covers the rest of the sheet.
 - hideKeyboard
 - scrollUntilVisible:
@@ -28,20 +31,28 @@ tags: [progress]
 - assertVisible: { id: measurement-save, enabled: false }
 - takeScreenshot: progress-sheet-empty
 
-# And: + fills 70.0, Save enabled
+# And: + fills the last weigh-in, 94.1, Save enabled
 - scrollUntilVisible:
     element: { id: measurement-weight-plus }
     direction: UP
 - tapOn: { id: measurement-weight-plus }
-- assertVisible: { id: measurement-weight, text: "70.0" }
+- assertVisible: { id: measurement-weight, text: "94.1" }
 # (no hideKeyboard: + doesn't open the keyboard, and without one it would press Back)
 - scrollUntilVisible:
     element: { id: measurement-save }
 - assertVisible: { id: measurement-save, enabled: true }
 
-# When: Cancel -> the first-day state again, nothing saved
+# When: Cancel -> the same weight card, nothing saved
 - tapOn: { id: measurement-cancel }
 - extendedWaitUntil:
     notVisible: { id: measurement-sheet }
     timeout: 10000
-- assertVisible: { id: empty-state-title, text: "Your progress starts here" }
+- assertVisible: { id: progress-weight-average, text: "94.1 kg" }
+- assertNotVisible: { id: empty-state-title }
+
+# And: Home's weight card reads the same weigh-in
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-weight-value }
+    centerElement: true
+- assertVisible: { id: home-weight-value, text: "94.1 kg" }

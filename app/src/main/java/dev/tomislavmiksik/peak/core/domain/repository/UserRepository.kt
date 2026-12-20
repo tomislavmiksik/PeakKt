@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -24,6 +25,9 @@ interface UserRepository {
 
     /** Name, height, birth year and sex; they stay in Peak (TOM-114). */
     suspend fun saveProfile(details: ProfileDetails)
+
+    /** About you and Your goal (TOM-121 to TOM-123); keeps the name and the other goals. */
+    suspend fun saveEnergyProfile(profile: EnergyProfile)
 
     suspend fun setStepGoal(steps: Int)
 

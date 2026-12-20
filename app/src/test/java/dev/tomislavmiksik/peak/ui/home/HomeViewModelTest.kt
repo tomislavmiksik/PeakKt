@@ -306,9 +306,18 @@ class HomeViewModelTest {
         assertEquals(170, card.estimateKcal)
         assertEquals(1670, card.targetKcal)
 
+        // With the goal's kcal stored for today, Calories and macros counts down from it (TOM-124).
+        nutrition.day.value = nutrition.day.value!!.copy(
+            targets = BlockTargets(4, 5, 5, BlockSizes.DEFAULT, kcal = 2180),
+        )
+        advanceUntilIdle()
+        assertEquals(2180, viewModel.stateFlow.value.nutrition?.targetKcal)
+
         preferences.setTracking(NutritionTracking.Blocks)
         advanceUntilIdle()
         assertEquals(NutritionTracking.Blocks, viewModel.stateFlow.value.nutrition?.tracking)
+        // Blocks keep the blocks' own kcal.
+        assertEquals(1670, viewModel.stateFlow.value.nutrition?.targetKcal)
     }
 
     @Test

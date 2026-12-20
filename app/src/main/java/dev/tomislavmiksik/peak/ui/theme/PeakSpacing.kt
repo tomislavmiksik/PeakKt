@@ -33,4 +33,10 @@ object PeakSpacing {
 
     /** 48dp: minimum height of anything tappable. Never go below 44dp. */
     val touchTarget = 48.dp
+
+    /** 1dp: the outline of a card that can be picked but isn't. */
+    val outline = 1.dp
+
+    /** 2dp: the primary outline of a picked card or chip (TOM-122, TOM-123). */
+    val selectedOutline = 2.dp
 }

@@ -1,0 +1,80 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The goal's kcal is the target in Calories and macros, the blocks' in Blocks (nutrition)
+# Onboarding with the sample person and Lose weight on Standard: Training saved with 2180 kcal
+# and 6 / 6 / 6 blocks (2140 kcal in blocks).
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+- tapOn:
+    id: goal-continue
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-save
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+
+# When: Nutrition on a Training day, in Blocks
+- tapOn:
+    id: nav-nutrition
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: nutrition-day-chip-label
+        text: "Rest day"
+    commands:
+      - tapOn:
+          id: nutrition-day-chip
+      - tapOn:
+          id: nutrition-daytype-option-training
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Training day" }
+    timeout: 5000
+
+# Then: Blocks show the blocks' kcal, ~0 / 2140
+- assertVisible: { id: nutrition-estimate, text: "~0 / 2140 kcal.*" }
+- takeScreenshot: macros-goal-target-blocks
+
+# And: Calories and macros shows the goal's 2180
+- runFlow: ../_peak/use-macros.yaml
+- assertVisible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "2180 kcal to go" }
+- takeScreenshot: macros-goal-target-macros
+
+# And: Training's protein raised to 7 in My regimen, the blocks' kcal: ~0 / 2250
+- runFlow: ../_peak/open-my-regimen.yaml
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-save }
+    timeout: 5000
+- assertVisible: { id: daytype-sheet-protein-count, text: "6" }
+- tapOn: { id: daytype-sheet-protein-plus }
+- assertVisible: { id: daytype-sheet-protein-count, text: "7" }
+- tapOn: { id: daytype-sheet-save }
+# In Calories and macros the card shows grams: 7 blocks are 175 g
+- extendedWaitUntil:
+    visible: { id: regimen-daytype-training-protein, text: "175 g P" }
+    timeout: 5000
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~2250 kcal" }
+- tapOn: { id: regimen-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-kcal, text: "~0 / 2250 kcal" }
+    timeout: 5000
+- takeScreenshot: macros-goal-target-hand-set

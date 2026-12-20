@@ -179,6 +179,7 @@ private fun DayType.targetFor(date: LocalDate, sizes: BlockSizes) = DailyTarget(
     proteinBlockGrams = sizes.proteinGrams,
     carbBlockGrams = sizes.carbGrams,
     fatBlockGrams = sizes.fatGrams,
+    kcal = calcKcal,
 )
 
 private fun DailyTarget.toBlockTargets() = BlockTargets(
@@ -186,5 +187,6 @@ private fun DailyTarget.toBlockTargets() = BlockTargets(
     carb = carbBlocks,
     fat = fatBlocks,
     sizes = BlockSizes(proteinBlockGrams, carbBlockGrams, fatBlockGrams),
+    kcal = kcal,
 )
 

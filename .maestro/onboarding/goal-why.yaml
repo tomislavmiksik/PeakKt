@@ -1,0 +1,126 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Why this number names the formula and shows each step (onboarding)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+
+# When: Why this number?
+- scrollUntilVisible:
+    element:
+      id: goal-why
+- tapOn:
+    id: goal-why
+
+# Then: Mifflin–St Jeor, at rest 1,980, × 1.375 2,730, − 550 2,180
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~2,180 kcal?" }
+    timeout: 5000
+- assertVisible: { id: goal-why-text, text: ".*Mifflin–St Jeor formula.*" }
+- assertVisible: { id: goal-why-row-0-label, text: "At rest" }
+- assertVisible: { id: goal-why-row-0-value, text: "1,980 kcal" }
+- assertVisible: { id: goal-why-row-1-label, text: "× 1.375 · On my feet" }
+- assertVisible: { id: goal-why-row-1-value, text: "2,730 kcal" }
+- assertVisible: { id: goal-why-row-2-label, text: "− 550 · Standard pace" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,180 kcal" }
+- takeScreenshot: goal-why-mifflin
+- tapOn:
+    id: goal-why-close
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+
+# And: Training 3–5× a week, Maintain: Ten Haaf, at rest 2,230, × 1.55 3,460
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Back
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-training
+- tapOn:
+    id: about-you-activity-training
+- tapOn:
+    id: about-you-next
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- tapOn:
+    id: goal-card-maintain
+- scrollUntilVisible:
+    element:
+      id: goal-why
+- tapOn:
+    id: goal-why
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~3,460 kcal?" }
+    timeout: 5000
+- assertVisible: { id: goal-why-text, text: ".*Ten Haaf formula.*" }
+- assertVisible: { id: goal-why-row-0-value, text: "2,230 kcal" }
+- assertVisible: { id: goal-why-row-1-label, text: "× 1.55 · Training 3–5× a week" }
+- assertVisible: { id: goal-why-row-1-value, text: "3,460 kcal" }
+- takeScreenshot: goal-why-ten-haaf
+- tapOn:
+    id: goal-why-close
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+
+# And: On my feet with body fat 21.8: lean mass (Cunningham), at rest 2,120, Maintain ~2,910
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Back
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-on-feet
+- tapOn:
+    id: about-you-activity-on-feet
+- scrollUntilVisible:
+    element:
+      id: about-you-composition-toggle
+- tapOn:
+    id: about-you-composition-toggle
+- scrollUntilVisible:
+    element:
+      id: about-you-body-fat
+    centerElement: true
+- tapOn:
+    id: about-you-body-fat
+- eraseText: 6
+- inputText: "21.8"
+- hideKeyboard
+- tapOn:
+    id: about-you-next
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- assertVisible: { id: goal-kcal-maintain, text: "~2,910" }
+- scrollUntilVisible:
+    element:
+      id: goal-why
+- tapOn:
+    id: goal-why
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~2,910 kcal?" }
+    timeout: 5000
+- assertVisible: { id: goal-why-text, text: ".*lean mass, with the Cunningham formula.*" }
+- assertVisible: { id: goal-why-row-0-value, text: "2,120 kcal" }
+- takeScreenshot: goal-why-cunningham

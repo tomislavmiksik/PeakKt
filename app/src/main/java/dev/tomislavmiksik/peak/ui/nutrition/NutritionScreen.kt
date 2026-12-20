@@ -330,7 +330,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             NutritionTracking.Macros -> MacrosCard(
                 rows = content.rows,
                 estimateKcal = content.estimateKcal,
-                targetKcal = content.targetKcal,
+                targetKcal = content.macrosTargetKcal,
                 onAdjust = onAdjust,
                 modifier = horizontal,
             )

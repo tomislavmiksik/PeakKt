@@ -1,0 +1,107 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Save and start keeps the profile, and Nutrition counts down from the goal (onboarding)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title }
+    timeout: 5000
+
+# When: Save and start, Calories and macros, Nutrition on a Training day
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-save
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- runFlow: ../_peak/use-macros.yaml
+- runFlow:
+    when:
+      visible:
+        id: nutrition-day-chip-label
+        text: "Rest day"
+    commands:
+      - tapOn:
+          id: nutrition-day-chip
+      - tapOn:
+          id: nutrition-daytype-option-training
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Training day" }
+    timeout: 5000
+
+# Then: Macros today counts down from 2180
+- assertVisible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "2180 kcal to go" }
+- takeScreenshot: save-from-goal-nutrition
+
+# And: Profile shows 186 cm · 94.1 kg; Edit profile shows Male and this year − 25
+- tapOn:
+    id: nav-home
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "186 cm · 94.1 kg.*" }
+    timeout: 10000
+- tapOn:
+    id: profile-edit
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- assertVisible: { id: edit-profile-sex-0, selected: true }
+- assertVisible: { id: edit-profile-birth-year, text: "${new Date().getFullYear() - 25}" }
+- takeScreenshot: save-from-goal-profile
+- tapOn:
+    id: edit-profile-cancel
+
+# And: after a restart, the same holds
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn:
+    id: nav-nutrition
+- runFlow:
+    when:
+      visible:
+        id: nutrition-day-chip-label
+        text: "Rest day"
+    commands:
+      - tapOn:
+          id: nutrition-day-chip
+      - tapOn:
+          id: nutrition-daytype-option-training
+- extendedWaitUntil:
+    visible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+    timeout: 10000
+- tapOn:
+    id: nav-home
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "186 cm · 94.1 kg.*" }
+    timeout: 10000
+- tapOn:
+    id: profile-edit
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- assertVisible: { id: edit-profile-sex-0, selected: true }
+- assertVisible: { id: edit-profile-birth-year, text: "${new Date().getFullYear() - 25}" }
+- takeScreenshot: save-from-goal-relaunch

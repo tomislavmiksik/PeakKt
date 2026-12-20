@@ -2,17 +2,8 @@ appId: ${APP_ID}
 tags: [onboarding]
 ---
 # Scenario: Manual opens My regimen, and Back returns to step 2 (onboarding)
-# Expects no stored data (clearState). Later skips Health Connect.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: onboarding-title
-    timeout: 15000
-- tapOn:
-    id: onboarding-next
-- tapOn:
-    id: onboarding-hc-later
+# Expects no stored data (clearState). The helper goes through About you and Your goal to 1700 kcal.
+- runFlow: ../_peak/to-calculator.yaml
 
 # Given: Training day at 2000 kcal
 - tapOn:
@@ -45,7 +36,7 @@ tags: [onboarding]
 - assertNotVisible: { id: nav-nutrition }
 - takeScreenshot: calculator-manual-my-regimen
 
-# And: Back returns to step 2, still at 2000 kcal
+# And: Back returns to the calculator (step 4), still at 2000 kcal
 - runFlow:
     file: ../_shared/go-back.yaml
     env:

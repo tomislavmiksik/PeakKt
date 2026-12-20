@@ -2,21 +2,12 @@ appId: ${APP_ID}
 tags: [onboarding]
 ---
 # Scenario: 1700 kcal suggests 4, 5 and 5 blocks, and the suggestion follows the calories (onboarding)
-# Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g. Later
-# skips Health Connect, so permissions don't matter.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: onboarding-title
-    timeout: 15000
-- tapOn:
-    id: onboarding-next
-- tapOn:
-    id: onboarding-hc-later
-- assertVisible: "Step 2 of 2"
+# Expects no stored data (clearState) and the default block sizes 25 / 30 / 10 g. The helper
+# goes through About you and Your goal (Maintain) and sets both day types to 1700 kcal.
+- runFlow: ../_peak/to-calculator.yaml
+- assertVisible: "Step 4 of 4"
 
-# Given: Training day with the starting 1700 kcal, and no protein field any more
+# Given: Training day at 1700 kcal, and no protein field any more
 - assertVisible:
     id: onboarding-calc-kcal
     text: "1700"

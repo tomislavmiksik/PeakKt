@@ -146,6 +146,8 @@ class NutritionTodayViewModelTest {
         assertEquals(listOf(25.0, 15.0, 0.0), day.rows.map { it.eatenGrams })
         assertEquals(180, day.estimateKcal)
         assertEquals(1670, day.targetKcal)
+        // Calories and macros counts down from the day type's saved kcal, not the blocks' (TOM-124).
+        assertEquals(1700, day.macrosTargetKcal)
         assertEquals(mapOf(Macro.Protein to 25.0, Macro.Carb to 15.0, Macro.Fat to 0.0), day.logged?.grams)
         assertEquals(
             listOf(25.0, 15.0),
@@ -328,5 +330,21 @@ class NutritionTodayViewModelTest {
         runCurrent()
 
         assertEquals(LocalTime.of(17, 30), viewModel.stateFlow.value.lastMeal)
+    }
+
+    @Test
+    fun `the macros target follows the day type's saved kcal, and the blocks' kcal without one`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        assertEquals(1700, viewModel.loaded.macrosTargetKcal)
+
+        viewModel.trySendAction(NutritionAction.PickDayType(DayType.REST))
+        runCurrent()
+        assertEquals(1500, viewModel.loaded.macrosTargetKcal)
+
+        // Blocks set by hand in My regimen clear the saved kcal: the blocks' kcal is the target.
+        db.dayTypes.value = db.dayTypes.value.map { if (it.id == DayType.TRAINING) it.copy(calcKcal = null) else it }
+        viewModel.trySendAction(NutritionAction.PickDayType(DayType.TRAINING))
+        runCurrent()
+        assertEquals(1670, viewModel.loaded.macrosTargetKcal)
     }
 }

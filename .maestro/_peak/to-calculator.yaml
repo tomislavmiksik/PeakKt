@@ -1,0 +1,55 @@
+# Fresh install, through About you (the sample person, On my feet) and Your goal (Maintain),
+# to the calculator (step 4), with Training day and Rest day both changed to 1700 kcal and
+# Training day selected: the calculator's flows start from the same numbers as before the
+# goal steps came in (change 0018). Later skips Health Connect, so permissions don't matter.
+# Usage in a flow:
+#   - runFlow: ../_peak/to-calculator.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-calc-title
+    timeout: 5000
+
+# Rest day: 1700 kcal
+- tapOn:
+    id: onboarding-calc-tab-1
+# Double tap selects the whole number: a single tap can leave the cursor mid-number.
+- doubleTapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1700"
+- hideKeyboard
+# Training day: 1700 kcal
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-tab-0
+    direction: UP
+- tapOn:
+    id: onboarding-calc-tab-0
+# Double tap selects the whole number: a single tap can leave the cursor mid-number.
+- doubleTapOn:
+    id: onboarding-calc-kcal
+- eraseText: 5
+- inputText: "1700"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: onboarding-calc-kcal
+    direction: UP

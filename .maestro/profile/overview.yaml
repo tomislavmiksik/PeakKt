@@ -3,13 +3,14 @@ tags: [profile]
 ---
 # Scenario: A new install's Profile shows the defaults (profile)
 # Also checks the units scenario "A new install uses kg, cm and km" (units).
+# Onboarding saved the sample person (186 cm, 94.1 kg) from About you (change 0018).
 # Expects VERSION_NAME 1.0.0 and a local build (build number 1), as prodRelease is built here.
 - runFlow: ../_peak/open-profile-offline.yaml
 
-# Then: the header card asks for the details
+# Then: the header card asks for the name and shows About you's height and weight
 - assertVisible: { id: header-title, text: "Profile and settings" }
 - assertVisible: { id: profile-name, text: "Add your name" }
-- assertVisible: { id: profile-summary, text: "Add your height and goal" }
+- assertVisible: { id: profile-summary, text: "186 cm · 94.1 kg" }
 - takeScreenshot: profile-overview-top
 
 # And: Goals shows the defaults

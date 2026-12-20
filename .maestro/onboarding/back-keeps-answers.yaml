@@ -1,0 +1,69 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Back keeps the answers on About you and Your goal (onboarding)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+- tapOn:
+    id: goal-pace-gentle
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title }
+    timeout: 5000
+
+# When: Back
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Back
+
+# Then: Your goal, Lose weight on Gentle, ~2,450
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- assertVisible: { id: goal-card-lose, checked: true }
+- assertVisible: { id: goal-pace-gentle, checked: true }
+- assertVisible: { id: goal-kcal-lose, text: "~2,450" }
+- takeScreenshot: back-keeps-answers-goal
+
+# And: Back again, About you with the answers
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Back
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 5000
+- assertVisible: { id: about-you-sex-0, selected: true }
+- assertVisible: { id: about-you-age, text: "25" }
+- assertVisible: { id: about-you-height, text: "186" }
+- assertVisible: { id: about-you-weight, text: "94.1" }
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-on-feet
+- assertVisible: { id: about-you-activity-on-feet, checked: true }
+- takeScreenshot: back-keeps-answers-about-you
+
+# And: Next and Continue lead back to the calculator at 2450
+- tapOn:
+    id: about-you-next
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-kcal, text: "2450" }
+    timeout: 5000

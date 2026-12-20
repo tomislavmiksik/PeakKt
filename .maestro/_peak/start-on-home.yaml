@@ -1,9 +1,11 @@
-# Fresh install, through onboarding, to Home: Next, Later, then Save and start with the
-# calculator's starting values.
+# Fresh install, through onboarding, to Home: Next, Later, the sample person on About you,
+# Maintain on Your goal, then Save and start with the calculator's starting values.
 # launchApp grants every permission the app declares by default, Health Connect's included,
 # so Home shows as connected. Later skips Health Connect's permission screen.
+# KEEP_WEIGHT: "true" leaves About you's weight as Peak pre-filled it (see about-you-sample.yaml).
 # Usage in a flow:
 #   - runFlow: ../_peak/start-on-home.yaml
+#   - runFlow: { file: ../_peak/start-on-home.yaml, env: { KEEP_WEIGHT: "true" } }
 appId: ${APP_ID}
 tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
 ---
@@ -17,6 +19,14 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
     id: onboarding-next
 - tapOn:
     id: onboarding-hc-later
+- runFlow:
+    file: about-you-sample.yaml
+    env:
+      KEEP_WEIGHT: ${KEEP_WEIGHT || 'false'}
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
 - tapOn:
     id: onboarding-calc-save
 - extendedWaitUntil:

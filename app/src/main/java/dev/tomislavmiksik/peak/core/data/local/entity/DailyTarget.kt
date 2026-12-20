@@ -34,4 +34,9 @@ data class DailyTarget(
     val proteinBlockGrams: Int,
     val carbBlockGrams: Int,
     val fatBlockGrams: Int,
+    /**
+     * The kcal the day type was saved with from the calculator (its `calcKcal`), the day's
+     * target in Calories and macros; null when the blocks were set by hand (TOM-121).
+     */
+    val kcal: Int? = null,
 )

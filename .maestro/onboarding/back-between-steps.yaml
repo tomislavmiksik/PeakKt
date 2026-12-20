@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags: [onboarding]
 ---
 # Scenario: Back from step 2 returns to step 1, then Welcome (onboarding)
+# Step 2 is About you now (change 0018).
 # Expects no stored data (clearState). Later skips Health Connect.
 - launchApp:
     clearState: true
@@ -13,8 +14,11 @@ tags: [onboarding]
     id: onboarding-next
 - tapOn:
     id: onboarding-hc-later
-- assertVisible:
-    id: onboarding-calc-title
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 10000
+- assertVisible: "Step 2 of 4"
 
 # When: Back, then step 1
 - runFlow:
@@ -25,7 +29,7 @@ tags: [onboarding]
     id: onboarding-hc-title
     text: "Connect to Health Connect"
 - assertNotVisible:
-    id: onboarding-calc-title
+    id: about-you-title
 - takeScreenshot: back-between-steps-step-one
 
 # And: Back again, Welcome

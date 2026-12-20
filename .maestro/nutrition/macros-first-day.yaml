@@ -7,8 +7,8 @@ tags: [nutrition]
 
 - assertVisible: { id: nutrition-day-chip-label, text: "Training day" }
 - assertVisible: { id: nutrition-macros-title, text: "Macros today" }
-- assertVisible: { id: nutrition-kcal, text: "~0 / 1670 kcal" }
-- assertVisible: { id: nutrition-kcal-left, text: "1670 kcal to go" }
+- assertVisible: { id: nutrition-kcal, text: "~0 / 1700 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1700 kcal to go" }
 - assertVisible: { id: nutrition-protein-count, text: "0 / 100 g" }
 - assertVisible: { id: nutrition-protein-left, text: "100 g to go" }
 - assertVisible: { id: nutrition-carb-count, text: "0 / 150 g" }

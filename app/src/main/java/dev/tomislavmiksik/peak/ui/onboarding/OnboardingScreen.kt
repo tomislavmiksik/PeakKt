@@ -49,7 +49,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
-internal const val STEP_COUNT = 2
+internal const val STEP_COUNT = 4
 
 /** Onboarding's big buttons: 52 dp tall at the default text size, from padding around the label. */
 internal val onboardingButtonPadding = PaddingValues(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg)
@@ -106,6 +106,8 @@ fun OnboardingScreen(
         when (state.step) {
             OnboardingStep.Welcome -> WelcomeStep(onAction)
             OnboardingStep.HealthConnect -> HealthConnectStep(state, onAction)
+            OnboardingStep.AboutYou -> AboutYouStep(state, onAction)
+            OnboardingStep.Goal -> GoalStep(state, onAction)
             OnboardingStep.Calculator -> CalculatorStep(state, onAction)
         }
     }
@@ -198,7 +200,7 @@ private fun WelcomeStep(onAction: (OnboardingAction) -> Unit) {
     }
 }
 
-/** The progress bar of steps 1 and 2: one segment per step, filled up to [step]. */
+/** The progress bar of steps 1 to 4: one segment per step, filled up to [step]. */
 @Composable
 private fun StepProgress(step: Int) {
     Row(
@@ -226,11 +228,14 @@ private fun StepProgress(step: Int) {
     }
 }
 
-/** Illustration, "Step n of 2", title and body: the top of steps 1 and 2's scrolling content. */
+/**
+ * Illustration (when there is one), "Step n of 4", title and body: the top of each step's
+ * scrolling content.
+ */
 @Composable
 internal fun StepHeader(
     step: Int,
-    @DrawableRes illustration: Int,
+    @DrawableRes illustration: Int?,
     title: String,
     body: String,
     titleTestTag: String,
@@ -239,21 +244,24 @@ internal fun StepHeader(
         modifier = Modifier.padding(horizontal = PeakSpacing.xl),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
-        Image(
-            painter = painterResource(illustration),
-            // Decorative: the title and body next to it say what the step is about.
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = PeakSpacing.sm)
-                // A share of the width: 200 × 140 dp on a 411 dp phone.
-                .fillMaxWidth(STEP_ILLUSTRATION_FRACTION)
-                .aspectRatio(STEP_ILLUSTRATION_ASPECT_RATIO),
-        )
+        if (illustration != null) {
+            Image(
+                painter = painterResource(illustration),
+                // Decorative: the title and body next to it say what the step is about.
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = PeakSpacing.sm)
+                    // A share of the width: 200 × 140 dp on a 411 dp phone.
+                    .fillMaxWidth(STEP_ILLUSTRATION_FRACTION)
+                    .aspectRatio(STEP_ILLUSTRATION_ASPECT_RATIO),
+            )
+        }
         Text(
             text = stringResource(R.string.onboarding_step, step, STEP_COUNT),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("onboarding-step"),
         )
         Text(
             text = title,

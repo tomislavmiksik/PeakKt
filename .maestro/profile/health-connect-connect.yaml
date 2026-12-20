@@ -14,6 +14,11 @@ tags: [profile]
     id: onboarding-next
 - tapOn:
     id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
 - tapOn:
     id: onboarding-calc-save
 - extendedWaitUntil:

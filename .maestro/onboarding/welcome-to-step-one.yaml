@@ -19,13 +19,13 @@ tags: [onboarding]
       id: onboarding-next
 - assertNotVisible: { id: onboarding-skip }
 - assertNotVisible: { text: "Skip" }
-- assertNotVisible: { text: "Step 1 of 3" }
+- assertNotVisible: { text: "Step 1 of .*" }
 - takeScreenshot: welcome-to-step-one-welcome
 
 # And: Get started opens step 1 with the five rows, Connect and Later
 - tapOn:
     id: onboarding-next
-- assertVisible: "Step 1 of 2"
+- assertVisible: "Step 1 of 4"
 - assertVisible:
     id: onboarding-hc-title
     text: "Connect to Health Connect"

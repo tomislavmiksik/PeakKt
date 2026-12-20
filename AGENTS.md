@@ -51,6 +51,10 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-19: Change 0018 (Calorie engine and goal onboarding) carries TOM-121 with TOM-122
+  (About you), TOM-123 (Your goal) and TOM-124 (calculator from the goal) in one change and
+  one PR, because the engine has no use without the screens and the screens need its numbers.
+  (Tomislav.)
 - 2026-12-19: The app ID is `dev.coralforge.peak` (dev and staging add `.dev`, `.staging`),
   the package name of the Google Play app, which Play never lets change. The Kotlin
   `namespace` stays `dev.tomislavmiksik.peak`. (Tomislav, TOM-142.)

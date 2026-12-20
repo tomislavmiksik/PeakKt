@@ -14,7 +14,8 @@ tags: [progress]
 - tapOn: { id: nav-progress }
 
 # When: weight 207.5, waist 38.5, Save
-- tapOn: { id: empty-state-primary }
+# About you's weigh-in is already there, so New measurement is the floating button.
+- tapOn: { id: progress-new-measurement }
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000

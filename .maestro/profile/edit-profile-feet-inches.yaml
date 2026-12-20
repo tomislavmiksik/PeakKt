@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags: [profile]
 ---
 # Scenario: Height in feet and inches (profile)
+# About you saved 186 cm and 94.1 kg (change 0018): the fields are cleared first.
 - runFlow: ../_peak/open-profile-offline.yaml
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }
 
@@ -14,9 +15,11 @@ tags: [profile]
     id: profile-edit
 - tapOn:
     id: edit-profile-height-feet
+- eraseText: 3
 - inputText: "5"
 - tapOn:
     id: edit-profile-height-inches
+- eraseText: 3
 - inputText: "6"
 - hideKeyboard
 - takeScreenshot: edit-profile-feet-inches
@@ -25,7 +28,7 @@ tags: [profile]
 
 # Then: the header card shows 5 ft 6 in
 - extendedWaitUntil:
-    visible: { id: profile-summary, text: "5 ft 6 in" }
+    visible: { id: profile-summary, text: "5 ft 6 in · 94.1 kg" }
     timeout: 10000
 
 # And: in cm it reads 168 cm
@@ -34,7 +37,7 @@ tags: [profile]
     element:
       id: profile-summary
     direction: UP
-- assertVisible: { id: profile-summary, text: "168 cm" }
+- assertVisible: { id: profile-summary, text: "168 cm · 94.1 kg" }
 
 # And: 12 inches is refused
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }

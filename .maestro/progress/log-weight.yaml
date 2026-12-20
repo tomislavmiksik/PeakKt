@@ -1,26 +1,28 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
-# Scenario: Logging a first weigh-in fills Progress, Home and Profile (progress)
-# Given: Health Connect denied, a goal weight of 90.0 kg, weight in kg
+# Scenario: Logging a weigh-in fills Progress, Home and Profile (progress)
+# Given: Health Connect denied, About you's weigh-in of 94.1 kg today, a goal weight of 90.0 kg,
+# weight in kg
 - runFlow: ../_peak/start-on-progress-offline.yaml
 - tapOn: { id: nav-home }
 - tapOn: { id: header-avatar }
 - extendedWaitUntil:
     visible: { id: profile-name }
     timeout: 10000
-# A fresh install's goal weight starts at 70 kg: + raises it by 0.5 kg, forty times.
+# The goal weight starts at About you's weigh-in, 94.1 kg on the 0.5 kg step: − lowers it by
+# 0.5 kg, eight times.
 - scrollUntilVisible:
     element: { id: profile-goal-weight }
     centerElement: true
 - tapOn: { id: profile-goal-weight }
 - extendedWaitUntil:
-    visible: { id: edit-goal-value, text: "70" }
+    visible: { id: edit-goal-value, text: "94" }
     timeout: 10000
 - repeat:
-    times: 40
+    times: 8
     commands:
-      - tapOn: { id: edit-goal-plus }
+      - tapOn: { id: edit-goal-minus }
 - assertVisible: { id: edit-goal-value, text: "90" }
 - tapOn: { id: edit-goal-save }
 - extendedWaitUntil:
@@ -29,8 +31,8 @@ tags: [progress]
 - back
 - tapOn: { id: nav-progress }
 
-# When: Log first weigh-in, weight 94.2, body fat 21.8, Save
-- tapOn: { id: empty-state-primary }
+# When: New measurement, weight 94.2, body fat 21.8, Save (it replaces today's 94.1)
+- tapOn: { id: progress-new-measurement }
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000

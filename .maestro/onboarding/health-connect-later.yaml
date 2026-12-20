@@ -19,12 +19,26 @@ tags: [onboarding]
 - tapOn:
     id: onboarding-hc-later
 
-# Then: the calculator, without Health Connect's permission screen
-- assertVisible: "Step 2 of 2"
-- assertVisible:
-    id: onboarding-calc-title
+# Then: About you, without Health Connect's permission screen, then the calculator
+- extendedWaitUntil:
+    visible: "Step 2 of 4"
+    timeout: 10000
 - assertNotVisible:
     id: com.android.healthconnect.controller:id/title
+- assertVisible:
+    id: about-you-no-hc-note
+    text: "Health Connect isn.t connected, so type these in.*"
+- takeScreenshot: health-connect-later-about-you
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: "Step 4 of 4"
+    timeout: 5000
+- assertVisible:
+    id: onboarding-calc-title
 - takeScreenshot: health-connect-later-calculator
 
 # And: after Save and start, Home asks to connect

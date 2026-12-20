@@ -71,6 +71,86 @@
     <string name="onboarding_calc_more_fat_blocks">More fat blocks</string>
     <string name="onboarding_calc_manual">Manual</string>
     <string name="onboarding_calc_save">Save and start</string>
+    <!-- About you (TOM-122) -->
+    <string name="onboarding_about_title">About you</string>
+    <string name="onboarding_about_body">Peak uses this to estimate how much energy you burn each day. It stays on your phone.</string>
+    <string name="onboarding_about_no_hc">Health Connect isn\'t connected, so type these in. Connect later in Profile and Peak keeps your weight up to date.</string>
+    <string name="onboarding_about_sex">Sex</string>
+    <string name="onboarding_about_male">Male</string>
+    <string name="onboarding_about_female">Female</string>
+    <string name="onboarding_about_age">Age</string>
+    <string name="onboarding_about_unit_years">years</string>
+    <string name="onboarding_about_height">Height</string>
+    <string name="onboarding_about_unit_cm">cm</string>
+    <string name="onboarding_about_weight">Weight</string>
+    <string name="onboarding_about_unit_kg">kg</string>
+    <string name="onboarding_about_from_hc">From Health Connect</string>
+    <string name="onboarding_about_activity_title">How active are you?</string>
+    <string name="onboarding_about_activity_sitting">Mostly sitting</string>
+    <string name="onboarding_about_activity_sitting_hint">Desk work, little walking</string>
+    <string name="onboarding_about_activity_on_feet">On my feet</string>
+    <string name="onboarding_about_activity_on_feet_hint">Walking or standing a lot of the day</string>
+    <string name="onboarding_about_activity_training">Training 3–5× a week</string>
+    <string name="onboarding_about_activity_training_hint">Gym or sport on top of daily life</string>
+    <string name="onboarding_about_activity_very_active">Very active</string>
+    <string name="onboarding_about_activity_very_active_hint">Hard training most days, or a physical job</string>
+    <string name="onboarding_about_body_fat_toggle">Have a body composition reading?</string>
+    <string name="onboarding_about_body_fat_toggle_hint">Optional. Makes the estimate closer.</string>
+    <string name="onboarding_about_body_fat">Body fat</string>
+    <string name="onboarding_about_unit_percent">%</string>
+    <string name="onboarding_about_body_fat_note">From a smart scale, DEXA or calipers. Peak then works from your lean mass.</string>
+    <string name="onboarding_about_error_age">Enter an age from %1$d to %2$d</string>
+    <string name="onboarding_about_error_height">Enter %1$d–%2$d cm</string>
+    <string name="onboarding_about_error_weight">Enter %1$d–%2$d kg</string>
+    <string name="onboarding_about_error_body_fat">Enter %1$d–%2$d %%</string>
+    <string name="onboarding_about_next">Next</string>
+
+    <!-- Your goal (TOM-123) -->
+    <string name="onboarding_goal_title">Your goal</string>
+    <string name="onboarding_goal_body">Pick one and Peak turns it into a daily target. You can change it later.</string>
+    <string name="onboarding_goal_lose">Lose weight</string>
+    <string name="onboarding_goal_lose_hint">Eat a little under what you burn.</string>
+    <string name="onboarding_goal_maintain">Maintain</string>
+    <string name="onboarding_goal_maintain_hint">Eat about what you burn and keep your weight steady.</string>
+    <string name="onboarding_goal_gain">Gain weight</string>
+    <string name="onboarding_goal_gain_hint">Eat a little over what you burn, to build muscle.</string>
+    <string name="onboarding_goal_kcal">~%1$s</string>
+    <string name="onboarding_goal_kcal_a_day">kcal a day</string>
+    <string name="onboarding_goal_kcal_short">~%1$s kcal</string>
+    <string name="onboarding_goal_meaning_lose_gentle">About 0.25 kg a week. Easier to keep up.</string>
+    <string name="onboarding_goal_meaning_lose_standard">About 0.5 kg a week.</string>
+    <string name="onboarding_goal_meaning_maintain">Keeps your weight about where it is.</string>
+    <string name="onboarding_goal_meaning_gain_gentle">About 0.25 kg a week, mostly muscle if you train.</string>
+    <string name="onboarding_goal_meaning_gain_standard">About 0.5 kg a week. Expect some fat too.</string>
+    <string name="onboarding_goal_pace_gentle">Gentle</string>
+    <string name="onboarding_goal_pace_standard">Standard</string>
+    <string name="onboarding_goal_why">Why this number?</string>
+    <string name="onboarding_goal_floor">Peak doesn\'t suggest less than %1$s kcal or your energy at rest, whichever is higher.</string>
+    <string name="onboarding_goal_continue">Continue</string>
+    <string name="onboarding_goal_illustration_lose">A trail winding gently down a hillside</string>
+    <string name="onboarding_goal_illustration_maintain">A trail running level along a ridge</string>
+    <string name="onboarding_goal_illustration_gain">A trail climbing up to a summit flag</string>
+    <string name="onboarding_why_title">Why ~%1$s kcal?</string>
+    <string name="onboarding_why_formula_mifflin">Peak estimates what you burn at rest from your sex, age, height and weight, with the Mifflin–St Jeor formula.</string>
+    <string name="onboarding_why_formula_ten_haaf">Peak estimates what you burn at rest from your sex, age, height and weight, with the Ten Haaf formula, made for people who train.</string>
+    <string name="onboarding_why_formula_cunningham">Peak estimates what you burn at rest from your lean mass, with the Cunningham formula, since you added your body fat.</string>
+    <string name="onboarding_why_formula_measured">Peak uses the resting rate you measured.</string>
+    <string name="onboarding_why_maintain">It multiplies that by your activity level and keeps it there, since you want to stay at this weight.</string>
+    <string name="onboarding_why_lose">It multiplies that by your activity level, then takes off about %1$d kcal a day.</string>
+    <string name="onboarding_why_gain">It multiplies that by your activity level, then adds about %1$d kcal a day.</string>
+    <string name="onboarding_why_start">It\'s a starting point: your weight over the next weeks shows whether it fits.</string>
+    <string name="onboarding_why_row_rest">At rest</string>
+    <string name="onboarding_why_row_activity">× %1$s · %2$s</string>
+    <string name="onboarding_why_row_pace">%1$s %2$d · %3$s pace</string>
+    <string name="onboarding_why_row_floor">Raised to Peak\'s floor</string>
+    <string name="onboarding_why_row_value">%1$s kcal</string>
+    <string name="onboarding_why_close">Got it</string>
+
+    <!-- Calculator, from the goal (TOM-124) -->
+    <string name="onboarding_calc_from_goal">From your goal</string>
+    <string name="onboarding_calc_from_goal_paced">%1$s · %2$s · ~%3$s kcal</string>
+    <string name="onboarding_calc_from_goal_maintain">%1$s · ~%2$s kcal</string>
+    <string name="onboarding_calc_change">Change</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>

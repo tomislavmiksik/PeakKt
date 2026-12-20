@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.core.data.measurement
 
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
@@ -131,6 +132,33 @@ class MeasurementRepositoryImplTest {
 
         assertEquals(92.0f, weights.single().value)
         assertEquals(id, weights.single().healthConnectId)
+    }
+
+    @Test
+    fun `a newer Health Connect weigh-in the same day wins over About you's`() = runTest {
+        val repository = repository()
+        // About you saves its weight as an ordinary entry of the day (TOM-121).
+        repository.saveToday(mapOf(MeasurementType.WEIGHT to 94.1))
+        healthConnect.addOtherApp("scale-1", MeasurementType.WEIGHT, 93.6, clock.now.plusSeconds(1800))
+
+        repository.sync()
+
+        assertEquals(2, weights.size)
+        assertEquals(93.6f, WeightTrend.latest(weights, MeasurementType.WEIGHT)?.value)
+        assertEquals(93.6f, WeightTrend.dailyValues(weights, MeasurementType.WEIGHT)[today]?.toFloat())
+    }
+
+    @Test
+    fun `About you's weigh-in wins over an older Health Connect one the same day`() = runTest {
+        val repository = repository()
+        healthConnect.addOtherApp("scale-1", MeasurementType.WEIGHT, 93.6, clock.now.minusSeconds(1800))
+        repository.sync()
+
+        repository.saveToday(mapOf(MeasurementType.WEIGHT to 94.1))
+        repository.sync()
+
+        assertEquals(94.1f, WeightTrend.latest(weights, MeasurementType.WEIGHT)?.value)
+        assertEquals(94.1f, WeightTrend.dailyValues(weights, MeasurementType.WEIGHT)[today]?.toFloat())
     }
 
     @Test

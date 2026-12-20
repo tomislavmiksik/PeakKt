@@ -1,5 +1,5 @@
 # Fresh install with every permission denied, Health Connect's included, through onboarding
-# (Later) to Home, then the Progress tab. Health Connect's records survive clearState, so
+# (Later; About you's sample person, Maintain; change 0018) to Home, then the Progress tab. Health Connect's records survive clearState, so
 # flows that check exact numbers start here: Peak then holds only what the flow logs.
 # Usage in a flow:
 #   - runFlow: ../_peak/start-on-progress-offline.yaml
@@ -17,6 +17,11 @@ tags: [helper]
     id: onboarding-next
 - tapOn:
     id: onboarding-hc-later
+- runFlow: about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
 - tapOn:
     id: onboarding-calc-save
 - extendedWaitUntil:

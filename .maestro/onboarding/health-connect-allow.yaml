@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags: [onboarding]
 ---
 # Scenario: Allowing access goes on to the calculator, and Home shows the climb (onboarding)
+# About you takes the sample person (cleared first: Health Connect may hold a weight).
 # Starts with every permission denied: Maestro's launchApp grants all of them unless told
 # otherwise, Health Connect's included, and clearState doesn't reset those.
 - launchApp:
@@ -26,10 +27,21 @@ tags: [onboarding]
 - takeScreenshot: health-connect-allow-permission-screen
 - runFlow: ../_peak/allow-all-health-connect.yaml
 
-# Then: the calculator, after the permission screen closes
+# Then: About you after the permission screen closes, then the calculator
 - extendedWaitUntil:
-    visible: "Step 2 of 2"
+    visible: "Step 2 of 4"
     timeout: 15000
+- assertNotVisible:
+    id: about-you-no-hc-note
+- takeScreenshot: health-connect-allow-about-you
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: "Step 4 of 4"
+    timeout: 5000
 - assertVisible:
     id: onboarding-calc-title
 

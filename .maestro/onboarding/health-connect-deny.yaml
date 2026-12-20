@@ -25,10 +25,22 @@ tags: [onboarding]
 - tapOn:
     id: com.android.healthconnect.controller:id/secondary_button
 
-# Then: the calculator
+# Then: About you with the note about typing values in, then the calculator
 - extendedWaitUntil:
-    visible: "Step 2 of 2"
+    visible: "Step 2 of 4"
     timeout: 15000
+- assertVisible:
+    id: about-you-no-hc-note
+    text: "Health Connect isn.t connected, so type these in.*"
+- takeScreenshot: health-connect-deny-about-you
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-maintain
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: "Step 4 of 4"
+    timeout: 5000
 - assertVisible:
     id: onboarding-calc-title
 
