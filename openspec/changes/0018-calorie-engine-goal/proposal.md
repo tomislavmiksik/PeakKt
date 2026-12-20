@@ -75,6 +75,11 @@ from who the person is and what they want, and explained.
   "Health Connect never blocks onboarding", "Block suggestion", "Finishing onboarding",
   "Back between steps"); new requirements "About you", "Your goal", "Goal calories" and
   "Calculator starts from the goal".
+- `profile` (added 2026-12-20, after the first full flow run): "Profile and settings
+  screen", "Edit profile" and "Goals". After onboarding, Profile already has About you's
+  height, weigh-in, birth year and sex, so a new install no longer shows "Add your height and
+  goal". The goal weight sheet starts at the weigh-in, not at 70 kg. The scenarios keep what
+  they check, with the numbers that follow (Decision 7).
 - `local-data`: "App updates keep stored data" (migration 7 → 8 for the profile's new
   columns and the day's kcal, Decisions 2 and 7).
 - `nutrition`: "Macros today" and "Home shows today's grams" (in Calories and macros the

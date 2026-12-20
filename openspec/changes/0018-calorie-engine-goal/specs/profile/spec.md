@@ -1,0 +1,111 @@
+# Spec delta: profile
+
+## MODIFIED Requirements
+
+### Requirement: Profile and settings screen
+
+The Home avatar SHALL open "Profile and settings", showing a header card, then Goals,
+Nutrition, Data and About cards, each with its saved value in the person's units. Back SHALL
+return to the screen it was opened from.
+
+#### Scenario: A new install's Profile shows the defaults
+
+- **GIVEN** a fresh install that finished onboarding with the sample person on About you
+  (186 cm, 94.1 kg), with Health Connect permissions granted, no name or goal weight saved,
+  and units kg, cm and km
+- **WHEN** the person taps the avatar on Home
+- **THEN** "Profile and settings" shows the header card "Add your name" and "186 cm · 94.1
+  kg"
+- **AND** Goals shows Steps "10,000", Cardio "120 min" and Goal weight "Not set"
+- **AND** Data shows Health Connect "Connected" and Units "kg · cm · km"
+- **AND** About shows Version "1.0.0 (build 1)" (the `VERSION_NAME` in `version.properties`)
+- **VERIFY** flow `.maestro/profile/overview.yaml`
+
+#### Scenario: My regimen opens from Profile, and Back returns
+
+- **GIVEN** Profile and settings, opened from Home
+- **WHEN** the person taps My regimen, then Back, then Back again
+- **THEN** My regimen opens, the first Back returns to Profile and settings, and the second
+  to Home with "Today's climb"
+- **VERIFY** flow `.maestro/profile/navigation.yaml`
+
+### Requirement: Edit profile
+
+The edit button on the header card SHALL open the Edit profile sheet with name, height, birth
+year and sex. Save SHALL store them in Peak and update the header card and Home's greeting;
+Cancel SHALL change nothing. Height SHALL be typed in centimetres, or in feet and inches when
+height is in ft and in, and stored in centimetres.
+
+#### Scenario: Saving the profile updates the header card and Home's greeting
+
+- **GIVEN** a new install with no name saved, About you's 186 cm and 94.1 kg, and height in cm
+- **WHEN** the person opens Edit profile, types "Ana", changes height to "168" and birth year
+  to "1990", picks Female and taps Save
+- **THEN** the header card shows "Ana" with the initial "A" and "168 cm · 94.1 kg"
+- **AND** after Back, Home's title reads "Hi, Ana"
+- **AND** opening Edit profile again, changing the name to "Eva" and tapping Cancel still
+  shows "Ana"
+- **AND** after the app restarts, Profile still shows "Ana" and "168 cm · 94.1 kg"
+- **VERIFY** flow `.maestro/profile/edit-profile.yaml`
+
+#### Scenario: Height in feet and inches
+
+- **GIVEN** height set to ft and in in the Units dialog, and About you's 94.1 kg
+- **WHEN** the person opens Edit profile, changes height to 5 ft and 6 in and taps Save
+- **THEN** the header card shows "5 ft 6 in · 94.1 kg"
+- **AND** after switching height to cm in the Units dialog, it shows "168 cm · 94.1 kg"
+- **AND** typing 12 in shows "Enter 0–11 in" and keeps Save disabled
+- **VERIFY** flow `.maestro/profile/edit-profile-feet-inches.yaml`
+
+#### Scenario: Invalid values keep Save disabled
+
+- **GIVEN** the Edit profile sheet with height in cm (TOM-133, Decision 3)
+- **WHEN** the person changes height to "30"
+- **THEN** "Enter 100–250 cm" shows under the height field, in the error colour, and Save is
+  disabled
+- **AND** with height "168" and birth year "1900", "Enter a birth year for ages 13 to 100"
+  shows under birth year and Save stays disabled
+- **AND** with birth year "1990" both errors are gone and Save is enabled
+- **VERIFY** flow `.maestro/profile/edit-profile-invalid.yaml`
+
+### Requirement: Goals
+
+Steps, Cardio and Goal weight SHALL each open the Edit goal sheet with a − / + stepper. Save
+SHALL store the goal and show it on Profile; Home's climb card SHALL use the step goal. Goal
+weight SHALL be stored in kilograms and shown in the person's weight unit.
+
+#### Scenario: Raising the step and cardio goals
+
+- **GIVEN** a new install, with goals of 10,000 steps and 120 min of cardio
+- **WHEN** the person taps Steps, taps + once and Save, then taps Cardio, taps + once and Save
+- **THEN** Goals shows Steps "10,500" and Cardio "130 min"
+- **AND** Home's climb card counts toward 10,500 steps
+- **AND** both are still there after the app restarts
+- **VERIFY** flow `.maestro/profile/edit-goals.yaml`
+
+#### Scenario: Goal weight in pounds
+
+- **GIVEN** weight set to lb, no goal weight, and About you's weigh-in of 94.1 kg (186 cm)
+- **WHEN** the person taps Goal weight
+- **THEN** the sheet starts at "207 lb" (the latest weigh-in rounded to the 1 lb step)
+- **AND WHEN** they tap − four times and Save, Goal weight reads "203.0 lb" and the header card
+  "186 cm · 207.5 lb · goal 203.0 lb"
+- **AND** after switching weight to kg in the Units dialog, both read "92.1 kg" (header card
+  "186 cm · 94.1 kg · goal 92.1 kg")
+- **VERIFY** flow `.maestro/profile/goal-weight-lb.yaml`
+
+### Requirement: Units dialog
+
+The Units row SHALL show the three unit settings, such as "kg · cm · km", and open a dialog
+that sets weight (kg or lb), height (cm or ft and in) and distance (km or mi), each on its
+own. OK SHALL save the three settings, and Cancel SHALL change none.
+
+#### Scenario: Each unit is set on its own in the Units dialog
+
+- **GIVEN** units kg, cm and km, and a goal weight of 90 kg
+- **WHEN** the person opens Units, switches Weight to lb and taps OK
+- **THEN** the Units row reads "lb · cm · km" and Goal weight "198.4 lb"
+- **AND WHEN** they open Units again, switch Distance to mi and tap Cancel, the row still
+  reads "lb · cm · km"
+- **AND** after the app restarts, the row still reads "lb · cm · km"
+- **VERIFY** flow `.maestro/profile/units.yaml`
