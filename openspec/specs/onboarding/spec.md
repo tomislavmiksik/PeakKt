@@ -342,7 +342,7 @@ About you answers, the goal and pace, and the goal's kcal on the profile, with t
 - **GIVEN** the calculator for the sample person, Lose weight on Standard
 - **WHEN** the person taps Save and start, sets Tracking to Calories and macros and opens
   Nutrition on a Training day
-- **THEN** "Macros today" shows "~0 / 2180 kcal" and "2180 kcal to go"
+- **THEN** "Macros today" shows "0 / 2180 kcal" and "2180 kcal to go"
 - **AND** Profile's header card shows "186 cm · 94.1 kg", and Edit profile shows Male and
   birth year (this year − 25)
 - **AND** after the app restarts, the same holds
