@@ -27,8 +27,8 @@
 
 - [x] 4.1 CHANGELOG
 - [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug`; `./gradlew --stop`
-- [ ] 4.3 Flows on emulator-5554; report
-- [ ] 4.4 Archive
+- [x] 4.3 Flows on emulator-5554; report (2026-12-20: the last 8 flows, 8 of 8 on emulator-5554 from b4e7ac8; all 75 flows have now passed on the 0019 build)
+- [x] 4.4 Archive
 
 ## Notes
 
