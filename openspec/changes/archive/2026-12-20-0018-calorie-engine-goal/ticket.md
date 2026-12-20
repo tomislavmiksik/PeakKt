@@ -79,7 +79,7 @@ New step 2 of 4, between Health Connect and Your goal. Design: canvas page "Onbo
 * Touch targets at least 48 dp. Text in `sp`, so it follows the font size setting.
 * Next stays disabled until sex, age, height, weight and activity are valid.
 * Validation ranges: age 16–100, height 120–230 cm, weight 35–300 kg, body fat 3–60 %.
-* Values are saved to the user profile. Weight entered here is **not** written back to Health Connect (the "New measurement" sheet does that).
+* Values are saved to the user profile. ~~Weight entered here is **not** written back to Health Connect (the "New measurement" sheet does that).~~ Changed by Decision 7: a weight typed here is a weigh-in, saved the way the New measurement sheet saves one, so it is written to Health Connect when Peak may write there.
 
 ## Done when
 

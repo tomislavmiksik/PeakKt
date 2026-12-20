@@ -110,6 +110,14 @@ Weight and body fat pre-fill: read once when About you opens, from Health Connec
 Peak's latest weigh-in. A failed read leaves the fields empty with the "type these in" note:
 never an error on this screen, since onboarding must not block.
 
+After the rebase onto 0017 (2026-12-20): when Peak is connected, About you first runs
+`MeasurementRepository.sync()` (Progress's copy of Health Connect's weight and body fat into
+Room), then takes the latest of each from Room by Progress's rule (`WeightTrend.latest`: the
+latest timestamp wins, Health Connect on a tie). A failed sync or read leaves the fields empty.
+A typed or changed weight is saved with `MeasurementRepository.saveToday`, so it reaches Health
+Connect when Peak may write there, and Progress's sync handles it like any entry of Peak's
+(Decision 10).
+
 ## Coordination with the parallel lanes
 
 - **0017 Progress (Health Connect weight sync):** it will own reading and writing weigh-ins

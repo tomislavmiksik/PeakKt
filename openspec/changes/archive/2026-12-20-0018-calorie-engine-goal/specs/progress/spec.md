@@ -1,0 +1,145 @@
+# Spec delta: progress
+
+## MODIFIED Requirements
+
+### Requirement: First day on Progress
+
+The weight typed on onboarding's About you SHALL be Peak's first weigh-in, so after onboarding
+the Progress tab SHALL open on the weight card with it. While Peak holds no weigh-in and no
+measurement, the Progress tab SHALL show a full-screen empty state, "Your progress starts here",
+with Log first weigh-in, which opens the New measurement sheet, and Add measurements.
+
+#### Scenario: Progress opens on About you's weigh-in
+
+- **GIVEN** a fresh install that finished onboarding with Health Connect permissions denied and
+  weight "94.1" kg on About you, so Peak holds that one weigh-in
+- **WHEN** the person taps Progress in the bottom bar
+- **THEN** the weight card reads "94.1 kg", not labelled "Health Connect", and "Your progress
+  starts here" doesn't show
+- **AND WHEN** they tap New measurement, the sheet opens with "Today", an empty weight field and
+  "last 94.1 kg" under it, and + fills it with "94.1"
+- **AND WHEN** they tap Cancel, the weight card still reads "94.1 kg", and Home's weight card
+  reads "94.1 kg"
+- **VERIFY** flow `.maestro/progress/first-day.yaml`
+
+#### Scenario: Without any weigh-in or measurement, Progress shows the empty state
+
+- **GIVEN** Peak with no weigh-in and no measurement (onboarding always saves one, so only
+  Peak's data can be in this state, not a person who went through onboarding)
+- **WHEN** Progress loads
+- **THEN** it is the first day: "Your progress starts here" with "Log first weigh-in" and "Add
+  measurements"
+- **VERIFY** manual (onboarding saves About you's weigh-in, so a flow can't reach it); the state
+  is checked by `ProgressViewModelTest` ("without any measurement it is the first day") and the
+  empty state's previews
+
+### Requirement: Weight card
+
+Progress SHALL show the 7-day average weight with the change since the first weigh-in, an
+8-week chart of weekly averages with the goal weight as a line, and chips for This week, To goal
+(with a goal weight) and Body fat (with a body fat entry). Home's weight card and Profile's
+header card SHALL use the same weigh-ins, and Home's weight card SHALL open the Progress tab.
+
+#### Scenario: Logging a weigh-in fills Progress, Home and Profile
+
+- **GIVEN** Progress with About you's weigh-in of 94.1 kg today, Health Connect permissions
+  denied, a goal weight of 90.0 kg saved in Profile (its sheet starts at "94") and weight in kg
+- **WHEN** the person taps New measurement, types weight "94.2" and body fat "21.8", and taps
+  Save, which replaces today's 94.1
+- **THEN** the sheet closes, "Measurement saved" shows, and the weight card reads "94.2 kg",
+  with the chips To goal "4.2 kg" and Body fat "21.8 %"
+- **AND** Home's weight card reads "94.2 kg", and tapping it opens the Progress tab
+- **AND** Profile's header card reads "94.2 kg · goal 90.0 kg" after the height
+- **AND** after the app restarts, Progress still reads "94.2 kg"
+- **VERIFY** flow `.maestro/progress/log-weight.yaml`
+
+### Requirement: New measurement sheet
+
+The sheet SHALL take today's weight with a − / + stepper or typing, an optional body fat, and
+optional waist, chest, arm and thigh, in the person's units, and store them in metric. Values out
+of range SHALL show an inline error and keep Save disabled; Cancel SHALL store nothing.
+
+#### Scenario: Weight in pounds and lengths in inches
+
+- **GIVEN** Progress with About you's weigh-in of 94.1 kg today, Health Connect permissions
+  denied, weight in lb and height in ft and in
+- **WHEN** the person opens New measurement, types weight "207.5" and waist "38.5", and taps
+  Save, which replaces today's weigh-in
+- **THEN** the weight card reads "207.5 lb", Waist reads "38.5 in", and Home's weight card
+  "207.5 lb"
+- **AND** after switching weight to kg and height to cm in Profile's Units dialog, Progress
+  reads "94.1 kg" and Waist "97.8 cm"
+- **VERIFY** flow `.maestro/progress/units.yaml`
+
+#### Scenario: Invalid values keep Save disabled
+
+- **GIVEN** the New measurement sheet with weight in kg and lengths in cm
+- **WHEN** the person types weight "12"
+- **THEN** "Enter 30–300 kg" shows under weight, in the error colour, and Save is disabled
+- **AND** with weight "94.2" and body fat "80", "Enter 3–60 %" shows under body fat and Save
+  stays disabled
+- **AND** with body fat cleared, both errors are gone and Save is enabled
+- **VERIFY** flow `.maestro/progress/invalid.yaml`
+
+### Requirement: Weight and body fat sync with Health Connect
+
+While Peak may write to Health Connect, it SHALL save weight and body fat there too (one record
+per day), including entries saved before; it SHALL read them from every app, all history on the
+first sync, when Progress, Home or Profile opens, on pull to refresh and hourly in the
+background, without counting its own twice. The latest per day wins; Health Connect wins ties.
+About you's weigh-in is an ordinary entry of Peak's: a Health Connect record of the same day that
+is newer wins over it, and it wins over an older one.
+
+#### Scenario: A weigh-in saved to Health Connect comes back after Peak's data is cleared
+
+- **GIVEN** Peak with Health Connect permissions granted and weight in kg
+- **WHEN** the person logs weight "93.7" on Progress, then Peak's data is cleared and they go
+  through onboarding again (Health Connect permissions still granted), leaving About you's
+  weight as Peak pre-filled it
+- **THEN** Progress shows the weight card labelled "Health Connect", not the first-day state
+- **AND** Profile's header card reads "93.7 kg", and New measurement shows "last 93.7 kg" under
+  weight
+- **AND** logging "93.9" today and clearing Peak's data again gives "93.9 kg" there: the day's
+  record was replaced, not added
+- **VERIFY** flow `.maestro/progress/health-connect-sync.yaml`
+
+#### Scenario: Entries saved before connecting go to Health Connect once connected
+
+- **GIVEN** Peak with Health Connect permissions denied, and weight "93.5" logged today, so it is
+  in Peak only
+- **WHEN** the person connects Health Connect from Profile and allows all
+- **THEN** after Peak's data is cleared and onboarding is done again, leaving About you's weight
+  as Peak pre-filled it, Profile's header card reads "93.5 kg": the entry reached Health Connect
+- **VERIFY** flow `.maestro/progress/health-connect-connect-later.yaml`
+
+#### Scenario: The latest of About you's weigh-in and another app's the same day wins
+
+- **GIVEN** About you's weigh-in of 94.1 kg today, Peak connected to Health Connect
+- **WHEN** a scale app writes 93.6 kg today after it, and Peak syncs
+- **THEN** today's weight and the latest weigh-in are 93.6 kg, and both entries are kept
+- **AND** with the scale app's 93.6 kg written before About you's 94.1 kg instead, they are 94.1 kg
+- **VERIFY** manual for flows (they can't write another app's Health Connect records);
+  `MeasurementRepositoryImplTest` checks both orders
+
+#### Scenario: A weigh-in from another app shows on Progress and Home
+
+- **GIVEN** Peak connected to Health Connect, and a scale app that wrote 88.4 kg today and
+  88.8 kg six days ago to Health Connect, with no weigh-ins in Peak
+- **WHEN** the person opens Progress, or pulls to refresh it
+- **THEN** the weight card reads "88.6 kg" labelled "Health Connect", and Home's weight card
+  reads "88.6 kg"
+- **AND** after the scale app deletes today's record, the next refresh reads "88.8 kg"
+- **AND** with Peak closed, a new weigh-in from the scale app reaches Peak within the hourly
+  background sync, so Home shows it on opening without a refresh
+- **VERIFY** manual (flows can't write another app's Health Connect records or wait for
+  WorkManager; covered by `MeasurementRepositoryImplTest` and `WeightTrendTest` with a fake
+  Health Connect, and by hand on the emulator)
+
+#### Scenario: Without write access, the entry stays in Peak with a note
+
+- **GIVEN** Peak with Health Connect read permissions granted but weight and body fat write
+  refused
+- **WHEN** the person logs weight "94.2" and taps Save
+- **THEN** the weight card reads "94.2 kg", and the snackbar reads "Saved in Peak. Health
+  Connect didn't accept it." in the neutral style, not the error colour
+- **VERIFY** flow `.maestro/progress/health-connect-write-refused.yaml`

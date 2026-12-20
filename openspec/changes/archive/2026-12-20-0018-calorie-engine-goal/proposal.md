@@ -80,6 +80,12 @@ from who the person is and what they want, and explained.
   height, weigh-in, birth year and sex, so a new install no longer shows "Add your height and
   goal". The goal weight sheet starts at the weigh-in, not at 70 kg. The scenarios keep what
   they check, with the numbers that follow (Decision 7).
+- `progress` (added 2026-12-20, after rebasing onto Progress, 0017): "First day on Progress",
+  "Weight card", "New measurement sheet" and "Weight and body fat sync with Health Connect".
+  Onboarding saves About you's weigh-in, so Progress opens on the weight card instead of "Your
+  progress starts here"; the empty state is kept for Peak without any entry and checked by unit
+  test and previews. About you's weigh-in follows Progress's rule against Health Connect
+  records of the same day (Decision 10).
 - `local-data`: "App updates keep stored data" (migration 7 → 8 for the profile's new
   columns and the day's kcal, Decisions 2 and 7).
 - `nutrition`: "Macros today" and "Home shows today's grams" (in Calories and macros the
@@ -236,6 +242,21 @@ from who the person is and what they want, and explained.
 - Means: (a) the copy says "about", since the 7,700 kcal per kg rule overestimates loss
   over time (Hall 2011); TOM-102 corrects the target from the weight trend later.
 - Decided: (a) as the ticket gives them (Tomislav, 2026-12-19)
+
+### 10. About you's weigh-in on Progress
+
+After the rebase onto Progress (0017), About you's weight (required, and a weigh-in by
+Decision 7) means every person leaves onboarding with a weigh-in, so Progress's first-day empty
+state can't be reached through onboarding.
+
+- (a) Keep Decision 7: Progress opens on About you's weigh-in; the empty state stays for Peak
+  without any entry. Progress's scenarios start from that weigh-in.
+- (b) Store About you's weight only with the profile, not as a weigh-in: Progress keeps its
+  empty state after onboarding, but Progress, Home and Profile don't show the onboarding weight.
+- Recommended: (a).
+- Decided: (a). About you's weigh-in is an ordinary Peak entry: if Health Connect has an entry
+  the same day, whichever is latest (by timestamp) wins, Health Connect on a tie, as Progress
+  does already (Tomislav, 2026-12-20)
 
 ## Assumptions
 
