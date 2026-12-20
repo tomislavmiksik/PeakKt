@@ -478,7 +478,7 @@ class OnboardingViewModelTest {
         assertEquals(2180, results.getValue(WeightGoal.LOSE).targetKcal)
         assertEquals(2730, results.getValue(WeightGoal.MAINTAIN).targetKcal)
         assertEquals(3000, results.getValue(WeightGoal.GAIN).targetKcal)
-        send(viewModel, OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.GENTLE))
+        send(viewModel, OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.KG_0_25))
         assertEquals(2450, viewModel.state.goalResults.getValue(WeightGoal.LOSE).targetKcal)
         assertEquals(RestingFormula.MIFFLIN_ST_JEOR, viewModel.state.goalResults.getValue(WeightGoal.LOSE).formula)
     }
@@ -528,7 +528,7 @@ class OnboardingViewModelTest {
             viewModel,
             OnboardingAction.AboutYouNext,
             OnboardingAction.PickGoal(WeightGoal.LOSE),
-            OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.GENTLE),
+            OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.KG_0_25),
             OnboardingAction.GoalContinue,
             OnboardingAction.Back,
         )
@@ -559,7 +559,7 @@ class OnboardingViewModelTest {
             assertEquals(186.0, height!!, 0.0)
             assertEquals(ActivityLevel.ON_FEET, activityLevel)
             assertEquals(WeightGoal.LOSE, weightGoal)
-            assertEquals(GoalPace.STANDARD, weightGoalPace)
+            assertEquals(GoalPace.KG_0_5, weightGoalPace)
             assertEquals(2180, goalKcal)
             assertEquals(null, bodyFatPercent)
         }
@@ -610,6 +610,80 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `an own number becomes the target down to the calculator and the profile`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        send(viewModel, OnboardingAction.Next, OnboardingAction.Later)
+        fillSample(viewModel)
+        send(
+            viewModel,
+            OnboardingAction.AboutYouNext,
+            OnboardingAction.PickGoal(WeightGoal.LOSE),
+            OnboardingAction.UseOwnKcal(true),
+        )
+        // The field starts at Peak's estimate.
+        assertEquals("2180", viewModel.state.goal.ownKcal)
+
+        send(viewModel, OnboardingAction.OwnKcalChanged("1800"))
+        assertEquals(1800, viewModel.state.goalResult?.targetKcal)
+        assertEquals(2180, viewModel.state.goalEstimate?.targetKcal)
+
+        send(viewModel, OnboardingAction.GoalContinue)
+        assertEquals("1800", viewModel.state.inputs.getValue(BuiltInDayType.Training).kcal)
+        assertEquals("1800", viewModel.state.inputs.getValue(BuiltInDayType.Rest).kcal)
+
+        send(viewModel, OnboardingAction.Save)
+        assertEquals(1800, users.storedUser.value.goalKcal)
+    }
+
+    @Test
+    fun `an own number is floored at 1,200, and empty or above 6,000 blocks Continue`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        send(viewModel, OnboardingAction.Next, OnboardingAction.Later)
+        fillSample(viewModel)
+        send(
+            viewModel,
+            OnboardingAction.AboutYouNext,
+            OnboardingAction.PickGoal(WeightGoal.LOSE),
+            OnboardingAction.UseOwnKcal(true),
+            OnboardingAction.OwnKcalChanged("1000"),
+        )
+        assertEquals(1200, viewModel.state.goalResult?.targetKcal)
+        assertTrue(viewModel.state.goalResult!!.raisedToFloor)
+
+        send(viewModel, OnboardingAction.OwnKcalChanged("7000"))
+        assertEquals(OwnKcalError.TooHigh, viewModel.state.goal.ownKcalError)
+        assertEquals(null, viewModel.state.goalResult)
+        send(viewModel, OnboardingAction.GoalContinue)
+        assertEquals(OnboardingStep.Goal, viewModel.state.step)
+
+        send(viewModel, OnboardingAction.OwnKcalChanged(""))
+        assertEquals(OwnKcalError.Empty, viewModel.state.goal.ownKcalError)
+        assertEquals(null, viewModel.state.goalResult)
+
+        // Use Peak's estimate goes back to it.
+        send(viewModel, OnboardingAction.UseOwnKcal(false))
+        assertEquals(null, viewModel.state.goal.ownKcal)
+        assertEquals(2180, viewModel.state.goalResult?.targetKcal)
+    }
+
+    @Test
+    fun `an own number comes back after the process is stopped`() = runTest(dispatcher) {
+        val (first, _) = createViewModel()
+        send(first, OnboardingAction.Next, OnboardingAction.Later)
+        fillSample(first)
+        send(
+            first,
+            OnboardingAction.AboutYouNext,
+            OnboardingAction.PickGoal(WeightGoal.LOSE),
+            OnboardingAction.UseOwnKcal(true),
+            OnboardingAction.OwnKcalChanged("1800"),
+        )
+        val (restored, _) = createViewModel()
+        assertEquals("1800", restored.state.goal.ownKcal)
+        assertEquals(1800, restored.state.goalResult?.targetKcal)
+    }
+
+    @Test
     fun `About you and Your goal come back after the process is stopped`() = runTest(dispatcher) {
         val (first, _) = createViewModel()
         send(first, OnboardingAction.Next, OnboardingAction.Later)
@@ -618,7 +692,7 @@ class OnboardingViewModelTest {
             first,
             OnboardingAction.AboutYouNext,
             OnboardingAction.PickGoal(WeightGoal.LOSE),
-            OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.GENTLE),
+            OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.KG_0_25),
         )
 
         val (restored, _) = createViewModel() // same SavedStateHandle

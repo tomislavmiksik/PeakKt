@@ -109,17 +109,40 @@ data class AboutYouInputs(
     )
 }
 
-/** Your goal: the goal picked (none at first), each goal's pace, and the "Why" sheet. */
+/**
+ * Your goal: the goal picked (none at first), each goal's pace, the "Why" sheet, and the
+ * person's own daily kcal as typed ([ownKcal] null: Peak's estimate, change 0022).
+ */
 data class GoalInputs(
     val goal: WeightGoal? = null,
     val paces: Map<WeightGoal, GoalPace> = mapOf(
-        WeightGoal.LOSE to GoalPace.STANDARD,
-        WeightGoal.GAIN to GoalPace.GENTLE,
+        WeightGoal.LOSE to GoalPace.KG_0_5,
+        WeightGoal.GAIN to GoalPace.KG_0_25,
     ),
     val isWhyOpen: Boolean = false,
+    val ownKcal: String? = null,
 ) {
     fun pace(goal: WeightGoal): GoalPace? = paces[goal]
+
+    val isOwn: Boolean get() = ownKcal != null
+
+    /** The own number's problem, if any: empty or above [OWN_KCAL_MAX]. */
+    val ownKcalError: OwnKcalError?
+        get() {
+            val text = ownKcal ?: return null
+            val kcal = text.toIntOrNull() ?: return OwnKcalError.Empty
+            return if (kcal > OWN_KCAL_MAX) OwnKcalError.TooHigh else null
+        }
+
+    /** The own number when it can be used; below the floor the engine raises it. */
+    val ownKcalValue: Int? get() = ownKcal?.toIntOrNull()?.takeIf { it <= OWN_KCAL_MAX }
+
+    companion object {
+        const val OWN_KCAL_MAX = 6000
+    }
 }
+
+enum class OwnKcalError { Empty, TooHigh }
 
 /** Each goal's result for [profile] at its chosen pace: the three cards' numbers. */
 fun resultsFor(profile: BodyProfile, goals: GoalInputs): Map<WeightGoal, EnergyResult> =

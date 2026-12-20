@@ -4,15 +4,15 @@ Groups follow the commit order.
 
 ## 1. Engine, data and logic
 
-- [ ] 1.1 `EnergyCalculator`/`EnergyConfig`: three activity levels (1.2 / 1.375 / 1.5), no Ten Haaf, four paces each way, plain 1,200 floor; `EnergyCalculatorTest` covers the design's table, Tomislav's case (30, 178, 94, sitting, 0.5 kg → 1,740) and the floor
-- [ ] 1.2 `ActivityLevel` and `GoalPace` values; `EnergyConverters` and `OnboardingSavedState` read 0018's names (Decision 1); `EnergyConvertersTest`; `MigrationTest` and fakes use the new names
-- [ ] 1.3 `OnboardingViewModel`: own number (toggle, text, validation 1–6,000, floor, reset), saved state, calculator start and save use it; `OnboardingViewModelTest`
+- [x] 1.1 `EnergyCalculator`/`EnergyConfig`: three activity levels (1.2 / 1.375 / 1.5), no Ten Haaf, four paces each way, plain 1,200 floor; `EnergyCalculatorTest` covers the design's table, Tomislav's case (30, 178, 94, sitting, 0.5 kg → 1,740) and the floor
+- [x] 1.2 `ActivityLevel` and `GoalPace` values; `EnergyConverters` and `OnboardingSavedState` read 0018's names (Decision 1); `EnergyConvertersTest`; `MigrationTest` and fakes use the new names
+- [x] 1.3 `OnboardingViewModel`: own number (toggle, text, validation 1–6,000, floor, reset), saved state, calculator start and save use it; `OnboardingViewModelTest`
 
 ## 2. Screens
 
-- [ ] 2.1 About you: question and three activity cards; strings en + hr; previews
-- [ ] 2.2 Your goal: four pace chips with "Per week", meaning lines, floor notice text, Why sheet's pace row and formula text; strings en + hr; previews (each pace, floor)
-- [ ] 2.3 Your own number in the picked card; calculator row; strings en + hr; previews (own number, below floor, out of range)
+- [x] 2.1 About you: question and three activity cards; strings en + hr; previews
+- [x] 2.2 Your goal: four pace chips with "Per week", meaning lines, floor notice text, Why sheet's pace row and formula text; strings en + hr; previews (each pace, floor)
+- [x] 2.3 Your own number in the picked card; calculator row; strings en + hr; previews (own number, below floor, out of range)
 
 ## 3. Flows
 

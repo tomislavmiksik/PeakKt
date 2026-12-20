@@ -42,14 +42,6 @@ class EnergyCalculatorTest {
     }
 
     @Test
-    fun `Ten Haaf in kJ divided by 4,184`() {
-        assertEquals(2233.413, EnergyCalculator.tenHaaf(sample(ActivityLevel.TRAINING)), 1e-3)
-        // A woman, 30, 165 cm, 60 kg: no 799.257 term.
-        val woman = BodyProfile(Sex.FEMALE, 30, 165.0, 60.0, ActivityLevel.TRAINING)
-        assertEquals(1471.300, EnergyCalculator.tenHaaf(woman), 1e-3)
-    }
-
-    @Test
     fun `Cunningham from fat-free mass`() {
         // 94.1 kg at 21.8 % fat: 73.586 kg fat-free; 500 + 22 × 73.586
         assertEquals(2118.896, EnergyCalculator.cunningham(94.1, 21.8), 1e-3)
@@ -60,16 +52,9 @@ class EnergyCalculatorTest {
     // region Formula choice
 
     @Test
-    fun `sitting and on my feet use Mifflin-St Jeor`() {
-        for (level in listOf(ActivityLevel.SITTING, ActivityLevel.ON_FEET)) {
+    fun `every activity level uses Mifflin-St Jeor without body fat`() {
+        for (level in ActivityLevel.entries) {
             assertEquals(RestingFormula.MIFFLIN_ST_JEOR, target(sample(level), WeightGoal.MAINTAIN).formula)
-        }
-    }
-
-    @Test
-    fun `training and very active use Ten Haaf`() {
-        for (level in listOf(ActivityLevel.TRAINING, ActivityLevel.VERY_ACTIVE)) {
-            assertEquals(RestingFormula.TEN_HAAF, target(sample(level), WeightGoal.MAINTAIN).formula)
         }
     }
 
@@ -78,7 +63,7 @@ class EnergyCalculatorTest {
         assertEquals(RestingFormula.CUNNINGHAM, target(sample(bodyFat = 21.8), WeightGoal.MAINTAIN).formula)
         assertEquals(
             RestingFormula.CUNNINGHAM,
-            target(sample(ActivityLevel.VERY_ACTIVE, bodyFat = 21.8), WeightGoal.MAINTAIN).formula,
+            target(sample(ActivityLevel.PHYSICAL_WORK, bodyFat = 21.8), WeightGoal.MAINTAIN).formula,
         )
     }
 
@@ -99,8 +84,7 @@ class EnergyCalculatorTest {
         val expected = mapOf(
             ActivityLevel.SITTING to 2380, // 1983.5 × 1.2 (Mifflin)
             ActivityLevel.ON_FEET to 2730, // 1983.5 × 1.375 (Mifflin)
-            ActivityLevel.TRAINING to 3460, // 2233.4 × 1.55 (Ten Haaf)
-            ActivityLevel.VERY_ACTIVE to 3850, // 2233.4 × 1.725 (Ten Haaf)
+            ActivityLevel.PHYSICAL_WORK to 2980, // 1983.5 × 1.5 (Mifflin), no training on top
         )
         for ((level, kcal) in expected) {
             assertEquals(level.name, kcal, target(sample(level), WeightGoal.MAINTAIN).targetKcal)
@@ -117,23 +101,49 @@ class EnergyCalculatorTest {
         assertEquals(1983.5, maintain.restingKcal, 1e-9)
         assertEquals(1980, EnergyCalculator.round(maintain.restingKcal))
         assertEquals(2730, maintain.targetKcal)
-        assertEquals(2180, target(sample(), WeightGoal.LOSE, GoalPace.STANDARD).targetKcal)
-        assertEquals(2450, target(sample(), WeightGoal.LOSE, GoalPace.GENTLE).targetKcal)
-        assertEquals(3000, target(sample(), WeightGoal.GAIN, GoalPace.GENTLE).targetKcal)
-        assertEquals(3280, target(sample(), WeightGoal.GAIN, GoalPace.STANDARD).targetKcal)
+        assertEquals(2450, target(sample(), WeightGoal.LOSE, GoalPace.KG_0_25).targetKcal)
+        assertEquals(2180, target(sample(), WeightGoal.LOSE, GoalPace.KG_0_5).targetKcal)
+        assertEquals(1900, target(sample(), WeightGoal.LOSE, GoalPace.KG_0_75).targetKcal)
+        assertEquals(1630, target(sample(), WeightGoal.LOSE, GoalPace.KG_1).targetKcal)
+        assertEquals(3000, target(sample(), WeightGoal.GAIN, GoalPace.KG_0_25).targetKcal)
+        assertEquals(3280, target(sample(), WeightGoal.GAIN, GoalPace.KG_0_5).targetKcal)
+        assertEquals(3550, target(sample(), WeightGoal.GAIN, GoalPace.KG_0_75).targetKcal)
+        assertEquals(3830, target(sample(), WeightGoal.GAIN, GoalPace.KG_1).targetKcal)
     }
 
     @Test
-    fun `without a pace, lose is Standard and gain Gentle`() {
+    fun `Tomislav's case, sitting and losing 0,5 kg a week, lands near 1,800`() {
+        // Male, 30, 178 cm, 94 kg: 1,907.5 at rest × 1.2 = 2,289 − 550 = 1,739 → 1,740.
+        val tomislav =
+            BodyProfile(Sex.MALE, age = 30, heightCm = 178.0, weightKg = 94.0, activity = ActivityLevel.SITTING)
+        val result = target(tomislav, WeightGoal.LOSE, GoalPace.KG_0_5)
+        assertEquals(1740, result.targetKcal)
+        assertEquals(2290, result.maintenanceKcal)
+        assertFalse(result.raisedToFloor)
+    }
+
+    @Test
+    fun `sitting gives the scenario's numbers, and the energy at rest is no floor`() {
+        val sitting = sample(ActivityLevel.SITTING)
+        assertEquals(2380, target(sitting, WeightGoal.MAINTAIN).targetKcal)
+        assertEquals(1830, target(sitting, WeightGoal.LOSE, GoalPace.KG_0_5).targetKcal)
+        val fast = target(sitting, WeightGoal.LOSE, GoalPace.KG_1)
+        // 1,280 is below the 1,980 at rest but above 1,200: it stands, without the notice.
+        assertEquals(1280, fast.targetKcal)
+        assertFalse(fast.raisedToFloor)
+    }
+
+    @Test
+    fun `without a pace, lose is 0,5 kg and gain 0,25 kg`() {
         assertEquals(2180, target(sample(), WeightGoal.LOSE).targetKcal)
         assertEquals(3000, target(sample(), WeightGoal.GAIN).targetKcal)
     }
 
     @Test
-    fun `scenario numbers for Ten Haaf and Cunningham`() {
-        val training = target(sample(ActivityLevel.TRAINING), WeightGoal.MAINTAIN)
-        assertEquals(2230, training.rows[0].kcal)
-        assertEquals(3460, training.targetKcal)
+    fun `scenario numbers for physical work and Cunningham`() {
+        val work = target(sample(ActivityLevel.PHYSICAL_WORK), WeightGoal.MAINTAIN)
+        assertEquals(1980, work.rows[0].kcal)
+        assertEquals(2980, work.targetKcal)
         val lean = target(sample(bodyFat = 21.8), WeightGoal.MAINTAIN)
         assertEquals(2120, lean.rows[0].kcal)
         assertEquals(2910, lean.targetKcal)
@@ -145,12 +155,12 @@ class EnergyCalculatorTest {
 
     @Test
     fun `the rows lead from rest to the target`() {
-        val result = target(sample(), WeightGoal.LOSE, GoalPace.STANDARD)
+        val result = target(sample(), WeightGoal.LOSE, GoalPace.KG_0_5)
         assertEquals(
             listOf(
                 ExplanationRow.Resting(RestingFormula.MIFFLIN_ST_JEOR, 1980),
                 ExplanationRow.Activity(ActivityLevel.ON_FEET, 1.375, 2730),
-                ExplanationRow.Pace(WeightGoal.LOSE, GoalPace.STANDARD, -550, 2180),
+                ExplanationRow.Pace(WeightGoal.LOSE, GoalPace.KG_0_5, -550, 2180),
             ),
             result.rows,
         )
@@ -170,7 +180,7 @@ class EnergyCalculatorTest {
 
     @Test
     fun `a goal below 1,200 kcal is raised to it, with a floor row`() {
-        val lose = target(small, WeightGoal.LOSE, GoalPace.STANDARD)
+        val lose = target(small, WeightGoal.LOSE, GoalPace.KG_0_5)
         assertTrue(lose.raisedToFloor)
         assertEquals(1200, lose.targetKcal)
         assertEquals(
@@ -179,7 +189,7 @@ class EnergyCalculatorTest {
         )
         assertEquals(ExplanationRow.Floor(1200), lose.rows.last())
 
-        val gentle = target(small, WeightGoal.LOSE, GoalPace.GENTLE)
+        val gentle = target(small, WeightGoal.LOSE, GoalPace.KG_0_25)
         assertTrue(gentle.raisedToFloor)
         assertEquals(1200, gentle.targetKcal)
 
@@ -189,23 +199,29 @@ class EnergyCalculatorTest {
     }
 
     @Test
-    fun `the floor is the energy at rest when that is higher than 1,200`() {
-        // Measured 2,000 at rest, sitting: 2,400 − 550 = 1,850 stays; a 1,000 kcal pace would not.
-        val config = EnergyConfig(paceKcal = mapOf(GoalPace.GENTLE to 275, GoalPace.STANDARD to 1000))
-        val result = EnergyCalculator.calculate(
-            sample(ActivityLevel.SITTING, measured = 2000),
-            WeightGoal.LOSE,
-            GoalPace.STANDARD,
-            config,
-        )
-        assertTrue(result.raisedToFloor)
-        assertEquals(2000, result.targetKcal)
+    fun `the floor is a plain 1,200, not the energy at rest`() {
+        // Measured 2,000 at rest, sitting: 2,400 − 1,100 = 1,300 stays below the energy at rest.
+        val result = target(sample(ActivityLevel.SITTING, measured = 2000), WeightGoal.LOSE, GoalPace.KG_1)
+        assertFalse(result.raisedToFloor)
+        assertEquals(1300, result.targetKcal)
+    }
+
+    @Test
+    fun `an own number replaces the target, never below 1,200`() {
+        val estimate = target(sample(), WeightGoal.LOSE, GoalPace.KG_0_5)
+        val own = EnergyCalculator.withOwnTarget(estimate, 1800)
+        assertEquals(1800, own.targetKcal)
+        assertFalse(own.raisedToFloor)
+        assertEquals(estimate.rows, own.rows)
+        val low = EnergyCalculator.withOwnTarget(estimate, 1000)
+        assertEquals(1200, low.targetKcal)
+        assertTrue(low.raisedToFloor)
     }
 
     @Test
     fun `the sample's goals are never raised`() {
         for (goal in WeightGoal.entries) {
-            for (pace in listOf(GoalPace.GENTLE, GoalPace.STANDARD)) {
+            for (pace in GoalPace.entries) {
                 assertFalse(target(sample(), goal, pace).raisedToFloor)
             }
         }

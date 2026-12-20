@@ -9,7 +9,7 @@ import kotlin.math.floor
 enum class Sex { MALE, FEMALE }
 
 /** The equation the energy at rest came from. */
-enum class RestingFormula { MEASURED, CUNNINGHAM, TEN_HAAF, MIFFLIN_ST_JEOR }
+enum class RestingFormula { MEASURED, CUNNINGHAM, MIFFLIN_ST_JEOR }
 
 /**
  * Who the person is, from About you (TOM-122). [bodyFatPercent] and [measuredRestingKcal] are
@@ -27,21 +27,24 @@ data class BodyProfile(
 
 /**
  * Every number the engine uses, in one place so they can move to settings later (TOM-121).
- * The defaults are the ticket's.
+ * Activity counts the day outside training only (change 0022).
  */
 data class EnergyConfig(
     val activityFactors: Map<ActivityLevel, Double> = mapOf(
         ActivityLevel.SITTING to 1.2,
         ActivityLevel.ON_FEET to 1.375,
-        ActivityLevel.TRAINING to 1.55,
-        ActivityLevel.VERY_ACTIVE to 1.725,
+        ActivityLevel.PHYSICAL_WORK to 1.5,
     ),
-    val paceKcal: Map<GoalPace, Int> = mapOf(GoalPace.GENTLE to 275, GoalPace.STANDARD to 550),
-    /** Never suggest less than this, nor less than the energy at rest (Decision 5). */
+    /** kcal a day for each pace: 275 per 0.25 kg a week (7,700 kcal per kg). */
+    val paceKcal: Map<GoalPace, Int> = mapOf(
+        GoalPace.KG_0_25 to 275,
+        GoalPace.KG_0_5 to 550,
+        GoalPace.KG_0_75 to 825,
+        GoalPace.KG_1 to 1100,
+    ),
+    /** Never suggest less than this (change 0022: a plain floor, not the energy at rest). */
     val minimumKcal: Int = 1200,
     val roundingKcal: Int = 10,
-    /** The levels whose energy at rest comes from Ten Haaf instead of Mifflin–St Jeor. */
-    val athleteLevels: Set<ActivityLevel> = setOf(ActivityLevel.TRAINING, ActivityLevel.VERY_ACTIVE),
 ) {
     companion object {
         val Default = EnergyConfig()
@@ -61,7 +64,7 @@ sealed interface ExplanationRow {
         override val kcal: Int,
     ) : ExplanationRow
 
-    /** The target was raised to the floor: the larger of the energy at rest and the minimum. */
+    /** The target was raised to the floor of 1,200 kcal. */
     data class Floor(override val kcal: Int) : ExplanationRow
 }
 
@@ -80,12 +83,10 @@ data class EnergyResult(
 
 /**
  * Energy needs and goal calories (TOM-121): energy at rest × activity ± pace, rounded to 10 kcal
- * and never below the floor. Pure Kotlin: Onboarding, and later Profile and My regimen, call it.
+ * and never below 1,200 kcal. Pure Kotlin: Onboarding, and later Profile and My regimen, call it.
  */
 object EnergyCalculator {
 
-    private const val KJ_PER_KCAL = 4.184
-    private const val CM_PER_M = 100.0
     private const val PERCENT = 100.0
 
     fun calculate(
@@ -94,16 +95,16 @@ object EnergyCalculator {
         pace: GoalPace?,
         config: EnergyConfig = EnergyConfig.Default,
     ): EnergyResult {
-        val (formula, resting) = resting(profile, config)
+        val (formula, resting) = resting(profile)
         val factor = config.activityFactors.getValue(profile.activity)
         val maintenance = resting * factor
         val delta = when (goal) {
             WeightGoal.MAINTAIN -> 0
-            WeightGoal.LOSE -> -config.paceKcal.getValue(pace ?: GoalPace.STANDARD)
-            WeightGoal.GAIN -> config.paceKcal.getValue(pace ?: GoalPace.GENTLE)
+            WeightGoal.LOSE -> -config.paceKcal.getValue(pace ?: GoalPace.KG_0_5)
+            WeightGoal.GAIN -> config.paceKcal.getValue(pace ?: GoalPace.KG_0_25)
         }
         val raw = maintenance + delta
-        val floor = maxOf(resting, config.minimumKcal.toDouble())
+        val floor = config.minimumKcal.toDouble()
         val raised = raw < floor
         val target = if (raised) floor else raw
 
@@ -125,20 +126,28 @@ object EnergyCalculator {
         )
     }
 
-    /** The pace a goal starts on when none is picked: Standard to lose, Gentle to gain (design). */
+    /** The pace a goal starts on when none is picked: 0.5 kg to lose, 0.25 kg to gain. */
     fun defaultPace(goal: WeightGoal): GoalPace? = when (goal) {
-        WeightGoal.LOSE -> GoalPace.STANDARD
+        WeightGoal.LOSE -> GoalPace.KG_0_5
         WeightGoal.MAINTAIN -> null
-        WeightGoal.GAIN -> GoalPace.GENTLE
+        WeightGoal.GAIN -> GoalPace.KG_0_25
+    }
+
+    /**
+     * The person's own daily kcal over the [estimate] (change 0022): never below the floor, and
+     * flagged when raised to it. The estimate's rows stay, for "Why this number?".
+     */
+    fun withOwnTarget(estimate: EnergyResult, ownKcal: Int, config: EnergyConfig = EnergyConfig.Default): EnergyResult {
+        val raised = ownKcal < config.minimumKcal
+        return estimate.copy(targetKcal = maxOf(ownKcal, config.minimumKcal), raisedToFloor = raised)
     }
 
     /** The energy at rest, in kcal, and the equation it came from. */
-    fun resting(profile: BodyProfile, config: EnergyConfig = EnergyConfig.Default): Pair<RestingFormula, Double> =
+    fun resting(profile: BodyProfile): Pair<RestingFormula, Double> =
         when {
             profile.measuredRestingKcal != null -> RestingFormula.MEASURED to profile.measuredRestingKcal.toDouble()
             profile.bodyFatPercent != null ->
                 RestingFormula.CUNNINGHAM to cunningham(profile.weightKg, profile.bodyFatPercent)
-            profile.activity in config.athleteLevels -> RestingFormula.TEN_HAAF to tenHaaf(profile)
             else -> RestingFormula.MIFFLIN_ST_JEOR to mifflinStJeor(profile)
         }
 
@@ -146,17 +155,6 @@ object EnergyCalculator {
     fun mifflinStJeor(profile: BodyProfile): Double {
         val base = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age
         return base + if (profile.sex == Sex.MALE) 5 else -161
-    }
-
-    /**
-     * Ten Haaf & Weijs (2014), weight-based, in kJ: 49.940 × kg + 2459.053 × height (m)
-     * − 34.014 × age + 799.257 × (male = 1) + 122.502; returned in kcal.
-     */
-    fun tenHaaf(profile: BodyProfile): Double {
-        val male = if (profile.sex == Sex.MALE) 1 else 0
-        val kj = 49.940 * profile.weightKg + 2459.053 * (profile.heightCm / CM_PER_M) -
-            34.014 * profile.age + 799.257 * male + 122.502
-        return kj / KJ_PER_KCAL
     }
 
     /** Cunningham (1980): 500 + 22 × fat-free mass (kg). */
