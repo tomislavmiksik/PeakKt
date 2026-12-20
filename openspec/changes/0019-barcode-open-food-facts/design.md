@@ -36,7 +36,8 @@ for a USDA food is a `barcode_link` row.
 
 ## Lookup
 
-`BarcodeLookup.find(code)`:
+`FoodRepository.lookupBarcode(code)` (built into the repository rather than a separate
+`BarcodeLookup` class: the order is four lines and the repository already holds every source):
 
 1. `barcode_link` → that food (as a `FoodItem` with origin of its source).
 2. `food` where `barcode = code` (a product logged before).
@@ -48,6 +49,12 @@ for a USDA food is a `barcode_link` row.
    - I/O error or 5xx or 429 → `Unreachable` (the offline state), never "not found".
 
 Results: `Found(FoodItem)`, `NotFound(code)`, `Unreachable(code)`.
+
+A typed code is looked up only when it has 8 to 14 digits with a valid GS1 check digit, and
+only after typing pauses for 0.4 s, so the first 8 digits of a 13-digit code aren't sent to
+Open Food Facts. A scanned code is looked up at once. (The barcode first planned for the flows,
+3850999000012, has a wrong check digit; the flows use 3850999000010, also unknown to Open Food
+Facts, checked 2026-12-20.)
 
 The online client (`OpenFoodFactsClient`, OkHttp) sends `User-Agent: Peak/<versionName>
 (Android; <off.contact>)` and keeps its own limits: at most 100 product reads and 10 searches
@@ -83,9 +90,15 @@ source chip filters by `kind`. A query of 8 to 14 digits runs the barcode lookup
 
 `com.google.android.gms:play-services-code-scanner:16.1.0`. `GmsBarcodeScanning.getClient(context,
 options).startScan()`; Play services downloads the scanner module on first use (a short wait
-the first time; no prompt). Merged manifest: checked after adding (see tasks.md); expected
-only a `com.google.mlkit.vision.DEPENDENCIES` meta-data entry and Play services' own
-components, no `<uses-permission>`.
+the first time; no prompt).
+
+Merged manifest of `prodRelease`, checked 2026-12-20 after adding it: **no new
+`<uses-permission>`** (no CAMERA; every permission in it comes from Peak's own manifest). It
+adds `GmsBarcodeScanningDelegateActivity`, ML Kit's `MlKitComponentDiscoveryService` and
+`MlKitInitProvider`, and Google's `datatransport` components (`transport-backend-cct`), which
+ML Kit uses to send Google anonymous usage and diagnostics logs. For the Play Data safety form
+(TOM-35): Google's ML Kit documentation lists what those logs hold; note it under "App
+activity / diagnostics" if Google counts them as collected by the app.
 
 ## ODbL: redistributing the subset
 
@@ -110,10 +123,12 @@ subset Peak ships is a derived database that is publicly distributed (inside the
 
 ## Tests
 
-- Unit: `BarcodeLookupTest` (order, not found, unreachable never "not found"),
-  `OpenFoodFactsClientTest` (parsing, User-Agent, rate limits; MockWebServer is not in the
-  project, so a fake `Call.Factory`), seeder and updater with the third file, `AddFoodViewModel`
-  barcode states, repository linking.
+- Unit: `OpenFoodFactsClientTest` (parsing, User-Agent, rate limits; MockWebServer is not in
+  the project, so an OkHttp interceptor answers), the seeder and updater with the third file
+  (`FoodCatalogUpdaterTest`, `FoodCatalogSeederJvmTest`), `AddFoodViewModelTest` (barcode
+  states, check digits, the scanner hand-over, linking, source chip, online search). The
+  lookup order itself needs Room and is covered by the flows `barcode-offline` (offline
+  products) and `barcode-link` (a link before online).
 - Instrumented: `MigrationTest` 8 → 9, `FoodCatalogSeederTest` product search.
 - Flows: typed barcodes drive the lookup; the camera scanner itself is manual (an emulator
   has no barcode to point at).

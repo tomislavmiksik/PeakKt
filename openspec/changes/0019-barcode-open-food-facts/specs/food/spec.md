@@ -9,7 +9,7 @@ barcode for a food the person picks.
 
 Test data: the offline Open Food Facts product 3850108031454 "Skyr natur" (brand "z bregov",
 62 kcal, 11 g protein, 4 g carbs, 0.2 g fat per 100 g, `app/src/main/assets/foods/`), the
-barcode 3850999000012, which Open Food Facts doesn't know (checked 2026-12-19), the USDA
+barcode 3850999000010, which Open Food Facts doesn't know (checked 2026-12-19), the USDA
 chicken of change 0016 (2646170), and the targets of `.maestro/_peak/start-on-nutrition.yaml`:
 Training 4 / 5 / 5 blocks at 25 / 30 / 10 g per block, 1670 kcal.
 
@@ -18,7 +18,7 @@ Training 4 / 5 / 5 blocks at 25 / 30 / 10 g per block, 1670 kcal.
 ### Requirement: Barcodes find products
 
 A barcode button in Add food's search field SHALL open Google's code scanner without asking
-for the camera permission, and typing 8 to 14 digits in the field SHALL do the same lookup.
+for the camera permission, and typing a barcode in the field (8 to 14 digits with a valid check digit) SHALL do the same lookup.
 Peak SHALL look a barcode up in this order: a barcode the person linked to a food, a product
 logged before, the offline Open Food Facts products, then Open Food Facts online. A found
 product SHALL open the selected food sheet.
@@ -46,21 +46,21 @@ product SHALL open the selected food sheet.
 #### Scenario: An unknown barcode is linked to a picked food and found next time
 
 - **GIVEN** Add food is open, online
-- **WHEN** the user types 3850999000012
-- **THEN** it shows "No product for 3850999000012" and "Pick a food for this barcode"
+- **WHEN** the user types 3850999000010
+- **THEN** it shows "No product for 3850999000010" and "Pick a food for this barcode"
 - **AND** after tapping that, searching "chicken breast raw", picking "Chicken, breast,
-  boneless, skinless, raw" and adding 100 g, typing 3850999000012 again opens the sheet on
+  boneless, skinless, raw" and adding 100 g, typing 3850999000010 again opens the sheet on
   "Chicken, breast, boneless, skinless, raw"
 - **VERIFY** flow `.maestro/food/barcode-link.yaml`
 
 #### Scenario: Without internet an unknown barcode says offline, not "not found"
 
 - **GIVEN** the emulator in airplane mode and Add food open
-- **WHEN** the user types 3850999000012
+- **WHEN** the user types 3850999000010
 - **THEN** it shows "You're offline. Foods on this phone still work." with Retry, and not
-  "No product for 3850999000012"
+  "No product for 3850999000010"
 - **AND** after turning airplane mode off and tapping Retry, it shows "No product for
-  3850999000012"
+  3850999000010"
 - **VERIFY** flow `.maestro/food/barcode-offline-unknown.yaml`
 
 #### Scenario: Online lookups follow Open Food Facts' terms
