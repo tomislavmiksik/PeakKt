@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.KcalFormat
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
@@ -12,7 +13,10 @@ import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
+import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -32,6 +36,7 @@ class NutritionViewModel @Inject constructor(
     private val regimenRepository: RegimenRepository,
     preferences: PeakPreferencesDataSource,
     private val clock: Clock,
+    private val addedFoods: AddedFoodNotices,
 ) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
     initialState = NutritionState(date = LocalDate.now(clock)),
 ) {
@@ -50,12 +55,25 @@ class NutritionViewModel @Inject constructor(
         preferences.trackingFlow
             .onEach { trySendAction(NutritionAction.Internal.TrackingLoaded(it)) }
             .launchIn(viewModelScope)
+        // A food added on Add food (TOM-116): "Added: …" with Undo once today is back on screen.
+        addedFoods.pending
+            .filterNotNull()
+            .onEach { undo ->
+                addedFoods.consume(undo)
+                sendEvent(NutritionEvent.ShowFoodAdded(undo))
+            }
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: NutritionAction) {
         when (action) {
             is NutritionAction.Adjust -> adjust(action.macro, action.blocks)
             is NutritionAction.Undo -> write { repository.undo(action.undo) }
+            is NutritionAction.RemoveFood -> write {
+                repository.removeFood(action.entryId)?.let { sendEvent(NutritionEvent.ShowFoodRemoved(it)) }
+            }
+            is NutritionAction.UndoAddFood -> write { repository.undoAddFood(action.undo) }
+            is NutritionAction.UndoRemoveFood -> write { repository.restoreFood(action.undo) }
             NutritionAction.DayChipClick -> update { copy(isPickingDayType = true) }
             NutritionAction.DayTypePickerDismiss -> update { copy(isPickingDayType = false) }
             is NutritionAction.PickDayType -> pickDayType(action.dayTypeId)
@@ -149,7 +167,7 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
                 canRemove = (buttons?.grams?.get(macro) ?: 0.0) > 0.0,
             )
         },
-        estimateKcal = BlockCalculator.estimateKcal(eaten),
+        eatenKcal = KcalFormat.whole(eatenKcal),
         targetKcal = targets.blocksKcal,
         macrosTargetKcal = targets.macrosKcal,
         proteinGrams = eaten.protein,
@@ -160,6 +178,19 @@ private fun NutritionDay.toContent(clock: Clock): NutritionContent {
                 },
                 grams = Macro.entries.associateWith { entry.grams[it] },
                 at = entry.changedAt.atZone(clock.zone).toLocalTime(),
+            )
+        },
+        foods = foods.map { food ->
+            LoggedFoodRow(
+                entryId = food.entryId,
+                name = food.name,
+                nameHr = food.nameHr,
+                grams = food.grams,
+                at = food.at.atZone(clock.zone).toLocalTime(),
+                blocks = Macro.entries.associateWith { macro ->
+                    BlockCalculator.toBlocks(food.macros[macro], targets.gramsPerBlock(macro)) ?: 0.0
+                },
+                macroGrams = Macro.entries.associateWith { food.macros[it] },
             )
         },
     )
@@ -194,13 +225,14 @@ sealed interface NutritionContent {
         val dayTypeId: String?,
         val movedFrom: DayOfWeek?,
         val rows: List<MacroRow>,
-        val estimateKcal: Int,
+        val eatenKcal: Int,
         /** Blocks' target: the blocks' kcal. */
         val targetKcal: Int,
         val proteinGrams: Double,
         val logged: LoggedButtons?,
         /** Calories and macros' target: the day type's saved kcal, else the blocks' (TOM-121). */
         val macrosTargetKcal: Int = targetKcal,
+        val foods: List<LoggedFoodRow> = emptyList(),
     ) : NutritionContent
 }
 
@@ -229,7 +261,22 @@ data class LoggedButtons(
     val grams: Map<Macro, Double> = emptyMap(),
 )
 
+/** A food in Logged today (TOM-116): its names, exact grams, time, and its blocks and grams per macro. */
+data class LoggedFoodRow(
+    val entryId: Long,
+    val name: String,
+    val nameHr: String?,
+    val grams: Double,
+    val at: LocalTime,
+    val blocks: Map<Macro, Double>,
+    val macroGrams: Map<Macro, Double>,
+) {
+    fun displayName(croatian: Boolean): String = if (croatian) nameHr ?: name else name
+}
+
 sealed interface NutritionEvent {
+    data class ShowFoodAdded(val undo: FoodLogUndo) : NutritionEvent
+    data class ShowFoodRemoved(val undo: FoodLogUndo) : NutritionEvent
     /** [blocks] and [grams] are negative for −. */
     data class ShowLogged(
         val macro: Macro,
@@ -245,6 +292,9 @@ sealed interface NutritionEvent {
 sealed interface NutritionAction {
     data class Adjust(val macro: Macro, val blocks: Double) : NutritionAction
     data class Undo(val undo: ButtonUndo) : NutritionAction
+    data class RemoveFood(val entryId: Long) : NutritionAction
+    data class UndoAddFood(val undo: FoodLogUndo) : NutritionAction
+    data class UndoRemoveFood(val undo: FoodLogUndo) : NutritionAction
     data object DayChipClick : NutritionAction
     data object DayTypePickerDismiss : NutritionAction
     data class PickDayType(val dayTypeId: String) : NutritionAction

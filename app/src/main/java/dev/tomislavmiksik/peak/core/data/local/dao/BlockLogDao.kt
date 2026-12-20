@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.core.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -32,17 +33,35 @@ interface BlockLogDao {
     @Query("SELECT * FROM block_log WHERE date = :date ORDER BY timestamp")
     fun observeEntries(date: LocalDate): Flow<List<BlockLog>>
 
+    /** The date's entries with their food's names, for Logged today (TOM-116). */
+    @Query(
+        "SELECT block_log.*, food.name AS foodName, food.nameHr AS foodNameHr FROM block_log " +
+            "LEFT JOIN food ON food.id = block_log.foodId WHERE date = :date ORDER BY timestamp",
+    )
+    fun observeEntriesWithFood(date: LocalDate): Flow<List<BlockLogWithFood>>
+
+    @Query("SELECT * FROM block_log WHERE id = :id")
+    suspend fun getById(id: Long): BlockLog?
+
     /** The day's totals; an empty day is zeros, not null. */
     @Query(
         "SELECT COALESCE(SUM(proteinG), 0) AS proteinG, COALESCE(SUM(carbG), 0) AS carbG, " +
-            "COALESCE(SUM(fatG), 0) AS fatG FROM block_log WHERE date = :date"
+            "COALESCE(SUM(fatG), 0) AS fatG, COALESCE(SUM(kcal), 0) AS kcal FROM block_log WHERE date = :date"
     )
     fun observeDayTotals(date: LocalDate): Flow<DayTotals>
 }
 
-/** A date's summed protein, carb and fat grams. */
+/** A date's summed protein, carb and fat grams, and kcal. */
 data class DayTotals(
     val proteinG: Double,
     val carbG: Double,
     val fatG: Double,
+    val kcal: Double = 0.0,
+)
+
+/** An entry with its food's names; both null for a button entry or a deleted food. */
+data class BlockLogWithFood(
+    @Embedded val entry: BlockLog,
+    val foodName: String?,
+    val foodNameHr: String?,
 )

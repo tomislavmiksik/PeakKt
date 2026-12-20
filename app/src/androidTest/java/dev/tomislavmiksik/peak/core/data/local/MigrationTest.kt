@@ -234,6 +234,40 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate8To9_keepsLogs_andStoresTheirKcal() = runBlocking {
+        createVersion(8) { db ->
+            db.execSQL(
+                "INSERT INTO food (id, name, kcalPer100g, proteinPer100g, carbPer100g, fatPer100g, " +
+                    "source, isFavorite) VALUES (1, 'Skyr', 63.0, 11.0, 4.0, 0.2, 'CUSTOM', 0)"
+            )
+            db.execSQL(
+                "INSERT INTO block_log (id, date, timestamp, proteinG, carbG, fatG, foodId, foodGrams, quickAdd) " +
+                    "VALUES (1, 20437, 1, 16.5, 6.0, 0.3, 1, 150.0, 0)"
+            )
+            db.execSQL(
+                "INSERT INTO block_log (id, date, timestamp, proteinG, carbG, fatG, foodId, foodGrams, quickAdd) " +
+                    "VALUES (2, 20437, 2, 25.0, 15.0, 0.0, NULL, NULL, 1)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val day = LocalDate.ofEpochDay(20437)
+            val entries = db.blockLogDao().observeEntries(day).first()
+            assertEquals(listOf(150.0, null), entries.map { it.foodGrams })
+            assertEquals(listOf(16.5, 25.0), entries.map { it.proteinG })
+            // Skyr: 63 kcal per 100 g × 150 g. Buttons: (25 × 4 + 15 × 4) × 1.15.
+            assertEquals(94.5, entries[0].kcal, 1e-9)
+            assertEquals(184.0, entries[1].kcal, 1e-9)
+            assertEquals("Skyr", db.foodDao().getById(1)?.name)
+            assertEquals(null, db.foodDao().getById(1)?.nameHr)
+            assertEquals(278.5, db.blockLogDao().observeDayTotals(day).first().kcal, 1e-9)
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun exerciseNutritionTables(db: PeakDatabase) {
         val today = LocalDate.of(2026, 12, 10)
         db.foodDao().upsert(

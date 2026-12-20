@@ -1,0 +1,10 @@
+{
+  "foods": {
+    "version": 1,
+    "path": "usda-foods.json"
+  },
+  "namesHr": {
+    "version": 1,
+    "path": "usda-foods-hr.json"
+  }
+}

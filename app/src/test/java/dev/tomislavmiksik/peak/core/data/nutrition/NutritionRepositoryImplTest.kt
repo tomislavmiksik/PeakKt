@@ -31,7 +31,7 @@ class NutritionRepositoryImplTest {
     // Monday 2026-12-07, midday UTC: a Training day by the default plan.
     private val clock = MutableClock(Instant.parse("2026-12-07T12:00:00Z"))
     private val repository = NutritionRepositoryImpl(
-        db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
+        db.blockLogDao, db.foodDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
     )
     private val monday = LocalDate.of(2026, 12, 7)
 

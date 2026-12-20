@@ -77,13 +77,13 @@ Calories and macros sheet, out of range), `@PreviewLightDark` and `@PreviewFontS
   excluded some other way (not possible: Auto Backup works per file).
 - The catalogue's meta table stores the versions it was filled from, so a restored backup
   can't claim a catalogue it doesn't have (DataStore is backed up; the catalogue isn't).
-- `peak_database` version 8, one `AutoMigration(7, 8)` with an `AutoMigrationSpec` whose
+- `peak_database` version 9, one `AutoMigration(8, 9)` with an `AutoMigrationSpec` whose
   `onPostMigrate` fills `block_log.kcal`:
   - `block_log.kcal REAL NOT NULL DEFAULT 0`; post-migrate:
     `kcal = foodGrams / 100 × food.kcalPer100g` for rows with a food that still exists, else
     `(proteinG × 4 + carbG × 4 + fatG × 9) × 1.15` (F10, option A).
   - `food`: `nameHr` (TEXT, nullable).
-  - Schema `8.json` exported; `MigrationTest` gains 7 → 8 (the local-data scenario).
+  - Schema `9.json` exported; `MigrationTest` gains 8 → 9 (version 8 is change 0018's) (the local-data scenario).
 - Catalogue tables: `catalog_food` (`fdcId` primary key, `name`, `nameHr`, `category`,
   `dataType`, `kcal`, `protein`, `carbs`, `fat`, `isBrand`, `hidden` for `replacedBy` rows,
   `searchText`, `sortEn`, `sortHr`), `catalog_food_fts` (`@Fts4`, external content on
@@ -120,7 +120,7 @@ Calories and macros sheet, out of range), `@PreviewLightDark` and `@PreviewFontS
 ## Technical Choices
 
 - JSON asset plus a seeder, not a prepopulated database (`createFromAsset`): a prepopulated
-  file only applies when the database is first created, so phones updating from version 7
+  file only applies when the database is first created, so phones updating from version 8
   would never get the foods, and it must match the schema exactly at every version.
 - FTS4 over a normalised column: word-prefix matching in any order ("raw breast chicken"),
   which USDA's comma-separated names need; measured on a laptop with all 8,202 rows:

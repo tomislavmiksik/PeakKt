@@ -45,7 +45,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         WeekSchedule::class,
         DailyTarget::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -58,6 +58,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 6, to = 7),
         // Only adds nullable user columns for About you and Your goal, and daily_target.kcal (TOM-121).
         AutoMigration(from = 7, to = 8),
+        // Adds block_log.kcal, filled for existing entries, and food.nameHr (TOM-116).
+        AutoMigration(from = 8, to = 9, spec = Migration8To9::class),
     ],
 )
 @TypeConverters(

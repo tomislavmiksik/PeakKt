@@ -42,17 +42,31 @@ next one.
   install an older build mid-flow, so the version 6 database is built from its exported
   schema)
 
-#### Scenario: Updating from database version 7 keeps logs and adds kcal
+#### Scenario: Updating from database version 7 keeps the profile and adds the goal answers
 
-- **GIVEN** a database at version 7 with a custom food "Skyr" (63 kcal, 11 g protein, 4 g
+- **GIVEN** a database at version 7 with a user "Ana", height 168 cm, birth year 1990, sex
+  Female, goal weight 68.0 kg and a Training day type of 4 / 5 / 5 blocks
+- **WHEN** the app opens it with database version 8
+- **THEN** the name, height, birth year, sex, goal weight and Training day type are unchanged
+- **AND** activity level, goal, pace, goal kcal and body fat read as not set
+- **AND** On my feet, Lose weight on Standard, 2,180 kcal and 21.8 % can be saved and read back
+- **AND** a daily target stored at version 7 keeps its blocks, and its kcal reads as not set
+- **VERIFY** manual (checked by the instrumented test `MigrationTest`: Maestro can't
+  install an older build mid-flow, so the version 7 database is built from its exported
+  schema)
+
+
+#### Scenario: Updating from database version 8 keeps logs and adds kcal
+
+- **GIVEN** a database at version 8 with a custom food "Skyr" (63 kcal, 11 g protein, 4 g
   carbs, 0.2 g fat per 100 g) and 150 g of it logged today, and a button entry of 25 g
   protein and 15 g carbs
-- **WHEN** the app opens it with database version 8
+- **WHEN** the app opens it with database version 9
 - **THEN** "Skyr" and both entries keep their grams
 - **AND** the Skyr entry reads 94.5 kcal (its food's kcal × grams) and the button entry
   184 kcal (4 / 4 / 9 kcal per gram plus the hidden share)
 - **VERIFY** manual (checked by the instrumented test `MigrationTest`: Maestro can't
-  install an older build mid-flow, so the version 7 database is built from its exported
+  install an older build mid-flow, so the version 8 database is built from its exported
   schema)
 
 ## ADDED Requirements

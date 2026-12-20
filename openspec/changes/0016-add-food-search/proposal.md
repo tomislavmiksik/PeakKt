@@ -75,7 +75,7 @@ without internet from the first launch (TOM-99), the Add food screen to log from
   today, Switching today's day type, Macros today, Quick log in grams, Home shows today's
   grams: the "~" values change); Logged today lists foods with Remove.
 - `regimen`: Block size's scenario shows the day's kcal without "~" (92 instead of ~90).
-- `local-data`: database version 8 (kcal on entries, food columns, search index), filled
+- `local-data`: database version 9 (kcal on entries, food columns, search index), filled
   with the built-in foods.
 
 ## Impact
@@ -85,7 +85,7 @@ without internet from the first launch (TOM-99), the Add food screen to log from
 - API: when the build's `food.catalog.url` is set, a GET of `<url>/manifest.json` at start
   and of the files it names (no personal data; the INTERNET permission is already declared).
   Empty for every flavour until the Cloudflare location is decided.
-- Data on the device: `peak_database` version 8: `block_log` gains `kcal` (filled for
+- Data on the device: `peak_database` version 9: `block_log` gains `kcal` (filled for
   existing rows by the migration: from the food when it has one, else 4 / 4 / 9 plus the
   hidden share), `food` gains a nullable `nameHr`; logged USDA foods are copied into `food`.
   A new database file `peak_food_catalog` holds the 8,202 built-in foods with an FTS4 search
@@ -230,5 +230,5 @@ The −, +½ and +1 buttons log grams of one macro without a food.
 
 ## Open Questions
 
-- The database version: if the Progress change (0017) also needs version 8, the one that
-  merges second takes 9.
+- The database version: settled. Change 0018 (TOM-121) merged first with version 8, so this
+  change takes 9 (2026-12-20).

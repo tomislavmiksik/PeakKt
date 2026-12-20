@@ -5,6 +5,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.KcalFormat
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
@@ -84,7 +85,7 @@ data class TodayTiles(
 
 /**
  * Home's Nutrition today card: blocks, or grams and kcal when [tracking] is Macros (TOM-137).
- * [estimateKcal] and [targetKcal] are the same numbers Nutrition today shows.
+ * [eatenKcal] and [targetKcal] are the same numbers Nutrition today shows.
  */
 data class NutritionToday(
     val dayKind: DayKind,
@@ -93,7 +94,7 @@ data class NutritionToday(
     val carbs: MacroBlocks,
     val fat: MacroBlocks,
     val tracking: NutritionTracking = NutritionTracking.Blocks,
-    val estimateKcal: Int = 0,
+    val eatenKcal: Int = 0,
     val targetKcal: Int = 0,
 ) {
     val isEmpty: Boolean get() = protein.eaten + carbs.eaten + fat.eaten == 0.0
@@ -120,7 +121,7 @@ fun NutritionDay.toNutritionToday(tracking: NutritionTracking = NutritionTrackin
         carbs = blocks(Macro.Carb),
         fat = blocks(Macro.Fat),
         tracking = tracking,
-        estimateKcal = BlockCalculator.estimateKcal(eaten),
+        eatenKcal = KcalFormat.whole(eatenKcal),
         // Calories and macros counts against the day type's saved kcal (TOM-121).
         targetKcal = if (tracking == NutritionTracking.Macros) targets.macrosKcal else targets.blocksKcal,
     )

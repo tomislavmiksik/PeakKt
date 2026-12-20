@@ -9,7 +9,7 @@
 - [x] 1.1 `tools/usda/build_foods.py` and `README.md` (licence, citation, how to rebuild); generate `app/src/main/assets/foods/usda-foods.json` (8,202 foods, SR Legacy 2018-04 and Foundation 2026-10-29, version 1)
 - [x] 1.2 `tools/usda/names-hr.csv` with Croatian drafts for the 409 Foundation foods; `app/src/main/assets/foods/usda-foods-hr.json`
 - [ ] 1.3 Libraries: `androidx.paging` runtime and Compose, `room-paging`; check the merged manifest adds nothing
-- [ ] 1.4 `peak_database` version 8: `BlockLog.kcal`, `Food.nameHr`; `AutoMigration(7, 8)` with the kcal backfill; schema `8.json`; `MigrationTest` 7 → 8
+- [ ] 1.4 `peak_database` version 9: `BlockLog.kcal`, `Food.nameHr`; `AutoMigration(8, 9)` with the kcal backfill; schema `9.json`; `MigrationTest` 8 → 9
 - [ ] 1.5 `FoodCatalogDatabase` (`peak_food_catalog`: foods, FTS4, meta), excluded in `backup_rules.xml` and `data_extraction_rules.xml`; `FoodCatalogSeeder` (streaming, versions, mutex); unit tests for normalising and the FTS query; instrumented `FoodCatalogSeederTest`
 - [ ] 1.6 `FoodCatalogUpdater` behind `BuildConfig.FOOD_CATALOG_URL` (empty: off); unit test `FoodCatalogUpdaterTest` with a fake
 - [ ] 1.7 `FoodRepository` with a paged search (ranking, hidden rows, display language)

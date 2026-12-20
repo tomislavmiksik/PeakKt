@@ -79,6 +79,10 @@ data class NutritionDay(
     val eaten: MacroGrams,
     val buttons: ButtonEntry?,
     val movedFrom: DayOfWeek?,
+    /** The day's stored kcal: foods' kcal and the buttons' (TOM-116). */
+    val eatenKcal: Double = 0.0,
+    /** Foods logged on the day, oldest first (TOM-116). */
+    val foods: List<LoggedFood> = emptyList(),
 )
 
 /** The grams the buttons held before a change, for Undo; null when there was no entry. */
