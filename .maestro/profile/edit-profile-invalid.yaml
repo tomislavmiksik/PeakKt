@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags: [profile]
 ---
 # Scenario: Invalid values keep Save disabled (profile)
+# Height and birth year start with About you's answers (change 0018), so each is cleared first.
 - runFlow: ../_peak/open-profile.yaml
 - tapOn:
     id: profile-edit
@@ -9,6 +10,7 @@ tags: [profile]
 # When: height 30
 - tapOn:
     id: edit-profile-height
+- eraseText: 6
 - inputText: "30"
 - hideKeyboard
 
@@ -24,6 +26,7 @@ tags: [profile]
 - inputText: "168"
 - tapOn:
     id: edit-profile-birth-year
+- eraseText: 6
 - inputText: "1900"
 - hideKeyboard
 - assertNotVisible: { id: edit-profile-height-error }

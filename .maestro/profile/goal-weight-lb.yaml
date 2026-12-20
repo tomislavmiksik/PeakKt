@@ -2,7 +2,7 @@ appId: ${APP_ID}
 tags: [profile]
 ---
 # Scenario: Goal weight in pounds (profile)
-# No weigh-ins on a fresh install, so the sheet starts at 70 kg.
+# The sheet starts at the latest weigh-in, About you's 94.1 kg (change 0018): 207 lb.
 - runFlow: ../_peak/open-profile-offline.yaml
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 0 } }
 - scrollUntilVisible:
@@ -15,36 +15,36 @@ tags: [profile]
 - tapOn:
     id: profile-goal-weight
 
-# Then: the sheet starts at 154 lb
+# Then: the sheet starts at 207 lb
 - extendedWaitUntil:
-    visible: { id: edit-goal-value, text: "154" }
+    visible: { id: edit-goal-value, text: "207" }
     timeout: 10000
 - assertVisible: { id: edit-goal-unit, text: "lb" }
 - takeScreenshot: goal-weight-lb-start
 
-# And: − four times and Save gives 150.0 lb
+# And: − four times and Save gives 203.0 lb
 - repeat:
     times: 4
     commands:
       - tapOn:
           id: edit-goal-minus
-- assertVisible: { id: edit-goal-value, text: "150" }
+- assertVisible: { id: edit-goal-value, text: "203" }
 - tapOn:
     id: edit-goal-save
 - extendedWaitUntil:
-    visible: { id: profile-goal-weight-value, text: "150.0 lb" }
+    visible: { id: profile-goal-weight-value, text: "203.0 lb" }
     timeout: 10000
 - scrollUntilVisible:
     element:
       id: profile-summary
     direction: UP
-- assertVisible: { id: profile-summary, text: "goal 150.0 lb" }
+- assertVisible: { id: profile-summary, text: "186 cm · 207.5 lb · goal 203.0 lb" }
 
-# And: in kg both read 68.0 kg
+# And: in kg both read 92.1 kg
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
 - scrollUntilVisible:
     element:
       id: profile-summary
     direction: UP
-- assertVisible: { id: profile-goal-weight-value, text: "68.0 kg" }
-- assertVisible: { id: profile-summary, text: "goal 68.0 kg" }
+- assertVisible: { id: profile-goal-weight-value, text: "92.1 kg" }
+- assertVisible: { id: profile-summary, text: "186 cm · 94.1 kg · goal 92.1 kg" }

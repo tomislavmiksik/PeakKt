@@ -4,7 +4,8 @@ tags: [profile]
 # Scenario: Saving the profile updates the header card and Home's greeting (profile)
 - runFlow: ../_peak/open-profile-offline.yaml
 
-# When: Ana, 168 cm, 1990, Female, Save
+# When: Ana, 168 cm, 1990, Female, Save (height and birth year replace About you's 186 cm and
+# this year − 25; change 0018)
 - tapOn:
     id: profile-edit
 - extendedWaitUntil:
@@ -15,9 +16,11 @@ tags: [profile]
 - inputText: "Ana"
 - tapOn:
     id: edit-profile-height
+- eraseText: 6
 - inputText: "168"
 - tapOn:
     id: edit-profile-birth-year
+- eraseText: 6
 - inputText: "1990"
 - hideKeyboard
 - tapOn:
@@ -31,7 +34,7 @@ tags: [profile]
     visible: { id: profile-name, text: "Ana" }
     timeout: 10000
 - assertVisible: { id: profile-initials, text: "A" }
-- assertVisible: { id: profile-summary, text: "168 cm" }
+- assertVisible: { id: profile-summary, text: "168 cm · 94.1 kg" }
 - takeScreenshot: edit-profile-saved
 
 # And: Home greets Ana
@@ -68,4 +71,4 @@ tags: [profile]
 - extendedWaitUntil:
     visible: { id: profile-name, text: "Ana" }
     timeout: 10000
-- assertVisible: { id: profile-summary, text: "168 cm" }
+- assertVisible: { id: profile-summary, text: "168 cm · 94.1 kg" }

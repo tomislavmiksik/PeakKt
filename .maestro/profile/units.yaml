@@ -5,17 +5,18 @@ tags: [profile, units]
 # Also checks "Each unit is chosen on its own" (units).
 - runFlow: ../_peak/open-profile-offline.yaml
 
-# Given: a goal weight of 90 kg (70 kg + 40 steps of 0.5 kg)
+# Given: a goal weight of 90 kg (About you's weigh-in, 94.1 kg, snapped to 94, less 8 steps of
+# 0.5 kg; change 0018)
 - tapOn:
     id: profile-goal-weight
 - extendedWaitUntil:
-    visible: { id: edit-goal-value, text: "70" }
+    visible: { id: edit-goal-value, text: "94" }
     timeout: 10000
 - repeat:
-    times: 40
+    times: 8
     commands:
       - tapOn:
-          id: edit-goal-plus
+          id: edit-goal-minus
 - assertVisible: { id: edit-goal-value, text: "90" }
 - tapOn:
     id: edit-goal-save
