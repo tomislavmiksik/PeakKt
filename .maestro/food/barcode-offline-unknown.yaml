@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [food, online]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: Without internet an unknown barcode says offline, not "not found" (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- setAirplaneMode: enabled
+
+# When: Add food, then a barcode neither the phone nor its offline products know
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: "3850999000010"
+
+# Then: offline with Retry, not "No product"
+- extendedWaitUntil:
+    visible: { id: food-offline-text, text: "You're offline. Foods on this phone still work." }
+    timeout: 15000
+- assertVisible: { id: food-offline-retry }
+- assertNotVisible: { id: food-barcode-not-found-title }
+- takeScreenshot: barcode-offline-unknown
+
+# And: back online, Retry finds that Open Food Facts doesn't know it
+- setAirplaneMode: disabled
+# The network takes a few seconds to come back; Retry until the answer is "No product".
+- repeat:
+    times: 8
+    while:
+      notVisible: { id: food-barcode-not-found-title }
+    commands:
+      - tapOn:
+          id: food-offline-retry
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 4000
+- extendedWaitUntil:
+    visible: { id: food-barcode-not-found-title, text: "No product for 3850999000010" }
+    timeout: 20000
+- takeScreenshot: barcode-offline-unknown-retry

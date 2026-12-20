@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+tags: [food]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: A barcode from a Croatian shop is found without internet (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- setAirplaneMode: enabled
+
+# When: Add food, then the Skyr's barcode typed in the search field
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: "3850108031454"
+
+# Then: the sheet on the offline Open Food Facts product, with its brand, source and values
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Skyr natur" }
+    timeout: 10000
+- assertVisible: { id: food-sheet-values, text: "z bregov · Open Food Facts · per 100 g: 62 kcal · 11 g P · 4 g C · 0 g F" }
+- assertVisible: { id: food-sheet-chip, text: "1 P = 227 g" }
+- takeScreenshot: barcode-offline-sheet
+
+# And: 1 P · 227 g, Add to today
+- tapOn: { id: food-shortcut-one, containsDescendants: [ { text: "1 P · 227 g" } ] }
+- tapOn: { id: food-add }
+- extendedWaitUntil:
+    visible: "Added: Skyr natur · 227 g"
+    timeout: 10000
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- assertVisible: { id: nutrition-estimate, text: "141 / 1670 kcal · 25 g protein" }
+- takeScreenshot: barcode-offline-added
