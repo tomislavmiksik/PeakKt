@@ -21,8 +21,8 @@ Groups follow the commit order.
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 CHANGELOG.md line under Unreleased (Changed), ending with TOM-121
-- [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass (JDK 21); `./gradlew --stop`
+- [x] 4.1 CHANGELOG.md line under Unreleased (Changed), ending with TOM-121
+- [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass (JDK 21); `./gradlew --stop`
 - [ ] 4.3 Full flow suite on emulator-5554 under the shared lock (`prodRelease`, `APP_ID=dev.coralforge.peak`); report in `.agents/runs/0022-calorie-targets-refine/report.md`
 
 ## Workflow follow-up
