@@ -48,17 +48,17 @@ tags: [nutrition]
     visible: { id: nutrition-day-chip-label, text: "Training day" }
     timeout: 5000
 
-# Then: Blocks show the blocks' kcal, ~0 / 2140
-- assertVisible: { id: nutrition-estimate, text: "~0 / 2140 kcal.*" }
+# Then: Blocks show the blocks' kcal, 0 / 2140
+- assertVisible: { id: nutrition-estimate, text: "0 / 2140 kcal.*" }
 - takeScreenshot: macros-goal-target-blocks
 
 # And: Calories and macros shows the goal's 2180
 - runFlow: ../_peak/use-macros.yaml
-- assertVisible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+- assertVisible: { id: nutrition-kcal, text: "0 / 2180 kcal" }
 - assertVisible: { id: nutrition-kcal-left, text: "2180 kcal to go" }
 - takeScreenshot: macros-goal-target-macros
 
-# And: Training's protein raised to 7 in My regimen, the blocks' kcal: ~0 / 2250
+# And: Training's protein raised to 7 in My regimen, the blocks' kcal: 0 / 2250
 - runFlow: ../_peak/open-my-regimen.yaml
 - tapOn: { id: regimen-daytype-training }
 - extendedWaitUntil:
@@ -75,6 +75,6 @@ tags: [nutrition]
 - assertVisible: { id: regimen-daytype-training-kcal, text: "~2250 kcal" }
 - tapOn: { id: regimen-back }
 - extendedWaitUntil:
-    visible: { id: nutrition-kcal, text: "~0 / 2250 kcal" }
+    visible: { id: nutrition-kcal, text: "0 / 2250 kcal" }
     timeout: 5000
 - takeScreenshot: macros-goal-target-hand-set
