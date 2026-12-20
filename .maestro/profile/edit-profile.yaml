@@ -2,7 +2,7 @@ appId: ${APP_ID}
 tags: [profile]
 ---
 # Scenario: Saving the profile updates the header card and Home's greeting (profile)
-- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/open-profile-offline.yaml
 
 # When: Ana, 168 cm, 1990, Female, Save
 - tapOn:
@@ -58,8 +58,11 @@ tags: [profile]
     timeout: 10000
 
 # And: after a restart, Profile still shows Ana and 168 cm
+# (still without Health Connect: a bare launchApp grants every permission)
 - stopApp
-- launchApp
+- launchApp:
+    permissions:
+      all: deny
 - tapOn:
     id: header-avatar
 - extendedWaitUntil:
