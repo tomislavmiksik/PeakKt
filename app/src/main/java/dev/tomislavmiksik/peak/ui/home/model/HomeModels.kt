@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.home.model
 
+import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
@@ -177,24 +178,14 @@ fun buildWeekSteps(stepsByDate: Map<LocalDate, Long>, today: LocalDate): WeekSte
     return week.copy(changeVsLastWeekPercent = change)
 }
 
-/** Average of the last 7 days of weigh-ins vs the 7 days before. Null without weigh-ins. */
+/**
+ * Average of the last 7 days of weigh-ins vs the 7 days before. Null without weigh-ins. A day
+ * counts once, with its latest weigh-in ([WeightTrend]).
+ */
 fun buildWeeklyWeight(measurements: List<Measurement>, today: LocalDate): WeeklyWeight? {
-    val weights = measurements.filter { it.type == MeasurementType.WEIGHT }
-    fun averageBetween(from: LocalDate, to: LocalDate): Double? = weights
-        .filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
-        .map { it.value.toDouble() }
-        .takeIf { it.isNotEmpty() }
-        ?.average()
-
-    val thisWeek = averageBetween(today.minusDays(DAYS_IN_WEEK - 1), today) ?: return null
-    val lastWeek = averageBetween(
-        today.minusDays(2 * DAYS_IN_WEEK - 1),
-        today.minusDays(DAYS_IN_WEEK),
-    )
-    return WeeklyWeight(
-        averageKg = thisWeek,
-        changePercent = lastWeek?.let { (thisWeek - it) / it * PERCENT },
-    )
+    val daily = WeightTrend.dailyValues(measurements, MeasurementType.WEIGHT)
+    val thisWeek = WeightTrend.weekAverage(daily, today) ?: return null
+    return WeeklyWeight(averageKg = thisWeek, changePercent = WeightTrend.weekChangePercent(daily, today))
 }
 
 private const val DAYS_IN_WEEK = 7L

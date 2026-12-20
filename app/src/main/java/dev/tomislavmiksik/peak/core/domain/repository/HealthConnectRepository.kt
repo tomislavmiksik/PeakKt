@@ -1,10 +1,16 @@
 package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
+import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
+import java.time.Instant
 import java.time.LocalDate
 
+// The one door to Health Connect: activity, sleep, vitals and body measurements.
+@Suppress("TooManyFunctions")
 interface HealthConnectRepository {
     suspend fun isAvailable(): Boolean
     suspend fun hasAllPermissions(): Boolean
@@ -37,4 +43,29 @@ interface HealthConnectRepository {
         startDate: LocalDate,
         endDate: LocalDate,
     ): Map<LocalDate, Long>
+
+    //region Weight and body fat (TOM-104)
+
+    /** What Peak may read and write; [BodyAccess.NONE] without Health Connect. Throws on failure. */
+    suspend fun bodyAccess(): BodyAccess
+
+    /** Every [type] record from [since] on (all history when null), from every app. Throws on failure. */
+    suspend fun readBodyRecords(type: MeasurementType, since: Instant?): List<HealthBodyRecord>
+
+    /**
+     * Writes Peak's [value] (kg or %) measured at [time], replacing Peak's record with the same
+     * [clientRecordId] when [version] is newer. Returns the record's Health Connect ID. Throws on
+     * failure, a missing permission included.
+     */
+    suspend fun writeBodyRecord(
+        type: MeasurementType,
+        value: Double,
+        time: Instant,
+        clientRecordId: String,
+        version: Long,
+    ): String
+
+    /** Deletes Peak's record with [clientRecordId]. Throws on failure. */
+    suspend fun deleteBodyRecord(type: MeasurementType, clientRecordId: String)
+    //endregion
 }

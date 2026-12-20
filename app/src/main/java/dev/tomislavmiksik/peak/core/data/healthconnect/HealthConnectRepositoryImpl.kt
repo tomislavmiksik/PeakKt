@@ -5,6 +5,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.FloorsClimbedRecord
@@ -13,11 +14,19 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Percentage
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
+import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
+import dev.tomislavmiksik.peak.core.domain.model.PEAK_CLIENT_RECORD_PREFIX
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
@@ -28,6 +37,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.Period
 import java.time.ZoneId
+import kotlin.reflect.KClass
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -40,6 +50,7 @@ import javax.inject.Singleton
  * @property clientWrapper
  * @constructor Create empty Health connect repository impl
  */
+@Suppress("TooManyFunctions")
 @Singleton
 class HealthConnectRepositoryImpl @Inject constructor(
     private val clientWrapper: HealthConnectClientWrapper,
@@ -354,4 +365,97 @@ class HealthConnectRepositoryImpl @Inject constructor(
             ?.beatsPerMinute
     }
     //endregion
+
+    //region Weight and body fat (TOM-104)
+    override suspend fun bodyAccess(): BodyAccess {
+        if (clientWrapper.getSdkStatus() != HealthConnectClient.SDK_AVAILABLE) return BodyAccess.NONE
+        val granted = client.permissionController.getGrantedPermissions()
+        return BodyAccess(
+            read = BODY_TYPES.filter { (_, kind) -> HealthPermission.getReadPermission(kind) in granted }
+                .map { it.first }.toSet(),
+            write = BODY_TYPES.filter { (_, kind) -> HealthPermission.getWritePermission(kind) in granted }
+                .map { it.first }.toSet(),
+        )
+    }
+
+    override suspend fun readBodyRecords(type: MeasurementType, since: Instant?): List<HealthBodyRecord> {
+        val filter = TimeRangeFilter.after(since ?: Instant.EPOCH)
+        val result = mutableListOf<HealthBodyRecord>()
+        var pageToken: String? = null
+        do {
+            val page = when (type) {
+                MeasurementType.WEIGHT -> client.readRecords(
+                    ReadRecordsRequest(WeightRecord::class, filter, pageSize = PAGE_SIZE, pageToken = pageToken),
+                ).also { response ->
+                    response.records.mapTo(result) { it.toBodyRecord(type, it.time, it.weight.inKilograms) }
+                }
+
+                MeasurementType.BODY_FAT -> client.readRecords(
+                    ReadRecordsRequest(BodyFatRecord::class, filter, pageSize = PAGE_SIZE, pageToken = pageToken),
+                ).also { response ->
+                    response.records.mapTo(result) { it.toBodyRecord(type, it.time, it.percentage.value) }
+                }
+
+                else -> return emptyList()
+            }
+            pageToken = page.pageToken
+        } while (pageToken != null)
+        return result
+    }
+
+    private fun Record.toBodyRecord(type: MeasurementType, time: Instant, value: Double): HealthBodyRecord {
+        val origin = metadata.dataOrigin.packageName
+        return HealthBodyRecord(
+            id = metadata.id,
+            type = type,
+            value = value,
+            time = time,
+            packageName = origin,
+            fromPeak = origin == clientWrapper.packageName &&
+                metadata.clientRecordId?.startsWith(PEAK_CLIENT_RECORD_PREFIX) == true,
+        )
+    }
+
+    override suspend fun writeBodyRecord(
+        type: MeasurementType,
+        value: Double,
+        time: Instant,
+        clientRecordId: String,
+        version: Long,
+    ): String {
+        val metadata = Metadata.manualEntry(clientRecordId = clientRecordId, clientRecordVersion = version)
+        val offset = zone.rules.getOffset(time)
+        val record = when (type) {
+            MeasurementType.WEIGHT -> WeightRecord(
+                time = time,
+                zoneOffset = offset,
+                weight = Mass.kilograms(value),
+                metadata = metadata,
+            )
+
+            MeasurementType.BODY_FAT -> BodyFatRecord(
+                time = time,
+                zoneOffset = offset,
+                percentage = Percentage(value),
+                metadata = metadata,
+            )
+
+            else -> error("Health Connect has no record for $type")
+        }
+        return client.insertRecords(listOf(record)).recordIdsList.single()
+    }
+
+    override suspend fun deleteBodyRecord(type: MeasurementType, clientRecordId: String) {
+        val kind = BODY_TYPES.firstOrNull { it.first == type }?.second ?: return
+        client.deleteRecords(kind, recordIdsList = emptyList(), clientRecordIdsList = listOf(clientRecordId))
+    }
+    //endregion
+
+    companion object {
+        private const val PAGE_SIZE = 1000
+        private val BODY_TYPES: List<Pair<MeasurementType, KClass<out Record>>> = listOf(
+            MeasurementType.WEIGHT to WeightRecord::class,
+            MeasurementType.BODY_FAT to BodyFatRecord::class,
+        )
+    }
 }

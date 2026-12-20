@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Without write access, the entry stays in Peak with a note (progress)
+# Given: Health Connect read granted, weight and body fat write refused
+# (Maestro sets single Health Connect permissions by their full names)
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      android.permission.health.WRITE_WEIGHT: deny
+      android.permission.health.WRITE_BODY_FAT: deny
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Progress" }
+    timeout: 10000
+
+# When: weight 94.2, Save
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.2" } }
+
+# Then: the note, neutral; the entry is in Peak
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Saved in Peak. Health Connect didn’t accept it." }
+    timeout: 10000
+# Neutral: no error icon (and no success tick)
+- assertNotVisible: { id: snackbar-icon-error }
+- assertNotVisible: { id: snackbar-icon-success }
+- assertVisible: { id: progress-new-measurement }
+- takeScreenshot: progress-write-refused
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight-hint, text: "last 94.2 kg" }
+    timeout: 10000

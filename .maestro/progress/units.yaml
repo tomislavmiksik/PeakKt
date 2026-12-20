@@ -1,0 +1,63 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Weight in pounds and lengths in inches (progress)
+# Given: Health Connect denied, weight in lb, height in ft and in
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 1, DISTANCE: 0 } }
+- back
+- tapOn: { id: nav-progress }
+
+# When: weight 207.5, waist 38.5, Save
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- inputText: "207.5"
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-waist }
+- tapOn: { id: measurement-waist }
+- inputText: "38.5"
+- hideKeyboard
+- takeScreenshot: progress-sheet-imperial
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- tapOn: { id: measurement-save }
+
+# Then: lb and in on Progress, lb on Home
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "207.5 lb" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist-value }
+- assertVisible: { id: progress-measurement-waist-value, text: "38.5 in" }
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-weight-value }
+    centerElement: true
+- assertVisible: { id: home-weight-value, text: "207.5 lb" }
+
+# And: in kg and cm
+- scrollUntilVisible:
+    element: { id: header-avatar }
+    direction: UP
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
+- back
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist-value }
+- assertVisible: { id: progress-measurement-waist-value, text: "97.8 cm" }

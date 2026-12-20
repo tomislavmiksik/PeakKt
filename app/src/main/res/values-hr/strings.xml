@@ -109,6 +109,66 @@
 
     <!-- Progress -->
     <string name="progress_title">Napredak</string>
+    <string name="progress_first_title">Tvoj napredak počinje ovdje</string>
+    <string name="progress_first_body">Upiši danas svoju težinu. Nakon tjedan dana Peak pokazuje tjedni prosjek i jesi li u tempu.</string>
+    <string name="progress_log_first">Upiši prvo vaganje</string>
+    <string name="progress_add_measurements">Dodaj mjere</string>
+    <string name="progress_error_title">Napredak se nije učitao</string>
+    <string name="progress_error_body">Peak nije mogao pročitati spremljena mjerenja. Pokušaj ponovno.</string>
+    <string name="progress_weight_title">Težina</string>
+    <string name="progress_source_health_connect">Health Connect</string>
+    <string name="progress_weight_average">Prosjek 7 dana</string>
+    <string name="progress_since_start">%1$s od početka</string>
+    <string name="progress_goal">cilj %1$s</string>
+    <string name="progress_chip_week">Ovaj tjedan</string>
+    <string name="progress_chip_to_goal">Do cilja</string>
+    <string name="progress_chip_body_fat">Masno tkivo</string>
+    <string name="progress_weight_empty">Još nema vaganja. Važi se ujutro, nekoliko puta tjedno. Peak pokazuje tjedni prosjek pa dnevna kolebanja nisu bitna.</string>
+    <string name="progress_log_weight">Upiši težinu</string>
+    <string name="progress_chart_description">Tjedni prosjek težine za zadnjih 8 tjedana, od najstarijeg: %1$s</string>
+    <string name="progress_chart_no_weigh_in">nema vaganja</string>
+    <string name="progress_measurements_title">Mjere</string>
+    <string name="progress_measurements_last">zadnje %1$s</string>
+    <string name="progress_measurements_empty">Još nema mjera. Struk, prsa, ruke i bedra svaka 2 tjedna pokazuju napredak koji vaga može propustiti.</string>
+    <string name="progress_no_value">–</string>
+    <string name="progress_waist">Struk</string>
+    <string name="progress_chest">Prsa</string>
+    <string name="progress_arms">Ruke</string>
+    <string name="progress_thighs">Bedra</string>
+    <string name="progress_new_measurement">Novo mjerenje</string>
+    <string name="progress_snackbar_saved">Mjerenje spremljeno</string>
+    <string name="progress_snackbar_saved_in_peak">Spremljeno u Peaku. Health Connect ga nije prihvatio.</string>
+    <string name="progress_snackbar_save_failed">Spremanje nije uspjelo. Pokušaj ponovno.</string>
+    <string name="progress_snackbar_sync_failed">Sinkronizacija s Health Connectom nije uspjela.</string>
+    <string name="progress_undo">Poništi</string>
+    <string name="measurement_title">Novo mjerenje</string>
+    <string name="measurement_today">Danas</string>
+    <string name="measurement_weight">Težina</string>
+    <string name="measurement_body_fat">Masno tkivo</string>
+    <string name="measurement_optional">Neobavezno</string>
+    <string name="measurement_lengths">Mjere</string>
+    <string name="measurement_arm">Ruka</string>
+    <string name="measurement_thigh">Bedro</string>
+    <string name="measurement_last">zadnje %1$s</string>
+    <string name="measurement_minus">Manja težina</string>
+    <string name="measurement_plus">Veća težina</string>
+    <string name="measurement_note_health_connect">Težina i masno tkivo spremaju se i u Health Connect. Mjere ostaju u Peaku.</string>
+    <string name="measurement_note_peak">Sprema se u Peak.</string>
+    <string name="measurement_error_weight_kg">Upiši 30–300 kg</string>
+    <string name="measurement_error_weight_lb">Upiši 66–661 lb</string>
+    <string name="measurement_error_body_fat" formatted="false">Upiši 3–60 %</string>
+    <string name="measurement_error_length_cm">Upiši 10–250 cm</string>
+    <string name="measurement_error_length_in">Upiši 4–98 in</string>
+    <string name="measurement_cancel">Odustani</string>
+    <string name="measurement_save">Spremi</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_percent_sign" formatted="false">%</string>
+    <string name="unit_length_cm">%1$s cm</string>
+    <string name="unit_length_in">%1$s in</string>
+    <string name="unit_percent">%1$s %%</string>
 
     <!-- Stats -->
     <string name="stats_title">Statistika</string>

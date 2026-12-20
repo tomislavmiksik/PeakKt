@@ -7,7 +7,6 @@ import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
 import dev.tomislavmiksik.peak.core.data.local.RoomTransactor
 import dev.tomislavmiksik.peak.core.data.local.Transactor
-import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
@@ -29,9 +28,7 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideMeasurementRepository(measurementDao: MeasurementDao): MeasurementRepository {
-        return MeasurementRepositoryImpl(measurementDao)
-    }
+    fun provideMeasurementRepository(impl: MeasurementRepositoryImpl): MeasurementRepository = impl
 
     @Provides
     @Singleton

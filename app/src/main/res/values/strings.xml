@@ -223,6 +223,66 @@
 
     <!-- Progress -->
     <string name="progress_title">Progress</string>
+    <string name="progress_first_title">Your progress starts here</string>
+    <string name="progress_first_body">Log your weight today. After a week Peak shows your weekly average and whether you’re on pace.</string>
+    <string name="progress_log_first">Log first weigh-in</string>
+    <string name="progress_add_measurements">Add measurements</string>
+    <string name="progress_error_title">Couldn’t load your progress</string>
+    <string name="progress_error_body">Peak couldn’t read its saved measurements. Try again.</string>
+    <string name="progress_weight_title">Weight</string>
+    <string name="progress_source_health_connect">Health Connect</string>
+    <string name="progress_weight_average">7-day average</string>
+    <string name="progress_since_start">%1$s since start</string>
+    <string name="progress_goal">goal %1$s</string>
+    <string name="progress_chip_week">This week</string>
+    <string name="progress_chip_to_goal">To goal</string>
+    <string name="progress_chip_body_fat">Body fat</string>
+    <string name="progress_weight_empty">No weigh-ins yet. Weigh yourself in the morning, a few times a week. Peak shows the weekly average so daily swings don’t matter.</string>
+    <string name="progress_log_weight">Log weight</string>
+    <string name="progress_chart_description">Weekly average weight for the last 8 weeks, oldest first: %1$s</string>
+    <string name="progress_chart_no_weigh_in">no weigh-in</string>
+    <string name="progress_measurements_title">Measurements</string>
+    <string name="progress_measurements_last">last %1$s</string>
+    <string name="progress_measurements_empty">No measurements yet. Waist, chest, arms and thighs every 2 weeks show progress the scale can miss.</string>
+    <string name="progress_no_value">–</string>
+    <string name="progress_waist">Waist</string>
+    <string name="progress_chest">Chest</string>
+    <string name="progress_arms">Arms</string>
+    <string name="progress_thighs">Thighs</string>
+    <string name="progress_new_measurement">New measurement</string>
+    <string name="progress_snackbar_saved">Measurement saved</string>
+    <string name="progress_snackbar_saved_in_peak">Saved in Peak. Health Connect didn’t accept it.</string>
+    <string name="progress_snackbar_save_failed">Couldn’t save. Try again.</string>
+    <string name="progress_snackbar_sync_failed">Couldn’t sync with Health Connect.</string>
+    <string name="progress_undo">Undo</string>
+    <string name="measurement_title">New measurement</string>
+    <string name="measurement_today">Today</string>
+    <string name="measurement_weight">Weight</string>
+    <string name="measurement_body_fat">Body fat</string>
+    <string name="measurement_optional">Optional</string>
+    <string name="measurement_lengths">Measurements</string>
+    <string name="measurement_arm">Arm</string>
+    <string name="measurement_thigh">Thigh</string>
+    <string name="measurement_last">last %1$s</string>
+    <string name="measurement_minus">Less weight</string>
+    <string name="measurement_plus">More weight</string>
+    <string name="measurement_note_health_connect">Weight and body fat are also saved to Health Connect. Measurements stay in Peak.</string>
+    <string name="measurement_note_peak">Saved in Peak.</string>
+    <string name="measurement_error_weight_kg">Enter 30–300 kg</string>
+    <string name="measurement_error_weight_lb">Enter 66–661 lb</string>
+    <string name="measurement_error_body_fat" formatted="false">Enter 3–60 %</string>
+    <string name="measurement_error_length_cm">Enter 10–250 cm</string>
+    <string name="measurement_error_length_in">Enter 4–98 in</string>
+    <string name="measurement_cancel">Cancel</string>
+    <string name="measurement_save">Save</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_lb">lb</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_percent_sign" formatted="false">%</string>
+    <string name="unit_length_cm">%1$s cm</string>
+    <string name="unit_length_in">%1$s in</string>
+    <string name="unit_percent">%1$s %%</string>
 
     <!-- Stats -->
     <string name="stats_title">Stats</string>

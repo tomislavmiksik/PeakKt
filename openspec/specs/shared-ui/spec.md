@@ -18,9 +18,10 @@ that order, with the current tab highlighted; tapping a tab SHALL open its scree
 
 - **GIVEN** a fresh install that finished onboarding, with Health Connect permissions granted
 - **WHEN** the user taps Activity, then Nutrition, then Progress, then Home in the bottom bar
-- **THEN** each tap shows that tab selected and its screen: "Activity" and "Progress" each
-  as a full-screen empty state titled with the tab's name and the body "Coming soon",
-  Nutrition with its "Blocks today", and Home with its "Today's climb" card
+- **THEN** each tap shows that tab selected and its screen: "Activity" as a full-screen empty
+  state titled with the tab's name and the body "Coming soon", Nutrition with its "Blocks
+  today", Progress with its "Progress" header (the first-day state or the weight card,
+  depending on what Health Connect holds), and Home with its "Today's climb" card
 - **VERIFY** flow `.maestro/shared-ui/bottom-nav-tabs.yaml`
 
 #### Scenario: Home's nutrition card opens the Nutrition tab

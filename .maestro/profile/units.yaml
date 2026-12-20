@@ -3,7 +3,7 @@ tags: [profile, units]
 ---
 # Scenario: Each unit is set on its own in the Units dialog (profile)
 # Also checks "Each unit is chosen on its own" (units).
-- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/open-profile-offline.yaml
 
 # Given: a goal weight of 90 kg (70 kg + 40 steps of 0.5 kg)
 - tapOn:

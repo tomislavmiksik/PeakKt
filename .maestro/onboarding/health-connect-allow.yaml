@@ -24,10 +24,7 @@ tags: [onboarding]
       text: "Allow Peak to access.*"
     timeout: 15000
 - takeScreenshot: health-connect-allow-permission-screen
-- tapOn:
-    id: com.android.healthconnect.controller:id/switch_text
-- tapOn:
-    id: com.android.healthconnect.controller:id/primary_button_outline
+- runFlow: ../_peak/allow-all-health-connect.yaml
 
 # Then: the calculator, after the permission screen closes
 - extendedWaitUntil:

@@ -9,6 +9,13 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
+import dev.tomislavmiksik.peak.core.domain.model.HEALTH_CONNECT_TYPES
+import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
+import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
@@ -59,12 +66,83 @@ class FakeHealthConnectRepository : HealthConnectRepository {
     override suspend fun getActiveCaloriesForDate(date: LocalDate) = 0L
     override suspend fun getActiveCaloriesForDateRange(startDate: LocalDate, endDate: LocalDate) =
         emptyMap<LocalDate, Long>()
+
+    //region Weight and body fat: records in memory, as Health Connect keeps them
+    var access = BodyAccess(read = HEALTH_CONNECT_TYPES, write = HEALTH_CONNECT_TYPES)
+    val records = mutableListOf<HealthBodyRecord>()
+    /** Set to make reads throw, as an unreachable Health Connect would. */
+    var failReads = false
+    var failWrites = false
+    var readSince: Instant? = null
+    private var nextRecordId = 1
+    private val clientIds = mutableMapOf<String, String>()
+
+    override suspend fun bodyAccess() = access
+
+    override suspend fun readBodyRecords(type: MeasurementType, since: Instant?): List<HealthBodyRecord> {
+        if (failReads) throw java.io.IOException("Health Connect unreachable")
+        readSince = since
+        return records.filter { it.type == type && (since == null || !it.time.isBefore(since)) }
+    }
+
+    override suspend fun writeBodyRecord(
+        type: MeasurementType,
+        value: Double,
+        time: Instant,
+        clientRecordId: String,
+        version: Long,
+    ): String {
+        if (failWrites || type !in access.write) throw SecurityException("write refused")
+        val id = clientIds.getOrPut(clientRecordId) { "hc-${nextRecordId++}" }
+        records.removeAll { it.id == id }
+        records += HealthBodyRecord(id, type, value, time, "peak", fromPeak = true)
+        return id
+    }
+
+    override suspend fun deleteBodyRecord(type: MeasurementType, clientRecordId: String) {
+        val id = clientIds.remove(clientRecordId) ?: return
+        records.removeAll { it.id == id }
+    }
+
+    /** A record another app wrote. */
+    fun addOtherApp(id: String, type: MeasurementType, value: Double, time: Instant) {
+        records += HealthBodyRecord(id, type, value, time, "com.scale", fromPeak = false)
+    }
+    //endregion
 }
 
 class FakeMeasurementRepository : MeasurementRepository {
-    var weights: List<Measurement> = emptyList()
+    val stored = MutableStateFlow<List<Measurement>>(emptyList())
+    var weights: List<Measurement>
+        get() = stored.value
+        set(value) {
+            stored.value = value
+        }
+    var syncCalls = 0
+    var failSync = false
+    var failSave = false
+    var saveResult: HealthConnectWrite = HealthConnectWrite.Written
+    val saved = mutableListOf<MeasurementValues>()
+    val undone = mutableListOf<MeasurementUndo>()
+
+    override val measurements: Flow<List<Measurement>> = stored
     override suspend fun getMeasurementData(type: MeasurementType) =
         weights.filter { it.type == type }
+
+    override suspend fun saveToday(values: MeasurementValues): MeasurementSaveResult {
+        if (failSave) throw android.database.sqlite.SQLiteException("disk full")
+        saved += values
+        return MeasurementSaveResult(MeasurementUndo(LocalDate.EPOCH, values.mapValues { null }), saveResult)
+    }
+
+    override suspend fun undo(undo: MeasurementUndo) {
+        undone += undo
+    }
+
+    override suspend fun sync() {
+        syncCalls++
+        if (failSync) throw java.io.IOException("Health Connect unreachable")
+    }
 }
 
 /** Regimen kept in memory; set [failSaves] to make saving throw as a broken database would. */

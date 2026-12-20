@@ -2,7 +2,33 @@ package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
+import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
+import kotlinx.coroutines.flow.Flow
 
+/**
+ * Weigh-ins, body fat and body lengths: Peak's own entries and copies of Health Connect's
+ * weight and body fat records, in one table (TOM-104, Decision 3).
+ */
 interface MeasurementRepository {
+    /** Every measurement, newest first. */
+    val measurements: Flow<List<Measurement>>
+
     suspend fun getMeasurementData(type: MeasurementType): List<Measurement>
+
+    /**
+     * Saves today's [values], replacing Peak's own entries of today of the same types, and
+     * writes weight and body fat to Health Connect when Peak may. Throws when Room fails.
+     */
+    suspend fun saveToday(values: MeasurementValues): MeasurementSaveResult
+
+    /** Puts back what [undo] recorded, in Peak and in Health Connect. */
+    suspend fun undo(undo: MeasurementUndo)
+
+    /**
+     * Reads weight and body fat from Health Connect into Peak and pushes Peak's entries that
+     * aren't there yet. Does nothing without access; throws when Health Connect fails.
+     */
+    suspend fun sync()
 }

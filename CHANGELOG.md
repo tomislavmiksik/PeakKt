@@ -34,6 +34,13 @@ numbers by hand.
   buttons add grams (TOM-137)
 - Peak in Croatian: choose System default, English or Hrvatski in Profile › Language. On
   Android 13 and up the same choice is in Settings › Apps › Peak › Language (TOM-138)
+- Progress: log today's weight, body fat and waist, chest, arm and thigh measurements, and
+  see your 7-day average weight with its 8-week trend, goal line and change since you
+  started, and your latest measurements. Tap Home's weight card to open it (TOM-104, TOM-113)
+- Weight and body fat stay in step with Health Connect: Peak saves yours there, reads all
+  your past weigh-ins from other apps, and checks again every hour in the background. Peak
+  now also asks Health Connect for access to past data and to data in the background
+  (TOM-104)
 
 ### Changed
 

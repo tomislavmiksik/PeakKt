@@ -1,0 +1,29 @@
+# On Progress: opens New measurement (the first-day button or the floating button), types
+# weight ${WEIGHT} and taps Save, then waits for the sheet to close.
+# Usage: - runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.2" } }
+appId: ${APP_ID}
+tags: [helper]
+---
+- runFlow:
+    when:
+      visible: { id: empty-state-primary }
+    commands:
+      - tapOn: { id: empty-state-primary }
+- runFlow:
+    when:
+      notVisible: { id: measurement-sheet }
+    commands:
+      - tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: ${WEIGHT}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- tapOn: { id: measurement-save }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000

@@ -176,6 +176,8 @@ class HomeViewModel @Inject constructor(
             update { copy(connection = HealthConnection.Connected) }
             sendEvent(HomeEvent.ShowMessage(HomeMessage.Connected))
             loadData(userInitiated = false)
+            // Pushes weigh-ins saved before connecting and reads Health Connect's (TOM-104).
+            loadWeight()
         } else {
             update { copy(connection = HealthConnection.Denied) }
         }
@@ -220,20 +222,37 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Weigh-ins live in Room, so the weight card doesn't depend on Health Connect. */
+    /**
+     * Weigh-ins live in Room, so the weight card doesn't depend on Health Connect: Room first,
+     * then again after Health Connect's weigh-ins are copied in (TOM-104).
+     */
     private fun loadWeight() {
         weightJob?.cancel()
         val today = state.today
         weightJob = viewModelScope.launch {
+            showWeight(today)
             try {
-                val weights = measurementRepository.getMeasurementData(MeasurementType.WEIGHT)
-                sendAction(HomeAction.Internal.WeightLoaded(buildWeeklyWeight(weights, today)))
+                measurementRepository.sync()
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                // Keep the last average on screen; the next resume or refresh tries again.
-                Log.w(TAG, "Loading weigh-ins failed", e)
+                // Health Connect failed: the card keeps Peak's weigh-ins; the next resume tries again.
+                Log.w(TAG, "Syncing weigh-ins failed", e)
+                return@launch
             }
+            showWeight(today)
+        }
+    }
+
+    private suspend fun showWeight(today: LocalDate) {
+        try {
+            val weights = measurementRepository.getMeasurementData(MeasurementType.WEIGHT)
+            sendAction(HomeAction.Internal.WeightLoaded(buildWeeklyWeight(weights, today)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            // Keep the last average on screen; the next resume or refresh tries again.
+            Log.w(TAG, "Loading weigh-ins failed", e)
         }
     }
 

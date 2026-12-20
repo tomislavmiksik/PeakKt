@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: A weigh-in saved to Health Connect comes back after Peak's data is cleared (progress)
+# Given: Health Connect permissions granted (start-on-home's launchApp grants them), kg
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Progress" }
+    timeout: 10000
+
+# When: weight 93.7, then Peak's data is cleared
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "93.7" } }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 10000
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: { id: nav-progress }
+
+# Then: the weight card from Health Connect, not the first-day state
+- extendedWaitUntil:
+    visible: { id: progress-weight-source, text: "Health Connect" }
+    timeout: 15000
+- assertNotVisible: { id: empty-state-title }
+- takeScreenshot: progress-from-health-connect
+
+# And: New measurement shows the last weigh-in under weight
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight-hint, text: "last 93.7 kg" }
+    timeout: 10000
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- tapOn: { id: measurement-cancel }
+
+# And: Profile's header card
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: header-avatar }
+    direction: UP
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: ".*93\\.7 kg.*" }
+    timeout: 15000
+- tapOn: { id: profile-back }
+
+# And: 93.9 the same day replaces the day's record
+- tapOn: { id: nav-progress }
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "93.9" } }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 10000
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: ".*93\\.9 kg.*" }
+    timeout: 15000
+- tapOn: { id: profile-back }
+- tapOn: { id: nav-progress }
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight-hint, text: "last 93.9 kg" }
+    timeout: 10000

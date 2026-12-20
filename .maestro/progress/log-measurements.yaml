@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Logging measurements, and Undo (progress)
+# Given: one weigh-in, no measurements, Health Connect denied, lengths in cm
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.2" } }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.2 kg" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet.*" }
+
+# When: New measurement, waist 98.5, chest 108, Save
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- assertVisible: { id: measurement-weight-hint, text: "last 94.2 kg" }
+- scrollUntilVisible:
+    element: { id: measurement-waist }
+- tapOn: { id: measurement-waist }
+- inputText: "98.5"
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-chest }
+- tapOn: { id: measurement-chest }
+- inputText: "108"
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- tapOn: { id: measurement-save }
+
+# Then: the card's rows, and the date of the entry (Undo stays 10 s: no scrolling here)
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 10000
+- assertVisible: { id: progress-measurement-waist-value, text: "98.5 cm" }
+- assertVisible: { id: progress-measurement-chest-value, text: "108.0 cm" }
+- assertVisible: { id: progress-measurement-arms-value, text: "–" }
+- assertVisible: { id: progress-measurement-thighs-value, text: "–" }
+- assertVisible: { id: progress-measurements-last, text: "last .*" }
+- assertNotVisible: { id: progress-measurement-waist-change }
+
+# When: Undo -> no measurements again, the weigh-in stays
+- assertVisible: { id: snackbar-action, containsDescendants: [ { text: "Undo" } ] }
+- tapOn: { id: snackbar-action }
+- extendedWaitUntil:
+    visible: { id: progress-measurements-empty }
+    timeout: 10000
+- assertVisible: { id: progress-weight-average, text: "94.2 kg" }
+- takeScreenshot: progress-measurements-undone

@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Invalid values keep Save disabled (progress)
+# Given: the sheet, kg and cm
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+
+# When: weight 12 -> its error, Save disabled
+- tapOn: { id: measurement-weight }
+- inputText: "12"
+- assertVisible: { id: measurement-weight-error, text: "Enter 30–300 kg" }
+- takeScreenshot: progress-sheet-invalid-weight
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: false }
+
+# And: weight 94.2, body fat 80 -> body fat's error, Save disabled
+- scrollUntilVisible:
+    element: { id: measurement-weight }
+    direction: UP
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "94.2"
+- assertNotVisible: { id: measurement-weight-error }
+- tapOn: { id: measurement-body-fat }
+- inputText: "80"
+- assertVisible: { id: measurement-body-fat-error, text: "Enter 3–60 %" }
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: false }
+- scrollUntilVisible:
+    element: { id: measurement-body-fat }
+    direction: UP
+
+# And: body fat cleared -> no errors, Save enabled
+- tapOn: { id: measurement-body-fat }
+- eraseText
+- assertNotVisible: { id: measurement-body-fat-error }
+- assertNotVisible: { id: measurement-weight-error }
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: true }

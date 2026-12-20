@@ -1,0 +1,93 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Logging a first weigh-in fills Progress, Home and Profile (progress)
+# Given: Health Connect denied, a goal weight of 90.0 kg, weight in kg
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+# A fresh install's goal weight starts at 70 kg: + raises it by 0.5 kg, forty times.
+- scrollUntilVisible:
+    element: { id: profile-goal-weight }
+    centerElement: true
+- tapOn: { id: profile-goal-weight }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "70" }
+    timeout: 10000
+- repeat:
+    times: 40
+    commands:
+      - tapOn: { id: edit-goal-plus }
+- assertVisible: { id: edit-goal-value, text: "90" }
+- tapOn: { id: edit-goal-save }
+- extendedWaitUntil:
+    visible: { id: profile-goal-weight-value, text: "90.0 kg" }
+    timeout: 10000
+- back
+- tapOn: { id: nav-progress }
+
+# When: Log first weigh-in, weight 94.2, body fat 21.8, Save
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- inputText: "94.2"
+- hideKeyboard
+- tapOn: { id: measurement-body-fat }
+- inputText: "21.8"
+- hideKeyboard
+- takeScreenshot: progress-sheet-filled
+- tapOn: { id: measurement-save }
+
+# Then: the sheet closes, Measurement saved, the weight card's numbers
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 10000
+- assertNotVisible: { id: measurement-sheet }
+- assertVisible: { id: progress-weight-average, text: "94.2 kg" }
+- assertVisible: { id: progress-weight-chip-goal-value, text: "4.2 kg" }
+- assertVisible: { id: progress-weight-chip-body-fat-value, text: "21.8 %" }
+- assertVisible: { id: progress-weight-goal, text: "goal 90.0 kg" }
+- assertNotVisible: { id: progress-weight-source }
+- takeScreenshot: progress-weight-logged
+
+# And: Home's weight card, which opens Progress
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-weight-value }
+    centerElement: true
+- assertVisible: { id: home-weight-value, text: "94.2 kg" }
+- tapOn: { id: home-weight-value }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.2 kg" }
+    timeout: 10000
+- assertVisible: { id: nav-progress, selected: true }
+
+# And: Profile's header card
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: header-avatar }
+    direction: UP
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: ".*94\\.2 kg · goal 90\\.0 kg" }
+    timeout: 10000
+- tapOn: { id: profile-back }
+
+# And: after a restart
+# (relaunched with Health Connect still denied: launchApp grants every permission otherwise)
+- stopApp
+- launchApp:
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.2 kg" }
+    timeout: 10000

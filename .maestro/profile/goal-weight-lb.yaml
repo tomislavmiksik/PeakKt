@@ -3,7 +3,7 @@ tags: [profile]
 ---
 # Scenario: Goal weight in pounds (profile)
 # No weigh-ins on a fresh install, so the sheet starts at 70 kg.
-- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/open-profile-offline.yaml
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 0 } }
 - scrollUntilVisible:
     element:

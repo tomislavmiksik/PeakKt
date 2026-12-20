@@ -31,10 +31,13 @@ tags: [shared-ui]
 - assertVisible: { id: nav-activity, selected: false }
 - takeScreenshot: bottom-nav-nutrition
 
-# Progress
+# Progress: its own screen now (TOM-104). Health Connect may hold weigh-ins from earlier runs,
+# so it shows the first-day state or the weight card; the header is there either way.
 - tapOn: { id: nav-progress }
-- assertVisible: { id: empty-state-title, text: "Progress" }
-- assertVisible: { id: empty-state-body, text: "Coming soon" }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Progress" }
+    timeout: 10000
+- assertNotVisible: { id: empty-state-body, text: "Coming soon" }
 - assertVisible: { id: nav-progress, selected: true }
 - assertVisible: { id: nav-nutrition, selected: false }
 - takeScreenshot: bottom-nav-progress

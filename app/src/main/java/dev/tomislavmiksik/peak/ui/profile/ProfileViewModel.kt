@@ -1,5 +1,7 @@
 package dev.tomislavmiksik.peak.ui.profile
 
+import android.util.Log
+import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,6 +54,7 @@ class ProfileViewModel @Inject constructor(
 ) {
     private var statusJob: Job? = null
     private var averageJob: Job? = null
+    private var weightJob: Job? = null
 
     /** What Undo puts back: the user and units from before the last save. */
     private var undoSnapshot: Pair<User, Units>? = null
@@ -88,7 +91,11 @@ class ProfileViewModel @Inject constructor(
             ProfileAction.ConnectClick ->
                 sendEvent(ProfileEvent.LaunchPermissionRequest(healthConnectRepository.getRequiredPermissions()))
 
-            is ProfileAction.PermissionsResult -> checkConnection()
+            is ProfileAction.PermissionsResult -> {
+                checkConnection()
+                // Pushes weigh-ins saved before connecting and reads Health Connect's (TOM-104).
+                loadLatestWeight()
+            }
             ProfileAction.HealthConnectClick -> sendEvent(ProfileEvent.OpenHealthConnectSettings)
             ProfileAction.GetHealthConnectClick -> sendEvent(ProfileEvent.OpenHealthConnectInstall)
             ProfileAction.FeedbackClick -> sendEvent(ProfileEvent.ComposeFeedback(state.version))
@@ -117,18 +124,36 @@ class ProfileViewModel @Inject constructor(
 
     // region Loading
 
-    /** Weigh-ins live in Room, as for Home's weight card (Decision 6). */
+    /**
+     * Weigh-ins live in Room, as for Home's weight card (0010, Decision 6), with Health Connect's
+     * copied in (TOM-104): Room first, then again after the sync.
+     */
     private fun loadLatestWeight() {
-        viewModelScope.launch {
-            val kg = try {
-                measurementRepository.getMeasurementData(MeasurementType.WEIGHT)
-                    .maxByOrNull { it.timestamp }?.value?.toDouble()
-            } catch (_: SQLiteException) {
-                // The header leaves the weight out; the rest of Profile still works.
-                null
+        weightJob?.cancel()
+        weightJob = viewModelScope.launch {
+            showLatestWeight()
+            try {
+                measurementRepository.sync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                // Health Connect failed: the header keeps Peak's latest weigh-in.
+                Log.w(TAG, "Syncing weigh-ins failed", e)
+                return@launch
             }
-            sendAction(ProfileAction.Internal.WeightLoaded(kg))
+            showLatestWeight()
         }
+    }
+
+    private suspend fun showLatestWeight() {
+        val kg = try {
+            WeightTrend.latest(measurementRepository.getMeasurementData(MeasurementType.WEIGHT), MeasurementType.WEIGHT)
+                ?.value?.toDouble()
+        } catch (_: SQLiteException) {
+            // The header leaves the weight out; the rest of Profile still works.
+            null
+        }
+        sendAction(ProfileAction.Internal.WeightLoaded(kg))
     }
 
     private fun checkConnection() {
@@ -355,6 +380,7 @@ class ProfileViewModel @Inject constructor(
         const val MAX_NAME_LENGTH = 40
         private const val HEIGHT_CM_DIGITS = 3
         private const val YEAR_DIGITS = 4
+        private const val TAG = "ProfileViewModel"
     }
 }
 

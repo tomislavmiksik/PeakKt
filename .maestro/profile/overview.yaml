@@ -4,7 +4,7 @@ tags: [profile]
 # Scenario: A new install's Profile shows the defaults (profile)
 # Also checks the units scenario "A new install uses kg, cm and km" (units).
 # Expects VERSION_NAME 1.0.0 and a local build (build number 1), as prodRelease is built here.
-- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/open-profile-offline.yaml
 
 # Then: the header card asks for the details
 - assertVisible: { id: header-title, text: "Profile and settings" }
@@ -18,6 +18,13 @@ tags: [profile]
 - assertVisible: { id: profile-goal-weight-value, text: "Not set" }
 
 # And: Data shows Health Connect connected and the units
+# (relaunched with every permission granted, the data kept: launchApp's default)
+- launchApp
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn:
+    id: header-avatar
 - scrollUntilVisible:
     element:
       id: profile-units-value

@@ -2,7 +2,7 @@ appId: ${APP_ID}
 tags: [profile]
 ---
 # Scenario: Height in feet and inches (profile)
-- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/open-profile-offline.yaml
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }
 
 # When: 5 ft 6 in, Save

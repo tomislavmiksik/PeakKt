@@ -1,0 +1,31 @@
+# Like open-profile.yaml, with every permission denied, Health Connect's included. Peak copies
+# weigh-ins from Health Connect (TOM-104) and Health Connect keeps them across clearState, so
+# flows that expect a fresh install without weigh-ins (Profile's summary, the goal weight
+# sheet's 70 kg start) open Profile this way.
+# Usage in a flow:
+#   - runFlow: ../_peak/open-profile-offline.yaml
+appId: ${APP_ID}
+tags: [helper]
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- tapOn:
+    id: onboarding-calc-save
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn:
+    id: header-avatar
+- extendedWaitUntil:
+    visible:
+      id: profile-name
+    timeout: 10000
