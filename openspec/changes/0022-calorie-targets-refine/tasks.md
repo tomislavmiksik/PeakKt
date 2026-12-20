@@ -16,8 +16,8 @@ Groups follow the commit order.
 
 ## 3. Flows
 
-- [ ] 3.1 Update `goal-sample`, `goal-why`, `goal-floor`, `back-keeps-answers`, `calculator-from-goal`, `about-you-empty` and `_peak/about-you-sample.yaml` for the new IDs, texts and numbers, in their own commit saying why; no assertion dropped
-- [ ] 3.2 New flows `goal-sitting.yaml`, `goal-own-number.yaml`, `goal-own-number-limits.yaml`
+- [x] 3.1 Update `goal-sample`, `goal-why`, `goal-floor`, `back-keeps-answers`, `calculator-from-goal`, `about-you-empty` and `_peak/about-you-sample.yaml` for the new IDs, texts and numbers, in their own commit saying why; no assertion dropped
+- [x] 3.2 New flows `goal-sitting.yaml`, `goal-own-number.yaml`, `goal-own-number-limits.yaml`
 
 ## 4. Changelog, checks and verification
 

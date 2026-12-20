@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Mostly sitting gives a moderate target, and the energy at rest is no floor (onboarding)
+# The sample person (Male, 25, 186 cm, 94.1 kg), Mostly sitting: at rest 1,983.5, × 1.2 = 2,380.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow:
+    file: ../_peak/about-you-sample.yaml
+    env:
+      ACTIVITY: sitting
+
+# When: Lose weight
+- tapOn:
+    id: goal-card-lose
+
+# Then: ~1,830 at 0.5 kg; Maintain ~2,380
+- assertVisible: { id: goal-kcal-lose, text: "~1,830" }
+- assertVisible: { id: goal-pace-500, checked: true }
+- assertVisible: { id: goal-kcal-short-maintain, text: "~2,380 kcal" }
+- takeScreenshot: goal-sitting-lose
+
+# And: 1 kg a week gives ~1,280, below the 1,980 at rest, without the floor notice
+- scrollUntilVisible:
+    element:
+      id: goal-pace-1000
+- tapOn:
+    id: goal-pace-1000
+- assertVisible: { id: goal-kcal-lose, text: "~1,280" }
+- assertNotVisible: { id: goal-floor-note }
+- takeScreenshot: goal-sitting-lose-1kg
