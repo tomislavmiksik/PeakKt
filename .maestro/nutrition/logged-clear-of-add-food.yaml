@@ -34,5 +34,5 @@ tags: [nutrition]
     above: { id: nutrition-add-food }
 - takeScreenshot: logged-clear-of-add-food
 - tapOn: { id: nutrition-logged-buttons-blocks }
-- assertNotVisible: { id: placeholder-back }
+- assertNotVisible: { id: food-title }
 - assertVisible: { id: nutrition-logged-buttons-blocks, text: "1 F" }
