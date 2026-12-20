@@ -2,7 +2,8 @@ appId: ${APP_ID}
 tags: [progress]
 ---
 # Scenario: A weigh-in saved to Health Connect comes back after Peak's data is cleared (progress)
-# Given: Health Connect permissions granted (start-on-home's launchApp grants them), kg
+# Given: Health Connect permissions granted (start-on-home's launchApp grants them), kg; About
+# you's 94.1 kg is the day's entry until 93.7 replaces it
 - runFlow: ../_peak/start-on-home.yaml
 - tapOn: { id: nav-progress }
 - extendedWaitUntil:
@@ -14,7 +15,8 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: snackbar-message, text: "Measurement saved" }
     timeout: 10000
-- runFlow: ../_peak/start-on-home.yaml
+# About you keeps the weight Peak pre-filled from Health Connect, so onboarding saves no newer one.
+- runFlow: { file: ../_peak/start-on-home.yaml, env: { KEEP_WEIGHT: "true" } }
 - tapOn: { id: nav-progress }
 
 # Then: the weight card from Health Connect, not the first-day state
@@ -51,7 +53,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: snackbar-message, text: "Measurement saved" }
     timeout: 10000
-- runFlow: ../_peak/start-on-home.yaml
+- runFlow: { file: ../_peak/start-on-home.yaml, env: { KEEP_WEIGHT: "true" } }
 - tapOn: { id: header-avatar }
 - extendedWaitUntil:
     visible: { id: profile-summary, text: ".*93\\.9 kg.*" }

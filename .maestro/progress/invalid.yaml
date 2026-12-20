@@ -4,7 +4,8 @@ tags: [progress]
 # Scenario: Invalid values keep Save disabled (progress)
 # Given: the sheet, kg and cm
 - runFlow: ../_peak/start-on-progress-offline.yaml
-- tapOn: { id: empty-state-primary }
+# About you's weigh-in is already there, so New measurement is the floating button.
+- tapOn: { id: progress-new-measurement }
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
