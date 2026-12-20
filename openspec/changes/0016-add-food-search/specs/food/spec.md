@@ -161,8 +161,8 @@ its protein, carb and fat grams to today, return to Nutrition today and show "Ad
   with nothing logged
 - **WHEN** the user opens "Chicken, breast, boneless, skinless, raw", types "200" and taps
   "Add to today"
-- **THEN** Protein shows "45 / 100 g" and "55 g to go", and the kcal line "224 / 1670 kcal"
-  and "1446 kcal to go"
+- **THEN** Protein shows "45 / 100 g" and "55 g to go", and the kcal line "224 / 1700 kcal"
+  and "1476 kcal to go"
 - **AND** Logged today shows the food with "200 g" and "45 g P · 4 g F"
 - **AND** (pending decision F8) the sheet showed no "1 P = …" chip and no block shortcuts,
   and its preview showed Protein "45 g" without blocks

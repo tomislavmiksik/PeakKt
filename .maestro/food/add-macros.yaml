@@ -35,8 +35,8 @@ tags: [food]
 # Then: grams and kcal against today's targets
 - assertVisible: { id: nutrition-protein-count, text: "45 / 100 g" }
 - assertVisible: { id: nutrition-protein-left, text: "55 g to go" }
-- assertVisible: { id: nutrition-kcal, text: "224 / 1670 kcal" }
-- assertVisible: { id: nutrition-kcal-left, text: "1446 kcal to go" }
+- assertVisible: { id: nutrition-kcal, text: "224 / 1700 kcal" }
+- assertVisible: { id: nutrition-kcal-left, text: "1476 kcal to go" }
 - scrollUntilVisible:
     element: { id: "nutrition-logged-food-[0-9]+-grams" }
     centerElement: true
