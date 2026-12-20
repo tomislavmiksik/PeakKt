@@ -26,16 +26,16 @@
 
 ## 3. Flows
 
-- [ ] 3.1 `.maestro/food/search-offline.yaml`, `browse.yaml`, `search-croatian.yaml`, `search-words.yaml`, `no-results.yaml`
-- [ ] 3.2 `.maestro/food/grams-stepper.yaml`, `block-shortcuts.yaml`, `grams-range.yaml`
-- [ ] 3.3 `.maestro/food/add-to-today.yaml`, `add-undo.yaml`, `add-macros.yaml`, `remove-food.yaml`
+- [x] 3.1 `.maestro/food/search-offline.yaml`, `browse.yaml`, `search-croatian.yaml`, `search-words.yaml`, `no-results.yaml`
+- [x] 3.2 `.maestro/food/grams-stepper.yaml`, `block-shortcuts.yaml`, `grams-range.yaml`
+- [x] 3.3 `.maestro/food/add-to-today.yaml`, `add-undo.yaml`, `add-macros.yaml`, `remove-food.yaml`
 - [x] 3.4 Update the kcal values in the existing flows the modified scenarios name, in a commit that says why; every flow passes
 
 ## 4. Changelog, checks and verification
 
 - [x] 4.1 CHANGELOG.md under Unreleased: Added (foods, Add food, TOM-99, TOM-116), Changed (kcal counted from what was logged, TOM-116)
 - [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` passes (JDK 21); `./gradlew --stop`
-- [ ] 4.3 Verify on Android with the verify-change skill (`prodRelease`, `APP_ID=dev.coralforge.peak`, emulator-5554 under the shared lock); link the report under Notes
+- [x] 4.3 Verify on Android with the verify-change skill (`prodRelease`, `APP_ID=dev.coralforge.peak`, emulator-5554 under the shared lock); link the report under Notes
 
 ## Workflow follow-up
 
@@ -53,3 +53,6 @@
   (pages through all 8,000 visible foods on SQLite); the JVM `FoodCatalogSeederJvmTest`
   parses the bundled file. 198 unit tests, detekt and lint pass.
 - Croatian names for the 7,793 SR Legacy foods: drafted in batches after this change (they fall back to English meanwhile); Tomislav reviews `names-hr.csv`.
+- 2026-12-20: Verified on Android: 72/72 flows (suite 71/72; the Add food placeholder flow and a
+  scroll in search-croatian were fixed in flow commits and rerun, 3/3) and the instrumented tests
+  20/20. Report: `.agents/runs/0016-report/report.md` (not committed).
