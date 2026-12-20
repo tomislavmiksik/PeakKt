@@ -2,7 +2,7 @@
 
 ## 0. Mock-up (before "go")
 
-- [ ] 0.1 New composables with sample data and previews only; render light and dark PNGs to
+- [x] 0.1 New composables with sample data and previews only; render light and dark PNGs to
       `.agents/runs/0023-progress-redesign/mockup/`
 
 ## 1. Data and logic
@@ -44,3 +44,8 @@
 ## Notes
 
 - 2026-12-20: Spec written; mock-up rendered from previews before any feature code.
+- 2026-12-20: Mock-up rendered with Roborazzi and Robolectric from a throwaway JVM test
+  (`app/src/test/.../mockup/ProgressMockupTest.kt` and lines marked `MOCKUP-ONLY` in
+  `app/build.gradle.kts`, not committed). The new composables (tokens, `WeightChartModel`,
+  `WeightChart`, `Sparkline`, the reworked cards) are in the worktree uncommitted; after "go"
+  they are finished, tested and committed by part, and the MOCKUP-ONLY lines are removed.
