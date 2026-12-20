@@ -73,6 +73,19 @@ private fun macroGramsText(macros: MacroGrams): String = Macro.entries.map { mac
 fun per100gText(food: FoodItem): String =
     stringResource(R.string.add_food_per_100g, KcalFormat.whole(food.kcalPer100g), macroGramsText(food.per100g))
 
+/** Where a food comes from: "USDA", or "z bregov · Open Food Facts" with the brand (change 0019). */
+@Composable
+fun sourceText(food: FoodItem): String {
+    val source = stringResource(
+        when (food.origin) {
+            FoodOrigin.Usda -> R.string.add_food_source_usda
+            FoodOrigin.OpenFoodFacts -> R.string.add_food_source_off
+            FoodOrigin.Custom -> R.string.add_food_source_custom
+        },
+    )
+    return food.brand?.let { stringResource(R.string.add_food_source_line, it, source) } ?: source
+}
+
 /** "1 P = 111 g": the grams of the food that hold one block of its main macro. */
 @Composable
 fun blockChipText(blocks: FoodBlocks): String =
@@ -142,11 +155,13 @@ private fun SelectedFoodContent(
         Text(
             text = stringResource(
                 R.string.add_food_sheet_values,
+                sourceText(food),
                 KcalFormat.whole(food.kcalPer100g),
                 macroGramsText(food.per100g),
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("food-sheet-values"),
         )
         blocks?.let {
             Text(
@@ -346,6 +361,17 @@ internal val previewFoods = listOf(
     FoodItem(171881, "Beverages, water, tap, drinking", null, FoodOrigin.Usda, 0.0, MacroGrams(0.0, 0.0, 0.0)),
 )
 
+internal val previewSkyr = FoodItem(
+    id = 1,
+    name = "Skyr natur",
+    nameHr = null,
+    origin = FoodOrigin.OpenFoodFacts,
+    kcalPer100g = 62.0,
+    per100g = MacroGrams(protein = 11.0, carb = 4.0, fat = 0.2),
+    barcode = "3850108031454",
+    brand = "z bregov",
+)
+
 @PreviewLightDark
 @PreviewFontScale
 @Composable
@@ -379,6 +405,20 @@ private fun SelectedFoodMacrosPreview() = PeakPreview {
 private fun SelectedFoodOutOfRangePreview() = PeakPreview {
     SelectedFoodContent(
         sheet = FoodSheet(previewChicken, "2500"),
+        croatian = false,
+        tracking = NutritionTracking.Blocks,
+        sizes = BlockSizes.DEFAULT,
+        isAdding = false,
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SelectedFoodOpenFoodFactsPreview() = PeakPreview {
+    SelectedFoodContent(
+        sheet = FoodSheet(previewSkyr, "227"),
         croatian = false,
         tracking = NutritionTracking.Blocks,
         sizes = BlockSizes.DEFAULT,
