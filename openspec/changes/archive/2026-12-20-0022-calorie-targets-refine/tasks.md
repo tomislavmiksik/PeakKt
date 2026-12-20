@@ -23,8 +23,13 @@ Groups follow the commit order.
 
 - [x] 4.1 CHANGELOG.md line under Unreleased (Changed), ending with TOM-121
 - [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass (JDK 21); `./gradlew --stop`
-- [ ] 4.3 Full flow suite on emulator-5554 under the shared lock (`prodRelease`, `APP_ID=dev.coralforge.peak`); report in `.agents/runs/0022-calorie-targets-refine/report.md`
+- [x] 4.3 Full flow suite on emulator-5554 under the shared lock (`prodRelease`, `APP_ID=dev.coralforge.peak`); report in `.agents/runs/0022-calorie-targets-refine/report.md`
 
 ## Workflow follow-up
 
 - Archive before the pull request; the main session merges.
+
+## Notes
+
+- 2026-12-20: Tomislav is 178 cm (the 186 cm in the first draft was the sample person); his case is 1,740 kcal.
+- 2026-12-20: Verified on emulator-5554: 9 of 9 changed flows, full suite 70 of 80. The 10 failures all need `launchApp`'s Health Connect grant, which wasn't taking effect on the emulator for a while (main's build failed one of them the same way). All 10 passed on rerun. Report: `.agents/runs/0022-calorie-targets-refine/report.md` (not committed).
