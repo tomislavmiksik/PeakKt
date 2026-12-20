@@ -16,7 +16,7 @@ tags: [onboarding]
 - tapOn:
     id: goal-card-lose
 - tapOn:
-    id: goal-pace-gentle
+    id: goal-pace-250
 - tapOn:
     id: goal-continue
 - extendedWaitUntil:
@@ -29,12 +29,12 @@ tags: [onboarding]
     env:
       BACK_TO: Back
 
-# Then: Your goal, Lose weight on Gentle, ~2,450
+# Then: Your goal, Lose weight at 0.25 kg a week, ~2,450
 - extendedWaitUntil:
     visible: { id: goal-title }
     timeout: 5000
 - assertVisible: { id: goal-card-lose, checked: true }
-- assertVisible: { id: goal-pace-gentle, checked: true }
+- assertVisible: { id: goal-pace-250, checked: true }
 - assertVisible: { id: goal-kcal-lose, text: "~2,450" }
 - takeScreenshot: back-keeps-answers-goal
 

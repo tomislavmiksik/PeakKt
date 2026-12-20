@@ -1,5 +1,5 @@
 # On About you (step 2): fills in the sample person (Male, 25 years, 186 cm, 94.1 kg) and the
-# activity in ACTIVITY (default on-feet: sitting, on-feet, training, very-active), then Next
+# activity in ACTIVITY (default on-feet: sitting, on-feet, physical-work), then Next
 # to Your goal. Each field is cleared first, since Health Connect or Peak may have filled it
 # (change 0018). With KEEP_WEIGHT set to true, the weight is left as Peak pre-filled it (Peak's
 # latest weigh-in, its own or from Health Connect), so onboarding saves no new weigh-in.
@@ -8,7 +8,7 @@
 #   - runFlow:
 #       file: ../_peak/about-you-sample.yaml
 #       env:
-#         ACTIVITY: training
+#         ACTIVITY: sitting
 #   - runFlow:
 #       file: ../_peak/about-you-sample.yaml
 #       env:

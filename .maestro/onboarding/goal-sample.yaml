@@ -25,34 +25,42 @@ tags: [onboarding]
 - assertVisible: { id: goal-continue, enabled: false }
 - takeScreenshot: goal-sample-none
 
-# And: Lose weight shows ~2,180 a day, about 0.5 kg a week, Standard picked
+# And: Lose weight shows ~2,180 a day, about 0.5 kg a week, 0.5 kg picked
 - tapOn:
     id: goal-card-lose
 - assertVisible: { id: goal-card-lose, checked: true }
 - assertVisible: { id: goal-kcal-lose, text: "~2,180" }
 - assertVisible: "kcal a day"
 - assertVisible: { id: goal-meaning, text: "About 0.5 kg a week." }
-- assertVisible: { id: goal-pace-standard, checked: true }
-- assertVisible: { id: goal-pace-gentle, checked: false }
+- assertVisible: { id: goal-pace-500, checked: true }
+- assertVisible: { id: goal-pace-250, checked: false }
 - assertVisible: { id: goal-kcal-short-maintain, text: "~2,730 kcal" }
 - assertVisible: { id: goal-continue, enabled: true }
 - takeScreenshot: goal-sample-lose
 
-# And: Gentle, ~2,450
+# And: 0.25 kg ~2,450; 0.75 kg ~1,900, harder to keep up; 1 kg ~1,630
 - tapOn:
-    id: goal-pace-gentle
+    id: goal-pace-250
 - assertVisible: { id: goal-kcal-lose, text: "~2,450" }
-- assertVisible: { id: goal-pace-gentle, checked: true }
+- assertVisible: { id: goal-pace-250, checked: true }
+- tapOn:
+    id: goal-pace-750
+- assertVisible: { id: goal-kcal-lose, text: "~1,900" }
+- assertVisible: { id: goal-meaning, text: "About 0.75 kg a week. Harder to keep up." }
+- tapOn:
+    id: goal-pace-1000
+- assertVisible: { id: goal-kcal-lose, text: "~1,630" }
+- takeScreenshot: goal-sample-lose-1kg
 
 # And: Maintain, ~2,730, keeps the weight
 - tapOn:
     id: goal-card-maintain
 - assertVisible: { id: goal-kcal-maintain, text: "~2,730" }
 - assertVisible: { id: goal-meaning, text: "Keeps your weight about where it is." }
-- assertNotVisible: { id: goal-pace-gentle }
+- assertNotVisible: { id: goal-pace-250 }
 - takeScreenshot: goal-sample-maintain
 
-# And: Gain weight, ~3,000 on Gentle, ~3,280 on Standard
+# And: Gain weight, ~3,000 on 0.25 kg, ~3,280 on 0.5, ~3,550 on 0.75, ~3,830 on 1 kg
 - scrollUntilVisible:
     element:
       id: goal-card-gain
@@ -60,10 +68,16 @@ tags: [onboarding]
     id: goal-card-gain
 - scrollUntilVisible:
     element:
-      id: goal-pace-standard
+      id: goal-pace-1000
 - assertVisible: { id: goal-kcal-gain, text: "~3,000" }
-- assertVisible: { id: goal-pace-gentle, checked: true }
+- assertVisible: { id: goal-pace-250, checked: true }
 - tapOn:
-    id: goal-pace-standard
+    id: goal-pace-500
 - assertVisible: { id: goal-kcal-gain, text: "~3,280" }
+- tapOn:
+    id: goal-pace-750
+- assertVisible: { id: goal-kcal-gain, text: "~3,550" }
+- tapOn:
+    id: goal-pace-1000
+- assertVisible: { id: goal-kcal-gain, text: "~3,830" }
 - takeScreenshot: goal-sample-gain
