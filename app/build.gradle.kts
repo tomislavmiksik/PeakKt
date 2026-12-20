@@ -42,6 +42,9 @@ fun loadProperties(file: File): Properties {
 // the check off; the location isn't decided yet.
 fun Properties.foodCatalogUrl(): String = getProperty("food.catalog.url").orEmpty().trim().trimEnd('/')
 
+/** Contact for Open Food Facts' User-Agent (change 0019); empty leaves it out. */
+fun Properties.offContact(): String = getProperty("off.contact").orEmpty().trim().replace("\"", "")
+
 android {
     namespace = "dev.tomislavmiksik.peak"
     compileSdk {
@@ -94,10 +97,12 @@ android {
             buildConfigField("Integer", "NETWORK_TIMEOUT", "$networkTimeout")
 
             buildConfigField("String", "FOOD_CATALOG_URL", "\"${devProperties.foodCatalogUrl()}\"")
+            buildConfigField("String", "OFF_CONTACT", "\"${devProperties.offContact()}\"")
         }
         create("staging") {
             val stagingProperties = loadProperties(getPropertiesFile("staging"))
             buildConfigField("String", "FOOD_CATALOG_URL", "\"${stagingProperties.foodCatalogUrl()}\"")
+            buildConfigField("String", "OFF_CONTACT", "\"${stagingProperties.offContact()}\"")
             dimension = "environment"
             applicationIdSuffix = ".staging"
             versionNameSuffix = "-staging"
@@ -106,6 +111,7 @@ android {
         create("prod") {
             val prodProperties = loadProperties(getPropertiesFile("prod"))
             buildConfigField("String", "FOOD_CATALOG_URL", "\"${prodProperties.foodCatalogUrl()}\"")
+            buildConfigField("String", "OFF_CONTACT", "\"${prodProperties.offContact()}\"")
             dimension = "environment"
             resValue("string", "app_name", "Peak")
         }
@@ -235,6 +241,8 @@ dependencies {
 
     // OSS Licenses
     implementation(libs.play.services.oss.licenses)
+    // Google's barcode scanner in Play services: no camera permission in Peak (change 0019).
+    implementation(libs.play.services.code.scanner)
 
     // Testing
     testImplementation(libs.junit)

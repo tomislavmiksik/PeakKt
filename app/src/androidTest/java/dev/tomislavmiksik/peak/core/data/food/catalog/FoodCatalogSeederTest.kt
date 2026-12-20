@@ -49,41 +49,57 @@ class FoodCatalogSeederTest {
         assertEquals("Pileća prsa, bez kosti i kože, sirova", chicken.nameHr)
         assertEquals(112.0, chicken.kcal, 1e-9)
         assertEquals(22.5, chicken.protein, 1e-9)
-        assertEquals(CatalogMeta(foodsVersion = 1, namesHrVersion = 1), dao.meta())
+        assertEquals(CatalogMeta(foodsVersion = 1, namesHrVersion = 1, offVersion = 1), dao.meta())
 
         // Starting again writes nothing.
         assertFalse(seeder.ensureSeeded())
 
         // A downloaded list with a higher version replaces the catalogue.
-        store.downloaded = FoodListManifest(FoodListFile(2, "usda-foods.json"), FoodListFile(1, "usda-foods-hr.json"))
+        store.downloaded = FoodListManifest(
+            FoodListFile(2, "usda-foods.json"),
+            FoodListFile(1, "usda-foods-hr.json"),
+            FoodListFile(1, "off-products.json"),
+        )
         store.files["usda-foods.json"] = """
             {"version":2,"foods":{"1":{"fdcId":1,"dataType":"Foundation","name":"Test food, raw","kcal":50,"protein":1,"carbs":10,"fat":0}}}
         """.trimIndent()
         assertTrue(seeder.ensureSeeded())
         assertEquals(1, dao.count())
-        assertEquals(CatalogMeta(foodsVersion = 2, namesHrVersion = 1), dao.meta())
+        assertEquals(CatalogMeta(foodsVersion = 2, namesHrVersion = 1, offVersion = 1), dao.meta())
     }
 
     @Test
     fun searchMatchesWordsInAnyOrder_inBothLanguages_andPagesThroughEverything() = runBlocking {
         FoodCatalogSeeder(dao, AndroidFoodCatalogStore(context), Dispatchers.IO).ensureSeeded()
 
-        val reordered = firstPage(dao.searchEn(FoodSearchText.matchQuery("raw breast chicken")!!), 40)
-        assertTrue(reordered.any { it.fdcId == 2646170L })
-        val croatian = firstPage(dao.searchHr(FoodSearchText.matchQuery("pileca prsa sirova")!!), 40)
-        assertEquals(2646170L, croatian.first().fdcId)
-        assertTrue(firstPage(dao.searchEn(FoodSearchText.matchQuery("xyzzy")!!), 40).isEmpty())
+        val reordered =
+            firstPage(dao.searchEn(FoodSearchText.matchQuery("raw breast chicken")!!, usda = 1, off = 0), 40)
+        assertTrue(reordered.any { it.id == 2646170L })
+        val croatian = firstPage(dao.searchHr(FoodSearchText.matchQuery("pileca prsa sirova")!!, usda = 1, off = 0), 40)
+        assertEquals(2646170L, croatian.first().id)
+        assertTrue(firstPage(dao.searchEn(FoodSearchText.matchQuery("xyzzy")!!, usda = 1, off = 1), 40).isEmpty())
 
         // Generic foods before restaurant and brand entries.
-        val fried = firstPage(dao.searchEn(FoodSearchText.matchQuery("fried chicken")!!), 200)
-        val firstBrand = fried.indexOfFirst { it.isBrand }
+        val fried = firstPage(dao.searchEn(FoodSearchText.matchQuery("fried chicken")!!, usda = 1, off = 0), 200)
+            .map { dao.get(it.id)!!.isBrand }
+        val firstBrand = fried.indexOfFirst { it }
         assertTrue(firstBrand > 0)
-        assertTrue(fried.drop(firstBrand).all { it.isBrand })
+        assertTrue(fried.drop(firstBrand).all { it })
+
+        // Open Food Facts products (change 0019): found by name and brand, after generic USDA foods,
+        // and left out by the USDA chip.
+        val skyr = firstPage(dao.searchEn(FoodSearchText.matchQuery("skyr natur")!!, usda = 1, off = 1), 200)
+        val bregov = skyr.single { it.code == "3850108031454" }
+        assertEquals(CatalogHit.OFF, bregov.kind)
+        assertEquals(62.0, bregov.kcal, 0.001)
+        assertTrue(skyr.takeWhile { it.kind == CatalogHit.USDA }.none { dao.get(it.id)!!.isBrand })
+        assertTrue(firstPage(dao.searchEn(FoodSearchText.matchQuery("bregov")!!, usda = 1, off = 0), 40).isEmpty())
+        assertEquals("Skyr natur", dao.product("3850108031454")?.name)
 
         // Browse: A–Z, generic first; every visible food comes through the pages.
-        val browse = dao.browseEn()
+        val browse = dao.browseEn(usda = 1, off = 0)
         var key: Int? = null
-        val all = mutableListOf<CatalogFood>()
+        val all = mutableListOf<CatalogHit>()
         do {
             val page = browse.load(PagingSource.LoadParams.Append(key ?: 0, 500, false)) as PagingSource.LoadResult.Page
             all += page.data
@@ -91,10 +107,10 @@ class FoodCatalogSeederTest {
         } while (key != null)
         assertEquals(listOf("Abiyuch, raw", "Acerola juice, raw"), all.take(2).map { it.name })
         assertEquals(8000, all.size)
-        assertEquals(all.size, all.map { it.fdcId }.toSet().size)
+        assertEquals(all.size, all.map { it.id }.toSet().size)
     }
 
-    private suspend fun firstPage(source: PagingSource<Int, CatalogFood>, size: Int): List<CatalogFood> =
+    private suspend fun firstPage(source: PagingSource<Int, CatalogHit>, size: Int): List<CatalogHit> =
         (source.load(PagingSource.LoadParams.Refresh(null, size, false)) as PagingSource.LoadResult.Page).data
 
     /** The bundled files, plus downloaded ones held in memory. */

@@ -67,8 +67,8 @@ pack is the fastest way to log a packaged food, and it has to work in a shop wit
 
 - Library: `com.google.android.gms:play-services-code-scanner` (Play services module; merged
   manifest checked in design.md: no new permission).
-- `peak_database` version 9: `barcode_link` (barcode → food). Change 0017 (Progress) may also
-  raise the version; whichever merges second renumbers its migration.
+- `peak_database` version 10: `barcode_link` (barcode → food). Version 8 is change 0018's
+  (TOM-121) and 9 change 0016's, both merged first.
 - Food catalogue version 2: `catalog_product` and its search index (the catalogue is
   rebuilt from the files, so no migration).
 - Network: Open Food Facts (`world.openfoodfacts.org`). Play's Data safety: barcodes typed or

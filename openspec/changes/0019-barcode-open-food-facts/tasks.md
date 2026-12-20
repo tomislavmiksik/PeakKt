@@ -6,7 +6,7 @@
   (14,273 products); manifest entry `offProducts`
 - [x] 1.2 Catalogue version 2: `catalog_product` with FTS; seeder and updater for the third
   file; union search with source filter; tests
-- [x] 1.3 `peak_database` 9: `barcode_link`; `MigrationTest` 8 → 9
+- [x] 1.3 `peak_database` 10: `barcode_link`; `MigrationTest` 9 → 10
 - [x] 1.4 `OpenFoodFactsClient` (User-Agent, limits, product and search); `off.contact`
   setting; `OpenFoodFactsClientTest`
 - [x] 1.5 Barcode lookup and linking in `FoodRepositoryImpl` (no separate `BarcodeLookup`;

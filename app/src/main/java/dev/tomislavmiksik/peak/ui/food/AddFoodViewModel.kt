@@ -8,17 +8,22 @@ import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.FoodMath
+import dev.tomislavmiksik.peak.core.domain.model.BarcodeResult
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
+import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.domain.model.OnlineFoods
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -35,7 +40,10 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** Add food (TOM-116): search the foods, pick one, choose grams and add it to today. */
+/**
+ * Add food (TOM-116): search the foods, pick one, choose grams and add it to today. Barcodes,
+ * source chips and Open Food Facts online (change 0019).
+ */
 @HiltViewModel
 class AddFoodViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -52,15 +60,19 @@ class AddFoodViewModel @Inject constructor(
     private val query = MutableStateFlow("")
     private val croatian = MutableStateFlow<Boolean?>(null)
     private val retries = MutableStateFlow(0)
+    private val source = MutableStateFlow(FoodSourceFilter.All)
+    private var barcodeJob: Job? = null
+    private var onlineJob: Job? = null
 
     /** The foods for the typed text, paged; waits for the screen to say which language it shows. */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val results: Flow<PagingData<FoodItem>> = combine(
         query.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged(),
         croatian.filterNotNull(),
+        source,
         retries,
-    ) { text, inCroatian, _ -> text to inCroatian }
-        .flatMapLatest { (text, inCroatian) -> foodRepository.search(text, inCroatian) }
+    ) { text, inCroatian, from, _ -> Triple(text, inCroatian, from) }
+        .flatMapLatest { (text, inCroatian, from) -> foodRepository.search(text, inCroatian, from) }
         .cachedIn(viewModelScope)
 
     init {
@@ -78,10 +90,21 @@ class AddFoodViewModel @Inject constructor(
 
     override fun handleAction(action: AddFoodAction) {
         when (action) {
-            is AddFoodAction.QueryChange -> {
-                query.value = action.text
-                update { copy(query = action.text) }
+            is AddFoodAction.QueryChange -> queryChange(action.text)
+            is AddFoodAction.SourceChange -> {
+                source.value = action.source
+                update { copy(source = action.source) }
             }
+            AddFoodAction.Scan -> sendEvent(AddFoodEvent.OpenScanner)
+            is AddFoodAction.Scanned -> {
+                query.value = action.code
+                update { copy(query = action.code) }
+                lookUp(action.code, wait = false)
+            }
+            AddFoodAction.BarcodeRetry -> state.barcode?.code?.let { lookUp(it, wait = false) }
+            AddFoodAction.LinkBarcode -> linkBarcode()
+            AddFoodAction.CancelLinking -> update { copy(linking = null) }
+            AddFoodAction.SearchOnline -> searchOnline()
             is AddFoodAction.LanguageKnown -> croatian.value = action.croatian
             AddFoodAction.Retry -> retries.value += 1
             is AddFoodAction.Pick -> update {
@@ -100,6 +123,62 @@ class AddFoodViewModel @Inject constructor(
         }
     }
 
+    private fun queryChange(text: String) {
+        query.value = text
+        onlineJob?.cancel()
+        barcodeJob?.cancel()
+        update { copy(query = text, online = null, barcode = null) }
+        if (isBarcode(text)) lookUp(text, wait = true)
+    }
+
+    /** Looks [code] up; [wait] lets a typed code settle first, so its first 8 digits aren't looked up. */
+    private fun lookUp(code: String, wait: Boolean) {
+        barcodeJob?.cancel()
+        update { copy(barcode = BarcodeState.Looking(code)) }
+        barcodeJob = viewModelScope.launch {
+            if (wait) delay(BARCODE_SETTLE_MS)
+            val result = try {
+                foodRepository.lookupBarcode(code)
+            } catch (_: SQLiteException) {
+                BarcodeResult.Unreachable(code)
+            } catch (_: IOException) {
+                BarcodeResult.Unreachable(code)
+            }
+            when (result) {
+                is BarcodeResult.Found -> {
+                    // The list behind the sheet goes back to browsing.
+                    query.value = ""
+                    update {
+                        val sheet = FoodSheet(result.food, FoodMath.DEFAULT_GRAMS.toString())
+                        copy(barcode = null, query = "", sheet = sheet)
+                    }
+                }
+                is BarcodeResult.NotFound -> update { copy(barcode = BarcodeState.NotFound(code)) }
+                is BarcodeResult.Unreachable -> update { copy(barcode = BarcodeState.Offline(code)) }
+            }
+        }
+    }
+
+    /** "Pick a food for this barcode": search again, and the food added next is linked to it. */
+    private fun linkBarcode() {
+        val code = (state.barcode as? BarcodeState.NotFound)?.code ?: return
+        query.value = ""
+        update { copy(linking = code, barcode = null, query = "") }
+    }
+
+    private fun searchOnline() {
+        val terms = state.query.trim().takeIf { it.isNotEmpty() && !isBarcode(it) } ?: return
+        onlineJob?.cancel()
+        update { copy(online = OnlineState.Loading) }
+        onlineJob = viewModelScope.launch {
+            val next = when (val found = foodRepository.searchOnline(terms)) {
+                is OnlineFoods.Found -> OnlineState.Found(found.foods)
+                OnlineFoods.Unreachable -> OnlineState.Offline
+            }
+            update { copy(online = next) }
+        }
+    }
+
     private fun step(by: Int) = updateSheet {
         val next = ((grams ?: 0) + by).coerceIn(FoodMath.MIN_GRAMS, FoodMath.MAX_GRAMS)
         copy(gramsText = next.toString())
@@ -113,8 +192,9 @@ class AddFoodViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val undo = nutritionRepository.addFood(date, sheet.food, grams.toDouble())
+                state.linking?.let { code -> undo.foodId?.let { foodRepository.linkBarcode(code, it) } }
                 if (fromNutrition) notices.post(undo)
-                update { copy(isAdding = false, sheet = null) }
+                update { copy(isAdding = false, sheet = null, linking = null) }
                 sendEvent(AddFoodEvent.Added(undo))
             } catch (_: SQLiteException) {
                 update { copy(isAdding = false) }
@@ -140,6 +220,20 @@ class AddFoodViewModel @Inject constructor(
         const val FROM_NUTRITION = "fromNutrition"
         private const val SEARCH_DEBOUNCE_MS = 150L
         private const val GRAMS_DIGITS = 4
+        private const val BARCODE_SETTLE_MS = 400L
+        private val BARCODE = Regex("\\d{8,14}")
+
+        /** 8 to 14 digits with a valid GS1 check digit (EAN-8, UPC-A, EAN-13, ITF-14). */
+        fun isBarcode(text: String): Boolean {
+            if (!BARCODE.matches(text)) return false
+            val digits = text.map { it - '0' }
+            val sum = digits.dropLast(1).reversed().withIndex()
+                .sumOf { (i, d) -> if (i % 2 == 0) d * GS1_ODD_WEIGHT else d }
+            return (GS1_MODULUS - sum % GS1_MODULUS) % GS1_MODULUS == digits.last()
+        }
+
+        private const val GS1_ODD_WEIGHT = 3
+        private const val GS1_MODULUS = 10
     }
 }
 
@@ -150,7 +244,30 @@ data class AddFoodState(
     val date: LocalDate? = null,
     val sheet: FoodSheet? = null,
     val isAdding: Boolean = false,
+    val source: FoodSourceFilter = FoodSourceFilter.All,
+    /** A typed or scanned barcode being looked up, or what the lookup found (change 0019). */
+    val barcode: BarcodeState? = null,
+    /** A barcode the next added food will be linked to. */
+    val linking: String? = null,
+    /** Open Food Facts' online search for the typed words; null until asked. */
+    val online: OnlineState? = null,
 )
+
+sealed interface BarcodeState {
+    val code: String
+
+    data class Looking(override val code: String) : BarcodeState
+    data class NotFound(override val code: String) : BarcodeState
+
+    /** Open Food Facts couldn't be reached: never shown as "not found". */
+    data class Offline(override val code: String) : BarcodeState
+}
+
+sealed interface OnlineState {
+    data object Loading : OnlineState
+    data class Found(val foods: List<FoodItem>) : OnlineState
+    data object Offline : OnlineState
+}
 
 /** The selected food sheet: the food and the grams as typed. */
 data class FoodSheet(
@@ -186,6 +303,7 @@ fun FoodItem.blocks(sizes: BlockSizes): FoodBlocks? {
 sealed interface AddFoodEvent {
     data class Added(val undo: FoodLogUndo) : AddFoodEvent
     data object ShowAddFailed : AddFoodEvent
+    data object OpenScanner : AddFoodEvent
 }
 
 sealed interface AddFoodAction {
@@ -199,6 +317,13 @@ sealed interface AddFoodAction {
     data object Plus : AddFoodAction
     data class Shortcut(val grams: Int) : AddFoodAction
     data object Add : AddFoodAction
+    data class SourceChange(val source: FoodSourceFilter) : AddFoodAction
+    data object Scan : AddFoodAction
+    data class Scanned(val code: String) : AddFoodAction
+    data object BarcodeRetry : AddFoodAction
+    data object LinkBarcode : AddFoodAction
+    data object CancelLinking : AddFoodAction
+    data object SearchOnline : AddFoodAction
 
     sealed interface Internal : AddFoodAction {
         data class TrackingLoaded(val tracking: NutritionTracking) : Internal

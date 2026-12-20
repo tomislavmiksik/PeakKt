@@ -29,7 +29,7 @@ without the entry is read as "no download".
 sort)`, its FTS4 table on `searchText` (name and brand, normalised as in change 0016), and
 `catalog_meta.offVersion`.
 
-**Peak's database version 9:** `barcode_link(barcode TEXT PK, foodId INTEGER NOT NULL
+**Peak's database version 10:** `barcode_link(barcode TEXT PK, foodId INTEGER NOT NULL
 REFERENCES food(id) ON DELETE CASCADE, createdAt)`, an auto-migration. Logging an Open Food
 Facts product copies it into `food` with `source = OFF` and `barcode`; a remembered barcode
 for a USDA food is a `barcode_link` row.
@@ -129,6 +129,6 @@ subset Peak ships is a derived database that is publicly distributed (inside the
   states, check digits, the scanner hand-over, linking, source chip, online search). The
   lookup order itself needs Room and is covered by the flows `barcode-offline` (offline
   products) and `barcode-link` (a link before online).
-- Instrumented: `MigrationTest` 8 → 9, `FoodCatalogSeederTest` product search.
+- Instrumented: `MigrationTest` 9 → 10, `FoodCatalogSeederTest` product search.
 - Flows: typed barcodes drive the lookup; the camera scanner itself is manual (an emulator
   has no barcode to point at).

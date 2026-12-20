@@ -6,5 +6,9 @@
   "namesHr": {
     "version": 1,
     "path": "usda-foods-hr.json"
+  },
+  "offProducts": {
+    "version": 1,
+    "path": "off-products.json"
   }
 }

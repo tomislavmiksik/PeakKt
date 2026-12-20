@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.ALL_MIGRATIONS
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
+import dev.tomislavmiksik.peak.core.data.local.dao.BarcodeLinkDao
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
@@ -68,4 +69,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDailyTargetDao(database: PeakDatabase): DailyTargetDao = database.dailyTargetDao()
+
+    @Provides
+    fun provideBarcodeLinkDao(database: PeakDatabase): BarcodeLinkDao = database.barcodeLinkDao()
 }

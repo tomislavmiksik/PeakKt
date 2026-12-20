@@ -144,10 +144,12 @@ def main():
     if args.hr_out:
         import os
         manifest_path = os.path.join(os.path.dirname(args.out), "manifest.json")
-        manifest = {
-            "foods": {"version": args.version, "path": os.path.basename(args.out)},
-            "namesHr": {"version": args.hr_version or 1, "path": os.path.basename(args.hr_out)},
-        }
+        manifest = {}
+        if os.path.exists(manifest_path):
+            with open(manifest_path, encoding="utf-8") as handle:
+                manifest = json.load(handle)  # keeps entries other scripts own (offProducts)
+        manifest["foods"] = {"version": args.version, "path": os.path.basename(args.out)}
+        manifest["namesHr"] = {"version": args.hr_version or 1, "path": os.path.basename(args.hr_out)}
         with open(manifest_path, "w", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=2)
             handle.write("\n")

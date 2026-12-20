@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.BarcodeLink
 import dev.tomislavmiksik.peak.core.data.local.entity.Food
 import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
@@ -263,6 +264,25 @@ class MigrationTest {
             assertEquals("Skyr", db.foodDao().getById(1)?.name)
             assertEquals(null, db.foodDao().getById(1)?.nameHr)
             assertEquals(278.5, db.blockLogDao().observeDayTotals(day).first().kcal, 1e-9)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun migrate9To10_keepsFoods_andLinksBarcodesToThem() = runBlocking {
+        createVersion(9) { db ->
+            db.execSQL(
+                "INSERT INTO food (id, name, kcalPer100g, proteinPer100g, carbPer100g, fatPer100g, " +
+                    "source, isFavorite) VALUES (1, 'Chicken breast', 120.0, 22.5, 0.0, 2.6, 'USDA', 0)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            assertEquals(null, db.barcodeLinkDao().foodFor("3850999000010"))
+            db.barcodeLinkDao().upsert(BarcodeLink("3850999000010", foodId = 1, createdAt = Instant.EPOCH))
+            assertEquals("Chicken breast", db.barcodeLinkDao().foodFor("3850999000010")?.name)
         } finally {
             db.close()
         }

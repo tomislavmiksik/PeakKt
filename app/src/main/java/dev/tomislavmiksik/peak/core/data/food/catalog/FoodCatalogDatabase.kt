@@ -9,8 +9,15 @@ import androidx.room.RoomDatabase
  * filled from the bundled or a downloaded food list, so a schema change may simply rebuild it.
  */
 @Database(
-    entities = [CatalogFood::class, CatalogFoodFts::class, CatalogMeta::class],
-    version = 1,
+    entities = [
+        CatalogFood::class,
+        CatalogFoodFts::class,
+        CatalogProduct::class,
+        CatalogProductFts::class,
+        CatalogMeta::class,
+    ],
+    // 2: Open Food Facts products (change 0019). Rebuilt from the files, so no migrations.
+    version = 2,
     exportSchema = true,
 )
 abstract class FoodCatalogDatabase : RoomDatabase() {

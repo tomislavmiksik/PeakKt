@@ -26,6 +26,10 @@ interface FoodDao {
     @Query("SELECT * FROM food WHERE source = :source AND fdcId = :fdcId ORDER BY id LIMIT 1")
     suspend fun findBySourceId(source: FoodSource, fdcId: String): Food?
 
+    /** A product logged before, by its barcode (change 0019). */
+    @Query("SELECT * FROM food WHERE barcode = :barcode ORDER BY id LIMIT 1")
+    suspend fun findByBarcode(barcode: String): Food?
+
     @Query("SELECT * FROM food WHERE id = :id")
     suspend fun getById(id: Long): Food?
 
