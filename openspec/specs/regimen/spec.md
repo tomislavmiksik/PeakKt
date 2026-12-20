@@ -38,7 +38,7 @@ The new sizes SHALL apply from today and SHALL NOT change past days or logged gr
 - **WHEN** the user changes Protein from 25 to 20 g on My regimen
 - **THEN** the Training day card shows "~1580 kcal"
 - **AND** on Nutrition today, after +1 on Protein, the estimate shows
-  "~90 / 1580 kcal · 20 g protein"
+  "92 / 1580 kcal · 20 g protein"
 - **VERIFY** flow `.maestro/regimen/block-size.yaml`
 
 #### Scenario: An empty or zero block size isn't saved

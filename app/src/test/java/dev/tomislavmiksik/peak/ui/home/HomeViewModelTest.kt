@@ -296,6 +296,8 @@ class HomeViewModelTest {
             eaten = MacroGrams(protein = 25.0, fat = 5.0),
             buttons = null,
             movedFrom = null,
+            // As stored with the entry (TOM-116): (25 × 4 + 5 × 9) × 1.15.
+            eatenKcal = 166.75,
         )
         advanceUntilIdle()
 
@@ -303,7 +305,7 @@ class HomeViewModelTest {
         assertEquals(NutritionTracking.Macros, card.tracking)
         assertEquals(listOf(25.0, 0.0, 5.0), listOf(card.protein, card.carbs, card.fat).map { it.eatenGrams })
         assertEquals(listOf(100, 150, 50), listOf(card.protein, card.carbs, card.fat).map { it.targetGrams })
-        assertEquals(170, card.estimateKcal)
+        assertEquals(167, card.eatenKcal)
         assertEquals(1670, card.targetKcal)
 
         // With the goal's kcal stored for today, Calories and macros counts down from it (TOM-124).

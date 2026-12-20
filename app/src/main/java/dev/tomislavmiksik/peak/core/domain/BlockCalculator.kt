@@ -75,6 +75,17 @@ object BlockCalculator {
      * The day's estimate from logged grams: their calories plus the hidden share, to the nearest
      * 10 kcal, as [totalKcal] does for target blocks.
      */
+    /**
+     * The kcal stored for an entry without a food (the −, +½ and +1 buttons): 4 / 4 / 9 kcal per
+     * gram plus the hidden share, unrounded, so a day logged to exactly its blocks reaches its
+     * kcal target (TOM-116).
+     */
+    fun entryKcal(grams: MacroGrams): Double {
+        val kcal = grams.protein * KCAL_PER_GRAM_PROTEIN + grams.carb * KCAL_PER_GRAM_CARBS +
+            grams.fat * KCAL_PER_GRAM_FAT
+        return kcal * (PERCENT + HIDDEN_MACRO_SHARE * PERCENT) / PERCENT
+    }
+
     fun estimateKcal(grams: MacroGrams): Int {
         val kcal = grams.protein * KCAL_PER_GRAM_PROTEIN + grams.carb * KCAL_PER_GRAM_CARBS +
             grams.fat * KCAL_PER_GRAM_FAT

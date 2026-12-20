@@ -1,6 +1,8 @@
 package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
+import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import kotlinx.coroutines.flow.Flow
@@ -25,4 +27,19 @@ interface NutritionRepository {
 
     /** Switches the date's day type, with that type's targets and the current block sizes. */
     suspend fun setDayType(date: java.time.LocalDate, dayTypeId: String)
+
+    /**
+     * Logs [grams] of [food] on [date] with its kcal and macro grams (TOM-116). A catalogue food is
+     * first copied into Peak's own database, so the log keeps it whatever the catalogue does.
+     */
+    suspend fun addFood(date: java.time.LocalDate, food: FoodItem, grams: Double): FoodLogUndo
+
+    /** Removes a logged food; returns what Undo needs, or null when it was already gone. */
+    suspend fun removeFood(entryId: Long): FoodLogUndo?
+
+    /** Takes back an added food. */
+    suspend fun undoAddFood(undo: FoodLogUndo)
+
+    /** Brings back a removed food with the same values. */
+    suspend fun restoreFood(undo: FoodLogUndo)
 }

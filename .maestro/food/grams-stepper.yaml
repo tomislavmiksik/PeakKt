@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: The stepper changes the grams and the preview (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: chicken breast raw
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+
+# Then: 100 g to start, with its kcal and blocks
+- assertVisible: { id: food-sheet-name, text: "Chicken, breast, boneless, skinless, raw" }
+- assertVisible: { id: food-grams, text: "100" }
+- assertVisible: { id: food-preview-kcal, text: "100 g is 112 kcal" }
+- assertVisible: { id: food-preview-protein, text: "23 g · 0.9 P" }
+- assertVisible: { id: food-preview-fat, text: "2 g · 0.2 F" }
+- assertVisible: { id: food-sheet-chip, text: "1 P = 111 g" }
+- takeScreenshot: grams-stepper-100
+
+# And: + is 110 g, then − twice is 90 g
+- tapOn: { id: food-grams-plus }
+- assertVisible: { id: food-grams, text: "110" }
+- assertVisible: { id: food-preview-kcal, text: "110 g is 123 kcal" }
+- tapOn: { id: food-grams-minus }
+- tapOn: { id: food-grams-minus }
+- assertVisible: { id: food-grams, text: "90" }
+- assertVisible: { id: food-preview-kcal, text: "90 g is 101 kcal" }

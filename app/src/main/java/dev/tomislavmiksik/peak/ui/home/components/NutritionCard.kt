@@ -155,7 +155,7 @@ fun NutritionCard(
         // Calories and macros: the day's kcal under the columns, as Nutrition today shows them.
         if (nutrition.tracking == NutritionTracking.Macros) {
             Text(
-                text = stringResource(R.string.home_nutrition_kcal, nutrition.estimateKcal, nutrition.targetKcal),
+                text = stringResource(R.string.home_nutrition_kcal, nutrition.eatenKcal, nutrition.targetKcal),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("home-nutrition-kcal"),
@@ -278,7 +278,7 @@ private fun NutritionCard_macros_preview() = PeakPreview {
             carbs = MacroBlocks(eaten = 0.0, target = 5, gramsPerBlock = 30),
             fat = MacroBlocks(eaten = 0.5, target = 5, gramsPerBlock = 10),
             tracking = NutritionTracking.Macros,
-            estimateKcal = 170,
+            eatenKcal = 170,
             targetKcal = 1670,
         ),
         onClick = {},
@@ -298,7 +298,7 @@ private fun NutritionCard_macrosOverGoal_preview() = PeakPreview {
             carbs = MacroBlocks(eaten = 0.5, target = 4, gramsPerBlock = 30),
             fat = MacroBlocks(eaten = 1.6, target = 4, gramsPerBlock = 10),
             tracking = NutritionTracking.Macros,
-            estimateKcal = 220,
+            eatenKcal = 220,
             targetKcal = 1430,
         ),
         onClick = {},

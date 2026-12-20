@@ -46,7 +46,7 @@ tags: [onboarding]
     timeout: 5000
 
 # Then: Macros today counts down from 2180
-- assertVisible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+- assertVisible: { id: nutrition-kcal, text: "0 / 2180 kcal" }
 - assertVisible: { id: nutrition-kcal-left, text: "2180 kcal to go" }
 - takeScreenshot: save-from-goal-nutrition
 
@@ -88,7 +88,7 @@ tags: [onboarding]
       - tapOn:
           id: nutrition-daytype-option-training
 - extendedWaitUntil:
-    visible: { id: nutrition-kcal, text: "~0 / 2180 kcal" }
+    visible: { id: nutrition-kcal, text: "0 / 2180 kcal" }
     timeout: 10000
 - tapOn:
     id: nav-home

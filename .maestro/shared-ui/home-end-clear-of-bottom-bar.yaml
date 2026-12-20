@@ -18,4 +18,6 @@ tags: [shared-ui]
     above: { id: nav-home }
 - takeScreenshot: home-end-clear-of-bottom-bar
 - tapOn: { id: home-nutrition-log-first }
-- assertVisible: { id: placeholder-back }
+- extendedWaitUntil:
+    visible: { id: food-title, text: "Add food" }
+    timeout: 10000

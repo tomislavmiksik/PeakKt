@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Undo removes the added food (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- runFlow: ../_peak/add-chicken.yaml
+- assertVisible: { id: nutrition-protein-count, text: "3 / 4" }
+
+# When: Undo in the snackbar
+- tapOn: "Undo"
+
+# Then: back to the buttons' 1 P alone
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-estimate, text: "115 / 1670 kcal · 25 g protein" }
+- scrollUntilVisible:
+    element: { id: nutrition-logged-buttons }
+- assertVisible: { id: nutrition-logged-buttons, containsDescendants: [ { text: "Added with buttons" } ] }
+- assertNotVisible: { id: "nutrition-logged-food-[0-9]+" }
+- takeScreenshot: add-undo

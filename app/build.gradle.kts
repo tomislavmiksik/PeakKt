@@ -37,6 +37,11 @@ fun loadProperties(file: File): Properties {
     return properties
 }
 
+// Where Peak checks for a newer food list at start (TOM-116, F1): `food.catalog.url` in the
+// flavour's application.properties, for example https://peak.coralforge.dev/foods. Empty turns
+// the check off; the location isn't decided yet.
+fun Properties.foodCatalogUrl(): String = getProperty("food.catalog.url").orEmpty().trim().trimEnd('/')
+
 android {
     namespace = "dev.tomislavmiksik.peak"
     compileSdk {
@@ -87,14 +92,20 @@ android {
                 ?: 30
 
             buildConfigField("Integer", "NETWORK_TIMEOUT", "$networkTimeout")
+
+            buildConfigField("String", "FOOD_CATALOG_URL", "\"${devProperties.foodCatalogUrl()}\"")
         }
         create("staging") {
+            val stagingProperties = loadProperties(getPropertiesFile("staging"))
+            buildConfigField("String", "FOOD_CATALOG_URL", "\"${stagingProperties.foodCatalogUrl()}\"")
             dimension = "environment"
             applicationIdSuffix = ".staging"
             versionNameSuffix = "-staging"
             resValue("string", "app_name", "Peak Staging")
         }
         create("prod") {
+            val prodProperties = loadProperties(getPropertiesFile("prod"))
+            buildConfigField("String", "FOOD_CATALOG_URL", "\"${prodProperties.foodCatalogUrl()}\"")
             dimension = "environment"
             resValue("string", "app_name", "Peak")
         }
@@ -204,7 +215,12 @@ dependencies {
     // Database
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.room.paging)
     ksp(libs.androidx.room.compiler)
+
+    // Paging: the food catalogue's 8,000 rows (TOM-116)
+    implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.paging.compose)
 
     // Image Loading
     implementation(libs.coil.compose)

@@ -2,6 +2,8 @@ package dev.tomislavmiksik.peak.testing
 
 import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
+import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogWithFood
+import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DayTotals
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
@@ -9,10 +11,13 @@ import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.Food
+import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -20,6 +25,7 @@ import java.time.LocalDate
 /** The nutrition tables in memory, behaving like Room for what the repository uses. */
 class FakeNutritionDb {
     val logs = MutableStateFlow<List<BlockLog>>(emptyList())
+    val foods = MutableStateFlow<List<Food>>(emptyList())
     val targets = MutableStateFlow<Map<LocalDate, DailyTarget>>(emptyMap())
     val regimen = MutableStateFlow<Regimen?>(null)
     val dayTypes = MutableStateFlow<List<DayType>>(emptyList())
@@ -36,7 +42,9 @@ class FakeNutritionDb {
     val blockLogDao = object : BlockLogDao {
         override suspend fun insert(entry: BlockLog): Long {
             checkWritable()
-            val id = nextId++
+            // As Room does: a given ID is kept (Undo restores an entry under its old ID).
+            val id = if (entry.id != 0L) entry.id else nextId++
+            nextId = maxOf(nextId, id + 1)
             logs.value = logs.value + entry.copy(id = id)
             return id
         }
@@ -57,9 +65,52 @@ class FakeNutritionDb {
         override fun observeEntries(date: LocalDate): Flow<List<BlockLog>> =
             logs.map { all -> all.filter { it.date == date }.sortedBy { it.timestamp } }
 
+        override fun observeEntriesWithFood(date: LocalDate): Flow<List<BlockLogWithFood>> =
+            combine(observeEntries(date), foods) { entries, all ->
+                entries.map { entry ->
+                    val food = all.firstOrNull { it.id == entry.foodId }
+                    BlockLogWithFood(entry, food?.name, food?.nameHr)
+                }
+            }
+
+        override suspend fun getById(id: Long): BlockLog? = logs.value.firstOrNull { it.id == id }
+
         override fun observeDayTotals(date: LocalDate): Flow<DayTotals> = observeEntries(date).map { day ->
-            DayTotals(day.sumOf { it.proteinG }, day.sumOf { it.carbG }, day.sumOf { it.fatG })
+            DayTotals(day.sumOf { it.proteinG }, day.sumOf { it.carbG }, day.sumOf { it.fatG }, day.sumOf { it.kcal })
         }
+    }
+
+    val foodDao = object : FoodDao {
+        private var nextFoodId = 1L
+
+        override suspend fun upsert(food: Food) {
+            checkWritable()
+            foods.value = foods.value.filterNot { it.id == food.id } + food
+        }
+
+        override suspend fun delete(food: Food) {
+            checkWritable()
+            foods.value = foods.value.filterNot { it.id == food.id }
+            // As the foreign key does: SET NULL on logged entries.
+            logs.value = logs.value.map { if (it.foodId == food.id) it.copy(foodId = null) else it }
+        }
+
+        override suspend fun insert(food: Food): Long {
+            checkWritable()
+            val id = nextFoodId++
+            foods.value = foods.value + food.copy(id = id)
+            return id
+        }
+
+        override suspend fun findBySourceId(source: FoodSource, fdcId: String): Food? =
+            foods.value.filter { it.source == source && it.fdcId == fdcId }.minByOrNull { it.id }
+
+        override suspend fun getById(id: Long): Food? = foods.value.firstOrNull { it.id == id }
+
+        override fun observeFavorites(): Flow<List<Food>> = foods.map { all -> all.filter { it.isFavorite } }
+
+        override fun searchByName(query: String): Flow<List<Food>> =
+            foods.map { all -> all.filter { it.name.contains(query, ignoreCase = true) } }
     }
 
     val dailyTargetDao = object : DailyTargetDao {
@@ -128,10 +179,12 @@ class FakeNutritionDb {
     val transactor = object : Transactor {
         override suspend fun <T> transaction(block: suspend () -> T): T {
             val before = logs.value
+            val foodsBefore = foods.value
             return try {
                 block()
             } catch (e: Throwable) {
                 logs.value = before
+                foods.value = foodsBefore
                 throw e
             }
         }

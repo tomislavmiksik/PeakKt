@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Grams out of range disable Add (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: chicken breast raw
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+
+# When: 2500 g
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: "2500"
+- hideKeyboard
+- assertVisible: { id: food-grams-range, text: "1 to 2000 g" }
+- assertVisible: { id: food-add, enabled: false }
+- takeScreenshot: grams-range
+
+# And: 0 g is still disabled, 150 g is enabled
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: "0"
+- hideKeyboard
+- assertVisible: { id: food-add, enabled: false }
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: "150"
+- hideKeyboard
+- assertVisible: { id: food-add, enabled: true }
+- assertNotVisible: { id: food-grams-range }

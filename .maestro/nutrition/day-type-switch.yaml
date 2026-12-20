@@ -15,7 +15,7 @@ tags: [nutrition]
     visible: { id: nutrition-day-chip-label, text: "Rest day" }
     timeout: 5000
 - assertVisible: { id: nutrition-carb-count, text: "0 / 4" }
-- assertVisible: { id: nutrition-estimate, text: "~120 / 1430 kcal · 25 g protein" }
+- assertVisible: { id: nutrition-estimate, text: "115 / 1430 kcal · 25 g protein" }
 - assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
 - scrollUntilVisible:
     element: { id: nutrition-fat-count }

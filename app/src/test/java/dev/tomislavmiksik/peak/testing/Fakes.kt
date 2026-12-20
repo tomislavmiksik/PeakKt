@@ -314,4 +314,13 @@ class FakeNutritionRepository : dev.tomislavmiksik.peak.core.domain.repository.N
 
     override suspend fun undo(undo: dev.tomislavmiksik.peak.core.domain.model.ButtonUndo) = Unit
     override suspend fun setDayType(date: LocalDate, dayTypeId: String) = Unit
+    override suspend fun addFood(
+        date: LocalDate,
+        food: dev.tomislavmiksik.peak.core.domain.model.FoodItem,
+        grams: Double,
+    ): dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo = error("Not used by these tests")
+
+    override suspend fun removeFood(entryId: Long): dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo? = null
+    override suspend fun undoAddFood(undo: dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo) = Unit
+    override suspend fun restoreFood(undo: dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo) = Unit
 }

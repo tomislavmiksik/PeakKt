@@ -2,19 +2,29 @@ package dev.tomislavmiksik.peak.core.data.nutrition
 
 import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
+import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogWithFood
+import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
+import dev.tomislavmiksik.peak.core.data.local.entity.Food
+import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.DayTypePlanner
+import dev.tomislavmiksik.peak.core.domain.FoodMath
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BlockTargets
 import dev.tomislavmiksik.peak.core.domain.model.ButtonEntry
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
+import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
+import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
+import dev.tomislavmiksik.peak.core.domain.model.LoggedFood
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
@@ -36,8 +46,11 @@ import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import kotlin.math.max
 
+// One DAO per table it reads or writes, plus the transaction, the clock and nothing else.
+@Suppress("LongParameterList")
 class NutritionRepositoryImpl @Inject constructor(
     private val blockLogDao: BlockLogDao,
+    private val foodDao: FoodDao,
     private val dailyTargetDao: DailyTargetDao,
     private val regimenDao: RegimenDao,
     private val weekScheduleDao: WeekScheduleDao,
@@ -86,7 +99,8 @@ class NutritionRepositoryImpl @Inject constructor(
             }
         }
 
-        return combine(withTarget, blockLogDao.observeEntries(date)) { (target, plan), entries ->
+        return combine(withTarget, blockLogDao.observeEntriesWithFood(date)) { (target, plan), rows ->
+            val entries = rows.map { it.entry }
             val buttons = entries.firstOrNull { it.isButtonEntry }
             NutritionDay(
                 date = date,
@@ -100,6 +114,8 @@ class NutritionRepositoryImpl @Inject constructor(
                 buttons = buttons?.let { ButtonEntry(it.grams, it.timestamp) },
                 // Only while today keeps the moved training: switching it to Rest drops the notice.
                 movedFrom = plan.movedFrom.takeIf { target?.dayTypeId == plan.dayTypeId },
+                eatenKcal = entries.sumOf { it.kcal },
+                foods = rows.filter { it.entry.isFoodEntry }.map { it.toLoggedFood() },
             )
         }
     }
@@ -131,6 +147,77 @@ class NutritionRepositoryImpl @Inject constructor(
         dailyTargetDao.upsert(dayType.targetFor(date, blockSizes()))
     }
 
+    override suspend fun addFood(date: LocalDate, food: FoodItem, grams: Double): FoodLogUndo =
+        transactor.transaction {
+            val foodId = localFoodId(food)
+            val macros = FoodMath.macros(food, grams)
+            val entry = BlockLog(
+                date = date,
+                timestamp = clock.instant(),
+                proteinG = macros.protein,
+                carbG = macros.carb,
+                fatG = macros.fat,
+                foodId = foodId,
+                foodGrams = grams,
+                quickAdd = false,
+                kcal = FoodMath.kcal(food, grams),
+            )
+            val id = blockLogDao.insert(entry)
+            entry.copy(id = id).toUndo(food.name, food.nameHr)
+        }
+
+    override suspend fun removeFood(entryId: Long): FoodLogUndo? = transactor.transaction {
+        val entry = blockLogDao.getById(entryId) ?: return@transaction null
+        val food = entry.foodId?.let { foodDao.getById(it) }
+        blockLogDao.delete(entry)
+        entry.toUndo(food?.name.orEmpty(), food?.nameHr)
+    }
+
+    override suspend fun undoAddFood(undo: FoodLogUndo) {
+        blockLogDao.getById(undo.entryId)?.let { blockLogDao.delete(it) }
+    }
+
+    override suspend fun restoreFood(undo: FoodLogUndo) {
+        transactor.transaction {
+            if (blockLogDao.getById(undo.entryId) != null) return@transaction
+            // The food may have been deleted meanwhile; the entry keeps its grams either way.
+            val foodId = undo.foodId?.takeIf { foodDao.getById(it) != null }
+            blockLogDao.insert(
+                BlockLog(
+                    id = undo.entryId,
+                    date = undo.date,
+                    timestamp = undo.at,
+                    proteinG = undo.macros.protein,
+                    carbG = undo.macros.carb,
+                    fatG = undo.macros.fat,
+                    foodId = foodId,
+                    foodGrams = undo.grams,
+                    quickAdd = false,
+                    kcal = undo.kcal,
+                ),
+            )
+        }
+    }
+
+    /** The food's ID in Peak's own database, copying a catalogue food the first time it is logged. */
+    private suspend fun localFoodId(food: FoodItem): Long {
+        if (food.origin == FoodOrigin.Custom) return food.id
+        val source = FoodSource.USDA
+        val fdcId = food.id.toString()
+        return foodDao.findBySourceId(source, fdcId)?.id ?: foodDao.insert(
+            Food(
+                name = food.name,
+                nameHr = food.nameHr,
+                kcalPer100g = food.kcalPer100g,
+                proteinPer100g = food.per100g.protein,
+                carbPer100g = food.per100g.carb,
+                fatPer100g = food.per100g.fat,
+                source = source,
+                fdcId = fdcId,
+            ),
+        )
+    }
+
     /** Stores [grams] as the date's button entry; all zero removes it. */
     private suspend fun write(date: LocalDate, entry: BlockLog?, grams: MacroGrams) {
         val now = clock.instant()
@@ -144,11 +231,18 @@ class NutritionRepositoryImpl @Inject constructor(
                     carbG = grams.carb,
                     fatG = grams.fat,
                     quickAdd = true,
+                    kcal = BlockCalculator.entryKcal(grams),
                 ),
             )
 
             else -> blockLogDao.update(
-                entry.copy(timestamp = now, proteinG = grams.protein, carbG = grams.carb, fatG = grams.fat),
+                entry.copy(
+                    timestamp = now,
+                    proteinG = grams.protein,
+                    carbG = grams.carb,
+                    fatG = grams.fat,
+                    kcal = BlockCalculator.entryKcal(grams),
+                ),
             )
         }
     }
@@ -165,6 +259,31 @@ private data class StoredWeek(
 )
 
 private val BlockLog.isButtonEntry: Boolean get() = quickAdd && foodId == null
+
+/** Logged from a food (its link may be gone if the food was deleted; the grams stay). */
+private val BlockLog.isFoodEntry: Boolean get() = !quickAdd && foodGrams != null
+
+private fun BlockLogWithFood.toLoggedFood() = LoggedFood(
+    entryId = entry.id,
+    name = foodName.orEmpty(),
+    nameHr = foodNameHr,
+    grams = entry.foodGrams ?: 0.0,
+    kcal = entry.kcal,
+    macros = entry.grams,
+    at = entry.timestamp,
+)
+
+private fun BlockLog.toUndo(name: String, nameHr: String?) = FoodLogUndo(
+    entryId = id,
+    date = date,
+    foodId = foodId,
+    name = name,
+    nameHr = nameHr,
+    grams = foodGrams ?: 0.0,
+    kcal = kcal,
+    macros = grams,
+    at = timestamp,
+)
 
 private val BlockLog.grams: MacroGrams get() = MacroGrams(proteinG, carbG, fatG)
 

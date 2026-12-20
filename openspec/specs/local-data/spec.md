@@ -73,6 +73,19 @@ next one.
   install an older build mid-flow, so the version 7 database is built from its exported
   schema)
 
+#### Scenario: Updating from database version 8 keeps logs and adds kcal
+
+- **GIVEN** a database at version 8 with a custom food "Skyr" (63 kcal, 11 g protein, 4 g
+  carbs, 0.2 g fat per 100 g) and 150 g of it logged today, and a button entry of 25 g
+  protein and 15 g carbs
+- **WHEN** the app opens it with database version 9
+- **THEN** "Skyr" and both entries keep their grams
+- **AND** the Skyr entry reads 94.5 kcal (its food's kcal × grams) and the button entry
+  184 kcal (4 / 4 / 9 kcal per gram plus the hidden share)
+- **VERIFY** manual (checked by the instrumented test `MigrationTest`: Maestro can't
+  install an older build mid-flow, so the version 8 database is built from its exported
+  schema)
+
 ### Requirement: Files named after Peak
 
 The database SHALL be stored as `peak_database` and the preferences as
@@ -87,3 +100,31 @@ onboarding.
 - **AND** after onboarding again, a restart opens Home
 - **VERIFY** manual (needs the previous build installed first; Maestro can't update an
   installed app)
+
+### Requirement: The food catalogue is kept apart from the person's data
+
+The built-in foods SHALL live in their own database file, filled from the bundled list (or a
+newer downloaded one) whenever it is missing or older, and SHALL be left out of Android's
+backup and device transfer. A food the person logs SHALL be copied into Peak's own database,
+so logs and their foods are backed up and keep their names when the catalogue changes.
+
+#### Scenario: The catalogue fills once and comes back when it is missing
+
+- **GIVEN** a fresh install, or a phone restored from a backup without the catalogue file
+- **WHEN** Peak starts
+- **THEN** the catalogue has every food of the bundled list, "Chicken, breast, boneless,
+  skinless, raw" among them, each once
+- **AND** starting again doesn't write them a second time, and a newer list version
+  updates their values without touching logged entries or custom foods
+- **VERIFY** manual (checked by the instrumented test `FoodCatalogSeederTest` and the unit
+  test `FoodCatalogSeedPlanTest`)
+
+#### Scenario: The backup leaves out the catalogue
+
+- **GIVEN** Peak's backup rules
+- **WHEN** Android makes a cloud backup or a device-to-device transfer
+- **THEN** `peak_database` and the preferences are included, and `peak_food_catalog` and the
+  downloaded food lists are not
+- **VERIFY** manual (checked by reading `backup_rules.xml` and `data_extraction_rules.xml` in
+  the report, and by `adb shell bmgr backupnow` in the report's exploration: Maestro can't
+  run a backup)

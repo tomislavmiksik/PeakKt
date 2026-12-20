@@ -1,10 +1,14 @@
 package dev.tomislavmiksik.peak.ui.nutrition
 
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
+import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
+import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
@@ -53,7 +57,7 @@ class NutritionTodayViewModelTest {
     // Monday 2026-12-07: Training by the default plan.
     private val clock = MutableClock(Instant.parse("2026-12-07T12:00:00Z"))
     private val repository = NutritionRepositoryImpl(
-        db.blockLogDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
+        db.blockLogDao, db.foodDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
     )
     private val regimenRepository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
@@ -79,7 +83,8 @@ class NutritionTodayViewModelTest {
     }
 
     private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
-        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock).also { viewModels += it }
+        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, AddedFoodNotices())
+            .also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.eventFlow.collect { events += it }
@@ -93,6 +98,90 @@ class NutritionTodayViewModelTest {
 
     private fun NutritionContent.Loaded.row(macro: Macro) = rows.single { it.macro == macro }
 
+    private val chicken = FoodItem(
+        id = 2646170,
+        name = "Chicken, breast, boneless, skinless, raw",
+        nameHr = "Pileća prsa, bez kosti i kože, sirova",
+        origin = FoodOrigin.Usda,
+        kcalPer100g = 112.0,
+        per100g = MacroGrams(protein = 22.5, carb = 0.0, fat = 1.93),
+    )
+
+    @Test
+    fun `an added food counts its blocks and stored kcal, and Undo takes it back`() = vmTest {
+        val notices = AddedFoodNotices()
+        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, notices)
+            .also { viewModels += it }
+        val events = mutableListOf<NutritionEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+        runCurrent()
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+
+        val undo = repository.addFood(LocalDate.of(2026, 12, 7), chicken, 222.0)
+        notices.post(undo)
+        runCurrent()
+
+        val day = viewModel.loaded
+        assertEquals(3.0, day.row(Macro.Protein).eaten, 0.01)
+        assertEquals(0.428, day.row(Macro.Fat).eaten, 1e-3)
+        // Buttons 115 kcal (25 g protein) + chicken 248.64 kcal.
+        assertEquals(364, day.eatenKcal)
+        val row = day.foods.single()
+        assertEquals("Chicken, breast, boneless, skinless, raw", row.name)
+        assertEquals("Pileća prsa, bez kosti i kože, sirova", row.displayName(croatian = true))
+        assertEquals(222.0, row.grams, 0.0)
+        assertEquals(2.0, row.blocks.getValue(Macro.Protein), 0.01)
+        assertEquals(NutritionEvent.ShowFoodAdded(undo), events.last())
+        assertNull(notices.pending.value)
+
+        viewModel.trySendAction(NutritionAction.UndoAddFood(undo))
+        runCurrent()
+        assertEquals(1.0, viewModel.loaded.row(Macro.Protein).eaten, 1e-9)
+        assertEquals(115, viewModel.loaded.eatenKcal)
+        assertTrue(viewModel.loaded.foods.isEmpty())
+        // The food stays in Peak's own table for next time.
+        assertEquals(1, db.foods.value.size)
+    }
+
+    @Test
+    fun `Remove takes a food off today, and Undo brings it back with the same values`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        val added = repository.addFood(LocalDate.of(2026, 12, 7), chicken, 222.0)
+        runCurrent()
+        assertEquals(249, viewModel.loaded.eatenKcal)
+
+        viewModel.trySendAction(NutritionAction.RemoveFood(added.entryId))
+        runCurrent()
+        assertEquals(0, viewModel.loaded.eatenKcal)
+        assertEquals(0.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+        assertTrue(viewModel.loaded.foods.isEmpty())
+        val removed = (events.last() as NutritionEvent.ShowFoodRemoved).undo
+        assertEquals("Chicken, breast, boneless, skinless, raw", removed.name)
+
+        viewModel.trySendAction(NutritionAction.UndoRemoveFood(removed))
+        runCurrent()
+        assertEquals(249, viewModel.loaded.eatenKcal)
+        assertEquals(2.0, viewModel.loaded.row(Macro.Protein).eaten, 0.01)
+        assertEquals(listOf(added.entryId), viewModel.loaded.foods.map { it.entryId })
+        assertEquals(222.0, viewModel.loaded.foods.single().grams, 0.0)
+    }
+
+    @Test
+    fun `logging the same built-in food twice copies it once`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        repository.addFood(LocalDate.of(2026, 12, 7), chicken, 100.0)
+        repository.addFood(LocalDate.of(2026, 12, 7), chicken, 200.0)
+        runCurrent()
+
+        assertEquals(1, db.foods.value.size)
+        assertEquals("2646170", db.foods.value.single().fdcId)
+        assertEquals(listOf(100.0, 200.0), viewModel.loaded.foods.map { it.grams })
+        // 112 + 224 kcal; protein 22.5 + 45 g.
+        assertEquals(336, viewModel.loaded.eatenKcal)
+        assertEquals(67.5, viewModel.loaded.proteinGrams, 1e-9)
+    }
+
     @Test
     fun `a day with nothing logged shows zero against the target`() = vmTest {
         val (viewModel, _) = createViewModel()
@@ -101,7 +190,7 @@ class NutritionTodayViewModelTest {
         assertEquals(DayKind.Training, day.dayKind)
         assertEquals(listOf(4, 5, 5), day.rows.map { it.target })
         assertEquals(listOf(0.0, 0.0, 0.0), day.rows.map { it.eaten })
-        assertEquals(0, day.estimateKcal)
+        assertEquals(0, day.eatenKcal)
         assertEquals(1670, day.targetKcal)
         assertNull(day.logged)
         day.rows.forEach { assertFalse(it.canRemove) }
@@ -119,7 +208,7 @@ class NutritionTodayViewModelTest {
         val day = viewModel.loaded
         assertEquals(1.0, day.row(Macro.Protein).eaten, 0.0)
         assertEquals(0.5, day.row(Macro.Carb).eaten, 0.0)
-        assertEquals(180, day.estimateKcal)
+        assertEquals(184, day.eatenKcal)
         assertEquals(25.0, day.proteinGrams, 0.0)
         assertEquals(mapOf(Macro.Protein to 1.0, Macro.Carb to 0.5, Macro.Fat to 0.0), day.logged?.blocks)
         assertTrue(day.row(Macro.Protein).canRemove)
@@ -144,7 +233,7 @@ class NutritionTodayViewModelTest {
 
         val day = viewModel.loaded
         assertEquals(listOf(25.0, 15.0, 0.0), day.rows.map { it.eatenGrams })
-        assertEquals(180, day.estimateKcal)
+        assertEquals(184, day.eatenKcal)
         assertEquals(1670, day.targetKcal)
         // Calories and macros counts down from the day type's saved kcal, not the blocks' (TOM-124).
         assertEquals(1700, day.macrosTargetKcal)
@@ -216,7 +305,7 @@ class NutritionTodayViewModelTest {
         assertEquals(DayKind.Rest, viewModel.loaded.dayKind)
         assertEquals(listOf(4, 4, 4), viewModel.loaded.rows.map { it.target })
         assertEquals(1430, viewModel.loaded.targetKcal)
-        assertEquals(120, viewModel.loaded.estimateKcal)
+        assertEquals(115, viewModel.loaded.eatenKcal)
         assertEquals(1.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
 
         viewModel.trySendAction(NutritionAction.DayChipClick)
@@ -278,6 +367,7 @@ class NutritionTodayViewModelTest {
             regimenRepository,
             preferences,
             clock,
+            AddedFoodNotices(),
         ).also { viewModels += it }
         runCurrent()
         assertEquals(NutritionContent.Error, viewModel.stateFlow.value.content)

@@ -34,6 +34,10 @@ data class PlaceholderRoute(val kind: PlaceholderKind)
 @Serializable
 data object MyRegimenRoute
 
+/** Add food (TOM-116); [fromNutrition] makes Nutrition today show "Added: …" when it returns. */
+@Serializable
+data class AddFoodRoute(val fromNutrition: Boolean)
+
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {

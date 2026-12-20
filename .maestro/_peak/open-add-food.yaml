@@ -1,0 +1,17 @@
+# From Nutrition today: Add food, then types ${QUERY} in the search field and hides the keyboard
+# (change 0016).
+# Usage in a flow:
+#   - runFlow:
+#       file: ../_peak/open-add-food.yaml
+#       env:
+#         QUERY: chicken breast raw
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: ${QUERY}
+- hideKeyboard

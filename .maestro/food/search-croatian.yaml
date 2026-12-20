@@ -1,0 +1,63 @@
+appId: ${APP_ID}
+tags: [food, language]
+---
+# Scenario: Croatian names and searching without accents (food)
+- runFlow: ../_peak/open-profile.yaml
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: hr
+# The back arrow sits above the title: scroll until it shows, not only the title.
+- scrollUntilVisible:
+    element: { id: profile-back }
+    direction: UP
+- tapOn: { id: profile-back }
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+
+# When: "pileca prsa sirova", no accents
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: pileca prsa sirova
+- extendedWaitUntil:
+    visible: { id: food-row-2646170-name, text: "Pileća prsa, bez kosti i kože, sirova" }
+    timeout: 10000
+- takeScreenshot: search-croatian
+
+# And: the English words find the same food, shown in Croatian
+- tapOn: { id: food-search-clear }
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { id: food-row-2646170-name, text: "Pileća prsa, bez kosti i kože, sirova" }
+    timeout: 10000
+
+# And: a food without a Croatian name yet shows in English
+- tapOn: { id: food-search-clear }
+- tapOn: { id: food-search }
+- inputText: abiyuch
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { id: "food-row-[0-9]+-name", text: "Abiyuch, raw" }
+    timeout: 10000
+
+# Back to System default, so later flows start in English (decision 4 of change 0012)
+- back
+- back
+- extendedWaitUntil:
+    visible: { id: nav-home }
+    timeout: 10000
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: system
+- assertVisible: { id: profile-language-value, text: "System default" }

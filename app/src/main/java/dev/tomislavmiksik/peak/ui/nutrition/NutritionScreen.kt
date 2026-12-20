@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -75,6 +76,7 @@ import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.components.heightOfText
 import dev.tomislavmiksik.peak.ui.base.fabClearance
 import dev.tomislavmiksik.peak.ui.base.scrollToKeepEndClear
+import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
@@ -110,8 +112,42 @@ fun NutritionScreen(
     val shortNames = Macro.entries.associateWith { it.shortName() }
     val massNames = Macro.entries.associateWith { it.massName() }
 
+    val croatian = rememberCroatianNames()
+    val resources = LocalResources.current
     EventsEffect(viewModel) { event ->
         when (event) {
+            is NutritionEvent.ShowFoodAdded -> scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    ToneSnackbarVisuals(
+                        resources.getString(
+                            R.string.nutrition_snackbar_food_added,
+                            event.undo.displayName(croatian),
+                            GramFormat.format(event.undo.grams),
+                        ),
+                        SnackbarTone.Neutral,
+                        actionLabel = undoLabel,
+                    ),
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.trySendAction(NutritionAction.UndoAddFood(event.undo))
+                }
+            }
+
+            is NutritionEvent.ShowFoodRemoved -> scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    ToneSnackbarVisuals(
+                        resources.getString(R.string.nutrition_snackbar_food_removed, event.undo.displayName(croatian)),
+                        SnackbarTone.Neutral,
+                        actionLabel = undoLabel,
+                    ),
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.trySendAction(NutritionAction.UndoRemoveFood(event.undo))
+                }
+            }
+
             NutritionEvent.OpenAddFood -> onAddFood()
             NutritionEvent.OpenMyRegimen -> onOpenMyRegimen()
             NutritionEvent.ShowWriteFailed -> scope.launch {
@@ -320,7 +356,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
         when (state.tracking) {
             NutritionTracking.Blocks -> BlocksCard(
                 rows = content.rows,
-                estimateKcal = content.estimateKcal,
+                eatenKcal = content.eatenKcal,
                 targetKcal = content.targetKcal,
                 proteinGrams = content.proteinGrams,
                 onAdjust = onAdjust,
@@ -329,7 +365,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
 
             NutritionTracking.Macros -> MacrosCard(
                 rows = content.rows,
-                estimateKcal = content.estimateKcal,
+                eatenKcal = content.eatenKcal,
                 targetKcal = content.macrosTargetKcal,
                 onAdjust = onAdjust,
                 modifier = horizontal,
@@ -343,6 +379,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             onLogFirstMealClick = { onAction(NutritionAction.AddFoodClick) },
             modifier = horizontal,
             tracking = state.tracking,
+            foods = content.foods,
+            onRemoveFood = { onAction(NutritionAction.RemoveFood(it)) },
         )
     }
 }
@@ -490,7 +528,7 @@ private fun previewLoaded(
             MacroRow(Macro.Carb, carb, if (dayKind == DayKind.Rest) 4 else 5, 30, canRemove = carb > 0),
             MacroRow(Macro.Fat, fat, if (dayKind == DayKind.Rest) 4 else 5, 10, canRemove = fat > 0),
         ),
-        estimateKcal = 180,
+        eatenKcal = 180,
         targetKcal = if (dayKind == DayKind.Rest) 1430 else 1670,
         proteinGrams = protein * 25,
         logged = if (protein + carb + fat > 0) {

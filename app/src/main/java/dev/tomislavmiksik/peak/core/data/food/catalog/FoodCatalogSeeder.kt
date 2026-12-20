@@ -1,0 +1,109 @@
+package dev.tomislavmiksik.peak.core.data.food.catalog
+
+import dev.tomislavmiksik.peak.core.di.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.decodeFromStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Which file to fill the catalogue from, for the foods and for the Croatian names: the bundled or
+ * the downloaded one, whichever has the higher version (TOM-116).
+ */
+data class FoodCatalogSeedPlan(
+    val foods: Pick,
+    val namesHr: Pick,
+) {
+    data class Pick(val origin: FoodListOrigin, val file: FoodListFile)
+
+    /** Whether a catalogue filled from [meta] is older than this plan (or empty). */
+    fun isNewerThan(meta: CatalogMeta?): Boolean =
+        meta == null || foods.file.version != meta.foodsVersion || namesHr.file.version != meta.namesHrVersion
+
+    companion object {
+        fun of(bundled: FoodListManifest, downloaded: FoodListManifest?): FoodCatalogSeedPlan {
+            fun pick(bundledFile: FoodListFile, downloadedFile: FoodListFile?) =
+                if (downloadedFile != null && downloadedFile.version > bundledFile.version) {
+                    Pick(FoodListOrigin.Downloaded, downloadedFile)
+                } else {
+                    Pick(FoodListOrigin.Bundled, bundledFile)
+                }
+            return FoodCatalogSeedPlan(
+                foods = pick(bundled.foods, downloaded?.foods),
+                namesHr = pick(bundled.namesHr, downloaded?.namesHr),
+            )
+        }
+    }
+}
+
+/**
+ * Fills the catalogue database from the newest food list (TOM-116): on the first start, after the
+ * catalogue file was lost (a restored backup leaves it out), and when a newer list arrives. Logged
+ * foods are copies in Peak's own database, so replacing the catalogue never touches the person's
+ * data. Callers wait on the same lock, so a search never starts on a half-filled catalogue.
+ */
+@Singleton
+class FoodCatalogSeeder @Inject constructor(
+    private val dao: CatalogFoodDao,
+    private val store: FoodCatalogStore,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) {
+    private val lock = Mutex()
+
+    /** Fills the catalogue if it is empty or older than the newest list. Returns whether it wrote. */
+    suspend fun ensureSeeded(): Boolean = withContext(io) {
+        lock.withLock {
+            val plan = FoodCatalogSeedPlan.of(store.bundledManifest(), store.downloadedManifest())
+            val meta = dao.meta()
+            if (!plan.isNewerThan(meta) && dao.count() > 0) return@withLock false
+            try {
+                fill(plan)
+            } catch (e: SerializationException) {
+                // A broken download: fall back to the bundled list rather than an empty catalogue.
+                val allBundled = plan.foods.origin == FoodListOrigin.Bundled &&
+                    plan.namesHr.origin == FoodListOrigin.Bundled
+                if (allBundled) throw e
+                fill(FoodCatalogSeedPlan.of(store.bundledManifest(), null))
+            }
+            true
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private suspend fun fill(plan: FoodCatalogSeedPlan) {
+        val foods = store.open(plan.foods.origin, plan.foods.file.path)
+            .use { FoodListJson.decodeFromStream<FoodListDocument>(it) }
+        val names = store.open(plan.namesHr.origin, plan.namesHr.file.path)
+            .use { FoodListJson.decodeFromStream<FoodNamesDocument>(it) }
+        dao.replaceAll(
+            foods = foods.foods.values.map { it.toCatalogFood(names.names[it.fdcId.toString()]) },
+            meta = CatalogMeta(foodsVersion = plan.foods.file.version, namesHrVersion = plan.namesHr.file.version),
+        )
+    }
+}
+
+internal fun FoodRecord.toCatalogFood(nameHr: String?): CatalogFood {
+    val hr = nameHr?.takeIf { it.isNotBlank() }
+    return CatalogFood(
+        fdcId = fdcId,
+        name = name,
+        nameHr = hr,
+        category = category,
+        dataType = dataType,
+        kcal = kcal,
+        protein = protein,
+        carbs = carbs,
+        fat = fat,
+        isBrand = brand,
+        isFoundation = dataType == "Foundation",
+        hidden = replacedBy != null,
+        searchText = FoodSearchText.index(name, hr),
+        sortEn = FoodSearchText.normalize(name),
+        sortHr = FoodSearchText.normalize(hr ?: name),
+    )
+}

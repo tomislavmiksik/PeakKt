@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: Words in any order, generic foods first (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: raw breast chicken
+- extendedWaitUntil:
+    visible: { id: food-row-2646170-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+
+# And: "fried chicken" lists the generic entries before KFC and Popeyes
+- tapOn: { id: food-search-clear }
+- tapOn: { id: food-search }
+- inputText: fried chicken
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: "Chicken, broilers or fryers, back, meat and skin, cooked, fried, batter"
+      below: { id: food-search }
+    timeout: 10000
+- assertNotVisible: { text: "KFC, .*" }
+- assertNotVisible: { text: "POPEYES, .*" }
+- takeScreenshot: search-words

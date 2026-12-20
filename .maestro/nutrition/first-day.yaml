@@ -5,7 +5,7 @@ tags: [nutrition]
 - runFlow: ../_peak/start-on-nutrition.yaml
 
 - assertVisible: { id: nutrition-day-chip-label, text: "Training day" }
-- assertVisible: { id: nutrition-estimate, text: "~0 / 1670 kcal · 0 g protein" }
+- assertVisible: { id: nutrition-estimate, text: "0 / 1670 kcal · 0 g protein" }
 - assertVisible: { id: nutrition-protein-count, text: "0 / 4" }
 - assertVisible: { id: nutrition-protein-left, text: "4 to go" }
 - assertVisible: { id: nutrition-protein-minus, enabled: false }

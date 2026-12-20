@@ -15,3 +15,6 @@ network.timeout=30
 # Feature Flags (add as needed)
 # feature.progress.tracking=true
 # feature.workout.templates=true
+
+# Food list updates (TOM-116): base URL of manifest.json and the food files; empty turns the check off
+food.catalog.url=

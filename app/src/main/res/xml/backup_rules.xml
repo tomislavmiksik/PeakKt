@@ -1,13 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Auto Backup on Android 11 (API 30). Android 12 and later read data_extraction_rules.xml.
+   Everything the person made is backed up: peak_database (logs, the foods they logged,
+   measurements, the regimen) and the preferences. The food catalogue isn't: it is refilled
+   from the bundled or downloaded list at the next start, and it would take a large share of
+   Auto Backup's 25 MB (TOM-116).
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="peak_food_catalog" />
+    <exclude domain="database" path="peak_food_catalog-wal" />
+    <exclude domain="database" path="peak_food_catalog-shm" />
+    <exclude domain="database" path="peak_food_catalog-journal" />
+    <exclude domain="file" path="food-catalog/" />
 </full-backup-content>

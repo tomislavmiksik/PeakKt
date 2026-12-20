@@ -366,7 +366,7 @@
     <string name="nutrition_edit_regimen">Uredi moj režim</string>
     <string name="nutrition_moved_notice">Trening je premješten na danas (bio je: %1$s)</string>
     <string name="nutrition_blocks_title">Blokovi danas</string>
-    <string name="nutrition_estimate">~%1$d / %2$d kcal · %3$d g proteina</string>
+    <string name="nutrition_estimate">%1$d / %2$d kcal · %3$d g proteina</string>
     <string name="nutrition_macro_protein">Proteini</string>
     <string name="nutrition_macro_carb">Ugljikohidrati</string>
     <string name="nutrition_macro_fat">Masti</string>
@@ -408,7 +408,6 @@
     <string name="placeholder_heart_rate">Puls</string>
     <string name="placeholder_energy">Energija</string>
     <string name="placeholder_weight">Težina</string>
-    <string name="placeholder_add_food">Dodaj hranu</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">Moj režim</string>
@@ -580,9 +579,9 @@
     <string name="tracking_cancel">Odustani</string>
     <!-- Calories and macros (TOM-137). The *_mass names always follow "g", so they are genitive. -->
     <string name="home_nutrition_of_grams">/ %1$s g</string>
-    <string name="home_nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="home_nutrition_kcal">%1$d / %2$d kcal</string>
     <string name="nutrition_macros_title">Makronutrijenti danas</string>
-    <string name="nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="nutrition_kcal">%1$d / %2$d kcal</string>
     <string name="nutrition_kcal_to_go">Još %1$d kcal</string>
     <string name="nutrition_kcal_over_goal">%1$d kcal iznad cilja</string>
     <string name="nutrition_kcal_bar_description">%1$d od %2$d kcal</string>
@@ -601,4 +600,33 @@
     <string name="nutrition_snackbar_removed_grams">Uklonjeno: %1$s g %2$s</string>
     <string name="regimen_block_note_macros">Ciljevi vrsta dana broje se u blokovima ovih veličina.</string>
     <string name="regimen_grams_chip">%1$d g %2$s</string>
+    <!-- Add food (TOM-116) -->
+    <!-- Which name foods show: "hr" picks the Croatian name when a food has one. -->
+    <string name="food_names_language">hr</string>
+    <string name="add_food_title">Dodaj hranu</string>
+    <string name="add_food_search">Traži hranu</string>
+    <string name="add_food_clear">Obriši pretragu</string>
+    <string name="add_food_attribution">Podaci: USDA FoodData Central</string>
+    <string name="add_food_per_100g">%1$d kcal · %2$s na 100 g</string>
+    <string name="add_food_block_chip">1 %1$s = %2$d g</string>
+    <string name="add_food_no_results_title">Nema rezultata za „%1$s”</string>
+    <string name="add_food_no_results_body">Probaj jednostavniju riječ ili provjeri pravopis.</string>
+    <string name="add_food_error">Hrana se nije učitala.</string>
+    <string name="add_food_sheet_values">USDA · na 100 g: %1$d kcal · %2$s</string>
+    <string name="add_food_grams">Grami</string>
+    <string name="add_food_grams_unit">g</string>
+    <string name="add_food_grams_range">%1$d do %2$d g</string>
+    <string name="add_food_grams_minus">%1$d g manje</string>
+    <string name="add_food_grams_plus">%1$d g više</string>
+    <string name="add_food_shortcut">%1$s %2$s · %3$d g</string>
+    <string name="add_food_preview_kcal">%1$d g ima %2$d kcal</string>
+    <string name="add_food_preview_blocks">%1$s g · %2$s %3$s</string>
+    <string name="add_food_preview_grams">%1$s g</string>
+    <string name="add_food_exact_note">Sprema se točno u gramima, pa prošli dani ostaju točni i kad promijeniš veličinu bloka.</string>
+    <string name="add_food_add">Dodaj u danas</string>
+    <string name="add_food_failed">Hrana nije dodana. Pokušaj ponovno.</string>
+    <string name="nutrition_snackbar_food_added">Dodano: %1$s · %2$s g</string>
+    <string name="nutrition_snackbar_food_removed">Uklonjeno: %1$s</string>
+    <string name="nutrition_logged_food_grams">%1$s g</string>
+    <string name="nutrition_logged_food_remove">Ukloni %1$s</string>
 </resources>

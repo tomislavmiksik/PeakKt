@@ -436,7 +436,7 @@
     <string name="home_nutrition_fat">Fat</string>
     <string name="home_nutrition_of">/ %1$s</string>
     <string name="home_nutrition_of_grams">/ %1$s g</string>
-    <string name="home_nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="home_nutrition_kcal">%1$d / %2$d kcal</string>
     <string name="home_nutrition_empty">Nothing logged yet. Your first meal sets the pace for the day.</string>
     <string name="home_nutrition_log_first">Log first meal</string>
     <string name="home_weight_title">Weekly average weight</string>
@@ -484,11 +484,11 @@
     <string name="nutrition_moved_notice">%1$s\'s training moved to today</string>
     <string name="nutrition_blocks_title">Blocks today</string>
     <string name="nutrition_macros_title">Macros today</string>
-    <string name="nutrition_kcal">~%1$d / %2$d kcal</string>
+    <string name="nutrition_kcal">%1$d / %2$d kcal</string>
     <string name="nutrition_kcal_to_go">%1$d kcal to go</string>
     <string name="nutrition_kcal_over_goal">%1$d kcal over goal</string>
     <string name="nutrition_kcal_bar_description">%1$d of %2$d kcal</string>
-    <string name="nutrition_estimate">~%1$d / %2$d kcal · %3$d g protein</string>
+    <string name="nutrition_estimate">%1$d / %2$d kcal · %3$d g protein</string>
     <string name="nutrition_macro_protein">Protein</string>
     <string name="nutrition_macro_carb">Carbs</string>
     <string name="nutrition_macro_fat">Fat</string>
@@ -545,7 +545,6 @@
     <string name="placeholder_heart_rate">Heart rate</string>
     <string name="placeholder_energy">Energy</string>
     <string name="placeholder_weight">Weight</string>
-    <string name="placeholder_add_food">Add food</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">My regimen</string>
@@ -613,4 +612,33 @@
     <string name="language_croatian" translatable="false">Hrvatski</string>
     <string name="language_cancel">Cancel</string>
     <string name="language_ok">OK</string>
+    <!-- Add food (TOM-116) -->
+    <!-- Which name foods show: "hr" picks the Croatian name when a food has one. -->
+    <string name="food_names_language">en</string>
+    <string name="add_food_title">Add food</string>
+    <string name="add_food_search">Search foods</string>
+    <string name="add_food_clear">Clear search</string>
+    <string name="add_food_attribution">Data: USDA FoodData Central</string>
+    <string name="add_food_per_100g">%1$d kcal · %2$s per 100 g</string>
+    <string name="add_food_block_chip">1 %1$s = %2$d g</string>
+    <string name="add_food_no_results_title">No results for “%1$s”</string>
+    <string name="add_food_no_results_body">Try a simpler word, or check the spelling.</string>
+    <string name="add_food_error">Couldn\'t load the foods.</string>
+    <string name="add_food_sheet_values">USDA · per 100 g: %1$d kcal · %2$s</string>
+    <string name="add_food_grams">Grams</string>
+    <string name="add_food_grams_unit">g</string>
+    <string name="add_food_grams_range">%1$d to %2$d g</string>
+    <string name="add_food_grams_minus">%1$d g less</string>
+    <string name="add_food_grams_plus">%1$d g more</string>
+    <string name="add_food_shortcut">%1$s %2$s · %3$d g</string>
+    <string name="add_food_preview_kcal">%1$d g is %2$d kcal</string>
+    <string name="add_food_preview_blocks">%1$s g · %2$s %3$s</string>
+    <string name="add_food_preview_grams">%1$s g</string>
+    <string name="add_food_exact_note">Saved exactly in grams, so past days stay right if you change block size.</string>
+    <string name="add_food_add">Add to today</string>
+    <string name="add_food_failed">Couldn\'t add the food. Try again.</string>
+    <string name="nutrition_snackbar_food_added">Added: %1$s · %2$s g</string>
+    <string name="nutrition_snackbar_food_removed">Removed: %1$s</string>
+    <string name="nutrition_logged_food_grams">%1$s g</string>
+    <string name="nutrition_logged_food_remove">Remove %1$s</string>
 </resources>

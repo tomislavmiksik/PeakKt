@@ -27,7 +27,7 @@ tags: [regimen]
     timeout: 5000
 - tapOn: { id: nutrition-protein-plus }
 - extendedWaitUntil:
-    visible: { id: nutrition-estimate, text: "~90 / 1580 kcal · 20 g protein" }
+    visible: { id: nutrition-estimate, text: "92 / 1580 kcal · 20 g protein" }
     timeout: 5000
 - assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
 - takeScreenshot: block-size-nutrition

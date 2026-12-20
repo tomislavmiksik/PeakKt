@@ -313,8 +313,9 @@ class NutritionDaoTest {
             DailyTarget(yesterday, DayType.TRAINING, 7, 5, 2, 25, 30, 10),
             db.dailyTargetDao().observeByDate(yesterday).first(),
         )
+        // Today's target also takes the day type's saved kcal (TOM-121).
         assertEquals(
-            DailyTarget(today, DayType.TRAINING, 8, 6, 2, 20, 30, 10),
+            DailyTarget(today, DayType.TRAINING, 8, 6, 2, 20, 30, 10, kcal = 1700),
             db.dailyTargetDao().observeByDate(today).first(),
         )
     }
