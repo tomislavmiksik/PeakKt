@@ -16,11 +16,12 @@ return to the screen it was opened from.
 
 #### Scenario: A new install's Profile shows the defaults
 
-- **GIVEN** a fresh install that finished onboarding, with Health Connect permissions granted,
-  no name, height or goal weight saved, and units kg, cm and km
+- **GIVEN** a fresh install that finished onboarding with the sample person on About you
+  (186 cm, 94.1 kg), with Health Connect permissions granted, no name or goal weight saved,
+  and units kg, cm and km
 - **WHEN** the person taps the avatar on Home
-- **THEN** "Profile and settings" shows the header card "Add your name" and "Add your height
-  and goal"
+- **THEN** "Profile and settings" shows the header card "Add your name" and "186 cm · 94.1
+  kg"
 - **AND** Goals shows Steps "10,000", Cardio "120 min" and Goal weight "Not set"
 - **AND** Data shows Health Connect "Connected" and Units "kg · cm · km"
 - **AND** About shows Version "1.0.0 (build 1)" (the `VERSION_NAME` in `version.properties`)
@@ -43,29 +44,29 @@ height is in ft and in, and stored in centimetres.
 
 #### Scenario: Saving the profile updates the header card and Home's greeting
 
-- **GIVEN** a new install with no name saved and height in cm
-- **WHEN** the person opens Edit profile, types "Ana", height "168", birth year "1990", picks
-  Female and taps Save
-- **THEN** the header card shows "Ana" with the initial "A" and "168 cm"
+- **GIVEN** a new install with no name saved, About you's 186 cm and 94.1 kg, and height in cm
+- **WHEN** the person opens Edit profile, types "Ana", changes height to "168" and birth year
+  to "1990", picks Female and taps Save
+- **THEN** the header card shows "Ana" with the initial "A" and "168 cm · 94.1 kg"
 - **AND** after Back, Home's title reads "Hi, Ana"
 - **AND** opening Edit profile again, changing the name to "Eva" and tapping Cancel still
   shows "Ana"
-- **AND** after the app restarts, Profile still shows "Ana" and "168 cm"
+- **AND** after the app restarts, Profile still shows "Ana" and "168 cm · 94.1 kg"
 - **VERIFY** flow `.maestro/profile/edit-profile.yaml`
 
 #### Scenario: Height in feet and inches
 
-- **GIVEN** height set to ft and in in the Units dialog
-- **WHEN** the person opens Edit profile, types 5 ft and 6 in and taps Save
-- **THEN** the header card shows "5 ft 6 in"
-- **AND** after switching height to cm in the Units dialog, it shows "168 cm"
+- **GIVEN** height set to ft and in in the Units dialog, and About you's 94.1 kg
+- **WHEN** the person opens Edit profile, changes height to 5 ft and 6 in and taps Save
+- **THEN** the header card shows "5 ft 6 in · 94.1 kg"
+- **AND** after switching height to cm in the Units dialog, it shows "168 cm · 94.1 kg"
 - **AND** typing 12 in shows "Enter 0–11 in" and keeps Save disabled
 - **VERIFY** flow `.maestro/profile/edit-profile-feet-inches.yaml`
 
 #### Scenario: Invalid values keep Save disabled
 
 - **GIVEN** the Edit profile sheet with height in cm (TOM-133, Decision 3)
-- **WHEN** the person types height "30"
+- **WHEN** the person changes height to "30"
 - **THEN** "Enter 100–250 cm" shows under the height field, in the error colour, and Save is
   disabled
 - **AND** with height "168" and birth year "1900", "Enter a birth year for ages 13 to 100"
@@ -90,12 +91,13 @@ weight SHALL be stored in kilograms and shown in the person's weight unit.
 
 #### Scenario: Goal weight in pounds
 
-- **GIVEN** weight set to lb, no goal weight and no weigh-ins
+- **GIVEN** weight set to lb, no goal weight, and About you's weigh-in of 94.1 kg (186 cm)
 - **WHEN** the person taps Goal weight
-- **THEN** the sheet starts at "154 lb" (70 kg rounded to the 1 lb step)
-- **AND WHEN** they tap − four times and Save, Goal weight reads "150.0 lb" and the header card
-  "goal 150.0 lb"
-- **AND** after switching weight to kg in the Units dialog, both read "68.0 kg"
+- **THEN** the sheet starts at "207 lb" (the latest weigh-in rounded to the 1 lb step)
+- **AND WHEN** they tap − four times and Save, Goal weight reads "203.0 lb" and the header card
+  "186 cm · 207.5 lb · goal 203.0 lb"
+- **AND** after switching weight to kg in the Units dialog, both read "92.1 kg" (header card
+  "186 cm · 94.1 kg · goal 92.1 kg")
 - **VERIFY** flow `.maestro/profile/goal-weight-lb.yaml`
 
 ### Requirement: Units dialog
