@@ -56,6 +56,10 @@ numbers by hand.
 
 ### Changed
 
+- Onboarding's Health Connect step shows its icons in soft round badges in each kind of
+  data's colour, so heart rate no longer looks like an error, and in dark theme the
+  calculator's "enter your calories" message sits on a soft tint instead of a solid red card
+  (TOM-148)
 - Home matches Progress's soft colours: the Today tiles, Weight card and recent activities
   have round tinted icon badges, the step percentage sits in a soft pill, the week's bars
   under your goal are a soft tint, and heart rate is rose instead of the error red (TOM-146)
