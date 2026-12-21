@@ -1,4 +1,4 @@
-# 0023 Progress redesign: a real weight chart and soft data colours
+# 0023 Progress redesign: a real weight chart, a date switcher and soft data colours
 
 Ticket: [ticket.md](ticket.md) (TOM-104, refinement of change 0017; no new Linear ticket)
 Status: draft
@@ -35,22 +35,42 @@ grey text. He wants it reworked, with more (still muted) colour.
   over the range), **To goal** (with a goal weight) and **Body fat** (latest, when there is
   one). 0017's "since start" line and "This week" chip go: All's Change is since start, and
   Per week replaces This week.
-- **Measurements card:** each body part (waist, chest, arms, thighs) on a row with a small
-  tinted marker, a **small trend line of its entries**, the change since the entry before and
-  the latest value; "last <date>" stays in the title row.
+- **Measurements card:** each body part (waist, chest, arms, thighs) on a row with a pill-shaped
+  tinted name, the latest value and the change since the entry before; "last <date>" stays in the
+  title row. **Tapping a row opens its chart** (one open at a time): every entry is a point joined
+  by straight lines, with its value written above it and its day below, so nothing is guessed
+  from an unlabelled line. With more than six entries, the first, last, lowest and highest are
+  labelled. A body part with fewer than two entries doesn't open.
+- **Date switcher (◀ date ▶)** under the Progress title: the arrows step a day, ▶ stops at today,
+  the date reads "Today", "Yesterday" or "Thu, Dec 10". Everything on Progress is as of the chosen
+  day: the headline is the 7-day average to that day, the ranges count back from it, the tiles
+  and measurements show what was logged up to it, and New measurement saves to it.
+- **Month calendar dialog** (a modal dialog, not a bottom sheet), opened by tapping the date:
+  ◀ month ▶, days with a weigh-in or measurement as filled circles, past days without as empty
+  circles, the chosen day solid green, today ringed, future days greyed out and not pickable, a
+  legend, Today and Close. A **Day | Range** switch lets the person tap a first and a last day
+  (a grey-green pill band between two solid green ends, logged days keep their circles in it, and
+  a line reads "Dec 3, 2026 – Dec 12, 2026") and Apply it as the chart's range: no range chip is
+  selected then, Change and Per week cover that span, and tapping 1M, 3M, 1Y or All goes back.
+  The switcher and calendar are one shared component (`ui/base/components/DateSwitcher.kt`);
+  Nutrition plugs in the Day mode in its own rework.
 - **Soft data colours (PeakTheme tokens):** tinted families (line colour, soft container,
   text on it, faint track) for weight, body fat, measurements and goal, plus activity, sleep
   and heart, and protein, carbs and fat pointing at the existing macro colours; in light and
   dark. The same kind of tones as the Health Connect step of onboarding. Progress is the
   first screen to use them; later changes (Nutrition's rework) reuse them.
-- **Room for the date switcher:** a later change puts ◀ date ▶ under the Progress title.
-  Nothing is built for it here; the title and the first card keep their places.
+- **Dark theme tiles are a faint tint**, not solid blocks: `ColorFamily` gains `soft` and
+  `onSoft` (the container and its text in light theme; about 17 % of the line colour over the
+  card in dark, with the line colour as text). Tiles, the selected range chip, the measurement
+  names and logged calendar days use them. Corners stay pills or circles where they sit next to
+  circles, so the screen doesn't mix radii.
 - AGENTS.md's 2026-12-10 colour decision is updated: muted still, but data gets soft tints
   from the PeakTheme data tokens.
 
 ## Out of Scope
 
-- The date switcher and month calendar, and logging for a past day: a later change.
+- Nutrition's own use of the date switcher (logging food for a past day needs its data layer):
+  Nutrition's rework.
 - History screens behind a chart point or a measurement row, editing or deleting a weigh-in.
 - Body fat on its own chart (it stays a tile with the latest value).
 - Using the new tokens on Home, Nutrition, onboarding or the Health Connect step (it still
@@ -65,16 +85,18 @@ grey text. He wants it reworked, with more (still muted) colour.
 
 ### Modified Capabilities
 
-- `progress`: Weight card (chart, ranges, tiles, empty states, TalkBack) and Measurements card
-  (trend line per body part).
-- `shared-ui`: new requirement for the soft data colours in PeakTheme.
+- `progress`: Weight card (chart, ranges, tiles, empty states, TalkBack), Measurements card
+  (a labelled chart per body part) and the date switcher on Progress.
+- `shared-ui`: new requirements for the soft data colours in PeakTheme and the shared date
+  switcher with its month calendar.
 
 ## Impact
 
 - Screens: Progress (weight card, measurements card). New Canvas chart component.
 - API: none.
-- Data on the device: none. The chosen range lives in the screen's state only (back to 3M
-  after the app restarts). No Room migration.
+- Data on the device: none new. The chosen range and day live in the screen's state only (back
+  to 3M and today after the app restarts). Entries for a past day use the existing `date`
+  column. No Room migration.
 - Permissions, libraries and services: none. The chart is drawn with Compose Canvas.
 - Flows: the weight card keeps its test IDs (`progress-weight-average`,
   `progress-weight-chip-goal-value`, `progress-weight-chip-body-fat-value`,
@@ -93,6 +115,26 @@ grey text. He wants it reworked, with more (still muted) colour.
   size in our tokens, which `HardcodedDesignValue` checks.
 - Means: no new library, no store forms.
 - Decided: Canvas, per the main session's brief ("prefer Canvas"), 2026-12-20.
+
+### Date switcher: in this change or a later one
+
+- Options: in 0023 (one bigger PR, about 14 scenarios); a separate change straight after.
+- Decided: in 0023, as a shared component used by Progress here (Tomislav, 2026-12-21).
+
+### Calendar: bottom sheet or dialog
+
+- Decided: a modal dialog (Tomislav, 2026-12-21).
+
+### Measurement trend: sparkline or labelled chart
+
+- The first mock-up's unlabelled sparklines "can't tell you what the values were".
+- Decided: rows open into a chart with every value and day written (Tomislav, 2026-12-21:
+  "this measurement solution is the best"). The weight card stays as mocked up.
+
+### Range band colour
+
+- Tried: the logged green (blends with logged days), slate blue.
+- Decided: the grey-green `secondaryContainer` band with solid green ends (Tomislav, 2026-12-21).
 
 ## Assumptions
 
@@ -115,8 +157,12 @@ grey text. He wants it reworked, with more (still muted) colour.
   again, outside it, or changing range clears it.
 - **Colour carries no judgement:** changes are written with their sign, in the text colour,
   not green or red, because whether a loss is good depends on the goal (0021's pace rules).
-- **Measurement trend line:** all entries of that body part, oldest to newest; drawn only with
-  two or more entries. Body parts without any entry keep "–".
+- **Measurement chart:** all entries of that body part up to the chosen day, oldest to newest,
+  spaced by date; a row opens only with two or more entries. Body parts without any entry keep
+  "–".
+- **Past day:** a range picked in the calendar ends on its last day and the date switcher moves
+  to it. Choosing a day with the arrows or in Day mode keeps the chip's range, counted back from
+  that day. Future days can't be chosen.
 - **Tints:** weight uses the green of the app's primary, body fat and heart a muted rose,
   measurements and sleep the slate blue of `tertiary`, goal a muted lavender, activity green,
   protein, carbs and fat the existing macro families. Error colours stay for errors.

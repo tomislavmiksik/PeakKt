@@ -37,10 +37,11 @@ open the Progress tab.
 
 ### Requirement: Measurements card
 
-Progress SHALL show waist, chest, arms and thighs, each on a row with a tinted marker, its latest
-value, the change since the one before and, with two or more entries, a small trend line of its
-entries, and the date of the latest entry; without any, it SHALL show "No measurements yet" with
-Add measurements.
+Progress SHALL show waist, chest, arms and thighs, each on a row with a tinted name, its latest
+value and the change since the one before, and the date of the latest entry; tapping a row with
+two or more entries SHALL open a chart of its entries with each value and day written out (one
+row open at a time). Without any entries it SHALL show "No measurements yet" with Add
+measurements.
 
 #### Scenario: Logging measurements, and Undo
 
@@ -52,14 +53,18 @@ Add measurements.
 - **AND WHEN** they tap Undo on "Measurement saved", the card is back to "No measurements yet"
 - **VERIFY** flow `.maestro/progress/log-measurements.yaml`
 
-#### Scenario: A body part with several entries shows its trend line
+#### Scenario: A body part's row opens a labelled chart
 
-- **GIVEN** waist entries of 98.0 cm on 21 Nov, 96.5 cm on 5 Dec and 95.0 cm on 19 Dec
-- **WHEN** Progress shows the measurements card
-- **THEN** the Waist row reads "95.0 cm" and "−1.5", with a small falling line of the three
-  entries; a body part with one entry shows no line
-- **VERIFY** manual (past entries can't be logged in a flow until the date switcher's change);
-  checked by `ProgressModelsTest` and the card's previews
+- **GIVEN** waist entries of 99.0 cm on 7 Nov, 97.5 cm on 21 Nov, 95.5 cm on 5 Dec and 94.0 cm
+  on 19 Dec
+- **WHEN** the person taps the Waist row
+- **THEN** it reads "94.0 cm" and "−1.5", and a chart opens under it with the four points, each
+  value written above its point and each day ("7 Nov" … "19 Dec") below
+- **AND WHEN** they tap the Chest row, the Waist chart closes; a body part with one entry doesn't
+  open
+- **VERIFY** flow `.maestro/progress/measurement-chart.yaml` (logs two entries, today and
+  yesterday, through the date switcher); the layout with more entries is checked by the card's
+  previews
 
 ## ADDED Requirements
 
@@ -108,3 +113,31 @@ SHALL read a summary of the range instead of the drawing.
   94.0 kg, highest 97.0 kg, goal 90.0 kg" (the first and last weigh-ins, and the range's lowest
   and highest)
 - **VERIFY** manual (TalkBack on a device); the text is checked by `WeightChartModelTest`
+
+### Requirement: Date switcher on Progress
+
+Progress SHALL show a ◀ date ▶ switcher under its title (see shared-ui "Date switcher and month
+calendar"). Everything on Progress SHALL be as of the chosen day: the weight card's headline,
+latest weigh-in, ranges, tiles and chart, and the measurements card, use what was logged up to
+that day, and New measurement saves to that day. A range picked in the calendar SHALL set the
+chart's span, with no range chip selected.
+
+#### Scenario: Logging for yesterday
+
+- **GIVEN** Progress with About you's weigh-in of 94.1 kg today and weight in kg
+- **WHEN** the person taps ◀, so the date reads "Yesterday", and logs weight "94.6" in New
+  measurement
+- **THEN** the weight card reads "94.6 kg" as yesterday's last weigh-in
+- **AND WHEN** they tap ▶, the date reads "Today", ▶ is disabled, and the latest weigh-in is
+  94.1 kg again
+- **VERIFY** flow `.maestro/progress/log-past-day.yaml`
+
+#### Scenario: Picking a range in the calendar
+
+- **GIVEN** Progress with weigh-ins today and yesterday
+- **WHEN** the person taps the date, switches the calendar to Range, taps yesterday then today,
+  and taps Apply
+- **THEN** the dialog closes, no range chip is selected and the chart's line reads yesterday's
+  and today's dates
+- **AND WHEN** they tap 3M, 3M is selected again
+- **VERIFY** flow `.maestro/progress/chart-custom-range.yaml`
