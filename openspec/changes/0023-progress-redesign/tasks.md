@@ -22,16 +22,16 @@
 
 ## 2. Screens
 
-- [ ] 2.1 `WeightChart` (Canvas, axes, legend, scrubbing, empty and thin states, TalkBack) with
+- [x] 2.1 `WeightChart` (Canvas, axes, legend, scrubbing, empty and thin states, TalkBack) with
       previews for each state, light and dark, font scale
-- [ ] 2.2 `WeightProgressCard` new layout (headline, latest weigh-in, range chips, chart,
+- [x] 2.2 `WeightProgressCard` new layout (headline, latest weigh-in, range chips, chart,
       tinted tiles) with previews
-- [ ] 2.3 `MeasurementsCard` rows (pill name, value, change) that open a `MeasurementChart`, with
+- [x] 2.3 `MeasurementsCard` rows (pill name, value, change) that open a `MeasurementChart`, with
       previews; delete `Sparkline.kt`
-- [ ] 2.5 `DateSwitcher`, `MonthCalendar` and `MonthCalendarDialog` in `ui/base/components`
+- [x] 2.5 `DateSwitcher`, `MonthCalendar` and `MonthCalendarDialog` in `ui/base/components`
       with previews (day, range, dark, font scale); wired into `ProgressScreen` under the title
-- [ ] 2.6 New measurement sheet saves to the chosen day and says the day in its title
-- [ ] 2.4 Strings in `values` and `values-hr`; test IDs `progress-range-<1m|3m|1y|all>`,
+- [x] 2.6 New measurement sheet saves to the chosen day and says the day in its title
+- [x] 2.4 Strings in `values` and `values-hr`; test IDs `progress-range-<1m|3m|1y|all>`,
       `progress-chart-selection`, `progress-chart-hint`, `progress-weight-tile-<change|per-week>-value`,
       `progress-date-*`, `calendar-*`, `progress-measurement-chart` (strings already added in
       the mock-up, check the Croatian wording with Tomislav)

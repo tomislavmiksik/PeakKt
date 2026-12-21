@@ -426,7 +426,7 @@ private val DateLabelStyle.skeleton: String
     get() = when (this) {
         DateLabelStyle.DAY -> "MMMd"
         DateLabelStyle.MONTH -> "MMM"
-        DateLabelStyle.MONTH_YEAR -> "MMMyy"
+        DateLabelStyle.MONTH_YEAR -> "MMMy"
     }
 
 @Composable
@@ -434,7 +434,7 @@ private fun selectionText(point: ChartPoint, unit: WeightUnit, today: LocalDate)
     val day = if (point.date == today) {
         stringResource(R.string.progress_today_title)
     } else {
-        localizedDate(point.date, "EEEMMMd")
+        localizedDate(point.date, if (point.date.year == today.year) "EEEMMMd" else "yEEEMMMd")
     }
     return stringResource(
         R.string.progress_chart_selection,

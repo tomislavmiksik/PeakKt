@@ -190,10 +190,11 @@ class WeightChartModelTest {
     }
 
     @Test
-    fun `a year labels months and more than fourteen months label month and year`() {
+    fun `months get the year whenever the range reaches into another year`() {
         val daily = mapOf(daysAgo(900) to 100.0, today to 90.0)
 
-        assertEquals(DateLabelStyle.MONTH, build(daily, ChartRange.YEAR).xLabelStyle)
+        assertEquals(DateLabelStyle.MONTH, build(daily, ChartRange.QUARTER).xLabelStyle)
+        assertEquals(DateLabelStyle.MONTH_YEAR, build(daily, ChartRange.YEAR).xLabelStyle)
         val all = build(daily, ChartRange.ALL)
         assertEquals(DateLabelStyle.MONTH_YEAR, all.xLabelStyle)
         assertTrue(all.xTicks.size <= 6)

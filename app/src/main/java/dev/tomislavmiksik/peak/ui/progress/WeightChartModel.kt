@@ -164,7 +164,8 @@ data class WeightChartModel(
                     }
                     val firsts = generateSequence(start.withDayOfMonth(1).plusMonths(1)) { it.plusMonths(every) }
                         .takeWhile { it <= end }.toList()
-                    firsts to if (months > QUARTERLY_UP_TO) DateLabelStyle.MONTH_YEAR else DateLabelStyle.MONTH
+                    // The year joins the months whenever the range reaches into another year.
+                    firsts to if (start.year != end.year) DateLabelStyle.MONTH_YEAR else DateLabelStyle.MONTH
                 }
             }
         }
@@ -182,5 +183,5 @@ data class WeightChartModel(
     }
 }
 
-/** How the date axis labels its days: "12 Dec", "Dec", or "Dec 25". */
+/** How the date axis labels its days: "Dec 12", "Dec", or "Dec 2025". */
 enum class DateLabelStyle { DAY, MONTH, MONTH_YEAR }
