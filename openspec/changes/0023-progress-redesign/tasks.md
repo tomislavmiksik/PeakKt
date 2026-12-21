@@ -44,8 +44,8 @@
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 Add a line to CHANGELOG.md under Unreleased, ending with TOM-104
-- [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass
+- [x] 4.1 Add a line to CHANGELOG.md under Unreleased, ending with TOM-104
+- [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass
 - [ ] 4.3 Verify on emulator-5554 (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
