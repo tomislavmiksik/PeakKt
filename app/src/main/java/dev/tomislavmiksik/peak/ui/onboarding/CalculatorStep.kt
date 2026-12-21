@@ -287,9 +287,10 @@ private fun SuggestionCard(state: OnboardingState, onAction: (OnboardingAction) 
             .padding(horizontal = PeakSpacing.lg)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(
-                // A calm surface: the tiles and their macro colours carry the emphasis.
+                // A calm surface: the tiles and their macro colours carry the emphasis. An error
+                // is a soft tint, not a solid red block in dark theme (TOM-148).
                 if (invalid) {
-                    MaterialTheme.colorScheme.errorContainer
+                    PeakTheme.extendedColors.errorSoft
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHigh
                 }
@@ -303,7 +304,7 @@ private fun SuggestionCard(state: OnboardingState, onAction: (OnboardingAction) 
             is BlockSuggestion.Invalid -> Text(
                 text = stringResource(suggestion.reason.message()),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = PeakTheme.extendedColors.onErrorSoft,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("onboarding-calc-error"),

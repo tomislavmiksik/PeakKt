@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Bedtime
@@ -26,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,6 +42,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /** One kind of data Peak asks Health Connect for. The request itself is the repository's list. */
 private data class PermissionRow(
+    val kind: HealthConnectData,
     val testTag: String,
     val icon: ImageVector,
     @StringRes val name: Int,
@@ -51,6 +52,7 @@ private data class PermissionRow(
 
 private val permissionRows = listOf(
     PermissionRow(
+        HealthConnectData.Steps,
         "onboarding-hc-row-steps",
         Icons.AutoMirrored.Outlined.DirectionsWalk,
         R.string.onboarding_hc_steps,
@@ -58,6 +60,7 @@ private val permissionRows = listOf(
         R.string.onboarding_hc_read,
     ),
     PermissionRow(
+        HealthConnectData.Sleep,
         "onboarding-hc-row-sleep",
         Icons.Outlined.Bedtime,
         R.string.onboarding_hc_sleep,
@@ -65,6 +68,7 @@ private val permissionRows = listOf(
         R.string.onboarding_hc_read,
     ),
     PermissionRow(
+        HealthConnectData.HeartRate,
         "onboarding-hc-row-heart-rate",
         Icons.Outlined.FavoriteBorder,
         R.string.onboarding_hc_heart_rate,
@@ -72,6 +76,7 @@ private val permissionRows = listOf(
         R.string.onboarding_hc_read,
     ),
     PermissionRow(
+        HealthConnectData.Workouts,
         "onboarding-hc-row-workouts",
         Icons.Outlined.FitnessCenter,
         R.string.onboarding_hc_workouts,
@@ -79,6 +84,7 @@ private val permissionRows = listOf(
         R.string.onboarding_hc_read,
     ),
     PermissionRow(
+        HealthConnectData.Body,
         "onboarding-hc-row-body",
         Icons.Outlined.MonitorWeight,
         R.string.onboarding_hc_body_measurements,
@@ -198,7 +204,7 @@ private fun MissingNotice() {
 
 @Composable
 private fun PermissionRowItem(row: PermissionRow) {
-    val (container, onContainer) = row.colors()
+    val family = row.kind.family(PeakTheme.extendedColors.data)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,17 +217,17 @@ private fun PermissionRowItem(row: PermissionRow) {
     ) {
         Box(
             modifier = Modifier
-                // A 20 dp glyph and 10 dp around it: 40 dp, square.
+                // A 20 dp glyph and 10 dp around it: 40 dp, a soft circle like Progress's tiles.
                 .squareToContent()
-                .clip(MaterialTheme.shapes.medium)
-                .background(container)
+                .clip(CircleShape)
+                .background(family.soft)
                 .padding(PeakSpacing.sm + PeakSpacing.xxs),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = row.icon,
                 contentDescription = null,
-                tint = onContainer,
+                tint = family.onSoft,
                 modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
             )
         }
@@ -243,18 +249,6 @@ private fun PermissionRowItem(row: PermissionRow) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** The canvas's tints: green for activity, blue for sleep, red for heart rate, amber for the body. */
-@Composable
-private fun PermissionRow.colors(): Pair<Color, Color> = when (name) {
-    R.string.onboarding_hc_sleep ->
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-    R.string.onboarding_hc_heart_rate ->
-        MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    R.string.onboarding_hc_body_measurements ->
-        PeakTheme.extendedColors.macroFat.container to PeakTheme.extendedColors.macroFat.onContainer
-    else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
 }
 
 //region Previews
