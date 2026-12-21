@@ -98,7 +98,10 @@ default JDK (24) breaks detekt.
   an `Icons.Outlined.Info` in `onSurfaceVariant` and text in `onSurface`, as the block
   calculator's "unusual numbers" note and Health Connect's note on step 1 do. The `error`
   colours are only for real errors (a save that failed, input that blocks going on). No
-  vibrant accents for emphasis. (Tomislav, TOM-120.)
+  vibrant accents for emphasis. (Tomislav, TOM-120.) 2026-12-21: an error box is filled with
+  `PeakTheme.extendedColors.errorSoft` and its text is `onErrorSoft`: the error container in
+  light theme, a faint warm tint with the `error` colour as text in dark, never a solid
+  `errorContainer` block there. (Tomislav, TOM-148.)
 - 2026-12-10: Archive the OpenSpec change before opening its pull request, not after
   approval: a reviewer won't think to call an agent again once they approve. The PR then
   shows the final `openspec/specs/`; changes asked for in review go into `openspec/specs/`
