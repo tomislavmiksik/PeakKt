@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: A body part's row opens a labelled chart (progress, change 0023)
+# Given: waist and chest logged yesterday and today (yesterday through the date switcher), arms
+# only today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- tapOn: { id: progress-date-previous }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "99", CHEST: "109", ARMS: "" } }
+- tapOn: { id: progress-date-next }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "37.5" } }
+
+# When: the person taps the Waist row
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist }
+- assertVisible: { id: progress-measurement-waist-value, text: "98.5 cm" }
+- assertVisible: { id: progress-measurement-waist-change, text: "−0.5" }
+- assertNotVisible: { id: progress-measurement-chart }
+- tapOn: { id: progress-measurement-waist }
+# Then: a chart opens under it with each value written out
+- scrollUntilVisible:
+    element: { id: progress-measurement-chart }
+- assertVisible: { id: progress-measurement-chart }
+- takeScreenshot: progress-waist-chart
+
+# And when: they tap Chest -> the Waist chart closes and Chest's opens (one at a time)
+- scrollUntilVisible:
+    element: { id: progress-measurement-chest }
+- tapOn: { id: progress-measurement-chest }
+- scrollUntilVisible:
+    element: { id: progress-measurement-chart }
+- assertVisible: { id: progress-measurement-chart, text: "Chest.*" }
+- assertNotVisible: { id: progress-measurement-chart, text: "Waist.*" }
+
+# And: Arms, with one entry, doesn't open (the Chest chart stays the one open)
+- scrollUntilVisible:
+    element: { id: progress-measurement-arms }
+- tapOn: { id: progress-measurement-arms }
+- assertVisible: { id: progress-measurement-chart, text: "Chest.*" }
+- assertNotVisible: { id: progress-measurement-chart, text: "Arms.*" }

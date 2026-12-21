@@ -1,0 +1,17 @@
+// Day numbers around today for the calendar flows (change 0023): output.today, output.yesterday,
+// output.twoDaysAgo (day of month), output.tomorrow (null when tomorrow is next month), and
+// output.yesterdayLastMonth ("true" when yesterday is in the previous month, so the flow first
+// turns the calendar back). Maestro runs this on the computer, in its time zone; the emulator
+// uses the same one.
+var now = new Date()
+function shifted(days) {
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+  return d
+}
+var y = shifted(-1)
+var t = shifted(1)
+output.today = String(now.getDate())
+output.yesterday = String(y.getDate())
+output.twoDaysAgo = String(shifted(-2).getDate())
+output.tomorrow = t.getMonth() === now.getMonth() ? String(t.getDate()) : null
+output.yesterdayLastMonth = y.getMonth() !== now.getMonth() ? "true" : "false"

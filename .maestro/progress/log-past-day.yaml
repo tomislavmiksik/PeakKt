@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenarios: Logging for yesterday (progress) and Stepping through days (shared-ui), change 0023
+# Given: Progress with About you's weigh-in of 94.1 kg today, weight in kg
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- assertVisible: { id: progress-date-next, enabled: false }
+
+# Stepping: ◀ twice -> the weekday and date of two days ago, ▶ enabled
+- tapOn: { id: progress-date-previous }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
+- tapOn: { id: progress-date-previous }
+- assertNotVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday|Today" } ] }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "\\w+, .+" } ] }
+- assertVisible: { id: progress-date-next, enabled: true }
+- takeScreenshot: progress-two-days-ago
+# ... ▶ twice -> "Today", ▶ disabled
+- tapOn: { id: progress-date-next }
+- tapOn: { id: progress-date-next }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- assertVisible: { id: progress-date-next, enabled: false }
+
+# When: ◀ to "Yesterday" and New measurement with weight 94.6
+- tapOn: { id: progress-date-previous }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+# The sheet says the day it saves to.
+- assertVisible: { id: measurement-date, text: "Yesterday" }
+- hideKeyboard
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.6" } }
+
+# Then: the weight card reads 94.6 kg as yesterday's last weigh-in
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: "Last weigh-in 94.6 kg · yesterday" }
+    timeout: 10000
+- assertVisible: { id: progress-weight-average, text: "94.6 kg" }
+- takeScreenshot: progress-logged-yesterday
+
+# And when: ▶ -> "Today", ▶ disabled, and the latest weigh-in is 94.1 kg again
+- tapOn: { id: progress-date-next }
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- assertVisible: { id: progress-date-next, enabled: false }
+- assertVisible: { id: progress-weight-latest, text: "Last weigh-in 94.1 kg · today" }

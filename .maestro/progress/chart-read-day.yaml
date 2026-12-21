@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Tapping the chart reads a day (progress, change 0023)
+# Given: Progress with About you's weigh-in of 94.1 kg today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+# Before: the line above the chart reads the range's dates
+- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
+
+# When: the person taps the chart
+- tapOn: { id: progress-weight-chart }
+# Then: the line reads the day, its weight and its 7-day average
+- assertVisible: { id: progress-chart-selection, text: "Today · 94.1 kg · average 94.1 kg" }
+- takeScreenshot: progress-chart-read-day
+
+# And when: they tap the weight card's title, outside the chart -> the range's dates again
+- tapOn: { id: progress-weight-title }
+- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
+- assertNotVisible: { id: progress-chart-selection, text: "Today · .*" }
