@@ -12,16 +12,15 @@ import java.time.LocalDate
 data class WeightSummary(
     /** The 7-day average ending today, or ending on the last weigh-in when this week has none. */
     val averageKg: Double,
-    /** Average minus the first weigh-in Peak holds; null with weigh-ins on one day only. */
-    val sinceStartKg: Double?,
-    /** This 7-day average against the 7 days before, in percent. */
-    val weekChangePercent: Double?,
+    /** The latest day's weigh-in and its day. */
+    val latestKg: Double,
+    val latestDate: LocalDate,
     val goalKg: Double?,
     /** Average minus goal, as a distance (never negative). */
     val toGoalKg: Double?,
     val bodyFatPercent: Double?,
-    /** Weekly averages, oldest first; null for weeks without a weigh-in. */
-    val weeks: List<Double?>,
+    /** Each day's weigh-in, oldest first: the chart is built from it for the chosen range. */
+    val daily: Map<LocalDate, Double>,
 )
 
 /** One body length on the measurements card, in cm. */
@@ -31,6 +30,8 @@ data class LengthRow(
     val latestCm: Double?,
     /** Latest minus the entry before it; null without two. */
     val changeCm: Double?,
+    /** Each day's value in cm, oldest first, for the row's chart. */
+    val history: Map<LocalDate, Double> = emptyMap(),
 )
 
 @Immutable
@@ -63,12 +64,12 @@ fun buildProgress(measurements: List<Measurement>, today: LocalDate, goalKg: Dou
         val average = WeightTrend.weekAverage(weights, end) ?: weights.getValue(weights.lastKey())
         WeightSummary(
             averageKg = average,
-            sinceStartKg = (average - weights.getValue(weights.firstKey())).takeIf { weights.size > 1 },
-            weekChangePercent = WeightTrend.weekChangePercent(weights, end),
+            latestKg = weights.getValue(weights.lastKey()),
+            latestDate = weights.lastKey(),
             goalKg = goalKg,
             toGoalKg = goalKg?.let { kotlin.math.abs(average - it) },
             bodyFatPercent = bodyFat,
-            weeks = WeightTrend.weeklyAverages(weights, today),
+            daily = weights,
         )
     }
     val lengthRows = BODY_LENGTH_TYPES.map { type ->
@@ -78,6 +79,7 @@ fun buildProgress(measurements: List<Measurement>, today: LocalDate, goalKg: Dou
             type = type,
             latestCm = values.lastOrNull(),
             changeCm = if (values.size > 1) values.last() - values[values.size - 2] else null,
+            history = daily,
         )
     }
     val lastLengthDate = measurements.filter { it.type in BODY_LENGTH_TYPES }.maxOfOrNull { it.date }

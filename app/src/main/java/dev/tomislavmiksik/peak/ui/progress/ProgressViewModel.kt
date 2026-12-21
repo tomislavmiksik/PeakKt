@@ -36,6 +36,10 @@ class ProgressViewModel @Inject constructor(
     initialState = ProgressState(today = LocalDate.now(clock)),
 ) {
     private var loadJob: Job? = null
+
+    /** Every measurement and the goal, as last loaded: the data is rebuilt from them for the chosen day. */
+    private var measurements: List<Measurement> = emptyList()
+    private var goalKg: Double? = null
     private var syncJob: Job? = null
 
     init {
@@ -56,6 +60,16 @@ class ProgressViewModel @Inject constructor(
             ProgressAction.SheetCancel -> update { copy(draft = null) }
             ProgressAction.SheetSave -> save()
             is ProgressAction.Undo -> undo(action.undo)
+            is ProgressAction.SelectRange -> update { copy(range = action.range, customStart = null).withChart() }
+            is ProgressAction.SelectDate -> update {
+                copy(date = action.date.coerceAtMost(today), customStart = null).rebuilt()
+            }
+
+            is ProgressAction.SelectCustomRange -> update {
+                val end = maxOf(action.start, action.end).coerceAtMost(today)
+                val start = minOf(action.start, action.end).coerceAtMost(end)
+                copy(date = end, customStart = start).rebuilt()
+            }
             is ProgressAction.Internal -> onInternal(action)
         }
     }
@@ -64,14 +78,19 @@ class ProgressViewModel @Inject constructor(
         when (action) {
             is ProgressAction.Internal.Loaded -> {
                 val today = LocalDate.now(clock)
+                measurements = action.measurements
+                goalKg = action.user.goalWeightKg
                 update {
+                    // Following today stays on today when the day turns; an earlier day stays put.
+                    val date = if (date >= this.today) today else date.coerceAtMost(today)
                     copy(
                         isLoading = false,
                         isError = false,
                         today = today,
+                        date = date,
                         units = action.units,
-                        data = buildProgress(action.measurements, today, action.user.goalWeightKg),
-                    )
+                        loggedDays = action.measurements.mapTo(HashSet()) { it.date },
+                    ).rebuilt()
                 }
             }
 
@@ -158,7 +177,7 @@ class ProgressViewModel @Inject constructor(
         editDraft { copy(isSaving = true) }
         viewModelScope.launch {
             try {
-                val result = measurementRepository.saveToday(MeasurementForm.values(draft))
+                val result = measurementRepository.saveOn(state.date, MeasurementForm.values(draft))
                 sendAction(ProgressAction.Internal.Saved(result))
             } catch (e: SQLiteException) {
                 Log.w(TAG, "Saving the measurement failed", e)
@@ -183,6 +202,11 @@ class ProgressViewModel @Inject constructor(
         update { copy(draft = draft.transform()) }
     }
 
+    /** The data and chart as of [ProgressState.date]: only what was logged up to that day. */
+    private fun ProgressState.rebuilt(): ProgressState = copy(
+        data = buildProgress(measurements.filter { it.date <= date }, date, goalKg),
+    ).withChart()
+
     private inline fun update(transform: ProgressState.() -> ProgressState) {
         mutableStateFlow.value = state.transform()
     }
@@ -203,9 +227,27 @@ data class ProgressState(
     val isRefreshing: Boolean = false,
     /** The open New measurement sheet, or null. */
     val draft: MeasurementDraft? = null,
+    /** The weight chart's range; 3M until the person picks another (change 0023). */
+    val range: ChartRange = ChartRange.QUARTER,
+    /** The weight chart for [range], rebuilt with the data, the units or the range. */
+    val chart: WeightChartModel? = null,
+    /** The day Progress shows (today by default): everything is as of this day (change 0023). */
+    val date: LocalDate = today,
+    /** A range picked in the calendar starts here and ends on [date]; null for a range chip. */
+    val customStart: LocalDate? = null,
+    /** Days with any entry, for the calendar's filled circles. */
+    val loggedDays: Set<LocalDate> = emptySet(),
 ) {
-    val isFirstDay: Boolean get() = !isLoading && !isError && data?.isEmpty != false
+    /** Nothing logged on any day: the first-day state, whichever day is chosen. */
+    val isFirstDay: Boolean get() = !isLoading && !isError && loggedDays.isEmpty()
+
+    val isToday: Boolean get() = date == today
 }
+
+/** The chart for the state's data, range and units. */
+internal fun ProgressState.withChart(): ProgressState = copy(
+    chart = data?.weight?.let { WeightChartModel.build(it.daily, date, range, units.weight, it.goalKg, customStart) },
+)
 
 sealed interface ProgressEvent {
     data class ShowSaved(val result: MeasurementSaveResult) : ProgressEvent
@@ -223,6 +265,13 @@ sealed interface ProgressAction {
     data object SheetCancel : ProgressAction
     data object SheetSave : ProgressAction
     data class Undo(val undo: MeasurementUndo) : ProgressAction
+    data class SelectRange(val range: ChartRange) : ProgressAction
+
+    /** ◀, ▶ or a day picked in the calendar; clears a picked range. */
+    data class SelectDate(val date: LocalDate) : ProgressAction
+
+    /** A range picked in the calendar: the chart spans it and the day becomes [end]. */
+    data class SelectCustomRange(val start: LocalDate, val end: LocalDate) : ProgressAction
 
     sealed interface Internal : ProgressAction {
         data class Loaded(val measurements: List<Measurement>, val user: User, val units: Units) : Internal

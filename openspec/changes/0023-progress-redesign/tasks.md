@@ -13,7 +13,7 @@
       `DataColorsTest` (contrast of `onContainer` on `container` and `onSoft` on `soft`)
 - [x] 1.2 `WeightChartModel` (range, trend, ticks, goal placement, change, per week, summary)
       with `WeightChartModelTest`
-- [ ] 1.3 `ProgressData` keeps the daily weigh-ins and each body part's dated history
+- [x] 1.3 `ProgressData` keeps the daily weigh-ins and each body part's dated history
       (`LengthRow.history`); `ProgressState.range`, `date`, `customStart`; actions `SelectRange`,
       `SelectDate`, `SelectCustomRange`; data built as of `date`; New measurement saves to `date`;
       `loggedDays`; tests in `ProgressViewModelTest` and `ProgressModelsTest`

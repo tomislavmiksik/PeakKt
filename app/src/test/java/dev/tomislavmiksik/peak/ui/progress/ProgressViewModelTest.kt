@@ -82,8 +82,30 @@ class ProgressViewModelTest {
         assertFalse(viewModel.stateFlow.value.isFirstDay)
         assertEquals(94.2, weight.averageKg, 0.01)
         assertEquals(4.2, weight.toGoalKg!!, 0.01)
-        assertEquals(-3.2, weight.sinceStartKg!!, 0.01)
+        assertEquals(94.2, weight.latestKg, 0.01)
         assertEquals(21.8, weight.bodyFatPercent!!, 0.01)
+        val chart = viewModel.stateFlow.value.chart!!
+        assertEquals(ChartRange.QUARTER, chart.range)
+        assertEquals(-3.2, chart.change!!, 0.01)
+    }
+
+    @Test
+    fun `picking a range rebuilds the chart for it`() = runTest {
+        measurements.weights = listOf(
+            entry(MeasurementType.WEIGHT, 94.2f),
+            entry(MeasurementType.WEIGHT, 97.4f, daysAgo = 60),
+        )
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+        assertEquals(2, viewModel.stateFlow.value.chart!!.points.size)
+
+        viewModel.trySendAction(ProgressAction.SelectRange(ChartRange.MONTH))
+        advanceUntilIdle()
+
+        val state = viewModel.stateFlow.value
+        assertEquals(ChartRange.MONTH, state.range)
+        assertEquals(1, state.chart!!.points.size)
+        assertNull(state.chart.change)
     }
 
     @Test
@@ -109,6 +131,144 @@ class ProgressViewModelTest {
 
         assertEquals(listOf(ProgressEvent.ShowSyncFailed), events)
         assertFalse(viewModel.stateFlow.value.isRefreshing)
+    }
+
+    // Chosen day (change 0023)
+
+    private val yesterday get() = today.minusDays(1)
+
+    private fun TestScope.loadedWithTwoDays(): ProgressViewModel {
+        measurements.weights = listOf(
+            entry(MeasurementType.WEIGHT, 94.1f),
+            entry(MeasurementType.WEIGHT, 94.6f, daysAgo = 1),
+            entry(MeasurementType.WAIST, 98.0f, daysAgo = 5),
+        )
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    @Test
+    fun `Progress starts on today and knows the days with entries`() = runTest {
+        val state = loadedWithTwoDays().stateFlow.value
+
+        assertEquals(today, state.date)
+        assertTrue(state.isToday)
+        assertEquals(setOf(today, yesterday, today.minusDays(5)), state.loggedDays)
+        assertEquals(94.1, state.data!!.weight!!.latestKg, 0.01)
+    }
+
+    @Test
+    fun `an earlier day shows only what was logged up to it`() = runTest {
+        val viewModel = loadedWithTwoDays()
+
+        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+        advanceUntilIdle()
+
+        val state = viewModel.stateFlow.value
+        assertEquals(yesterday, state.date)
+        assertFalse(state.isToday)
+        assertEquals(94.6, state.data!!.weight!!.latestKg, 0.01)
+        assertEquals(yesterday, state.data.weight!!.latestDate)
+        assertEquals(yesterday, state.chart!!.end)
+        assertEquals(listOf(yesterday), state.chart.points.map { it.date })
+        // The calendar still marks every day.
+        assertEquals(3, state.loggedDays.size)
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today))
+        advanceUntilIdle()
+        assertEquals(94.1, viewModel.stateFlow.value.data!!.weight!!.latestKg, 0.01)
+    }
+
+    @Test
+    fun `a day before the first entry is empty but not the first-day state`() = runTest {
+        val viewModel = loadedWithTwoDays()
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today.minusDays(30)))
+        advanceUntilIdle()
+
+        val state = viewModel.stateFlow.value
+        assertNull(state.data!!.weight)
+        assertNull(state.chart)
+        assertFalse(state.isFirstDay)
+    }
+
+    @Test
+    fun `a future day is never chosen`() = runTest {
+        val viewModel = loadedWithTwoDays()
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today.plusDays(3)))
+        advanceUntilIdle()
+
+        assertEquals(today, viewModel.stateFlow.value.date)
+    }
+
+    @Test
+    fun `New measurement saves to the chosen day`() = runTest {
+        val viewModel = loadedWithTwoDays()
+        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+
+        viewModel.trySendAction(ProgressAction.OpenSheet(MeasurementField.Weight))
+        viewModel.trySendAction(ProgressAction.SheetText(MeasurementField.Weight, "94.4"))
+        viewModel.trySendAction(ProgressAction.SheetSave)
+        advanceUntilIdle()
+
+        assertEquals(listOf<LocalDate?>(yesterday), measurements.savedOn)
+        assertEquals(mapOf(MeasurementType.WEIGHT to 94.4), measurements.saved.single())
+    }
+
+    @Test
+    fun `a range picked in the calendar sets the chart's span and the day, and a chip clears it`() = runTest {
+        val viewModel = loadedWithTwoDays()
+
+        // Picked end first: the dialog may hand them over in either order.
+        viewModel.trySendAction(ProgressAction.SelectCustomRange(today, yesterday))
+        advanceUntilIdle()
+
+        var state = viewModel.stateFlow.value
+        assertEquals(yesterday, state.customStart)
+        assertEquals(today, state.date)
+        assertTrue(state.chart!!.isCustom)
+        assertEquals(yesterday, state.chart.start)
+        assertEquals(listOf(yesterday, today), state.chart.points.map { it.date })
+
+        viewModel.trySendAction(ProgressAction.SelectRange(ChartRange.QUARTER))
+        advanceUntilIdle()
+
+        state = viewModel.stateFlow.value
+        assertNull(state.customStart)
+        assertFalse(state.chart!!.isCustom)
+        assertEquals(ChartRange.QUARTER, state.chart.range)
+    }
+
+    @Test
+    fun `stepping to another day clears a picked range`() = runTest {
+        val viewModel = loadedWithTwoDays()
+        viewModel.trySendAction(ProgressAction.SelectCustomRange(today.minusDays(5), yesterday))
+        advanceUntilIdle()
+        assertEquals(yesterday, viewModel.stateFlow.value.date)
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today))
+        advanceUntilIdle()
+
+        assertNull(viewModel.stateFlow.value.customStart)
+        assertFalse(viewModel.stateFlow.value.chart!!.isCustom)
+    }
+
+    @Test
+    fun `when the day turns, today moves on and an earlier day stays`() = runTest {
+        val viewModel = loadedWithTwoDays()
+
+        clock.now = clock.now.plusSeconds(86_400)
+        measurements.weights = measurements.weights + entry(MeasurementType.CHEST, 100f, daysAgo = 2)
+        advanceUntilIdle()
+        assertEquals(today.plusDays(1), viewModel.stateFlow.value.date)
+
+        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+        clock.now = clock.now.plusSeconds(86_400)
+        measurements.weights = measurements.weights + entry(MeasurementType.HIPS, 100f, daysAgo = 3)
+        advanceUntilIdle()
+        assertEquals(yesterday, viewModel.stateFlow.value.date)
     }
 
     @Test

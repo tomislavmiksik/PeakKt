@@ -57,20 +57,28 @@ class MeasurementRepositoryImpl @Inject constructor(
 
     //region Save and Undo
     override suspend fun saveToday(values: MeasurementValues): MeasurementSaveResult =
+        saveOn(LocalDate.now(clock), values)
+
+    override suspend fun saveOn(date: LocalDate, values: MeasurementValues): MeasurementSaveResult =
         withContext(ioDispatcher) {
             mutex.withLock {
-                val today = LocalDate.now(clock)
-                val now = clock.instant()
+                val clockNow = clock.instant().atZone(clock.zone)
+                require(date <= clockNow.toLocalDate()) { "Can't save measurements for a future day" }
+                val now = if (date == clockNow.toLocalDate()) {
+                    clockNow.toInstant()
+                } else {
+                    date.atTime(clockNow.toLocalTime()).atZone(clock.zone).toInstant()
+                }
                 val previous = values.mapValues { (type, value) ->
-                    val old = measurementDao.getOwn(today, type)
+                    val old = measurementDao.getOwn(date, type)
                     if (old == null) {
                         measurementDao.insert(
                             Measurement(
-                                date = today,
+                                date = date,
                                 timestamp = now,
                                 type = type,
                                 value = value.toFloat(),
-                                createdAt = now,
+                                createdAt = clockNow.toInstant(),
                             ),
                         )
                     } else {
@@ -82,8 +90,8 @@ class MeasurementRepositoryImpl @Inject constructor(
                     }
                     old
                 }
-                val written = writeToHealthConnect(today, values.keys.filter { it in HEALTH_CONNECT_TYPES })
-                MeasurementSaveResult(MeasurementUndo(today, previous), written)
+                val written = writeToHealthConnect(date, values.keys.filter { it in HEALTH_CONNECT_TYPES })
+                MeasurementSaveResult(MeasurementUndo(date, previous), written)
             }
         }
 

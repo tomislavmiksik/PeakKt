@@ -133,7 +133,18 @@ class FakeMeasurementRepository : MeasurementRepository {
     override suspend fun saveToday(values: MeasurementValues): MeasurementSaveResult {
         if (failSave) throw android.database.sqlite.SQLiteException("disk full")
         saved += values
+        savedOn += null
         return MeasurementSaveResult(MeasurementUndo(LocalDate.EPOCH, values.mapValues { null }), saveResult)
+    }
+
+    /** The day each save in [saved] was for; null for [saveToday]. */
+    val savedOn = mutableListOf<LocalDate?>()
+
+    override suspend fun saveOn(date: LocalDate, values: MeasurementValues): MeasurementSaveResult {
+        if (failSave) throw android.database.sqlite.SQLiteException("disk full")
+        saved += values
+        savedOn += date
+        return MeasurementSaveResult(MeasurementUndo(date, values.mapValues { null }), saveResult)
     }
 
     override suspend fun undo(undo: MeasurementUndo) {

@@ -6,6 +6,7 @@ import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Weigh-ins, body fat and body lengths: Peak's own entries and copies of Health Connect's
@@ -22,6 +23,13 @@ interface MeasurementRepository {
      * writes weight and body fat to Health Connect when Peak may. Throws when Room fails.
      */
     suspend fun saveToday(values: MeasurementValues): MeasurementSaveResult
+
+    /**
+     * Saves [values] for [date] (today or earlier), as [saveToday] does for today. An entry for an
+     * earlier day gets the current time of day on that date, so Health Connect files it on that
+     * day (TOM-104, change 0023). Throws when Room fails.
+     */
+    suspend fun saveOn(date: LocalDate, values: MeasurementValues): MeasurementSaveResult
 
     /** Puts back what [undo] recorded, in Peak and in Health Connect. */
     suspend fun undo(undo: MeasurementUndo)
