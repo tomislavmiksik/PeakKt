@@ -2,7 +2,7 @@
 
 ## 0. Decisions
 
-- [ ] 0.1 Tomislav agrees to the scenarios and decides the badge size and the dark week bars
+- [x] 0.1 Tomislav agrees to the scenarios and decides the badge size and the dark week bars
       (proposal, Decisions); set `Status: agreed`
 
 ## 1. Data and logic

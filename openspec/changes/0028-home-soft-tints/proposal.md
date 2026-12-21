@@ -1,7 +1,7 @@
 # 0028 Home: soft tinted icon badges, chips and week bars
 
 Ticket: [ticket.md](ticket.md) (TOM-146, from TOM-143's second review)
-Status: draft
+Status: agreed (Tomislav, 2026-12-21, through the lead: decisions as recommended)
 
 ## Why
 
@@ -63,7 +63,7 @@ so a normal heart rate looks like a problem.
 - Recommended: A, because it keeps the four tiles compact and the label beside its icon, as
   now. If the 2026-12-21 board shows B, take B.
 - Means: no new strings or test IDs either way; only the tiles' height differs.
-- Decided: open
+- Decided: A, small circle before the label (Tomislav, 2026-12-21)
 
 ### Week bars under the goal are very faint in dark theme
 
@@ -78,7 +78,9 @@ so a normal heart rate looks like a problem.
 - Recommended: A, then judge on the light and dark preview renders at the first-screen
   check-in; switch to C if empty days and short bars can't be told apart.
 - Means: B and C each add one line to the week chart's requirement; no strings.
-- Decided: open
+- Decided: A, soft as the ticket says; switch to C (thin outlines for empty and future days)
+  if the dark renders show short bars and empty days can't be told apart, and note it
+  (Tomislav, 2026-12-21)
 
 ## Assumptions
 
