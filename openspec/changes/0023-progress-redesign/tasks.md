@@ -46,7 +46,7 @@
 
 - [x] 4.1 Add a line to CHANGELOG.md under Unreleased, ending with TOM-104
 - [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass
-- [ ] 4.3 Verify on emulator-5554 (verify-change skill); link the report under Notes
+- [x] 4.3 Verify on emulator-5554 (verify-change skill); link the report under Notes
 
 ## Workflow follow-up
 
@@ -65,3 +65,6 @@
   has `ui/base/components/DateSwitcher.kt` and `ui/progress/components/MeasurementChart.kt`,
   uncommitted like the rest. Mock-up PNGs 01 to 11 in the run folder. Implementation handed to
   a separate session.
+- 2026-12-21: verified, report in `.agents/runs/0023-progress-redesign/report.md` (not committed):
+  all 14 Progress flows pass; 10 other flows fail on the emulator's Health Connect grants, the
+  same on main.
