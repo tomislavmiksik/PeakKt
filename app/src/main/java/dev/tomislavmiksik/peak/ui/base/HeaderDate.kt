@@ -19,3 +19,18 @@ fun headerDate(date: LocalDate): String {
 }
 
 private const val HEADER_DATE_SKELETON = "EEEEMMMMd"
+
+/**
+ * [date] as Peak's language writes the fields in [skeleton] (for example "MMMd": "Dec 21" in
+ * English, "21. pro" in Croatian). Skeletons are listed in `android.text.format.DateFormat`.
+ */
+@Composable
+fun localizedDate(date: LocalDate, skeleton: String): String =
+    date.format(localizedDateFormat(skeleton))
+
+/** The formatter behind [localizedDate], for formatting many days at once. */
+@Composable
+fun localizedDateFormat(skeleton: String): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+}
