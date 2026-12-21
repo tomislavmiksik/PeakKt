@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -249,6 +251,7 @@ private fun GoalCard(
  * The picked card's details. [result] is the target (the own number when one is set; null
  * while it can't be used), [estimate] Peak's.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GoalDetails(
     goal: WeightGoal,
@@ -307,7 +310,8 @@ private fun GoalDetails(
         } else if (goal != WeightGoal.MAINTAIN) {
             PaceChoice(goal, pace, onAction)
         }
-        Column {
+        // Side by side; wraps to two lines at large font sizes (Tomislav, 2026-12-21).
+        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(
                 onClick = { onAction(OnboardingAction.ShowWhy(true)) },
                 modifier = Modifier.testTag("goal-why"),
