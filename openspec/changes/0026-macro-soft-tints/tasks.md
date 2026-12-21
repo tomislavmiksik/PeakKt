@@ -8,9 +8,11 @@
 
 ## 2. Close
 
-- [ ] 2.1 CHANGELOG.md line under Unreleased, ending with TOM-145
-- [ ] 2.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass
-- [ ] 2.3 Verify: no flow covers colour; the unit test is the check (no screen uses the values
+- [x] 2.1 CHANGELOG.md line under Unreleased, ending with TOM-145
+- [x] 2.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug` pass
+- [x] 2.3 Verify: no flow covers colour; the unit test is the check (no screen uses the values
       yet)
 
 ## Notes
+
+- 2026-12-21: unit tests, detekt and lint pass; `DataColorsTest` covers the new tints.
