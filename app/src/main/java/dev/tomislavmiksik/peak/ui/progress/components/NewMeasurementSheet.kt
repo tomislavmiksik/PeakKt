@@ -50,6 +50,7 @@ import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.ProgressAction
@@ -57,6 +58,7 @@ import dev.tomislavmiksik.peak.ui.progress.lengthText
 import dev.tomislavmiksik.peak.ui.progress.percentText
 import dev.tomislavmiksik.peak.ui.progress.weightText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import java.time.LocalDate
 
 /** The New measurement sheet over Progress (TOM-104). Back or a tap outside cancels. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,7 +107,7 @@ fun NewMeasurementContent(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = stringResource(R.string.measurement_today),
+                text = sheetDay(draft),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("measurement-date"),
@@ -279,6 +281,18 @@ private val LENGTH_FIELDS = listOf(
     Triple(MeasurementField.Thigh, R.string.measurement_thigh, "measurement-thigh"),
 )
 
+/** "Today", "Yesterday", or the day it saves to, as Peak's language writes it (change 0023). */
+@Composable
+private fun sheetDay(draft: MeasurementDraft): String {
+    val date = draft.date
+    val today = draft.today
+    return when {
+        date == null || today == null || date == today -> stringResource(R.string.measurement_today)
+        date == today.minusDays(1) -> stringResource(R.string.common_yesterday)
+        else -> localizedDate(date, if (date.year == today.year) "EEEEMMMMd" else "yEEEEMMMMd")
+    }
+}
+
 //region Previews
 private val previewDraft = MeasurementDraft(
     units = Units(),
@@ -310,6 +324,16 @@ private fun NewMeasurementPoundsInchesPreview() = PeakPreview {
 private fun NewMeasurementInvalidPreview() = PeakPreview {
     NewMeasurementContent(
         previewDraft.copy(texts = mapOf(MeasurementField.Weight to "12", MeasurementField.BodyFat to "80")),
+        healthConnect = true,
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun NewMeasurementEarlierDayPreview() = PeakPreview {
+    NewMeasurementContent(
+        previewDraft.copy(date = LocalDate.of(2026, 12, 10), today = LocalDate.of(2026, 12, 19)),
         healthConnect = true,
         onAction = {},
     )

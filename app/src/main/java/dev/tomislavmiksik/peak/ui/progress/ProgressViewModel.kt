@@ -166,6 +166,8 @@ class ProgressViewModel @Inject constructor(
                     lastBodyFatPercent = data?.bodyFatPercent,
                     lastLengthsCm = data?.latestLengthsCm.orEmpty(),
                     focus = focus,
+                    date = date,
+                    today = today,
                 ),
             )
         }
