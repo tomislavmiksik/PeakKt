@@ -39,6 +39,11 @@ data class HealthBodyRecord(
 data class BodyAccess(
     val read: Set<MeasurementType> = emptySet(),
     val write: Set<MeasurementType> = emptySet(),
+    /**
+     * Health Connect lets Peak read records older than 30 days before it was connected. Without
+     * it, a "full" read only returns the last 30 days.
+     */
+    val history: Boolean = false,
 ) {
     val isConnected: Boolean get() = read.isNotEmpty()
 

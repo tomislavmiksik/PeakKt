@@ -375,6 +375,7 @@ class HealthConnectRepositoryImpl @Inject constructor(
                 .map { it.first }.toSet(),
             write = BODY_TYPES.filter { (_, kind) -> HealthPermission.getWritePermission(kind) in granted }
                 .map { it.first }.toSet(),
+            history = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted,
         )
     }
 

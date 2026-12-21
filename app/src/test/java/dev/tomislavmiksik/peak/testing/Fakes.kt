@@ -69,7 +69,7 @@ class FakeHealthConnectRepository : HealthConnectRepository {
         emptyMap<LocalDate, Long>()
 
     //region Weight and body fat: records in memory, as Health Connect keeps them
-    var access = BodyAccess(read = HEALTH_CONNECT_TYPES, write = HEALTH_CONNECT_TYPES)
+    var access = BodyAccess(read = HEALTH_CONNECT_TYPES, write = HEALTH_CONNECT_TYPES, history = true)
     val records = mutableListOf<HealthBodyRecord>()
     /** Set to make reads throw, as an unreachable Health Connect would. */
     var failReads = false

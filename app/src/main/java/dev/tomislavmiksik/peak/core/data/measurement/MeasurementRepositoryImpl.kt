@@ -176,7 +176,9 @@ class MeasurementRepositoryImpl @Inject constructor(
                 val fullHistoryDone = preferences.isBodyHistorySynced()
                 val since = if (fullHistoryDone) clock.instant().minus(SYNC_WINDOW) else null
                 access.read.forEach { type -> merge(type, healthConnect.readBodyRecords(type, since), since) }
-                if (!fullHistoryDone && access.read.containsAll(HEALTH_CONNECT_TYPES)) {
+                // Only a read with the history permission returns everything; without it, the next
+                // sync tries the full read again (Health Connect returned only the last 30 days).
+                if (!fullHistoryDone && access.history && access.read.containsAll(HEALTH_CONNECT_TYPES)) {
                     preferences.setBodyHistorySynced(true)
                 }
             }
