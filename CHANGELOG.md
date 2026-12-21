@@ -56,6 +56,8 @@ numbers by hand.
 
 ### Changed
 
+- Dark theme: protein, carbs and fat get faint tints like the other data colours, ready for
+  Nutrition and My regimen (TOM-145)
 - Progress is redesigned: a weight chart with your daily weigh-ins, the 7-day average and
   your goal over 1M, 3M, 1Y, All or days you pick, tap the chart to read a day, soft tinted
   tiles for change, per week, to goal and body fat, and a chart under each body measurement.

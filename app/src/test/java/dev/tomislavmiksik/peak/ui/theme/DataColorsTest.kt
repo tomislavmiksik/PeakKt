@@ -63,7 +63,7 @@ class DataColorsTest {
 
     @Test
     fun `dark theme tiles are a faint tint, darker than the container`() {
-        val tinted = listOf("weight", "bodyFat", "measurements", "goal")
+        val tinted = listOf("weight", "bodyFat", "measurements", "goal", "protein", "carbs", "fat")
         val families = extendedDark.data.families()
         tinted.forEach { name ->
             val family = families.getValue(name)
