@@ -34,7 +34,7 @@ there, and "Import N days".
 - **THEN** the file card reads "hevy-measurements.csv" and "10 days · <the day 9 days ago> –
   <today>"
 - **AND** In this file shows Weight "10 weigh-ins", Body fat "3 days" and a muted Measurements
-  "none", with the note that neck, shoulders, forearms and calves aren't in Peak, and "1 row
+  "none", with the note that neck, shoulders, hips, forearms and calves aren't in Peak, and "1 row
   couldn't be read and is left out."
 - **AND** there is no Arms and thighs card, no Days Peak already has card and no Health Connect
   switch, and the button reads "Import 10 days"

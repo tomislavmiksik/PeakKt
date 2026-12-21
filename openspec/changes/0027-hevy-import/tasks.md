@@ -42,3 +42,5 @@
 - 2026-12-21: Spec written by the TOM-150 agent; waiting for Tomislav on the scenarios and the
   Hips decision. Mock-up code in `~/Developer/PeakKt-tom144` is reference only, never copied.
   Never use `~/Downloads/measurement_data.csv`.
+- 2026-12-21: Tomislav agreed to the scenarios and the recommendations: Hips left out (named in
+  the note), earlier `com.hevy` rows matched and never added again (unit test), "Masno tkivo".

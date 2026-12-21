@@ -1,7 +1,7 @@
 # 0027 Import from Hevy, with Profile's Your data and Preferences cards
 
 Ticket: [ticket.md](ticket.md) (TOM-150, the import half of TOM-144; export is TOM-151)
-Status: draft
+Status: agreed (Tomislav, 2026-12-21: scenarios, recommendations and assumptions accepted)
 
 ## Why
 
@@ -30,7 +30,7 @@ export), and the review in TOM-143 left Profile's soft tints to this ticket.
   - **Preview** (mock-ups 03, 04): the file card (name, days, first and last day, Change);
     In this file, a tinted pill per kind with its count (Weight as weigh-ins; Body fat, Waist,
     Chest, Arms, Thighs as days; a muted "Measurements · none" without circumferences); a
-    note that neck, shoulders, forearms and calves aren't in Peak; Arms and thighs with Left,
+    note that neck, shoulders, hips, forearms and calves aren't in Peak; Arms and thighs with Left,
     Right or Average each (Average first), only when the file has bicep or thigh values;
     Days Peak already has, with its count and Keep Peak's (first) or Overwrite with Hevy's;
     Also save to Health Connect, a switch that is on at first, only when Peak may write weight
@@ -126,9 +126,8 @@ Hips field. Imported hips would be stored but never shown.
 - Recommended: 1, because the preview then promises only what the person will see, and
   Progress and its sheet stay out of this change. Option 3 is a Progress change and belongs in
   its own ticket.
-- Means: with 1, the note's English and Croatian name hips; with 2 or 3, the scenarios count
-  Hips too (and 3 adds a Progress scenario and strings).
-- Decided: open
+- Means: the note's English and Croatian name hips; `hips_cm` is read but not saved.
+- Decided: 1, leave hips out and name them in the note (Tomislav, 2026-12-21).
 
 ## Assumptions
 
@@ -140,8 +139,9 @@ Hips field. Imported hips would be stored but never shown.
   that day (any source), after the arms and thighs picks. The card is hidden when the count is
   0, and Overwrite then changes nothing.
 - **Earlier Hevy imports** (`sourceApp = "com.hevy"`) count as Peak's own for the saving rules:
-  Keep skips them, Overwrite updates their value. Otherwise importing the same file twice with
-  Overwrite would pile up an entry a minute later each time.
+  Keep keeps them, Overwrite updates their value; they are never added again. Importing the
+  same file twice with Overwrite leaves one entry per day and kind (a unit test checks it).
+  Decided by Tomislav, 2026-12-21.
 - **Overwriting a Peak entry with the switch off.** Peak's own entries always stay in step with
   Health Connect (change 0023). Overwriting one that is already there updates its Health
   Connect copy too, whatever the switch says; the switch decides only for new entries.
@@ -174,7 +174,7 @@ Hips field. Imported hips would be stored but never shown.
   Connect scenario, so the switch is hidden and their runs never write to the emulator's
   Health Connect.
 - **Croatian** "body fat" stays "Masno tkivo", as on Progress and the New measurement sheet,
-  though the 0012 glossary says "postotak masti".
+  though the 0012 glossary says "postotak masti" (Tomislav, 2026-12-21).
 
 ## Open Questions
 
