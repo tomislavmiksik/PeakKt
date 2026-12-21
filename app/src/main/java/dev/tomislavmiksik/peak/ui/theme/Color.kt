@@ -286,3 +286,7 @@ val dataRoseSoftDark = Color(0xFF35242A)
 val dataLavenderSoftDark = Color(0xFF2A2740)
 val macroCarbSoftDark = Color(0xFF222F35)
 val macroFatSoftDark = Color(0xFF312D17)
+
+// Dark-theme error box: 17 % of errorDark over the darkest card, the same recipe, so an error
+// reads as a warm tint with errorDark text instead of a solid errorContainer block (TOM-148).
+val errorSoftDark = Color(0xFF332B28)
