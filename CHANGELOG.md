@@ -73,6 +73,8 @@ numbers by hand.
 
 ### Fixed
 
+- Progress reads your whole weight and body fat history from Health Connect again, if an
+  earlier sync could only see the last 30 days (TOM-104)
 - The welcome screen no longer shows step dots and a Skip button that suggested more intro
   pages; it has one Get started button (TOM-132)
 - The bottom bar's colour now reaches behind the system navigation bar (TOM-129)

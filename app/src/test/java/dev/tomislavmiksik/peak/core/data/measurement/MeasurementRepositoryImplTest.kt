@@ -223,6 +223,22 @@ class MeasurementRepositoryImplTest {
     }
 
     @Test
+    fun `without the history permission every sync reads all it can, until the permission comes`() = runTest {
+        healthConnect.access = healthConnect.access.copy(history = false)
+        val repository = repository()
+
+        repository.sync()
+        repository.sync()
+        assertNull(healthConnect.readSince)
+
+        healthConnect.access = healthConnect.access.copy(history = true)
+        repository.sync()
+        assertNull(healthConnect.readSince)
+        repository.sync()
+        assertEquals(clock.now.minus(Duration.ofDays(30)), healthConnect.readSince)
+    }
+
+    @Test
     fun `Peak's own record comes back as its entry after its data is cleared, once`() = runTest {
         repository().saveToday(mapOf(MeasurementType.WEIGHT to 93.7))
         dao.rows.value = emptyList()

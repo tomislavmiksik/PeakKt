@@ -22,7 +22,8 @@ class PeakPreferencesDataSource @Inject constructor(
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val DISTANCE_UNIT_KEY = stringPreferencesKey("distance_unit")
         private val NUTRITION_TRACKING_KEY = stringPreferencesKey("nutrition_tracking")
-        private val BODY_HISTORY_SYNCED_KEY = booleanPreferencesKey("body_history_synced")
+        // Renamed so installs that marked the history read without the history permission read it once more.
+        private val BODY_HISTORY_SYNCED_KEY = booleanPreferencesKey("body_history_synced_with_history")
     }
 
     /** Kilometres until the person picks miles; an unknown stored value also reads as km. */
