@@ -40,7 +40,7 @@
 
 - [x] 3.1 `.maestro/progress/chart-ranges.yaml`, `chart-read-day.yaml`, `measurement-chart.yaml`,
       `log-past-day.yaml`, `chart-custom-range.yaml`, `calendar-pick-day.yaml`
-- [ ] 3.2 Update 0017's flows only where the screen changed, each in its own commit with the reason
+- [x] 3.2 Update 0017's flows only where the screen changed, each in its own commit with the reason
 
 ## 4. Changelog, checks and verification
 
