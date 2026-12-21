@@ -9,7 +9,7 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 `DataColors` tokens and `ColorFamily.soft`/`onSoft` in `ui/theme` (light and dark) with
+- [x] 1.1 `DataColors` tokens and `ColorFamily.soft`/`onSoft` in `ui/theme` (light and dark) with
       `DataColorsTest` (contrast of `onContainer` on `container` and `onSoft` on `soft`)
 - [ ] 1.2 `WeightChartModel` (range, trend, ticks, goal placement, change, per week, summary)
       with `WeightChartModelTest`
