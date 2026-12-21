@@ -8,7 +8,7 @@
 - [ ] 1.2 `DataColorsTest`: the soft error tint's contrast, dark darker than `errorContainerDark`,
       light equal to the error container
 - [ ] 1.3 Row colours as a function of `DataColors` (steps and workouts activity, sleep sleep,
-      heart heart, body the decided family); `HealthConnectRowColorsTest` checks each row and
+      heart heart, body `bodyFat`); `HealthConnectRowColorsTest` checks each row and
       that none is the scheme's error colours
 
 ## 2. Screens
@@ -42,7 +42,7 @@
 
 ## Notes
 
-- 2026-12-21: spec written; the body badge's colour is open (recommended `data.bodyFat`). Merge
+- 2026-12-21: spec written and agreed; the body badge uses `data.bodyFat`. Merge
   order is 0028 (TOM-146), then this, then 0027 (TOM-150): rebase on 0028 before building the
   badges.
 - 2026-12-21: emulator-5554's Health Connect is broken, but neither flow here needs it connected

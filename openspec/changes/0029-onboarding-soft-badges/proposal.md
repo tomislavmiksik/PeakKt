@@ -1,7 +1,7 @@
 # 0029 Onboarding: soft Health Connect badges and a calmer calculator error
 
 Ticket: [ticket.md](ticket.md) (TOM-148, from TOM-143's review)
-Status: draft
+Status: agreed (Tomislav, 2026-12-21: scenarios and recommendations accepted)
 
 ## Why
 
@@ -17,7 +17,7 @@ card solid dark red in dark theme, louder than anything else on the screen.
   - Steps and distance, Workouts: activity (green), as today.
   - Sleep: sleep (blue), as today.
   - Heart rate: heart (rose) instead of the error colours.
-  - Weight and body fat: a data colour instead of the fat macro's amber (decision below).
+  - Weight and body fat: body fat (rose) instead of the fat macro's amber (decision below).
   In light theme the fills stay the pale containers they are today (rose instead of the error
   pink, which looks nearly the same); in dark theme they become faint tints instead of solid
   blocks. Badges are circles instead of rounded squares (12 dp corners); their size doesn't
@@ -75,9 +75,13 @@ families, so whichever is picked repeats one of the other rows. Rows top to bott
   record types this row stands for, and it sits next to a green badge, not another rose one.
   `data.measurements` would tie the row to data it doesn't cover.
 - Means: colour only; no permissions, data or strings. Switching later is a one-line change.
-- Decided: open
+- Decided: `data.bodyFat` (rose), Tomislav, 2026-12-21
 
 ## Assumptions
+
+Accepted by Tomislav on 2026-12-21, including the AGENTS.md line and keeping light theme's
+error card as it is. The "Health Connect isn't installed" notice stays out of scope.
+
 
 - Steps and Workouts use `data.activity`, Sleep `data.sleep`, Heart rate `data.heart`. The
   icon uses the family's `onSoft` (in dark theme the line colour, as on Progress's tiles).

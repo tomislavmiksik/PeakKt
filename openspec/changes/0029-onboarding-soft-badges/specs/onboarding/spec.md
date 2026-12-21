@@ -5,7 +5,7 @@
 ### Requirement: Soft colours on onboarding
 
 Step 1's icon badges SHALL be circles filled with their kind of data's soft tint (activity,
-sleep, heart, and the body colour chosen in the proposal), never the error colours, faint in
+sleep, heart, and body fat for the weight and body fat row), never the error colours, faint in
 dark theme. The calculator's card for empty or out-of-range calories SHALL stay an error, on a
 soft error tint in dark theme instead of a solid error container.
 
@@ -15,7 +15,7 @@ soft error tint in dark theme instead of a solid error container.
 - **WHEN** the five rows show
 - **THEN** each icon sits in a circle: Steps and distance and Workouts in the activity tint
   (green), Sleep in the sleep tint (blue), Heart rate in the heart tint (rose), and Weight and
-  body fat in the body fat tint (rose; the colour the proposal's open decision recommends)
+  body fat in the body fat tint (rose)
 - **AND** in dark theme the circles are faint tints with the icon in the tint's line colour,
   not solid blocks; in light theme they are the pale fills of today
 - **AND** the rows' names and Read / Read and write labels are unchanged
