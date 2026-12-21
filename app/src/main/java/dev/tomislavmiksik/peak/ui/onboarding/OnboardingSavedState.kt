@@ -22,6 +22,7 @@ internal object OnboardingSavedState {
     private const val GOAL = "onboarding.goal"
     private const val LOSE_PACE = "onboarding.losePace"
     private const val GAIN_PACE = "onboarding.gainPace"
+    private const val OWN_KCAL = "onboarding.ownKcal"
 
     fun save(state: OnboardingState, handle: SavedStateHandle) {
         // The calculator comes back as Your goal: its inputs aren't kept.
@@ -38,6 +39,7 @@ internal object OnboardingSavedState {
         handle[GOAL] = state.goal.goal?.name
         handle[LOSE_PACE] = state.goal.pace(WeightGoal.LOSE)?.name
         handle[GAIN_PACE] = state.goal.pace(WeightGoal.GAIN)?.name
+        handle[OWN_KCAL] = state.goal.ownKcal
     }
 
     /** The saved state, or null on a fresh start. */
@@ -45,8 +47,8 @@ internal object OnboardingSavedState {
         val step = handle.get<String>(STEP)?.let(OnboardingStep::valueOf) ?: return null
         val paces = GoalInputs().paces +
             listOfNotNull(
-                handle.get<String>(LOSE_PACE)?.let { WeightGoal.LOSE to GoalPace.valueOf(it) },
-                handle.get<String>(GAIN_PACE)?.let { WeightGoal.GAIN to GoalPace.valueOf(it) },
+                handle.get<String>(LOSE_PACE)?.let { WeightGoal.LOSE to GoalPace.fromStoredName(it) },
+                handle.get<String>(GAIN_PACE)?.let { WeightGoal.GAIN to GoalPace.fromStoredName(it) },
             )
         return OnboardingState(
             step = step,
@@ -56,11 +58,15 @@ internal object OnboardingSavedState {
                 height = handle[HEIGHT] ?: "",
                 weight = handle[WEIGHT] ?: "",
                 bodyFat = handle[BODY_FAT] ?: "",
-                activity = handle.get<String>(ACTIVITY)?.let(ActivityLevel::valueOf),
+                activity = handle.get<String>(ACTIVITY)?.let(ActivityLevel::fromStoredName),
             ),
             // Typed answers are back; the read fills in only where the person left a gap.
             isAboutYouLoaded = false,
-            goal = GoalInputs(goal = handle.get<String>(GOAL)?.let(WeightGoal::valueOf), paces = paces),
+            goal = GoalInputs(
+                goal = handle.get<String>(GOAL)?.let(WeightGoal::valueOf),
+                paces = paces,
+                ownKcal = handle[OWN_KCAL],
+            ),
         )
     }
 }

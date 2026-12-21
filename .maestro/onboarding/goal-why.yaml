@@ -32,7 +32,7 @@ tags: [onboarding]
 - assertVisible: { id: goal-why-row-0-value, text: "1,980 kcal" }
 - assertVisible: { id: goal-why-row-1-label, text: "× 1.375 · On my feet" }
 - assertVisible: { id: goal-why-row-1-value, text: "2,730 kcal" }
-- assertVisible: { id: goal-why-row-2-label, text: "− 550 · Standard pace" }
+- assertVisible: { id: goal-why-row-2-label, text: "− 550 · 0.5 kg a week" }
 - assertVisible: { id: goal-why-row-2-value, text: "2,180 kcal" }
 - takeScreenshot: goal-why-mifflin
 - tapOn:
@@ -41,7 +41,7 @@ tags: [onboarding]
     notVisible: { id: goal-why-title }
     timeout: 5000
 
-# And: Training 3–5× a week, Maintain: Ten Haaf, at rest 2,230, × 1.55 3,460
+# And: Physical work, Maintain: still Mifflin–St Jeor (no training formula), at rest 1,980, × 1.5 2,980
 - runFlow:
     file: ../_shared/go-back.yaml
     env:
@@ -51,9 +51,9 @@ tags: [onboarding]
     timeout: 5000
 - scrollUntilVisible:
     element:
-      id: about-you-activity-training
+      id: about-you-activity-physical-work
 - tapOn:
-    id: about-you-activity-training
+    id: about-you-activity-physical-work
 - tapOn:
     id: about-you-next
 - extendedWaitUntil:
@@ -67,13 +67,13 @@ tags: [onboarding]
 - tapOn:
     id: goal-why
 - extendedWaitUntil:
-    visible: { id: goal-why-title, text: "Why ~3,460 kcal?" }
+    visible: { id: goal-why-title, text: "Why ~2,980 kcal?" }
     timeout: 5000
-- assertVisible: { id: goal-why-text, text: ".*Ten Haaf formula.*" }
-- assertVisible: { id: goal-why-row-0-value, text: "2,230 kcal" }
-- assertVisible: { id: goal-why-row-1-label, text: "× 1.55 · Training 3–5× a week" }
-- assertVisible: { id: goal-why-row-1-value, text: "3,460 kcal" }
-- takeScreenshot: goal-why-ten-haaf
+- assertVisible: { id: goal-why-text, text: ".*Mifflin–St Jeor formula.*" }
+- assertVisible: { id: goal-why-row-0-value, text: "1,980 kcal" }
+- assertVisible: { id: goal-why-row-1-label, text: "× 1.5 · Physical work" }
+- assertVisible: { id: goal-why-row-1-value, text: "2,980 kcal" }
+- takeScreenshot: goal-why-physical-work
 - tapOn:
     id: goal-why-close
 - extendedWaitUntil:

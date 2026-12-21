@@ -10,6 +10,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
+import dev.tomislavmiksik.peak.core.domain.energy.EnergyCalculator
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
@@ -85,6 +86,12 @@ class OnboardingViewModel @Inject constructor(
             is OnboardingAction.PickGoal -> updateGoal { it.copy(goal = action.goal) }
             is OnboardingAction.PickPace -> updateGoal { it.copy(paces = it.paces + (action.goal to action.pace)) }
             is OnboardingAction.ShowWhy -> updateGoal { it.copy(isWhyOpen = action.show) }
+            is OnboardingAction.UseOwnKcal -> updateGoal {
+                it.copy(ownKcal = if (action.use) state.goalEstimate?.targetKcal?.toString().orEmpty() else null)
+            }
+            is OnboardingAction.OwnKcalChanged -> updateGoal {
+                if (it.isOwn) it.copy(ownKcal = action.text.digitsOnly(KCAL_DIGITS)) else it
+            }
             OnboardingAction.GoalContinue -> goalContinue()
             OnboardingAction.ChangeGoal -> goTo(OnboardingStep.Goal)
 
@@ -473,8 +480,20 @@ data class OnboardingState(
     val goalResults: Map<WeightGoal, EnergyResult>
         get() = aboutYou.profile?.let { resultsFor(it, goal) }.orEmpty()
 
-    /** The picked goal's numbers. */
-    val goalResult: EnergyResult? get() = goal.goal?.let { goalResults[it] }
+    /** Peak's estimate for the picked goal, which "Why this number?" explains. */
+    val goalEstimate: EnergyResult? get() = goal.goal?.let { goalResults[it] }
+
+    /**
+     * The picked goal's target: the estimate, or the person's own number over it (never below
+     * the floor). Null while nothing is picked or the own number can't be used.
+     */
+    val goalResult: EnergyResult?
+        get() {
+            val estimate = goalEstimate ?: return null
+            if (!goal.isOwn) return estimate
+            val own = goal.ownKcalValue ?: return null
+            return EnergyCalculator.withOwnTarget(estimate, own)
+        }
 
     fun suggestionFor(day: BuiltInDayType): BlockSuggestion = inputs.getValue(day).suggestion(blockSizes)
 
@@ -512,6 +531,8 @@ sealed class OnboardingAction {
     data class PickGoal(val goal: WeightGoal) : OnboardingAction()
     data class PickPace(val goal: WeightGoal, val pace: GoalPace) : OnboardingAction()
     data class ShowWhy(val show: Boolean) : OnboardingAction()
+    data class UseOwnKcal(val use: Boolean) : OnboardingAction()
+    data class OwnKcalChanged(val text: String) : OnboardingAction()
     data object GoalContinue : OnboardingAction()
     data object ChangeGoal : OnboardingAction()
     data class SelectDay(val day: BuiltInDayType) : OnboardingAction()

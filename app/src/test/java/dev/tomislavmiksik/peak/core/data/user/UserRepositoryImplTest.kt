@@ -130,7 +130,7 @@ class UserRepositoryImplTest {
                 activity = ActivityLevel.ON_FEET,
                 bodyFatPercent = 21.8,
                 goal = WeightGoal.LOSE,
-                pace = GoalPace.STANDARD,
+                pace = GoalPace.KG_0_5,
                 goalKcal = 2180,
             )
         )
@@ -145,7 +145,7 @@ class UserRepositoryImplTest {
         assertEquals(ActivityLevel.ON_FEET, user.activityLevel)
         assertEquals(21.8, user.bodyFatPercent!!, 0.0)
         assertEquals(WeightGoal.LOSE, user.weightGoal)
-        assertEquals(GoalPace.STANDARD, user.weightGoalPace)
+        assertEquals(GoalPace.KG_0_5, user.weightGoalPace)
         assertEquals(2180, user.goalKcal)
     }
 }

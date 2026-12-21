@@ -220,7 +220,7 @@ class MigrationTest {
                     activityLevel = ActivityLevel.ON_FEET,
                     bodyFatPercent = 21.8,
                     weightGoal = WeightGoal.LOSE,
-                    weightGoalPace = GoalPace.STANDARD,
+                    weightGoalPace = GoalPace.KG_0_5,
                     goalKcal = 2180,
                 )
             )
@@ -228,7 +228,7 @@ class MigrationTest {
             assertEquals(ActivityLevel.ON_FEET, saved.activityLevel)
             assertEquals(21.8, saved.bodyFatPercent!!, 0.0)
             assertEquals(WeightGoal.LOSE, saved.weightGoal)
-            assertEquals(GoalPace.STANDARD, saved.weightGoalPace)
+            assertEquals(GoalPace.KG_0_5, saved.weightGoalPace)
             assertEquals(2180, saved.goalKcal)
         } finally {
             db.close()

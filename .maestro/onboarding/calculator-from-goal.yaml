@@ -27,7 +27,7 @@ tags: [onboarding]
     timeout: 5000
 - assertVisible: "Step 4 of 4"
 - assertVisible: "From your goal"
-- assertVisible: { id: onboarding-calc-from-goal-value, text: "Lose weight · Standard · ~2,180 kcal" }
+- assertVisible: { id: onboarding-calc-from-goal-value, text: "Lose weight · 0.5 kg a week · ~2,180 kcal" }
 - assertVisible: { id: onboarding-calc-kcal, text: "2180" }
 - scrollUntilVisible:
     element:

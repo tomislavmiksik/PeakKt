@@ -50,6 +50,21 @@ tags: [onboarding]
 - hideKeyboard
 - assertVisible: { id: about-you-next, enabled: false }
 
+# And: the question is about the day outside training, with exactly three levels
+- scrollUntilVisible:
+    element:
+      text: "How active is your day, outside training?"
+- scrollUntilVisible:
+    element:
+      id: about-you-activity-physical-work
+- assertVisible: "Mostly sitting"
+- assertVisible: "On my feet"
+- assertVisible: "Physical work"
+- assertVisible: "A physical job most of the day"
+- assertNotVisible: { id: about-you-activity-training }
+- assertNotVisible: { id: about-you-activity-very-active }
+- assertNotVisible: "Training 3–5× a week"
+
 # And: On my feet enables Next
 - scrollUntilVisible:
     element:

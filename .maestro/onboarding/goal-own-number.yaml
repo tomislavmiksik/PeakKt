@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: An own number replaces the estimate down to the calculator (onboarding)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+- assertVisible: { id: goal-kcal-lose, text: "~2,180" }
+
+# When: Set my own number, 1800
+- scrollUntilVisible:
+    element:
+      id: goal-own-toggle
+- tapOn:
+    id: goal-own-toggle
+- assertVisible: { id: goal-own-kcal, text: "2180" }
+- tapOn:
+    id: goal-own-kcal
+- eraseText: 6
+- inputText: "1800"
+- hideKeyboard
+
+# Then: 1,800 without "~", the estimate named, no pace choices
+- assertVisible: { id: goal-kcal-lose, text: "1,800" }
+- assertVisible: { id: goal-meaning, text: "Your own number. Peak.s estimate: ~2,180." }
+- assertNotVisible: { id: goal-pace-500 }
+- assertNotVisible: { id: goal-floor-note }
+- takeScreenshot: goal-own-number
+
+# And: Continue: the calculator names the own number and starts both day types at 1800
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-from-goal-value, text: "Lose weight · Your own number · 1,800 kcal" }
+    timeout: 5000
+- assertVisible: { id: onboarding-calc-kcal, text: "1800" }
+- takeScreenshot: goal-own-number-calculator
+- tapOn:
+    id: onboarding-calc-tab-1
+- assertVisible: { id: onboarding-calc-kcal, text: "1800" }
+
+# And: Change, Use Peak's estimate: back to ~2,180 at 0.5 kg, and the calculator follows
+- tapOn:
+    id: onboarding-calc-change
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: goal-own-reset
+- tapOn:
+    id: goal-own-reset
+- assertVisible: { id: goal-kcal-lose, text: "~2,180" }
+- scrollUntilVisible:
+    element:
+      id: goal-pace-500
+- assertVisible: { id: goal-pace-500, checked: true }
+- tapOn:
+    id: goal-continue
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-from-goal-value, text: "Lose weight · 0.5 kg a week · ~2,180 kcal" }
+    timeout: 5000
+- assertVisible: { id: onboarding-calc-kcal, text: "2180" }

@@ -56,6 +56,10 @@ numbers by hand.
 
 ### Changed
 
+- Daily calories are more realistic: activity now describes your day outside training
+  (Mostly sitting, On my feet, Physical work) and training is no longer added, the lowest
+  suggestion is 1,200 kcal a day, you can lose or gain 0.25 to 1 kg a week, and you can type
+  your own daily number on Your goal (TOM-121)
 - Peak's app ID is now dev.coralforge.peak, the one it has on Google Play. A copy installed
   before this is a separate app: install the new one, and set it up and connect Health
   Connect again (TOM-142)

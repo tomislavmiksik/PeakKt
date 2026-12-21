@@ -260,15 +260,10 @@ private fun ActivityCard(selected: ActivityLevel?, onAction: (OnboardingAction) 
                     R.string.onboarding_about_activity_on_feet_hint,
                     "on-feet",
                 )
-                ActivityLevel.TRAINING -> Triple(
-                    R.string.onboarding_about_activity_training,
-                    R.string.onboarding_about_activity_training_hint,
-                    "training",
-                )
-                ActivityLevel.VERY_ACTIVE -> Triple(
-                    R.string.onboarding_about_activity_very_active,
-                    R.string.onboarding_about_activity_very_active_hint,
-                    "very-active",
+                ActivityLevel.PHYSICAL_WORK -> Triple(
+                    R.string.onboarding_about_activity_physical_work,
+                    R.string.onboarding_about_activity_physical_work_hint,
+                    "physical-work",
                 )
             }
             SelectableRow(

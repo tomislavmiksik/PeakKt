@@ -1,0 +1,55 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: An own number below the floor or out of range (onboarding)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-title
+    timeout: 15000
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: onboarding-hc-later
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn:
+    id: goal-card-lose
+- scrollUntilVisible:
+    element:
+      id: goal-own-toggle
+- tapOn:
+    id: goal-own-toggle
+
+# When: 1000
+- tapOn:
+    id: goal-own-kcal
+- eraseText: 6
+- inputText: "1000"
+- hideKeyboard
+
+# Then: 1,200 with the floor notice, Continue enabled
+- assertVisible: { id: goal-kcal-lose, text: "1,200" }
+- assertVisible:
+    id: goal-floor-note
+    text: "Peak doesn.t suggest less than 1,200 kcal a day."
+- assertVisible: { id: goal-continue, enabled: true }
+- takeScreenshot: goal-own-number-floor
+
+# And: 7000 shows its message and disables Continue
+- tapOn:
+    id: goal-own-kcal
+- eraseText: 6
+- inputText: "7000"
+- hideKeyboard
+- assertVisible: { id: goal-own-kcal-error, text: "Enter up to 6,000 kcal" }
+- assertVisible: { id: goal-continue, enabled: false }
+- takeScreenshot: goal-own-number-too-high
+
+# And: an empty field disables Continue too
+- tapOn:
+    id: goal-own-kcal
+- eraseText: 6
+- hideKeyboard
+- assertVisible: { id: goal-own-kcal-error, text: "Enter a number of kcal" }
+- assertVisible: { id: goal-continue, enabled: false }

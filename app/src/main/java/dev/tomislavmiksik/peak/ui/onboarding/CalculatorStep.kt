@@ -237,13 +237,15 @@ private fun FromGoalRow(goal: GoalInputs, kcal: Int, onChange: () -> Unit) {
     val picked = goal.goal ?: return
     val kcalText = NumberFormat.getIntegerInstance().format(kcal)
     val pace = goal.pace(picked)
-    val value = if (picked == WeightGoal.MAINTAIN || pace == null) {
+    val value = if (goal.isOwn) {
+        stringResource(R.string.onboarding_calc_from_goal_own, stringResource(picked.titleRes()), kcalText)
+    } else if (picked == WeightGoal.MAINTAIN || pace == null) {
         stringResource(R.string.onboarding_calc_from_goal_maintain, stringResource(picked.titleRes()), kcalText)
     } else {
         stringResource(
             R.string.onboarding_calc_from_goal_paced,
             stringResource(picked.titleRes()),
-            stringResource(pace.labelRes()),
+            pace.weekLabel(),
             kcalText,
         )
     }
@@ -603,6 +605,19 @@ private fun CalculatorFromGoalPreview() = PeakPreview {
             aboutYou = sampleAboutYou,
             goal = GoalInputs(goal = WeightGoal.LOSE),
             calculatorStartKcal = 2180,
+        ),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun CalculatorFromOwnNumberPreview() = PeakPreview {
+    OnboardingScreen(
+        state = calculatorState(inputs = DayInputs(kcal = "1800")).copy(
+            aboutYou = sampleAboutYou,
+            goal = GoalInputs(goal = WeightGoal.LOSE, ownKcal = "1800"),
+            calculatorStartKcal = 1800,
         ),
         onAction = {},
     )

@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
@@ -25,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +52,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
@@ -67,6 +73,7 @@ import kotlin.math.abs
 
 private const val ILLUSTRATION_ASPECT_RATIO = 318f / 120f
 private const val FACTOR_DIGITS = 3
+private const val GRAMS_PER_KG = 1000
 
 /** Step 3 of 4 (TOM-123): Lose, Maintain or Gain, with its daily kcal and "Why this number?". */
 @Composable
@@ -102,14 +109,15 @@ internal fun GoalStep(state: OnboardingState, onAction: (OnboardingAction) -> Un
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         ) {
             WeightGoal.entries.forEach { goal ->
-                val result = results[goal] ?: return@forEach
-                GoalCard(goal, result, state.goal, onAction)
+                val estimate = results[goal] ?: return@forEach
+                GoalCard(goal, estimate, state.goalResult.takeIf { state.goal.goal == goal }, state.goal, onAction)
             }
         }
         Spacer(Modifier.height(PeakSpacing.sm))
     }
     val picked = state.goal.goal
-    val result = state.goalResult
+    // "Why this number?" explains Peak's estimate, also while an own number is set.
+    val result = state.goalEstimate
     if (state.goal.isWhyOpen && picked != null && result != null) {
         WhySheet(picked, state.goal.pace(picked), result, onDismiss = { onAction(OnboardingAction.ShowWhy(false)) })
     }
@@ -125,31 +133,44 @@ internal fun WeightGoal.titleRes(): Int = when (this) {
     WeightGoal.GAIN -> R.string.onboarding_goal_gain
 }
 
-@StringRes
-internal fun GoalPace.labelRes(): Int = when (this) {
-    GoalPace.GENTLE -> R.string.onboarding_goal_pace_gentle
-    GoalPace.STANDARD -> R.string.onboarding_goal_pace_standard
-}
+/** The pace's kg in the locale's format: 0.25 → "0.25" in English, "0,25" in Croatian. */
+private fun GoalPace.kgText(): String =
+    NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(kgPerWeek)
+
+/** "0.5 kg a week", for the calculator's row and the "Why" sheet. */
+@Composable
+internal fun GoalPace.weekLabel(): String = stringResource(R.string.onboarding_goal_pace_week, kgText())
+
+/** Test IDs by grams a week: `goal-pace-250` … `goal-pace-1000`. */
+private fun GoalPace.tag(): String = "goal-pace-${(kgPerWeek * GRAMS_PER_KG).toInt()}"
 
 private fun WeightGoal.tag(): String = name.lowercase()
 
 @StringRes
 private fun meaningRes(goal: WeightGoal, pace: GoalPace?): Int = when (goal) {
     WeightGoal.MAINTAIN -> R.string.onboarding_goal_meaning_maintain
-    WeightGoal.LOSE -> if (pace == GoalPace.GENTLE) {
-        R.string.onboarding_goal_meaning_lose_gentle
-    } else {
-        R.string.onboarding_goal_meaning_lose_standard
+    WeightGoal.LOSE -> when (pace ?: GoalPace.KG_0_5) {
+        GoalPace.KG_0_25 -> R.string.onboarding_goal_meaning_lose_250
+        GoalPace.KG_0_5 -> R.string.onboarding_goal_meaning_lose_500
+        GoalPace.KG_0_75 -> R.string.onboarding_goal_meaning_lose_750
+        GoalPace.KG_1 -> R.string.onboarding_goal_meaning_lose_1000
     }
-    WeightGoal.GAIN -> if (pace == GoalPace.STANDARD) {
-        R.string.onboarding_goal_meaning_gain_standard
-    } else {
-        R.string.onboarding_goal_meaning_gain_gentle
+    WeightGoal.GAIN -> when (pace ?: GoalPace.KG_0_25) {
+        GoalPace.KG_0_25 -> R.string.onboarding_goal_meaning_gain_250
+        GoalPace.KG_0_5 -> R.string.onboarding_goal_meaning_gain_500
+        GoalPace.KG_0_75 -> R.string.onboarding_goal_meaning_gain_750
+        GoalPace.KG_1 -> R.string.onboarding_goal_meaning_gain_1000
     }
 }
 
 @Composable
-private fun GoalCard(goal: WeightGoal, result: EnergyResult, inputs: GoalInputs, onAction: (OnboardingAction) -> Unit) {
+private fun GoalCard(
+    goal: WeightGoal,
+    estimate: EnergyResult,
+    result: EnergyResult?,
+    inputs: GoalInputs,
+    onAction: (OnboardingAction) -> Unit,
+) {
     val selected = inputs.goal == goal
     val nonePicked = inputs.goal == null
     val shape = MaterialTheme.shapes.extraLarge
@@ -215,19 +236,33 @@ private fun GoalCard(goal: WeightGoal, result: EnergyResult, inputs: GoalInputs,
             }
             if (!nonePicked && !selected) {
                 Text(
-                    text = stringResource(R.string.onboarding_goal_kcal_short, result.targetKcal.formatKcal()),
+                    text = stringResource(R.string.onboarding_goal_kcal_short, estimate.targetKcal.formatKcal()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("goal-kcal-short-${goal.tag()}"),
                 )
             }
         }
-        if (selected) GoalDetails(goal, result, inputs.pace(goal), onAction)
+        if (selected) GoalDetails(goal, estimate, result, inputs, onAction)
     }
 }
 
+/**
+ * The picked card's details. [result] is the target (the own number when one is set; null
+ * while it can't be used), [estimate] Peak's.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GoalDetails(goal: WeightGoal, result: EnergyResult, pace: GoalPace?, onAction: (OnboardingAction) -> Unit) {
+private fun GoalDetails(
+    goal: WeightGoal,
+    estimate: EnergyResult,
+    result: EnergyResult?,
+    inputs: GoalInputs,
+    onAction: (OnboardingAction) -> Unit,
+) {
+    val pace = inputs.pace(goal)
+    // While the own number can't be used, the card keeps showing it as typed.
+    val shown = result ?: estimate
     Column(
         modifier = Modifier.padding(start = PeakSpacing.lg, end = PeakSpacing.lg, bottom = PeakSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
@@ -236,7 +271,11 @@ private fun GoalDetails(goal: WeightGoal, result: EnergyResult, pace: GoalPace?,
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
                 Text(
-                    text = stringResource(R.string.onboarding_goal_kcal, result.targetKcal.formatKcal()),
+                    text = if (inputs.isOwn) {
+                        (result?.targetKcal ?: inputs.ownKcalValue ?: 0).formatKcal()
+                    } else {
+                        stringResource(R.string.onboarding_goal_kcal, estimate.targetKcal.formatKcal())
+                    },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -250,48 +289,112 @@ private fun GoalDetails(goal: WeightGoal, result: EnergyResult, pace: GoalPace?,
                 )
             }
             Text(
-                text = stringResource(meaningRes(goal, pace)),
+                text = if (inputs.isOwn) {
+                    stringResource(R.string.onboarding_goal_own_meaning, estimate.targetKcal.formatKcal())
+                } else {
+                    stringResource(meaningRes(goal, pace))
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("goal-meaning"),
             )
         }
-        if (result.raisedToFloor) {
+        if (shown.raisedToFloor) {
             OnboardingNotice(
                 text = stringResource(R.string.onboarding_goal_floor, EnergyConfig.Default.minimumKcal.formatKcal()),
                 testTag = "goal-floor-note",
             )
         }
-        if (goal != WeightGoal.MAINTAIN) {
-            Row(
-                modifier = Modifier.selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+        if (inputs.isOwn) {
+            OwnKcalField(inputs, onAction)
+        } else if (goal != WeightGoal.MAINTAIN) {
+            PaceChoice(goal, pace, onAction)
+        }
+        // Side by side; wraps to two lines at large font sizes (Tomislav, 2026-12-21).
+        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                onClick = { onAction(OnboardingAction.ShowWhy(true)) },
+                modifier = Modifier.testTag("goal-why"),
             ) {
-                GoalPace.entries.forEach { option ->
-                    PaceChip(
-                        label = stringResource(option.labelRes()),
-                        selected = option == pace,
-                        onClick = { onAction(OnboardingAction.PickPace(goal, option)) },
-                        testTag = "goal-pace-${option.name.lowercase()}",
-                        modifier = Modifier.weight(1f),
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(end = PeakSpacing.sm)
+                        .squareOfLine(MaterialTheme.typography.labelLarge),
+                )
+                Text(stringResource(R.string.onboarding_goal_why))
+            }
+            TextButton(
+                onClick = { onAction(OnboardingAction.UseOwnKcal(!inputs.isOwn)) },
+                modifier = Modifier.testTag(if (inputs.isOwn) "goal-own-reset" else "goal-own-toggle"),
+            ) {
+                Text(
+                    stringResource(
+                        if (inputs.isOwn) R.string.onboarding_goal_own_reset else R.string.onboarding_goal_own_set
                     )
-                }
+                )
             }
         }
-        TextButton(
-            onClick = { onAction(OnboardingAction.ShowWhy(true)) },
-            modifier = Modifier.testTag("goal-why"),
+    }
+}
+
+/** "Per week" and the four paces, 0.25 to 1 kg (change 0022). */
+@Composable
+private fun PaceChoice(goal: WeightGoal, pace: GoalPace?, onAction: (OnboardingAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
+        Text(
+            text = stringResource(R.string.onboarding_goal_pace_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(end = PeakSpacing.sm)
-                    .squareOfLine(MaterialTheme.typography.labelLarge),
-            )
-            Text(stringResource(R.string.onboarding_goal_why))
+            GoalPace.entries.forEach { option ->
+                PaceChip(
+                    label = stringResource(R.string.onboarding_goal_pace_chip, option.kgText()),
+                    selected = option == pace,
+                    onClick = { onAction(OnboardingAction.PickPace(goal, option)) },
+                    testTag = option.tag(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
+}
+
+/** The person's own daily kcal: empty or above 6,000 shows a message (change 0022). */
+@Composable
+private fun OwnKcalField(inputs: GoalInputs, onAction: (OnboardingAction) -> Unit) {
+    val error = inputs.ownKcalError
+    OutlinedTextField(
+        value = inputs.ownKcal.orEmpty(),
+        onValueChange = { onAction(OnboardingAction.OwnKcalChanged(it)) },
+        label = { Text(stringResource(R.string.onboarding_goal_own_label)) },
+        suffix = { Text(stringResource(R.string.onboarding_calc_unit_kcal)) },
+        isError = error != null,
+        supportingText = error?.let {
+            {
+                Text(
+                    text = when (it) {
+                        OwnKcalError.Empty -> stringResource(R.string.onboarding_goal_own_empty)
+                        OwnKcalError.TooHigh -> stringResource(
+                            R.string.onboarding_goal_own_too_high,
+                            GoalInputs.OWN_KCAL_MAX.formatKcal(),
+                        )
+                    },
+                    modifier = Modifier.testTag("goal-own-kcal-error"),
+                )
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("goal-own-kcal"),
+    )
 }
 
 /** Outlined; picked, a 2 dp primary outline, never an accent fill (TOM-123). */
@@ -412,7 +515,6 @@ private fun WhySheet(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, on
 private fun WhyContent(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, onDismiss: () -> Unit) {
     val formula = when (result.formula) {
         RestingFormula.MIFFLIN_ST_JEOR -> R.string.onboarding_why_formula_mifflin
-        RestingFormula.TEN_HAAF -> R.string.onboarding_why_formula_ten_haaf
         RestingFormula.CUNNINGHAM -> R.string.onboarding_why_formula_cunningham
         RestingFormula.MEASURED -> R.string.onboarding_why_formula_measured
     }
@@ -480,7 +582,7 @@ private fun WhyRow(index: Int, row: ExplanationRow, isLast: Boolean) {
             R.string.onboarding_why_row_pace,
             if (row.deltaKcal < 0) "−" else "+",
             abs(row.deltaKcal),
-            stringResource(row.pace.labelRes()),
+            row.pace.weekLabel(),
         )
         is ExplanationRow.Floor -> stringResource(R.string.onboarding_why_row_floor)
     }
@@ -511,8 +613,7 @@ private fun WhyRow(index: Int, row: ExplanationRow, isLast: Boolean) {
 internal fun ActivityLevel.titleRes(): Int = when (this) {
     ActivityLevel.SITTING -> R.string.onboarding_about_activity_sitting
     ActivityLevel.ON_FEET -> R.string.onboarding_about_activity_on_feet
-    ActivityLevel.TRAINING -> R.string.onboarding_about_activity_training
-    ActivityLevel.VERY_ACTIVE -> R.string.onboarding_about_activity_very_active
+    ActivityLevel.PHYSICAL_WORK -> R.string.onboarding_about_activity_physical_work
 }
 
 //region Previews
@@ -567,12 +668,44 @@ private fun GoalFloorPreview() = PeakPreview {
     OnboardingScreen(state = goalState(WeightGoal.LOSE, small), onAction = {})
 }
 
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalOwnPreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE)
+    OnboardingScreen(state = state.copy(goal = state.goal.copy(ownKcal = "1800")), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun GoalOwnBelowFloorPreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE)
+    OnboardingScreen(state = state.copy(goal = state.goal.copy(ownKcal = "1000")), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun GoalOwnTooHighPreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE)
+    OnboardingScreen(state = state.copy(goal = state.goal.copy(ownKcal = "7000")), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun GoalLoseFastPreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE)
+    OnboardingScreen(
+        state = state.copy(goal = state.goal.copy(paces = state.goal.paces + (WeightGoal.LOSE to GoalPace.KG_1))),
+        onAction = {},
+    )
+}
+
 // The sheet's content alone: a ModalBottomSheet doesn't draw in previews.
 @PreviewLightDark
 @PreviewFontScale
 @Composable
 private fun GoalWhyPreview() = PeakPreview {
     val state = goalState(WeightGoal.LOSE)
-    WhyContent(WeightGoal.LOSE, GoalPace.STANDARD, requireNotNull(state.goalResult), onDismiss = {})
+    WhyContent(WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), onDismiss = {})
 }
 //endregion

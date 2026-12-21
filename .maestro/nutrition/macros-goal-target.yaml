@@ -2,7 +2,7 @@ appId: ${APP_ID}
 tags: [nutrition]
 ---
 # Scenario: The goal's kcal is the target in Calories and macros, the blocks' in Blocks (nutrition)
-# Onboarding with the sample person and Lose weight on Standard: Training saved with 2180 kcal
+# Onboarding with the sample person and Lose weight at 0.5 kg a week: Training saved with 2180 kcal
 # and 6 / 6 / 6 blocks (2140 kcal in blocks).
 - launchApp:
     clearState: true
