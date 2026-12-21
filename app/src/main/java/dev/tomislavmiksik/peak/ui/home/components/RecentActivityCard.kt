@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
@@ -101,11 +102,11 @@ private fun SessionRow(session: ExerciseSession, today: LocalDate) {
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
         Surface(
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
             color = style.container,
             contentColor = style.content,
         ) {
-            // 24 dp icon and 8 dp around it: 40 dp, square.
+            // 24 dp icon and 8 dp around it: a 40 dp circle.
             Box(
                 modifier = Modifier
                     .squareToContent()
@@ -160,50 +161,19 @@ private data class CategoryStyle(
 
 @Composable
 private fun ExerciseCategory.style(): CategoryStyle {
-    val scheme = MaterialTheme.colorScheme
-    return when (this) {
-        ExerciseCategory.Strength -> CategoryStyle(
-            Icons.Outlined.FitnessCenter,
-            R.string.home_recent_strength,
-            scheme.primaryContainer,
-            scheme.onPrimaryContainer,
-        )
-
-        ExerciseCategory.Cardio -> CategoryStyle(
-            Icons.Outlined.FavoriteBorder,
-            R.string.home_recent_cardio,
-            scheme.secondaryContainer,
-            scheme.onSecondaryContainer,
-        )
-
-        ExerciseCategory.Walking -> CategoryStyle(
-            Icons.AutoMirrored.Outlined.DirectionsWalk,
-            R.string.home_recent_walking,
-            scheme.tertiaryContainer,
-            scheme.onTertiaryContainer,
-        )
-
-        ExerciseCategory.Running -> CategoryStyle(
-            Icons.AutoMirrored.Outlined.DirectionsRun,
-            R.string.home_recent_running,
-            scheme.tertiaryContainer,
-            scheme.onTertiaryContainer,
-        )
-
-        ExerciseCategory.Cycling -> CategoryStyle(
-            Icons.AutoMirrored.Outlined.DirectionsBike,
-            R.string.home_recent_cycling,
-            scheme.tertiaryContainer,
-            scheme.onTertiaryContainer,
-        )
-
-        ExerciseCategory.Other -> CategoryStyle(
-            Icons.Outlined.SportsGymnastics,
-            R.string.home_recent_other,
-            scheme.surfaceContainerHigh,
-            scheme.onSurfaceVariant,
-        )
+    // The data tint's soft fill (TOM-146); Other has no tint and stays neutral.
+    val family = dataFamily(PeakTheme.extendedColors.data)
+    val container = family?.soft ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = family?.onSoft ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val (icon, label) = when (this) {
+        ExerciseCategory.Strength -> Icons.Outlined.FitnessCenter to R.string.home_recent_strength
+        ExerciseCategory.Cardio -> Icons.Outlined.FavoriteBorder to R.string.home_recent_cardio
+        ExerciseCategory.Walking -> Icons.AutoMirrored.Outlined.DirectionsWalk to R.string.home_recent_walking
+        ExerciseCategory.Running -> Icons.AutoMirrored.Outlined.DirectionsRun to R.string.home_recent_running
+        ExerciseCategory.Cycling -> Icons.AutoMirrored.Outlined.DirectionsBike to R.string.home_recent_cycling
+        ExerciseCategory.Other -> Icons.Outlined.SportsGymnastics to R.string.home_recent_other
     }
+    return CategoryStyle(icon, label, container, content)
 }
 
 //region Previews
@@ -242,6 +212,30 @@ private fun RecentActivityCard_default_preview() {
                         startTime = at(today.minusDays(1), 12, 10),
                         endTime = at(today.minusDays(1), 12, 52),
                         sourceApp = "Pixel Watch",
+                    ),
+                    ExerciseSession(
+                        id = "4",
+                        title = null,
+                        category = ExerciseCategory.Running,
+                        startTime = at(today.minusDays(2), 7, 0),
+                        endTime = at(today.minusDays(2), 7, 35),
+                        sourceApp = null,
+                    ),
+                    ExerciseSession(
+                        id = "5",
+                        title = null,
+                        category = ExerciseCategory.Cycling,
+                        startTime = at(today.minusDays(3), 17, 15),
+                        endTime = at(today.minusDays(3), 18, 20),
+                        sourceApp = null,
+                    ),
+                    ExerciseSession(
+                        id = "6",
+                        title = null,
+                        category = ExerciseCategory.Other,
+                        startTime = at(today.minusDays(4), 9, 0),
+                        endTime = at(today.minusDays(4), 9, 40),
+                        sourceApp = null,
                     ),
                 ),
                 onAllClick = {},
