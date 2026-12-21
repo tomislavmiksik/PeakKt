@@ -253,7 +253,9 @@ private val highContrastDarkColorScheme = darkColorScheme(
 
 /**
  * One macro's colours: [color] for a full block and the +1 button, [container] for its tag and the
- * +½ button, [track] for an empty block.
+ * +½ button, [track] for an empty block. [soft] with [onSoft] on it fills a data tile or a selected
+ * chip: the same as [container] in light theme, a faint tint in dark so tiles don't read as solid
+ * blocks (TOM-104).
  */
 @Immutable
 data class ColorFamily(
@@ -262,6 +264,8 @@ data class ColorFamily(
     val container: Color,
     val onContainer: Color,
     val track: Color,
+    val soft: Color = container,
+    val onSoft: Color = onContainer,
 )
 
 /**
@@ -275,56 +279,144 @@ data class ExtendedColorScheme(
     val macroFat: ColorFamily,
     /** Error icon on an `inverseSurface` (snackbars): the error colour of the opposite theme. */
     val inverseError: Color,
+    /** Soft tints for data: charts, tiles and markers (TOM-104, change 0023). */
+    val data: DataColors,
+)
+
+/**
+ * Soft tinted colour families for data, muted like the Health Connect step's (AGENTS.md,
+ * 2026-12-20). [ColorFamily.color] draws lines and points, [ColorFamily.container] fills a tile
+ * or marker with [ColorFamily.onContainer] text on it, [ColorFamily.track] is the faintest wash.
+ * Never for errors: those keep the scheme's `error` colours.
+ */
+@Immutable
+data class DataColors(
+    val weight: ColorFamily,
+    val bodyFat: ColorFamily,
+    val measurements: ColorFamily,
+    val goal: ColorFamily,
+    val activity: ColorFamily,
+    val sleep: ColorFamily,
+    val heart: ColorFamily,
+    val protein: ColorFamily,
+    val carbs: ColorFamily,
+    val fat: ColorFamily,
+)
+
+private val primaryFamilyLight = ColorFamily(
+    primaryLight, onPrimaryLight, primaryContainerLight, onPrimaryContainerLight, primaryTrackLight,
+)
+private val primaryFamilyDark = ColorFamily(
+    primaryDark, onPrimaryDark, primaryContainerDark, onPrimaryContainerDark, primaryTrackDark,
+    soft = primarySoftDark, onSoft = primaryDark,
+)
+private val tertiaryFamilyLight = ColorFamily(
+    tertiaryLight, onTertiaryLight, tertiaryContainerLight, onTertiaryContainerLight, tertiaryTrackLight,
+)
+private val tertiaryFamilyDark = ColorFamily(
+    tertiaryDark, onTertiaryDark, tertiaryContainerDark, onTertiaryContainerDark, tertiaryTrackDark,
+    soft = tertiarySoftDark, onSoft = tertiaryDark,
+)
+private val roseFamilyLight = ColorFamily(
+    dataRoseLight, onDataRoseLight, dataRoseContainerLight, onDataRoseContainerLight, dataRoseTrackLight,
+)
+private val roseFamilyDark = ColorFamily(
+    dataRoseDark, onDataRoseDark, dataRoseContainerDark, onDataRoseContainerDark, dataRoseTrackDark,
+    soft = dataRoseSoftDark, onSoft = dataRoseDark,
+)
+private val lavenderFamilyLight = ColorFamily(
+    dataLavenderLight, onDataLavenderLight, dataLavenderContainerLight, onDataLavenderContainerLight,
+    dataLavenderTrackLight,
+)
+private val lavenderFamilyDark = ColorFamily(
+    dataLavenderDark, onDataLavenderDark, dataLavenderContainerDark, onDataLavenderContainerDark,
+    dataLavenderTrackDark, soft = dataLavenderSoftDark, onSoft = dataLavenderDark,
+)
+
+private val macroProteinFamilyLight = ColorFamily(
+    color = primaryLight,
+    onColor = onPrimaryLight,
+    container = primaryContainerLight,
+    onContainer = onPrimaryContainerLight,
+    track = macroProteinTrackLight,
+)
+
+private val macroCarbFamilyLight = ColorFamily(
+    color = macroCarbLight,
+    onColor = onMacroCarbLight,
+    container = macroCarbContainerLight,
+    onContainer = onMacroCarbContainerLight,
+    track = macroCarbTrackLight,
+)
+
+private val macroFatFamilyLight = ColorFamily(
+    color = macroFatLight,
+    onColor = onMacroFatLight,
+    container = macroFatContainerLight,
+    onContainer = onMacroFatContainerLight,
+    track = macroFatTrackLight,
+)
+
+private val macroProteinFamilyDark = ColorFamily(
+    color = primaryDark,
+    onColor = onPrimaryDark,
+    container = primaryContainerDark,
+    onContainer = onPrimaryContainerDark,
+    track = macroProteinTrackDark,
+)
+
+private val macroCarbFamilyDark = ColorFamily(
+    color = macroCarbDark,
+    onColor = onMacroCarbDark,
+    container = macroCarbContainerDark,
+    onContainer = onMacroCarbContainerDark,
+    track = macroCarbTrackDark,
+)
+
+private val macroFatFamilyDark = ColorFamily(
+    color = macroFatDark,
+    onColor = onMacroFatDark,
+    container = macroFatContainerDark,
+    onContainer = onMacroFatContainerDark,
+    track = macroFatTrackDark,
 )
 
 val extendedLight = ExtendedColorScheme(
-    macroProtein = ColorFamily(
-        color = primaryLight,
-        onColor = onPrimaryLight,
-        container = primaryContainerLight,
-        onContainer = onPrimaryContainerLight,
-        track = macroProteinTrackLight,
-    ),
-    macroCarb = ColorFamily(
-        color = macroCarbLight,
-        onColor = onMacroCarbLight,
-        container = macroCarbContainerLight,
-        onContainer = onMacroCarbContainerLight,
-        track = macroCarbTrackLight,
-    ),
-    macroFat = ColorFamily(
-        color = macroFatLight,
-        onColor = onMacroFatLight,
-        container = macroFatContainerLight,
-        onContainer = onMacroFatContainerLight,
-        track = macroFatTrackLight,
-    ),
+    macroProtein = macroProteinFamilyLight,
+    macroCarb = macroCarbFamilyLight,
+    macroFat = macroFatFamilyLight,
     inverseError = errorDark,
+    data = DataColors(
+        weight = primaryFamilyLight,
+        bodyFat = roseFamilyLight,
+        measurements = tertiaryFamilyLight,
+        goal = lavenderFamilyLight,
+        activity = primaryFamilyLight,
+        sleep = tertiaryFamilyLight,
+        heart = roseFamilyLight,
+        protein = macroProteinFamilyLight,
+        carbs = macroCarbFamilyLight,
+        fat = macroFatFamilyLight,
+    ),
 )
 
 val extendedDark = ExtendedColorScheme(
-    macroProtein = ColorFamily(
-        color = primaryDark,
-        onColor = onPrimaryDark,
-        container = primaryContainerDark,
-        onContainer = onPrimaryContainerDark,
-        track = macroProteinTrackDark,
-    ),
-    macroCarb = ColorFamily(
-        color = macroCarbDark,
-        onColor = onMacroCarbDark,
-        container = macroCarbContainerDark,
-        onContainer = onMacroCarbContainerDark,
-        track = macroCarbTrackDark,
-    ),
-    macroFat = ColorFamily(
-        color = macroFatDark,
-        onColor = onMacroFatDark,
-        container = macroFatContainerDark,
-        onContainer = onMacroFatContainerDark,
-        track = macroFatTrackDark,
-    ),
+    macroProtein = macroProteinFamilyDark,
+    macroCarb = macroCarbFamilyDark,
+    macroFat = macroFatFamilyDark,
     inverseError = errorLight,
+    data = DataColors(
+        weight = primaryFamilyDark,
+        bodyFat = roseFamilyDark,
+        measurements = tertiaryFamilyDark,
+        goal = lavenderFamilyDark,
+        activity = primaryFamilyDark,
+        sleep = tertiaryFamilyDark,
+        heart = roseFamilyDark,
+        protein = macroProteinFamilyDark,
+        carbs = macroCarbFamilyDark,
+        fat = macroFatFamilyDark,
+    ),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { extendedLight }

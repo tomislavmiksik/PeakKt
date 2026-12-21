@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: One weigh-in asks for more, and the ranges switch (progress, change 0023)
+# Given: a fresh install that finished onboarding with About you's 94.1 kg and Health Connect
+# denied, so Peak holds that one weigh-in
+- runFlow: ../_peak/start-on-progress-offline.yaml
+
+# When: the person opens Progress
+# Then: 3M is selected, the chart shows one point and asks for more, Change and Per week "–"
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-range-3m, checked: true }
+- assertVisible: { id: progress-range-1y, checked: false }
+- assertVisible: { id: progress-weight-chart }
+- scrollUntilVisible:
+    element: { id: progress-chart-hint }
+- assertVisible: { id: progress-chart-hint, text: "Log a few more weigh-ins to see your trend." }
+- scrollUntilVisible:
+    element: { id: progress-weight-tile-per-week-value }
+- assertVisible: { id: progress-weight-tile-change-value, text: "–" }
+- assertVisible: { id: progress-weight-tile-per-week-value, text: "–" }
+- takeScreenshot: progress-chart-one-weigh-in
+
+# And when: they tap 1Y -> 1Y selected and 3M not; the hint and 94.1 kg stay
+- scrollUntilVisible:
+    element: { id: progress-range-1y }
+    direction: UP
+- tapOn: { id: progress-range-1y }
+- assertVisible: { id: progress-range-1y, checked: true }
+- assertVisible: { id: progress-range-3m, checked: false }
+- assertVisible: { id: progress-weight-average, text: "94.1 kg" }
+- scrollUntilVisible:
+    element: { id: progress-chart-hint }
+- assertVisible: { id: progress-chart-hint }
+
+# And when: they open Home and come back -> 1Y is still selected
+- tapOn: { id: nav-home }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 10000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-range-1y, checked: true }
+- assertVisible: { id: progress-range-3m, checked: false }

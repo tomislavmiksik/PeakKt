@@ -9,6 +9,7 @@ import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitConverter
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.util.Locale
 
 /** The fields of the New measurement sheet, top to bottom. */
@@ -33,6 +34,9 @@ data class MeasurementDraft(
     /** The field the sheet focuses first: weight, or waist from Add measurements. */
     val focus: MeasurementField = MeasurementField.Weight,
     val isSaving: Boolean = false,
+    /** The day it saves to, and today, for the sheet's subtitle; null for today (change 0023). */
+    val date: LocalDate? = null,
+    val today: LocalDate? = null,
 ) {
     fun text(field: MeasurementField): String = texts[field].orEmpty()
 

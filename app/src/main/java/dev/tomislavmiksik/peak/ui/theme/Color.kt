@@ -246,3 +246,41 @@ val onMacroFatDark = Color(0xFF402D00)
 val macroFatContainerDark = Color(0xFF5C4300)
 val onMacroFatContainerDark = Color(0xFFFFDEA6)
 val macroFatTrackDark = Color(0xFF2A2214)
+
+// Data tints (TOM-104, change 0023): soft families like the Health Connect step's. Weight and
+// activity reuse primary, measurements and sleep tertiary; these two hues are new.
+val primaryTrackLight = Color(0xFFEDF5F1)
+val primaryTrackDark = Color(0xFF16231F)
+val tertiaryTrackLight = Color(0xFFEEF3F7)
+val tertiaryTrackDark = Color(0xFF172229)
+
+val dataRoseLight = Color(0xFF8E4955)
+val onDataRoseLight = Color(0xFFFFFFFF)
+val dataRoseContainerLight = Color(0xFFFFD9DE)
+val onDataRoseContainerLight = Color(0xFF72333E)
+val dataRoseTrackLight = Color(0xFFFBF1F2)
+
+val dataRoseDark = Color(0xFFFFB2BC)
+val onDataRoseDark = Color(0xFF561D28)
+val dataRoseContainerDark = Color(0xFF5C2F37)
+val onDataRoseContainerDark = Color(0xFFFFD9DE)
+val dataRoseTrackDark = Color(0xFF2C1F21)
+
+val dataLavenderLight = Color(0xFF63598F)
+val onDataLavenderLight = Color(0xFFFFFFFF)
+val dataLavenderContainerLight = Color(0xFFE7DEFF)
+val onDataLavenderContainerLight = Color(0xFF4B4176)
+val dataLavenderTrackLight = Color(0xFFF4F1FA)
+
+val dataLavenderDark = Color(0xFFCDC0FF)
+val onDataLavenderDark = Color(0xFF34295E)
+val dataLavenderContainerDark = Color(0xFF3F3A5E)
+val onDataLavenderContainerDark = Color(0xFFE7DEFF)
+val dataLavenderTrackDark = Color(0xFF1F1D2A)
+
+// Dark-theme tile fills: about 17 % of each line colour over the dark card, so tiles read as a
+// faint tint, not a solid block; the line colour is the text on them.
+val primarySoftDark = Color(0xFF1E322B)
+val tertiarySoftDark = Color(0xFF1E2D36)
+val dataRoseSoftDark = Color(0xFF35242A)
+val dataLavenderSoftDark = Color(0xFF2A2740)

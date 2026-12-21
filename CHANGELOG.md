@@ -56,6 +56,11 @@ numbers by hand.
 
 ### Changed
 
+- Progress is redesigned: a weight chart with your daily weigh-ins, the 7-day average and
+  your goal over 1M, 3M, 1Y, All or days you pick, tap the chart to read a day, soft tinted
+  tiles for change, per week, to goal and body fat, and a chart under each body measurement.
+  Step back through days or pick one in a calendar to see Progress as it was then and log
+  weight or measurements for that day (TOM-104)
 - Daily calories are more realistic: activity now describes your day outside training
   (Mostly sitting, On my feet, Physical work) and training is no longer added, the lowest
   suggestion is 1,200 kcal a day, you can lose or gain 0.25 to 1 kg a week, and you can type

@@ -56,6 +56,10 @@ tags: [progress]
 - runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
 - back
 - tapOn: { id: nav-progress }
+# Progress keeps its scroll position; the headline is at the top (change 0023's taller card).
+- scrollUntilVisible:
+    element: { id: progress-weight-average }
+    direction: UP
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000

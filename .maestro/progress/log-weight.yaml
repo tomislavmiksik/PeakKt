@@ -51,10 +51,13 @@ tags: [progress]
     timeout: 10000
 - assertNotVisible: { id: measurement-sheet }
 - assertVisible: { id: progress-weight-average, text: "94.2 kg" }
+- assertNotVisible: { id: progress-weight-source }
+# The goal is the chart legend's "Goal 90.0 kg" and the tiles sit under the chart (change 0023).
+- scrollUntilVisible:
+    element: { id: progress-weight-chip-body-fat-value }
+- assertVisible: { id: progress-weight-goal, containsDescendants: [ { text: "Goal 90.0 kg" } ] }
 - assertVisible: { id: progress-weight-chip-goal-value, text: "4.2 kg" }
 - assertVisible: { id: progress-weight-chip-body-fat-value, text: "21.8 %" }
-- assertVisible: { id: progress-weight-goal, text: "goal 90.0 kg" }
-- assertNotVisible: { id: progress-weight-source }
 - takeScreenshot: progress-weight-logged
 
 # And: Home's weight card, which opens Progress

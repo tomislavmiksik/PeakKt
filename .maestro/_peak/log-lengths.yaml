@@ -1,0 +1,36 @@
+# On Progress: opens New measurement and types waist ${WAIST}, chest ${CHEST} and arms ${ARMS}
+# (an empty value leaves the field empty), taps Save and waits for the sheet to close.
+# Usage: - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
+appId: ${APP_ID}
+tags: [helper]
+---
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-waist }
+- tapOn: { id: measurement-waist }
+- inputText: ${WAIST}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-chest }
+- tapOn: { id: measurement-chest }
+- inputText: ${CHEST}
+- hideKeyboard
+- runFlow:
+    when:
+      true: ${ARMS != ""}
+    commands:
+      - scrollUntilVisible:
+          element: { id: measurement-arm }
+      - tapOn: { id: measurement-arm }
+      - inputText: ${ARMS}
+      - hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- tapOn: { id: measurement-save }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000

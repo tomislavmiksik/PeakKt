@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Picking a day in the calendar (shared-ui, change 0023)
+# Given: Progress with a weigh-in today (About you's 94.1 kg) and none yesterday
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runScript: ../_peak/dates.js
+
+# When: the person taps the date
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+# Then: the current month, today logged and chosen, tomorrow not pickable
+- assertVisible: { id: calendar-next, enabled: false }
+- assertVisible: { id: "calendar-day-${output.today}", checked: true }
+- runFlow:
+    when:
+      true: ${output.tomorrow != null}
+    commands:
+      - assertVisible: { id: "calendar-day-${output.tomorrow}", enabled: false }
+- takeScreenshot: progress-calendar
+
+# And when: they tap yesterday -> the dialog closes and the date reads "Yesterday"
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.yesterday}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
+# Nothing was logged yesterday: no weigh-in up to that day
+- assertVisible: { id: progress-weight-log }

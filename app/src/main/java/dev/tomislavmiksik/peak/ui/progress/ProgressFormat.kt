@@ -65,3 +65,17 @@ internal fun lengthName(type: MeasurementType): String = stringResource(
         else -> R.string.progress_thighs
     },
 )
+
+/** A weight already in [unit]: "94.1 kg". */
+@Composable
+internal fun shownWeightText(value: Double, unit: WeightUnit): String = stringResource(
+    if (unit == WeightUnit.KG) R.string.unit_weight_kg else R.string.unit_weight_lb,
+    ProgressFormat.decimal(value),
+)
+
+/** A change already in [unit], with its sign: "−3.2 kg". */
+@Composable
+internal fun signedShownWeightText(value: Double, unit: WeightUnit): String = stringResource(
+    if (unit == WeightUnit.KG) R.string.unit_weight_kg else R.string.unit_weight_lb,
+    ProgressFormat.signed(value),
+)

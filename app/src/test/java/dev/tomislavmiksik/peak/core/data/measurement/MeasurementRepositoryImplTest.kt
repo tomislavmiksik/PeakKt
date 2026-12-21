@@ -57,6 +57,40 @@ class MeasurementRepositoryImplTest {
     }
 
     @Test
+    fun `saving for an earlier day files it on that day at the current time of day (change 0023)`() = runTest {
+        val repository = repository()
+        val yesterday = today.minusDays(1)
+
+        val result = repository.saveOn(yesterday, mapOf(MeasurementType.WEIGHT to 94.6))
+
+        val entry = weights.single()
+        assertEquals(yesterday, entry.date)
+        assertEquals(Instant.parse("2026-12-18T08:00:00Z"), entry.timestamp)
+        assertEquals(clock.now, entry.createdAt)
+        assertEquals(yesterday, result.undo.date)
+        assertEquals(Instant.parse("2026-12-18T08:00:00Z"), healthConnect.records.single().time)
+    }
+
+    @Test
+    fun `saving for an earlier day replaces only that day's entry`() = runTest {
+        val repository = repository()
+        repository.saveToday(mapOf(MeasurementType.WEIGHT to 94.1))
+
+        repository.saveOn(today.minusDays(1), mapOf(MeasurementType.WEIGHT to 94.6))
+        repository.saveOn(today.minusDays(1), mapOf(MeasurementType.WEIGHT to 94.4))
+
+        assertEquals(
+            mapOf(today to 94.1f, today.minusDays(1) to 94.4f),
+            weights.associate { it.date to it.value },
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `saving for a future day is refused`() = runTest {
+        repository().saveOn(today.plusDays(1), mapOf(MeasurementType.WEIGHT to 94.0))
+    }
+
+    @Test
     fun `without write access the entry stays in Peak, refused only when connected`() = runTest {
         val repository = repository()
         healthConnect.access = BodyAccess(read = setOf(MeasurementType.WEIGHT))

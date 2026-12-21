@@ -51,6 +51,14 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-20: Data gets soft tints, still muted: each kind of data (weight, body fat,
+  measurements, goal and others) has a colour family in `PeakTheme`'s `DataColors`
+  (`ui/theme/Theme.kt`), the same kind of tones as the Health Connect step of onboarding.
+  Lines and points use the family's colour, tiles and selected chips its `soft` fill with
+  `onSoft` text: the container in light theme, a faint tint in dark so tiles don't read as
+  solid blocks. This refines the 2026-12-10 decision below, which still holds for notices,
+  warnings and errors. (Tomislav, TOM-104.)
+
 - 2026-12-19: Change 0018 (Calorie engine and goal onboarding) carries TOM-121 with TOM-122
   (About you), TOM-123 (Your goal) and TOM-124 (calculator from the goal) in one change and
   one PR, because the engine has no use without the screens and the screens need its numbers.

@@ -15,4 +15,10 @@
     <dimen name="home_trail_dots_width">2dp</dimen>
     <dimen name="home_trail_marker_radius">7dp</dimen>
     <dimen name="home_trail_marker_stroke">3dp</dimen>
+
+    <!-- Progress: the weight chart and the measurement chart (change 0023) -->
+    <dimen name="progress_chart_trend_width">3dp</dimen>
+    <dimen name="progress_chart_point_radius">3dp</dimen>
+    <dimen name="progress_chart_selected_radius">6dp</dimen>
+    <dimen name="progress_measurement_line_width">2dp</dimen>
 </resources>

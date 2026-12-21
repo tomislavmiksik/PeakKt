@@ -20,8 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -36,8 +39,10 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
+import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
@@ -125,10 +130,13 @@ private fun ProgressContent(
 ) {
     val listState = rememberLazyListState()
     val fabExpanded by remember {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        }
     }
     val newMeasurement = stringResource(R.string.progress_new_measurement)
     val loaded = !state.isLoading && !state.isError && !state.isFirstDay
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -149,6 +157,16 @@ private fun ProgressContent(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             ScreenHeader(title = stringResource(R.string.progress_title))
+            if (loaded) {
+                DateSwitcher(
+                    date = state.date,
+                    today = state.today,
+                    onDateChange = { onAction(ProgressAction.SelectDate(it)) },
+                    onOpenCalendar = { calendarOpen = true },
+                    tag = "progress",
+                    modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
+                )
+            }
             PeakPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { onAction(ProgressAction.Refresh) },
@@ -181,6 +199,22 @@ private fun ProgressContent(
         }
     }
     state.draft?.let { NewMeasurementSheet(it, healthConnect = state.isConnected, onAction = onAction) }
+    if (calendarOpen && loaded) {
+        MonthCalendarDialog(
+            selected = state.date,
+            today = state.today,
+            loggedDays = state.loggedDays,
+            onSelect = {
+                calendarOpen = false
+                onAction(ProgressAction.SelectDate(it))
+            },
+            onDismiss = { calendarOpen = false },
+            onSelectRange = { start, end ->
+                calendarOpen = false
+                onAction(ProgressAction.SelectCustomRange(start, end))
+            },
+        )
+    }
 }
 
 @Composable
@@ -201,8 +235,11 @@ private fun ProgressList(
         item(key = "weight") {
             WeightProgressCard(
                 weight = data.weight,
+                chart = state.chart,
                 unit = state.units.weight,
+                today = state.today,
                 fromHealthConnect = state.isConnected,
+                onSelectRange = { onAction(ProgressAction.SelectRange(it)) },
                 onLogWeight = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
                 modifier = horizontal,
             )
@@ -228,20 +265,38 @@ private fun previewEntry(daysAgo: Long, type: MeasurementType, value: Float) = M
     value = value,
 )
 
-private val previewMeasurements = (0L..55L step 3).map { previewEntry(it, MeasurementType.WEIGHT, 94.1f + it / 15f) } +
+private val previewNoise = listOf(0.4f, -0.3f, 0.1f, 0.6f, -0.5f, 0.2f, -0.1f)
+
+private val previewMeasurements = (0L..92L).filter { it % 7 != 3L && it % 11 != 5L }
+    .map { previewEntry(it, MeasurementType.WEIGHT, 94.0f + it * 0.039f + previewNoise[(it % 7).toInt()]) } +
     listOf(
         previewEntry(0, MeasurementType.BODY_FAT, 21.8f),
-        previewEntry(14, MeasurementType.WAIST, 97f),
+        previewEntry(42, MeasurementType.WAIST, 99f),
+        previewEntry(28, MeasurementType.WAIST, 97.5f),
+        previewEntry(14, MeasurementType.WAIST, 95.5f),
         previewEntry(0, MeasurementType.WAIST, 94f),
+        previewEntry(28, MeasurementType.CHEST, 109.5f),
+        previewEntry(14, MeasurementType.CHEST, 109f),
         previewEntry(0, MeasurementType.CHEST, 108f),
+        previewEntry(28, MeasurementType.ARMS, 37f),
+        previewEntry(0, MeasurementType.ARMS, 37.5f),
     )
 
 private val previewLoaded = ProgressState(
     today = previewToday,
     isLoading = false,
-    data = buildProgress(previewMeasurements, previewToday, goalKg = 90.0),
+    data = buildProgress(previewMeasurements, previewToday, goalKg = 92.0),
     isConnected = true,
-)
+    loggedDays = previewMeasurements.mapTo(HashSet()) { it.date },
+).withChart()
+
+/** Ten days back: everything as of that day. */
+private val previewEarlierDay = previewToday.minusDays(10).let { day ->
+    previewLoaded.copy(
+        date = day,
+        data = buildProgress(previewMeasurements.filter { it.date <= day }, day, goalKg = 92.0),
+    ).withChart()
+}
 
 @PreviewLightDark
 @PreviewFontScale
@@ -253,10 +308,18 @@ private fun ProgressLoadedPreview() = PeakPreview { ProgressContent(previewLoade
 @Composable
 private fun ProgressFirstDayPreview() = PeakPreview {
     ProgressContent(
-        ProgressState(today = previewToday, isLoading = false, data = buildProgress(emptyList(), previewToday, null)),
+        ProgressState(
+            today = previewToday,
+            isLoading = false,
+            data = buildProgress(emptyList(), previewToday, null),
+        ),
         onAction = {},
     )
 }
+
+@PreviewLightDark
+@Composable
+private fun ProgressEarlierDayPreview() = PeakPreview { ProgressContent(previewEarlierDay, onAction = {}) }
 
 @PreviewLightDark
 @Composable
