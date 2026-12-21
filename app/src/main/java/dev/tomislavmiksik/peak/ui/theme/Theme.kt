@@ -363,6 +363,8 @@ private val macroProteinFamilyDark = ColorFamily(
     container = primaryContainerDark,
     onContainer = onPrimaryContainerDark,
     track = macroProteinTrackDark,
+    soft = primarySoftDark,
+    onSoft = primaryDark,
 )
 
 private val macroCarbFamilyDark = ColorFamily(
@@ -371,6 +373,8 @@ private val macroCarbFamilyDark = ColorFamily(
     container = macroCarbContainerDark,
     onContainer = onMacroCarbContainerDark,
     track = macroCarbTrackDark,
+    soft = macroCarbSoftDark,
+    onSoft = macroCarbDark,
 )
 
 private val macroFatFamilyDark = ColorFamily(
@@ -379,6 +383,8 @@ private val macroFatFamilyDark = ColorFamily(
     container = macroFatContainerDark,
     onContainer = onMacroFatContainerDark,
     track = macroFatTrackDark,
+    soft = macroFatSoftDark,
+    onSoft = macroFatDark,
 )
 
 val extendedLight = ExtendedColorScheme(
