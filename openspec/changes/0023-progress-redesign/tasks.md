@@ -18,7 +18,7 @@
       `SelectDate`, `SelectCustomRange`; data built as of `date`; New measurement saves to `date`;
       `loggedDays`; tests in `ProgressViewModelTest` and `ProgressModelsTest`
 - [x] 1.5 `WeightChartModel.build(..., customStart)` and `isCustom`, with tests
-- [ ] 1.4 Update AGENTS.md's 2026-12-10 colour decision (dated 2026-12-20, Tomislav)
+- [x] 1.4 Update AGENTS.md's 2026-12-10 colour decision (dated 2026-12-20, Tomislav)
 
 ## 2. Screens
 
