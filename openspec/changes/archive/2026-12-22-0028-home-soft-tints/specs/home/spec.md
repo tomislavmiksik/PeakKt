@@ -1,0 +1,83 @@
+# Spec delta: home
+
+## ADDED Requirements
+
+### Requirement: Today tile badges
+
+Each Today tile on Home SHALL show its icon in a circle badge filled with its data family's soft
+tint, the icon in that family's text colour: Sleep the sleep family, Heart rate the heart family,
+Burned and Active the activity family. No tile SHALL use the error colours.
+
+#### Scenario: Today tiles show soft circle badges
+
+- **GIVEN** Home with today's data: 7 h 12 min of sleep, a heart rate of 58 bpm, 2,140 kcal
+  burned and 54 active minutes (the tiles' preview data)
+- **WHEN** Home is shown in light theme and in dark theme
+- **THEN** Sleep's icon sits in a circle in the sleep tint, Heart rate's in a circle in the
+  rose heart tint, and Burned's and Active's in circles in the activity tint, each icon in its
+  family's text colour
+- **AND** in dark theme each badge is a faint tint, not a solid block, and nothing on the tiles
+  uses the error red
+- **VERIFY** manual (Maestro can't read colours; checked on the light and dark preview renders
+  in `.agents/runs/0028-home-soft-tints/` and on the device); text contrast on every tint by
+  `DataColorsTest`
+
+#### Scenario: Today tiles without data keep their badges
+
+- **GIVEN** Home with no data for today (no sleep, no heart rate, no calories, no workouts)
+- **WHEN** Home is shown
+- **THEN** each tile still shows its tinted circle badge with "—" and its empty line, as in the
+  scenario above
+- **VERIFY** manual (checked on the no-data preview render in light and dark)
+
+### Requirement: Weight and activity badges
+
+Home's Weight card SHALL show its icon in a circle in the weight family's soft tint, and each
+Recent activity row SHALL show its category icon in a circle: the activity family's soft tint for
+strength, walking, running and cycling, the heart family's for cardio, and a neutral surface for
+Other.
+
+#### Scenario: Weight card badge is a weight tinted circle
+
+- **GIVEN** a weekly average weight of 94.1 kg, 0.7 % down, and also no weigh-ins this week
+- **WHEN** Home is shown in light theme and in dark theme
+- **THEN** the Weight card's scale icon sits in a circle (not a rounded square) in the weight
+  tint, a faint tint in dark theme, with or without a weight
+- **VERIFY** manual (checked on the Weight card's preview renders in light and dark, and on the
+  device)
+
+#### Scenario: Recent activity badges follow the category
+
+- **GIVEN** recent sessions of each category: strength "Push A", cardio, walking, running,
+  cycling and other
+- **WHEN** Home's Recent activity card is shown in light theme and in dark theme
+- **THEN** each row's icon sits in a circle; strength, walking, running and cycling in the
+  activity tint, cardio in the rose heart tint, other in the neutral surface with a grey icon
+- **VERIFY** unit test `ActivityTintTest` (each category's tint); manual for the circles and the
+  look in light and dark (preview renders)
+
+### Requirement: Climb chip and week bars use the activity tint
+
+Home's Climb card SHALL show the percentage of the step goal in a pill filled with the activity
+family's soft tint. The Week chart SHALL draw days under the step goal in the activity soft tint,
+days that reached it in the activity colour, and future and empty days in a neutral surface.
+
+#### Scenario: Climb chip is an activity tinted pill
+
+- **GIVEN** 6,240 steps today with a goal of 10,000
+- **WHEN** Home is shown in light theme and in dark theme
+- **THEN** "62%" sits in a fully rounded pill in the activity tint with the activity text colour,
+  a faint tint in dark theme
+- **VERIFY** manual (checked on the Climb card's preview renders in light and dark, and on the
+  device)
+
+#### Scenario: Week bars under the goal are soft, reached days full
+
+- **GIVEN** a week with a goal of 10,000 steps: Monday 12,400, Tuesday 6,100, Wednesday 0, and
+  today Thursday 4,200, Friday to Sunday still to come
+- **WHEN** Home's Week chart is shown in light theme and in dark theme
+- **THEN** Monday's bar is the full activity colour; Tuesday's and today's bars are the activity
+  soft tint, a faint tint in dark theme instead of a solid green; Wednesday and Friday to Sunday
+  are short neutral stubs
+- **VERIFY** unit test `ActivityTintTest` (each day's bar colour); manual for the look in light
+  and dark (preview renders)

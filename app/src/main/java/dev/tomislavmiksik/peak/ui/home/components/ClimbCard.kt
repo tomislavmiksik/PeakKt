@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -171,10 +172,12 @@ private fun ClimbProgress(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val tint = PeakTheme.extendedColors.data.activity
+            // A pill in the activity tint (TOM-146).
             Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = CircleShape,
+                color = tint.soft,
+                contentColor = tint.onSoft,
             ) {
                 Text(
                     text = stringResource(R.string.home_climb_percent, percent),

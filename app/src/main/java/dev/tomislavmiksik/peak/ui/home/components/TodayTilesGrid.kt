@@ -1,9 +1,11 @@
 package dev.tomislavmiksik.peak.ui.home.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -16,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,8 +32,10 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
+import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
+import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -44,6 +47,7 @@ fun TodayTilesGrid(
     modifier: Modifier = Modifier,
 ) {
     val noValue = stringResource(R.string.home_tile_no_value)
+    val data = PeakTheme.extendedColors.data
     val gap = PeakSpacing.md
     val description = stringResource(R.string.home_tiles_description)
     Column(
@@ -55,7 +59,7 @@ fun TodayTilesGrid(
             TodayTile(
                 label = stringResource(R.string.home_tile_sleep),
                 icon = Icons.Outlined.Bedtime,
-                tint = MaterialTheme.colorScheme.tertiary,
+                family = data.sleep,
                 value = if (hasSleep) {
                     stringResource(
                         R.string.home_tile_sleep_value,
@@ -78,7 +82,7 @@ fun TodayTilesGrid(
             TodayTile(
                 label = stringResource(R.string.home_tile_heart_rate),
                 icon = Icons.Outlined.FavoriteBorder,
-                tint = MaterialTheme.colorScheme.error,
+                family = data.heart,
                 value = if (hasHeartRate) tiles.heartRate.toString() else noValue,
                 unit = stringResource(R.string.home_tile_bpm),
                 supporting = stringResource(
@@ -93,7 +97,7 @@ fun TodayTilesGrid(
             TodayTile(
                 label = stringResource(R.string.home_tile_burned),
                 icon = Icons.Outlined.LocalFireDepartment,
-                tint = MaterialTheme.colorScheme.secondary,
+                family = data.activity,
                 value = if (hasTotal) tiles.totalCalories.formatCount() else noValue,
                 unit = stringResource(R.string.home_tile_kcal),
                 // Active calories can exist without a total (not granted, or no records).
@@ -108,7 +112,7 @@ fun TodayTilesGrid(
             TodayTile(
                 label = stringResource(R.string.home_tile_active),
                 icon = Icons.Outlined.FitnessCenter,
-                tint = MaterialTheme.colorScheme.primary,
+                family = data.activity,
                 value = tiles.activeMinutes.toString(),
                 unit = stringResource(R.string.home_tile_min),
                 supporting = if (tiles.workouts > 0) {
@@ -127,7 +131,7 @@ fun TodayTilesGrid(
 private fun TodayTile(
     label: String,
     icon: ImageVector,
-    tint: Color,
+    family: ColorFamily,
     value: String,
     unit: String?,
     supporting: String,
@@ -145,12 +149,25 @@ private fun TodayTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.iconSizedTo(MaterialTheme.typography.bodyMedium),
-            )
+            // A soft circle badge in the data's tint (TOM-146), sized by the icon and its padding.
+            Surface(
+                shape = CircleShape,
+                color = family.soft,
+                contentColor = family.onSoft,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .squareToContent()
+                        .padding(PeakSpacing.xs),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.iconSizedTo(MaterialTheme.typography.bodyMedium),
+                    )
+                }
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
@@ -209,6 +226,7 @@ private fun TodayTilesGrid_default_preview() {
 }
 
 @Preview(widthDp = 390)
+@PreviewLightDark
 @Composable
 private fun TodayTilesGrid_noData_preview() {
     PeakTheme {

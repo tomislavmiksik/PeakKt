@@ -56,6 +56,9 @@ numbers by hand.
 
 ### Changed
 
+- Home matches Progress's soft colours: the Today tiles, Weight card and recent activities
+  have round tinted icon badges, the step percentage sits in a soft pill, the week's bars
+  under your goal are a soft tint, and heart rate is rose instead of the error red (TOM-146)
 - Dark theme: protein, carbs and fat get faint tints like the other data colours, ready for
   Nutrition and My regimen (TOM-145)
 - Progress is redesigned: a weight chart with your daily weigh-ins, the 7-day average and

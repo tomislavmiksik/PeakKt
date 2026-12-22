@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.MonitorWeight
@@ -53,12 +54,13 @@ fun WeightCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
         ) {
+            val tint = PeakTheme.extendedColors.data.weight
             Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = CircleShape,
+                color = tint.soft,
+                contentColor = tint.onSoft,
             ) {
-                // 24 dp icon and 10 dp around it: 44 dp, square.
+                // 24 dp icon and 10 dp around it: a 44 dp circle.
                 Box(
                     modifier = Modifier
                         .squareToContent()
@@ -167,6 +169,7 @@ private fun WeightCard_pounds_preview() {
 }
 
 @Preview(widthDp = 390)
+@PreviewLightDark
 @Composable
 private fun WeightCard_empty_preview() {
     PeakTheme {

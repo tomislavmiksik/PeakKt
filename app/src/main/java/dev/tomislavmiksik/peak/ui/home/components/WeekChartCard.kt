@@ -101,6 +101,8 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
     // The goal line sits at the top of the bar area unless a day went past it.
     val scaleMax = maxOf(goal, days.maxOfOrNull { it.steps } ?: 0L).coerceAtLeast(1L)
     val outline = MaterialTheme.colorScheme.outline
+    // Under the goal the activity tint's soft fill, at the goal its colour (TOM-146).
+    val activity = PeakTheme.extendedColors.data.activity
     val dash = dimensionResource(R.dimen.home_chart_dash)
     val lineWidth = dimensionResource(R.dimen.border_width_sm)
     val goalLabelGap = PeakSpacing.xxs
@@ -166,11 +168,10 @@ private fun WeekBars(days: List<DaySteps>, goal: Long) {
                                 .heightIn(min = minBar)
                                 .fillMaxHeight(barShare)
                                 .background(
-                                    color = when {
-                                        day.isFuture || day.steps == 0L ->
-                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                        day.steps >= goal -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.primaryContainer
+                                    color = when (day.barTone(goal)) {
+                                        WeekBarTone.Neutral -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        WeekBarTone.Soft -> activity.soft
+                                        WeekBarTone.Full -> activity.color
                                     },
                                     shape = MaterialTheme.shapes.small,
                                 ),
@@ -219,6 +220,29 @@ private fun WeekChartCard_preview() {
         today.minusDays(1) to 11_200L,
         today to 6_880L,
     ) + (1L..7L).associate { today.minusDays(1 + it) to 8_400L }
+    PeakTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WeekChartCard(
+                week = buildWeekSteps(steps, today),
+                goal = 10_000,
+                onClick = {},
+                modifier = Modifier.padding(PeakSpacing.lg),
+            )
+        }
+    }
+}
+
+/** Every kind of bar: reached the goal, under it, no steps, and days still to come. */
+@Preview(widthDp = 390)
+@PreviewLightDark
+@Composable
+private fun WeekChartCard_mixed_preview() {
+    val today = LocalDate.of(2026, 12, 17) // Thursday
+    val steps = mapOf(
+        today.minusDays(3) to 12_400L,
+        today.minusDays(2) to 6_100L,
+        today to 4_200L,
+    )
     PeakTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             WeekChartCard(
