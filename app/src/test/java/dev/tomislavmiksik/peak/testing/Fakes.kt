@@ -155,6 +155,21 @@ class FakeMeasurementRepository : MeasurementRepository {
         syncCalls++
         if (failSync) throw java.io.IOException("Health Connect unreachable")
     }
+
+    val imported = mutableListOf<dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan>()
+    var importResult: HealthConnectWrite = HealthConnectWrite.NotNeeded
+    var failImport = false
+
+    override suspend fun measurementsBetween(from: LocalDate, to: LocalDate) =
+        stored.value.filter { it.date in from..to }
+
+    override suspend fun importHevy(
+        plan: dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan,
+    ): dev.tomislavmiksik.peak.core.domain.model.HevyImportResult {
+        if (failImport) throw android.database.sqlite.SQLiteException("disk full")
+        imported += plan
+        return dev.tomislavmiksik.peak.core.domain.model.HevyImportResult(importResult)
+    }
 }
 
 /** Regimen kept in memory; set [failSaves] to make saving throw as a broken database would. */

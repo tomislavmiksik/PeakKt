@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.core.data.measurement
 
 import android.util.Log
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
@@ -10,6 +11,9 @@ import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
 import dev.tomislavmiksik.peak.core.domain.model.HEALTH_CONNECT_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
+import dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan
+import dev.tomislavmiksik.peak.core.domain.model.HevyImportResult
+import dev.tomislavmiksik.peak.core.domain.model.ImportAction
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
@@ -46,6 +50,7 @@ class MeasurementRepositoryImpl @Inject constructor(
     private val preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val transactor: Transactor,
 ) : MeasurementRepository {
 
     private val mutex = Mutex()
@@ -165,6 +170,39 @@ class MeasurementRepositoryImpl @Inject constructor(
             measurementDao.updateHealthConnectId(entry.id, id)
         }
         return true
+    }
+    //endregion
+
+    //region Import (TOM-150)
+    override suspend fun measurementsBetween(from: LocalDate, to: LocalDate): List<Measurement> =
+        withContext(ioDispatcher) { measurementDao.getBetween(from, to) }
+
+    override suspend fun importHevy(plan: HevyImportPlan): HevyImportResult = withContext(ioDispatcher) {
+        mutex.withLock {
+            val saved = transactor.transaction {
+                plan.actions.map { action ->
+                    when (action) {
+                        is ImportAction.Insert ->
+                            action.measurement.copy(id = measurementDao.insert(action.measurement))
+                        is ImportAction.Update -> action.measurement.also { measurementDao.update(it) }
+                    }
+                }
+            }
+            // Peak's own weight and body fat, new or overwritten: these go to Health Connect.
+            val toPush = saved.filter { it.sourceApp == null && it.type in HEALTH_CONNECT_TYPES }.map { it.id }.toSet()
+            if (toPush.isEmpty()) return@withLock HevyImportResult(HealthConnectWrite.NotNeeded)
+            val access = accessOrNone()
+            if (access.write.isNotEmpty()) {
+                measurementDao.getUnlinked(access.write.toList()).forEach { push(it) }
+            }
+            val left = measurementDao.getUnlinked(HEALTH_CONNECT_TYPES.toList()).count { it.id in toPush }
+            val result = when {
+                left == 0 -> HealthConnectWrite.Written
+                access.isConnected -> HealthConnectWrite.Refused
+                else -> HealthConnectWrite.NotNeeded
+            }
+            HevyImportResult(result)
+        }
     }
     //endregion
 

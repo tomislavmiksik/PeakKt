@@ -1,9 +1,13 @@
 package dev.tomislavmiksik.peak.core.data.measurement
 
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.importexport.HevyImportPlanner
+import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
+import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
+import dev.tomislavmiksik.peak.core.domain.model.HEVY_SOURCE
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementDao
@@ -35,6 +39,9 @@ class MeasurementRepositoryImplTest {
         preferences,
         clock,
         StandardTestDispatcher(testScheduler),
+        object : Transactor {
+            override suspend fun <T> transaction(block: suspend () -> T): T = block()
+        },
     )
 
     private val weights get() = dao.rows.value.filter { it.type == MeasurementType.WEIGHT }
@@ -282,4 +289,100 @@ class MeasurementRepositoryImplTest {
         healthConnect.failReads = true
         repository().sync()
     }
+
+    //region Hevy import (TOM-150)
+    private suspend fun importFile(
+        repository: MeasurementRepositoryImpl,
+        values: Map<LocalDate, Map<MeasurementType, Double>>,
+        choice: ExistingChoice,
+        toHealthConnect: Boolean,
+    ) = repository.importHevy(
+        HevyImportPlanner.plan(
+            values.toSortedMap(),
+            repository.measurementsBetween(values.keys.min(), values.keys.max()),
+            choice,
+            toHealthConnect,
+            clock.zone,
+            clock.instant(),
+        ),
+    )
+
+    private val hevyDays = mapOf(
+        today.minusDays(2) to mapOf(MeasurementType.WEIGHT to 91.0, MeasurementType.WAIST to 88.0),
+        today.minusDays(1) to mapOf(MeasurementType.WEIGHT to 90.5, MeasurementType.BODY_FAT to 18.0),
+    )
+
+    @Test
+    fun `importing the same file twice with Overwrite leaves one entry per day and value`() = runTest {
+        val repository = repository()
+        healthConnect.access = BodyAccess.NONE
+
+        importFile(repository, hevyDays, ExistingChoice.OVERWRITE, toHealthConnect = false)
+        importFile(repository, hevyDays, ExistingChoice.OVERWRITE, toHealthConnect = false)
+        importFile(repository, hevyDays, ExistingChoice.OVERWRITE, toHealthConnect = true)
+
+        assertEquals(4, dao.rows.value.size)
+        assertEquals(
+            dao.rows.value.map { it.date to it.type }.toSet().size,
+            dao.rows.value.size,
+        )
+        assertTrue(dao.rows.value.all { it.sourceApp == HEVY_SOURCE })
+    }
+
+    @Test
+    fun `with Health Connect on, imported weight and body fat are written there as Peak's`() = runTest {
+        val repository = repository()
+
+        val result = importFile(repository, hevyDays, ExistingChoice.KEEP_PEAK, toHealthConnect = true)
+
+        assertEquals(HealthConnectWrite.Written, result.healthConnect)
+        val written = healthConnect.records.filter { it.type == MeasurementType.WEIGHT }.map { it.value }
+        assertEquals(listOf(90.5, 91.0), written.sorted())
+        assertEquals(1, healthConnect.records.count { it.type == MeasurementType.BODY_FAT })
+        assertTrue(dao.rows.value.all { it.sourceApp == null })
+        assertTrue(dao.rows.value.filter { it.type == MeasurementType.WEIGHT }.all { it.healthConnectId != null })
+        // A second import with Overwrite replaces the records instead of adding more.
+        importFile(repository, hevyDays, ExistingChoice.OVERWRITE, toHealthConnect = true)
+        assertEquals(3, healthConnect.records.size)
+    }
+
+    @Test
+    fun `with Health Connect off, imports stay in Peak and the sync leaves them`() = runTest {
+        val repository = repository()
+
+        val result = importFile(repository, hevyDays, ExistingChoice.KEEP_PEAK, toHealthConnect = false)
+        repository.sync()
+
+        assertEquals(HealthConnectWrite.NotNeeded, result.healthConnect)
+        assertTrue(healthConnect.records.isEmpty())
+        assertEquals(4, dao.rows.value.size)
+    }
+
+    @Test
+    fun `a refused write keeps the import in Peak, for the next sync`() = runTest {
+        val repository = repository()
+        healthConnect.failWrites = true
+
+        val result = importFile(repository, hevyDays, ExistingChoice.KEEP_PEAK, toHealthConnect = true)
+
+        assertEquals(HealthConnectWrite.Refused, result.healthConnect)
+        assertEquals(4, dao.rows.value.size)
+    }
+
+    @Test
+    fun `overwriting Peak's own entry with the switch off still updates Health Connect`() = runTest {
+        val repository = repository()
+        repository.saveOn(today.minusDays(1), mapOf(MeasurementType.WEIGHT to 92.0))
+
+        importFile(repository, hevyDays, ExistingChoice.OVERWRITE, toHealthConnect = false)
+        repository.sync()
+
+        val own = weights.single { it.date == today.minusDays(1) }
+        assertEquals(90.5f, own.value)
+        assertNull(own.sourceApp)
+        assertEquals(1, weights.count { it.date == today.minusDays(1) })
+        assertTrue(90.5 in healthConnect.records.map { it.value })
+        assertTrue(92.0 !in healthConnect.records.map { it.value })
+    }
+    //endregion
 }

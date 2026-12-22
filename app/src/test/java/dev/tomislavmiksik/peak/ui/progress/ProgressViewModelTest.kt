@@ -90,6 +90,24 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `a range request from the Hevy import opens the All range once (TOM-150)`() = runTest {
+        measurements.weights = listOf(
+            entry(MeasurementType.WEIGHT, 94.2f),
+            entry(MeasurementType.WEIGHT, 97.4f, daysAgo = 200),
+        )
+        val requests = ProgressRangeRequests()
+        val viewModel = ProgressViewModel(measurements, healthConnect, user, clock, requests)
+        advanceUntilIdle()
+
+        requests.request(ChartRange.ALL)
+        advanceUntilIdle()
+
+        assertEquals(ChartRange.ALL, viewModel.stateFlow.value.range)
+        assertEquals(2, viewModel.stateFlow.value.chart!!.points.size)
+        assertNull(requests.range.value)
+    }
+
+    @Test
     fun `picking a range rebuilds the chart for it`() = runTest {
         measurements.weights = listOf(
             entry(MeasurementType.WEIGHT, 94.2f),
