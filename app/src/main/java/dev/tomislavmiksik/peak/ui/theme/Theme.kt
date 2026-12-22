@@ -279,6 +279,12 @@ data class ExtendedColorScheme(
     val macroFat: ColorFamily,
     /** Error icon on an `inverseSurface` (snackbars): the error colour of the opposite theme. */
     val inverseError: Color,
+    /**
+     * Fill of an error box, with [onErrorSoft] text: the error container in light theme, a faint
+     * warm tint with the error colour as text in dark (TOM-148). Kept apart from [data].
+     */
+    val errorSoft: Color,
+    val onErrorSoft: Color,
     /** Soft tints for data: charts, tiles and markers (TOM-104, change 0023). */
     val data: DataColors,
 )
@@ -392,6 +398,8 @@ val extendedLight = ExtendedColorScheme(
     macroCarb = macroCarbFamilyLight,
     macroFat = macroFatFamilyLight,
     inverseError = errorDark,
+    errorSoft = errorContainerLight,
+    onErrorSoft = onErrorContainerLight,
     data = DataColors(
         weight = primaryFamilyLight,
         bodyFat = roseFamilyLight,
@@ -411,6 +419,8 @@ val extendedDark = ExtendedColorScheme(
     macroCarb = macroCarbFamilyDark,
     macroFat = macroFatFamilyDark,
     inverseError = errorLight,
+    errorSoft = errorSoftDark,
+    onErrorSoft = errorDark,
     data = DataColors(
         weight = primaryFamilyDark,
         bodyFat = roseFamilyDark,

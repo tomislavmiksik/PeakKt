@@ -74,6 +74,25 @@ class DataColorsTest {
         }
     }
 
+    @Test
+    fun `the soft error tint is readable in both themes`() {
+        themes.forEach { (theme, scheme) ->
+            assertReadable("$theme errorSoft", scheme.onErrorSoft, scheme.errorSoft)
+        }
+    }
+
+    @Test
+    fun `the soft error tint is faint in dark theme and the error container in light`() {
+        assertEquals(errorSoftDark, extendedDark.errorSoft)
+        assertEquals(errorDark, extendedDark.onErrorSoft)
+        assertTrue(
+            "errorSoft should be darker than errorContainer",
+            extendedDark.errorSoft.luminance() < errorContainerDark.luminance(),
+        )
+        assertEquals(errorContainerLight, extendedLight.errorSoft)
+        assertEquals(onErrorContainerLight, extendedLight.onErrorSoft)
+    }
+
     private companion object {
         const val AA_TEXT = 4.5
         const val LUMINANCE_OFFSET = 0.05
