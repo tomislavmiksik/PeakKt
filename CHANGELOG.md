@@ -66,6 +66,10 @@ numbers by hand.
 - Add food searches as you type, without waiting; tapping outside a text field anywhere in
   Peak hides the keyboard; Add food's list sits right on the keyboard, its source chips have
   more room, and Open Food Facts products show their photo in the food sheet (TOM-153)
+- Nutrition's +½ buttons and My regimen's block chips use soft tints of the macro colours, so
+  in dark theme they're no longer solid green, blue and brown blocks; training days in My
+  regimen's schedule use the same activity tint as Home, and the last meal chip is a pill
+  (TOM-147)
 - Onboarding's Health Connect step shows its icons in soft round badges in each kind of
   data's colour, so heart rate no longer looks like an error, and in dark theme the
   calculator's "enter your calories" message sits on a soft tint instead of a solid red card
