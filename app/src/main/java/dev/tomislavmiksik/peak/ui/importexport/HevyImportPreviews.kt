@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan
+import dev.tomislavmiksik.peak.core.domain.model.ImportSource
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import java.time.LocalDate
 
@@ -117,3 +118,36 @@ private fun HevyImportReadingPreview() = HevyPreviewOf(HevyImportState.Reading)
 @PreviewLightDark
 @Composable
 private fun HevyImportLoadFailedPreview() = HevyPreviewOf(HevyImportState.LoadFailed)
+
+// A Peak measurements export (TOM-151): no Arms and thighs card, no Hevy note, the file's overwrite.
+@Composable
+private fun PeakPreviewOf(state: HevyImportState) = PeakPreview {
+    HevyImportContent(state = state, onAction = {}, onBack = {}, onPickFile = {}, onSeeProgress = {}, peak = true)
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun PeakMeasurementsPreview() = PeakPreviewOf(
+    withLimbs.copy(
+        fileName = "peak-measurements-2026-12-22.csv",
+        hasArms = false,
+        hasThighs = false,
+        source = ImportSource.PEAK,
+    ),
+)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun PeakWrongFilePreview() = PeakPreviewOf(HevyImportState.CantRead(
+    "measurement_data.csv",
+    CantReadReason.NOT_PEAK,
+))
+
+@PreviewLightDark
+@Composable
+private fun PeakNothingPreview() = PeakPreviewOf(HevyImportState.CantRead(
+    "peak-food-log.csv",
+    CantReadReason.NOTHING_PEAK,
+))

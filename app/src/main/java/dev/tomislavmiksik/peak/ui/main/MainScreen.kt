@@ -145,13 +145,14 @@ fun MainScreen(
             composable<ImportExportRoute> {
                 ImportExportScreen(
                     onBack = { navController.popBackStack() },
-                    onFilePicked = { uri -> navController.navigate(HevyImportRoute(uri)) },
+                    onFilePicked = { uri, source -> navController.navigate(HevyImportRoute(uri, source.name)) },
                 )
             }
             composable<HevyImportRoute> {
                 HevyImportScreen(
                     onBack = { navController.popBackStack(ImportExportRoute, inclusive = false) },
                     onSeeProgress = { navController.navigateToTab(BottomNavDestination.Progress) },
+                    onSeeNutrition = { navController.navigateToTab(BottomNavDestination.Nutrition) },
                 )
             }
             composable<AddFoodRoute> {

@@ -789,4 +789,41 @@
     <string name="hevy_nothing_title">Nema ničega za uvoz</string>
     <string name="hevy_nothing_body">Ova datoteka nema težinu, masno tkivo ni mjere koje Peak čuva. Ništa nije uvezeno.</string>
     <string name="hevy_choose_another">Odaberi drugu datoteku</string>
+    <!-- Izvoz i Peakove datoteke (TOM-151) -->
+    <string name="import_export_peak">Iz Peakova izvoza</string>
+    <string name="import_export_peak_sub">Datoteka koju si izvezao iz Peaka, na ovom ili drugom mobitelu</string>
+    <string name="export_title">Izvoz</string>
+    <string name="export_body">Spremi svoje podatke kao CSV datoteke da ih sačuvaš ili otvoriš u tablici.</string>
+    <string name="export_last">zadnji %1$s</string>
+    <string name="export_measurements">Mjere</string>
+    <string name="export_measurements_sub">Težina, masno tkivo, struk, prsa, bokovi, ruke, bedra</string>
+    <string name="export_food">Dnevnik prehrane</string>
+    <string name="export_food_sub">Sve što si zapisao, s gramima i makronutrijentima</string>
+    <string name="export_nothing">Još ništa nije zapisano</string>
+    <plurals name="export_files_button">
+        <item quantity="one">Izvezi %d datoteku</item>
+        <item quantity="few">Izvezi %d datoteke</item>
+        <item quantity="other">Izvezi %d datoteka</item>
+    </plurals>
+    <string name="export_button_none">Izvezi</string>
+    <string name="export_share_note">Otvara Androidov izbornik za dijeljenje: spremi u Datoteke ili na Drive, ili pošalji.</string>
+    <string name="export_share_title">Peakove CSV datoteke</string>
+    <string name="export_failed">Datoteke nisu zapisane. Pokušaj ponovno.</string>
+    <string name="export_files_title">Što je u datotekama</string>
+    <string name="export_files_measurements_note">Jedan redak po danu. Uvijek kg i cm, bez obzira na tvoje jedinice, da ih Peak može ponovno pročitati.</string>
+    <string name="export_files_food_note">Jedan redak po unosu. Brzi upisi nemaju namirnicu ni grame.</string>
+    <string name="peak_import_title">Uvoz Peakova izvoza</string>
+    <string name="peak_overwrite">Zamijeni onima iz datoteke</string>
+    <string name="peak_not_export">Nije Peakov izvoz</string>
+    <string name="peak_cant_read">Peaku treba datoteka izvezena iz Peaka: peak-measurements-….csv ili peak-food-log-….csv. Ništa nije uvezeno.</string>
+    <string name="peak_nothing_body">Ova datoteka nema ništa što Peak može uvesti. Ništa nije uvezeno.</string>
+    <string name="peak_kind_foods">Namirnice</string>
+    <string name="peak_kind_quick">Brzi upisi</string>
+    <plurals name="peak_entries">
+        <item quantity="one">%d unos</item>
+        <item quantity="few">%d unosa</item>
+        <item quantity="other">%d unosa</item>
+    </plurals>
+    <string name="peak_food_existing_body">Za ove dane Peak već ima zapisanu prehranu. Zamjena mijenja cijeli dnevnik tog dana.</string>
+    <string name="peak_see_nutrition">Pogledaj na Prehrani</string>
 </resources>
