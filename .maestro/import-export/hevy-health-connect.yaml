@@ -1,5 +1,8 @@
 appId: ${APP_ID}
 tags: [import-export]
+# What this flow writes stays in Health Connect through clearState; remove it, also on failure.
+onFlowComplete:
+  - runFlow: ../_peak/delete-health-connect-data.yaml
 ---
 # Scenario: Also save to Health Connect writes the weigh-ins there (import-export)
 # Needs emulator-5554's Health Connect to grant Peak's permissions on launch (broken since

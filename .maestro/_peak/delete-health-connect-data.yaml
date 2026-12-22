@@ -1,0 +1,54 @@
+# Deletes every record in Health Connect on the test phone, through Peak's Profile: Health Connect
+# row, Data and access, delete mode, Select all, Delete. Flows that let Peak write to Health
+# Connect run it when they end, also when they fail, because Health Connect keeps its data through
+# clearState and a weigh-in or body fat left there changes what later flows see (About you
+# pre-fills from it). Only for emulators that hold test data alone (TOM-150).
+# Usage, in a flow's header:
+#   onFlowComplete:
+#     - runFlow: ../_peak/delete-health-connect-data.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+# Health Connect may still show an earlier visit; start it fresh.
+- stopApp: com.google.android.healthconnect.controller
+- launchApp
+# Only after onboarding: before it, Peak hasn't written anything.
+- runFlow:
+    when:
+      visible: { id: header-avatar }
+    commands:
+      - tapOn: { id: header-avatar }
+      - scrollUntilVisible:
+          element: { id: profile-health-connect }
+          centerElement: true
+      # Only when connected: otherwise Peak couldn't write, and the row doesn't open Health Connect.
+      - runFlow:
+          when:
+            visible: { id: profile-health-connect-status, text: "Connected" }
+          commands:
+            - tapOn: { id: profile-health-connect }
+            - scrollUntilVisible:
+                element: "Data and access"
+            - tapOn: "Data and access"
+            # With no data there is nothing to select, and the delete button isn't shown.
+            - runFlow:
+                when:
+                  visible:
+                    id: com.android.healthconnect.controller:id/menu_enter_deletion_state
+                commands:
+                  - tapOn:
+                      id: com.android.healthconnect.controller:id/menu_enter_deletion_state
+                  - tapOn: "Select all"
+                  - tapOn:
+                      id: com.android.healthconnect.controller:id/delete
+                  # "Permanently delete all data?"
+                  - tapOn: "Delete"
+                  # "Data deleted from Health Connect" (its title wraps, so wait for its button)
+                  - extendedWaitUntil:
+                      visible: "Done"
+                      timeout: 15000
+                  - tapOn: "Done"
+                  - extendedWaitUntil:
+                      visible: "No data"
+                      timeout: 10000
+- stopApp: com.google.android.healthconnect.controller
