@@ -43,6 +43,10 @@ default JDK (24) breaks detekt.
   Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
   Health Connect records for flows that check Home is still open.
 - Build: `prodRelease`, app ID `dev.coralforge.peak` (not debuggable; R8 off as in release).
+- The `import-export` flows pick CSV files from the phone's Downloads. Before a run, push the
+  made-up fixtures with `.maestro/import-export/push-fixtures.sh` (`ANDROID_SERIAL` picks the
+  phone, emulator-5554 by default); it writes dates counted back from today. Never push a real
+  export. (TOM-150.)
 - Close the dev build before a run (`adb -s emulator-5554 shell am force-stop
   dev.coralforge.peak.dev`). When a flow leaves the release app, Android brings the dev
   build's task forward, and if that copy is on Home the Back-to-exit flows see its Home and fail.

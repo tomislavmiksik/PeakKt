@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Overwrite with Hevy's replaces it (import-export)
+# Given: the same start as hevy-keep-peak.yaml: 92.0 kg typed in today, Health Connect denied
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "92.0" } }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: ".*92\\.0 kg.*" }
+    timeout: 10000
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# When: Overwrite with Hevy's, then Import 10 days
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { id: hevy-existing-overwrite }
+- assertVisible: { id: hevy-existing-overwrite, checked: true }
+- tapOn: { text: "Import 10 days" }
+
+# Then: 10 days imported, nothing skipped
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "10 days imported" }
+    timeout: 15000
+- assertNotVisible: { id: hevy-done-skipped }
+- takeScreenshot: hevy-overwrite-done
+
+# And: Progress's last weigh-in reads Hevy's 90.0 kg
+- tapOn: { id: hevy-see-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: ".*90\\.0 kg.*" }
+    timeout: 10000

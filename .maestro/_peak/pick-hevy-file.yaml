@@ -1,0 +1,12 @@
+# On Import and export: From Hevy, then picks ${FILE} in Download in Android's file picker
+# (DocumentsUI), and waits for Import from Hevy. The files come from
+# .maestro/import-export/push-fixtures.sh, which must run before the flows.
+# Usage: - runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+appId: ${APP_ID}
+tags: [helper]
+---
+- tapOn: { id: import-export-hevy }
+- runFlow: pick-download-file.yaml
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import from Hevy" }
+    timeout: 15000

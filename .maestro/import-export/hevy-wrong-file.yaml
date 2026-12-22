@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: A wrong file imports nothing (import-export)
+# Given: a fresh install with About you's 94.1 kg today, and hevy-workouts.csv (a made-up Hevy
+# workout export, from push-fixtures.sh)
+- runFlow: ../_peak/open-import-export.yaml
+
+# When: From Hevy, pick hevy-workouts.csv
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-workouts.csv } }
+
+# Then: Peak can't read this file, and why
+- assertVisible: "Peak can’t read this file"
+- assertVisible:
+    id: hevy-cant-read-reason
+    text: "This looks like Hevy’s workout export. Peak needs the measurements export, measurement_data.csv. Nothing was imported."
+- assertVisible: { id: hevy-file-name, text: "hevy-workouts.csv" }
+- assertNotVisible: { id: hevy-import }
+- takeScreenshot: hevy-wrong-file
+
+# And: Choose another file opens the picker again; Back cancels it
+- tapOn: { id: hevy-choose-another }
+- extendedWaitUntil:
+    visible: { id: "com.google.android.documentsui:id/toolbar" }
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import from Hevy" }
+    timeout: 10000
+
+# And: nothing was imported: Progress still averages About you's 94.1 kg
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000

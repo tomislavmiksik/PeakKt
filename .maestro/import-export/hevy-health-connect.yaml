@@ -1,0 +1,26 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Also save to Health Connect writes the weigh-ins there (import-export)
+# Needs emulator-5554's Health Connect to grant Peak's permissions on launch (broken since
+# 2026-12-21). Health Connect's own data screen is checked by hand.
+# Given: a fresh install with every permission granted (launchApp's default), so Peak may write
+# weight and body fat
+- runFlow: ../_peak/open-profile.yaml
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# When: Also save to Health Connect left on, Import
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- assertVisible: { id: hevy-health-connect-switch, checked: true }
+- tapOn: { id: hevy-import }
+
+# Then: Done says it was also saved to Health Connect
+- extendedWaitUntil:
+    visible: { id: hevy-done-health-connect, text: "Also saved to Health Connect." }
+    timeout: 30000
+- takeScreenshot: hevy-health-connect-done

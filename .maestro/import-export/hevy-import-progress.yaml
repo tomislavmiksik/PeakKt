@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Imported weigh-ins show on Progress (import-export)
+# Given: a fresh install with About you's 94.1 kg today, Health Connect denied, and
+# hevy-measurements.csv (91.0 kg on the 9 earlier days, body fat 17.5 % yesterday)
+- runFlow: ../_peak/open-import-export.yaml
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# When: Import 9 days
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { text: "Import 9 days" }
+
+# Then: Done with the days, the kinds and the skipped day
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "9 days imported" }
+    timeout: 15000
+- assertVisible: { id: hevy-done-dates, text: ".* – .*" }
+- assertVisible: { id: hevy-done-kind-weight-count, text: "9 weigh-ins" }
+- assertVisible: { id: hevy-done-kind-body-fat-count, text: "3 days" }
+- assertVisible: { id: hevy-done-skipped-count, text: "1 day Peak had" }
+- assertNotVisible: { id: hevy-done-health-connect }
+- takeScreenshot: hevy-done
+
+# And when: See it on Progress, Progress opens on All with the imported days in the numbers:
+# 7-day average (6 × 91.0 + 94.1) / 7 = 91.4 kg, body fat 17.5 % from yesterday
+- tapOn: { id: hevy-see-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "91.4 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-range-all, checked: true }
+- assertVisible: { id: progress-range-3m, checked: false }
+- scrollUntilVisible:
+    element: { id: progress-weight-chip-body-fat-value }
+- assertVisible: { id: progress-weight-chip-body-fat-value, text: "17.5 %" }
+- takeScreenshot: hevy-progress-all

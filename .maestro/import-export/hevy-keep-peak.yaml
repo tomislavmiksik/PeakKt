@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Keep Peak's leaves a day Peak already has (import-export)
+# Given: Health Connect denied, a weigh-in of 92.0 kg typed in on Progress today (it replaces
+# About you's 94.1 kg), and hevy-measurements.csv (90.0 kg today, no body fat today)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "92.0" } }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: ".*92\\.0 kg.*" }
+    timeout: 10000
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+
+# When: pick the file
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# Then: 1 day Peak already has, Keep Peak's selected, Import 9 days
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- assertVisible: { id: hevy-existing-count, text: "1 day" }
+- assertVisible: { id: hevy-existing-keep-peak, checked: true }
+- assertVisible: { text: "Import 9 days" }
+
+# And when: Import, Done shows 9 days imported and the day Peak had
+- tapOn: { id: hevy-import }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "9 days imported" }
+    timeout: 15000
+- assertVisible: { id: hevy-done-skipped-count, text: "1 day Peak had" }
+- takeScreenshot: hevy-keep-done
+
+# And when: Done, Import and export shows again
+- tapOn: { id: hevy-done }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+
+# And: Progress's last weigh-in is still 92.0 kg
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: ".*92\\.0 kg.*" }
+    timeout: 10000

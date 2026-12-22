@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Import and export opens from Profile, and Back returns (import-export)
+# Given: a fresh install that finished onboarding, on Home
+- runFlow: ../_peak/open-import-export.yaml
+
+# Then: the Import card and the From Hevy row
+- assertVisible: { id: import-export-import-body, text: "Bring your history into Peak from a CSV file." }
+- assertVisible: { id: import-export-hevy }
+- assertVisible: "From Hevy"
+- assertVisible: "Weight, body fat and measurements"
+- takeScreenshot: import-export-screen
+
+# And: Back returns to Profile and settings (still scrolled to Your data), then to Home
+- back
+- extendedWaitUntil:
+    visible: { id: profile-import-export }
+    timeout: 10000
+- assertNotVisible: { id: import-export-hevy }
+- back
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 10000
+- assertNotVisible: { id: profile-name }

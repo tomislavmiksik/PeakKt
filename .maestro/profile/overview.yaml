@@ -18,7 +18,8 @@ tags: [profile]
 - assertVisible: { id: profile-goal-cardio-value, text: "120 min" }
 - assertVisible: { id: profile-goal-weight-value, text: "Not set" }
 
-# And: Data shows Health Connect connected and the units
+# And: Your data shows Health Connect connected, Import and export and the backup; Preferences
+# shows the units and the language (change 0027)
 # (relaunched with every permission granted, the data kept: launchApp's default)
 - launchApp
 - extendedWaitUntil:
@@ -28,9 +29,16 @@ tags: [profile]
     id: header-avatar
 - scrollUntilVisible:
     element:
-      id: profile-units-value
+      id: profile-language-value
+- assertVisible: "Your data"
 - assertVisible: { id: profile-health-connect-status, text: "Connected" }
+- assertVisible: { id: profile-import-export }
+- assertVisible: "CSV files, from Hevy or another phone"
+- assertVisible: { id: profile-backup }
+- assertVisible: "Preferences"
 - assertVisible: { id: profile-units-value, text: "kg · cm · km" }
+- assertVisible: { id: profile-language-value, text: "System default" }
+- takeScreenshot: profile-overview-your-data
 
 # And: About shows the version with its build
 - scrollUntilVisible:

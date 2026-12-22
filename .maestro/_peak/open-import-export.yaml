@@ -1,0 +1,15 @@
+# Fresh install with every permission denied (open-profile-offline.yaml: About you's 94.1 kg
+# today is Peak's only weigh-in), then Profile's Import and export (change 0027).
+# Usage in a flow:
+#   - runFlow: ../_peak/open-import-export.yaml
+appId: ${APP_ID}
+tags: [helper]
+---
+- runFlow: open-profile-offline.yaml
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
