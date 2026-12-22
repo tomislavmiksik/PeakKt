@@ -45,6 +45,8 @@ class FakeMeasurementDao : MeasurementDao {
     override suspend fun getUnlinked(types: List<MeasurementType>) =
         rows.value.filter { it.sourceApp == null && it.healthConnectId == null && it.type in types }
 
+    override suspend fun getBetween(from: LocalDate, to: LocalDate) = rows.value.filter { it.date in from..to }
+
     override suspend fun deleteByIds(ids: List<Long>) {
         rows.value = rows.value.filterNot { it.id in ids }
     }

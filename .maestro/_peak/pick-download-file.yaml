@@ -1,0 +1,18 @@
+# In Android's file picker (DocumentsUI, open already): goes to Downloads and taps ${FILE}.
+# The picker's layout differs between Android versions; this helper is the one place to adjust.
+appId: ${APP_ID}
+tags: [helper]
+---
+- extendedWaitUntil:
+    visible: { id: "com.google.android.documentsui:id/toolbar" }
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: { text: "${FILE}" }
+    commands:
+      - tapOn: { text: "Show roots" }
+      - tapOn: { text: "Downloads" }
+- extendedWaitUntil:
+    visible: { text: "${FILE}" }
+    timeout: 10000
+- tapOn: { text: "${FILE}" }

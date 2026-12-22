@@ -535,7 +535,10 @@
     <string name="profile_my_regimen_sub">blokovi, vrste dana, raspored, vrijeme obroka</string>
     <string name="profile_tracking">Praćenje</string>
     <string name="profile_tracking_sub">blokovi ili kcal i makronutrijenti</string>
-    <string name="profile_data">Podaci</string>
+    <string name="profile_your_data">Tvoji podaci</string>
+    <string name="profile_preferences">Postavke</string>
+    <string name="profile_import_export">Uvoz i izvoz</string>
+    <string name="profile_import_export_sub">CSV datoteke, iz Hevyja ili s drugog mobitela</string>
     <string name="profile_health_connect">Health Connect</string>
     <string name="profile_health_connect_connected">Povezano</string>
     <string name="profile_health_connect_not_connected">Nije povezano</string>
@@ -697,4 +700,84 @@
     <string name="nutrition_snackbar_food_removed">Uklonjeno: %1$s</string>
     <string name="nutrition_logged_food_grams">%1$s g</string>
     <string name="nutrition_logged_food_remove">Ukloni %1$s</string>
+    <!-- Import and export (TOM-150) -->
+    <string name="import_export_title">Uvoz i izvoz</string>
+    <string name="import_export_import">Uvoz</string>
+    <string name="import_export_import_body">Prenesi svoju povijest u Peak iz CSV datoteke.</string>
+    <string name="import_export_hevy">Iz Hevyja</string>
+    <string name="import_export_hevy_sub">Težina, masno tkivo i mjere</string>
+    <string name="import_export_note">Dani uvezeni iz Hevyja vide se na Napretku kao svako vaganje ili mjerenje.</string>
+    <string name="hevy_title">Uvoz iz Hevyja</string>
+    <string name="hevy_change">Promijeni</string>
+    <plurals name="hevy_file_days">
+        <item quantity="one">%1$d dan · %2$s – %3$s</item>
+        <item quantity="few">%1$d dana · %2$s – %3$s</item>
+        <item quantity="other">%1$d dana · %2$s – %3$s</item>
+    </plurals>
+    <string name="hevy_in_file">U ovoj datoteci</string>
+    <string name="hevy_kind_weight">Težina</string>
+    <string name="hevy_kind_body_fat">Masno tkivo</string>
+    <string name="hevy_kind_waist">Struk</string>
+    <string name="hevy_kind_chest">Prsa</string>
+    <string name="hevy_kind_arms">Ruke</string>
+    <string name="hevy_kind_thighs">Bedra</string>
+    <string name="hevy_kind_measurements">Mjere</string>
+    <string name="hevy_none">nema</string>
+    <plurals name="hevy_weigh_ins">
+        <item quantity="one">%d vaganje</item>
+        <item quantity="few">%d vaganja</item>
+        <item quantity="other">%d vaganja</item>
+    </plurals>
+    <plurals name="hevy_days">
+        <item quantity="one">%d dan</item>
+        <item quantity="few">%d dana</item>
+        <item quantity="other">%d dana</item>
+    </plurals>
+    <string name="hevy_left_out_note">Vrat, ramena, bokovi, podlaktice i listovi još nisu u Peaku pa ostaju izvan.</string>
+    <plurals name="hevy_unreadable">
+        <item quantity="one">%d redak nije čitljiv pa je izostavljen.</item>
+        <item quantity="few">%d retka nisu čitljiva pa su izostavljena.</item>
+        <item quantity="other">%d redaka nije čitljivo pa su izostavljeni.</item>
+    </plurals>
+    <string name="hevy_limbs_title">Ruke i bedra</string>
+    <string name="hevy_limbs_body">Hevy bilježi lijevu i desnu stranu. Peak čuva jednu vrijednost za svaku mjeru.</string>
+    <string name="hevy_left">Lijevo</string>
+    <string name="hevy_right">Desno</string>
+    <string name="hevy_average">Prosjek</string>
+    <string name="hevy_existing_title">Dani koje Peak već ima</string>
+    <string name="hevy_existing_body">Za ove dane Peak već ima vrijednost, iz Health Connecta ili upisanu.</string>
+    <string name="hevy_keep_peak">Zadrži Peakove</string>
+    <string name="hevy_overwrite">Zamijeni Hevyjevima</string>
+    <string name="hevy_health_connect">Spremi i u Health Connect</string>
+    <string name="hevy_health_connect_sub">Vaganja i masno tkivo, da ih vide i druge aplikacije</string>
+    <plurals name="hevy_import_days">
+        <item quantity="one">Uvezi %d dan</item>
+        <item quantity="few">Uvezi %d dana</item>
+        <item quantity="other">Uvezi %d dana</item>
+    </plurals>
+    <string name="hevy_import_nothing">Nema ničeg novog za uvoz</string>
+    <string name="hevy_save_failed">Uvoz nije spremljen. Ništa nije promijenjeno.</string>
+    <string name="hevy_try_again">Pokušaj ponovno</string>
+    <plurals name="hevy_done_title">
+        <item quantity="one">Uvezen %d dan</item>
+        <item quantity="few">Uvezena %d dana</item>
+        <item quantity="other">Uvezeno %d dana</item>
+    </plurals>
+    <string name="hevy_skipped">Preskočeno</string>
+    <plurals name="hevy_skipped_days">
+        <item quantity="one">%d dan koji je Peak imao</item>
+        <item quantity="few">%d dana koja je Peak imao</item>
+        <item quantity="other">%d dana koje je Peak imao</item>
+    </plurals>
+    <string name="hevy_done_health_connect">Spremljeno i u Health Connect.</string>
+    <string name="hevy_done_health_connect_later">Spremljeno u Peaku. Health Connect ih dobiva pri sljedećoj sinkronizaciji.</string>
+    <string name="hevy_see_progress">Pogledaj na Napretku</string>
+    <string name="hevy_done">Gotovo</string>
+    <string name="hevy_not_measurements">Nije datoteka s mjerama</string>
+    <string name="hevy_cant_read_title">Peak ne može pročitati ovu datoteku</string>
+    <string name="hevy_cant_read_workouts">Ovo izgleda kao Hevyjev izvoz treninga. Peaku treba izvoz mjera, measurement_data.csv. Ništa nije uvezeno.</string>
+    <string name="hevy_cant_read_other">Peaku treba Hevyjev izvoz mjera, measurement_data.csv. Ništa nije uvezeno.</string>
+    <string name="hevy_nothing_title">Nema ničega za uvoz</string>
+    <string name="hevy_nothing_body">Ova datoteka nema težinu, masno tkivo ni mjere koje Peak čuva. Ništa nije uvezeno.</string>
+    <string name="hevy_choose_another">Odaberi drugu datoteku</string>
 </resources>

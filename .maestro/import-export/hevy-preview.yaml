@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: The preview counts what's in the file (import-export)
+# Given: a fresh install with About you's 94.1 kg today, Health Connect denied, and
+# hevy-measurements.csv from push-fixtures.sh (10 days ending today, 91.0 kg on the 9 earlier
+# days and 90.0 kg today, body fat on 3 days, no circumferences, one unreadable row)
+- runFlow: ../_peak/open-import-export.yaml
+
+# When: From Hevy, pick hevy-measurements.csv
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# Then: the file card, the kinds and their counts, the note and the unreadable row
+- assertVisible: { id: hevy-file-name, text: "hevy-measurements.csv" }
+- assertVisible: { id: hevy-file-days, text: "10 days · .* – .*" }
+- assertVisible: { id: hevy-kind-weight-count, text: "10 weigh-ins" }
+- assertVisible: { id: hevy-kind-body-fat-count, text: "3 days" }
+- assertVisible: { id: hevy-kind-measurements-count, text: "none" }
+- assertVisible: "Neck, shoulders, hips, forearms and calves aren’t in Peak yet, so they stay out."
+- assertVisible: { id: hevy-unreadable, text: "1 row couldn’t be read and is left out." }
+- takeScreenshot: hevy-preview-top
+
+# And: Days Peak already has 1 day (today's weigh-in), Keep Peak's selected, no Arms and thighs,
+# no Health Connect switch, Import 9 days
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- assertVisible: { id: hevy-existing-count, text: "1 day" }
+- assertVisible: { id: hevy-existing-keep-peak, checked: true }
+- assertVisible: { id: hevy-existing-overwrite, checked: false }
+- assertNotVisible: { id: hevy-arms-average }
+- assertNotVisible: { id: hevy-thighs-average }
+- assertNotVisible: { id: hevy-health-connect-switch }
+- assertVisible: { text: "Import 9 days" }
+- takeScreenshot: hevy-preview-bottom
+
+# And when: Back, nothing was saved: Progress still averages About you's 94.1 kg
+- back
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000

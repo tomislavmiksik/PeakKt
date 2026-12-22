@@ -65,6 +65,10 @@ interface MeasurementDao {
     @Query("SELECT * FROM measurement WHERE sourceApp IS NULL AND healthConnectId IS NULL AND type IN (:types)")
     suspend fun getUnlinked(types: List<MeasurementType>): List<Measurement>
 
+    /** Every row on the days [from] to [to], whatever its source (the Hevy import, TOM-150). */
+    @Query("SELECT * FROM measurement WHERE date BETWEEN :from AND :to")
+    suspend fun getBetween(from: LocalDate, to: LocalDate): List<Measurement>
+
     @Query("DELETE FROM measurement WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 

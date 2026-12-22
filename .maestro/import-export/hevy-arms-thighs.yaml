@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Left, Right or Average for arms and thighs (import-export)
+# Given: Health Connect denied, hevy-arms-thighs.csv (one row today: biceps 36 and 38 cm,
+# thighs 60 and 62 cm)
+- runFlow: ../_peak/open-import-export.yaml
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-arms-thighs.csv } }
+
+# Then: Arms and Thighs, 1 day each, and Average selected for both
+- assertVisible: { id: hevy-kind-arms-count, text: "1 day" }
+- assertVisible: { id: hevy-kind-thighs-count, text: "1 day" }
+- scrollUntilVisible:
+    element: { id: hevy-thighs-average }
+- assertVisible: { id: hevy-arms-average, checked: true }
+- assertVisible: { id: hevy-thighs-average, checked: true }
+- takeScreenshot: hevy-arms-thighs-preview
+
+# When: Left for Arms, Average kept for Thighs, Import 1 day
+- tapOn: { id: hevy-arms-left }
+- assertVisible: { id: hevy-arms-left, checked: true }
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { text: "Import 1 day" }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "1 day imported" }
+    timeout: 15000
+
+# Then: Progress shows Arms 36.0 cm (left) and Thighs 61.0 cm (average)
+- tapOn: { id: hevy-see-progress }
+- scrollUntilVisible:
+    element: { id: progress-measurement-thighs-value }
+- assertVisible: { id: progress-measurement-arms-value, text: "36.0 cm" }
+- assertVisible: { id: progress-measurement-thighs-value, text: "61.0 cm" }
+- takeScreenshot: hevy-arms-thighs-progress

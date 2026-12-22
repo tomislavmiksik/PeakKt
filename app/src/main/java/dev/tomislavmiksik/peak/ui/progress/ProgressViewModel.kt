@@ -32,6 +32,7 @@ class ProgressViewModel @Inject constructor(
     private val healthConnectRepository: HealthConnectRepository,
     private val userRepository: UserRepository,
     private val clock: Clock,
+    private val rangeRequests: ProgressRangeRequests = ProgressRangeRequests(),
 ) : BaseViewModel<ProgressState, ProgressEvent, ProgressAction>(
     initialState = ProgressState(today = LocalDate.now(clock)),
 ) {
@@ -44,6 +45,13 @@ class ProgressViewModel @Inject constructor(
 
     init {
         load()
+        // See it on Progress, after a Hevy import (TOM-150).
+        rangeRequests.range.onEach { range ->
+            if (range != null) {
+                rangeRequests.clear()
+                trySendAction(ProgressAction.SelectRange(range))
+            }
+        }.launchIn(viewModelScope)
     }
 
     override fun handleAction(action: ProgressAction) {

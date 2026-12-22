@@ -2,6 +2,8 @@ package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan
+import dev.tomislavmiksik.peak.core.domain.model.HevyImportResult
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
@@ -39,4 +41,13 @@ interface MeasurementRepository {
      * aren't there yet. Does nothing without access; throws when Health Connect fails.
      */
     suspend fun sync()
+
+    /** Every measurement on the days [from] to [to], from any source. */
+    suspend fun measurementsBetween(from: LocalDate, to: LocalDate): List<Measurement>
+
+    /**
+     * Applies [plan] in one transaction (TOM-150), then writes Peak's unlinked weight and body fat
+     * to Health Connect when Peak may, best effort. Throws when Room fails; nothing is saved then.
+     */
+    suspend fun importHevy(plan: HevyImportPlan): HevyImportResult
 }

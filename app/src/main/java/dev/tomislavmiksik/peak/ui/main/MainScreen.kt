@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.ui.activity.ActivityScreen
 import dev.tomislavmiksik.peak.ui.food.AddFoodScreen
+import dev.tomislavmiksik.peak.ui.importexport.HevyImportScreen
+import dev.tomislavmiksik.peak.ui.importexport.ImportExportScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
@@ -118,6 +120,19 @@ fun MainScreen(
                 ProfileScreen(
                     onBack = { navController.popBackStack() },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
+                    onOpenImportExport = { navController.navigate(ImportExportRoute) },
+                )
+            }
+            composable<ImportExportRoute> {
+                ImportExportScreen(
+                    onBack = { navController.popBackStack() },
+                    onFilePicked = { uri -> navController.navigate(HevyImportRoute(uri)) },
+                )
+            }
+            composable<HevyImportRoute> {
+                HevyImportScreen(
+                    onBack = { navController.popBackStack(ImportExportRoute, inclusive = false) },
+                    onSeeProgress = { navController.navigateToTab(BottomNavDestination.Progress) },
                 )
             }
             composable<AddFoodRoute> {

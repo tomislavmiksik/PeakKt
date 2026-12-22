@@ -1,0 +1,216 @@
+package dev.tomislavmiksik.peak.ui.importexport
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
+import dev.tomislavmiksik.peak.core.domain.model.LimbPick
+import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
+import dev.tomislavmiksik.peak.ui.home.components.HomeCard
+import dev.tomislavmiksik.peak.ui.theme.ColorFamily
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+
+/** The preview of a Hevy file (mock-ups 03 and 04): nothing is saved until Import. */
+@Composable
+internal fun HevyPreview(
+    state: HevyImportState.Preview,
+    onAction: (HevyImportAction) -> Unit,
+    onPickFile: () -> Unit,
+) {
+    val data = PeakTheme.extendedColors.data
+    FileCard(
+        name = state.fileName,
+        line = pluralStringResource(
+            R.plurals.hevy_file_days,
+            state.days,
+            state.days,
+            localizedDateText(state.firstDay),
+            localizedDateText(state.lastDay),
+        ),
+        onChange = onPickFile.takeIf { !state.importing },
+    )
+    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
+        ImportCardTitle(stringResource(R.string.hevy_in_file))
+        KindRows(state.kindCounts, tagPrefix = "hevy-kind")
+        if (!state.hasLengths) {
+            KindRow(
+                name = stringResource(R.string.hevy_kind_measurements),
+                family = null,
+                value = stringResource(R.string.hevy_none),
+                tag = "hevy-kind-measurements",
+            )
+        }
+        ImportNote(stringResource(R.string.hevy_left_out_note), Modifier.padding(top = PeakSpacing.sm))
+        if (state.unreadableRows > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.hevy_unreadable, state.unreadableRows, state.unreadableRows),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(top = PeakSpacing.xs)
+                    .testTag("hevy-unreadable"),
+            )
+        }
+    }
+    if (state.hasArms || state.hasThighs) LimbsCard(state, onAction, data.measurements)
+    if (state.plan.existingDays > 0) {
+        HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+            ImportCardTitle(
+                text = stringResource(R.string.hevy_existing_title),
+                trailing = pluralStringResource(R.plurals.hevy_days, state.plan.existingDays, state.plan.existingDays),
+                trailingTag = "hevy-existing-count",
+            )
+            Text(
+                text = stringResource(R.string.hevy_existing_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Segments(
+                options = listOf(
+                    ExistingChoice.KEEP_PEAK to stringResource(R.string.hevy_keep_peak),
+                    ExistingChoice.OVERWRITE to stringResource(R.string.hevy_overwrite),
+                ),
+                selected = state.choice,
+                family = data.weight,
+                tagPrefix = "hevy-existing",
+                onSelect = { onAction(HevyImportAction.PickChoice(it)) },
+                enabled = !state.importing,
+            )
+        }
+    }
+    if (state.canWriteHealthConnect) HealthConnectCard(state, onAction)
+    if (state.saveFailed) {
+        Text(
+            text = stringResource(R.string.hevy_save_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = sidePadding.testTag("hevy-save-error"),
+        )
+    }
+    val count = state.daysToImport
+    PillButton(
+        text = if (count == 0) {
+            stringResource(R.string.hevy_import_nothing)
+        } else {
+            pluralStringResource(R.plurals.hevy_import_days, count, count)
+        },
+        tag = "hevy-import",
+        enabled = count > 0,
+        busy = state.importing,
+        onClick = { onAction(HevyImportAction.Import) },
+    )
+}
+
+@Composable
+private fun LimbsCard(state: HevyImportState.Preview, onAction: (HevyImportAction) -> Unit, family: ColorFamily) {
+    val options = listOf(
+        LimbPick.LEFT to stringResource(R.string.hevy_left),
+        LimbPick.RIGHT to stringResource(R.string.hevy_right),
+        LimbPick.AVERAGE to stringResource(R.string.hevy_average),
+    )
+    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+        ImportCardTitle(stringResource(R.string.hevy_limbs_title))
+        Text(
+            text = stringResource(R.string.hevy_limbs_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.hasArms) {
+            Text(stringResource(R.string.hevy_kind_arms), style = MaterialTheme.typography.bodyLarge)
+            Segments(
+                options,
+                state.arms,
+                family,
+                "hevy-arms",
+                { onAction(HevyImportAction.PickArms(it)) },
+                !state.importing,
+            )
+        }
+        if (state.hasThighs) {
+            Text(stringResource(R.string.hevy_kind_thighs), style = MaterialTheme.typography.bodyLarge)
+            Segments(
+                options,
+                state.thighs,
+                family,
+                "hevy-thighs",
+                { onAction(HevyImportAction.PickThighs(it)) },
+                !state.importing,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HealthConnectCard(state: HevyImportState.Preview, onAction: (HevyImportAction) -> Unit) {
+    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        ) {
+            TintedIcon(Icons.Outlined.FavoriteBorder, PeakTheme.extendedColors.data.heart)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.hevy_health_connect), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(R.string.hevy_health_connect_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Box {
+                Switch(
+                    checked = state.toHealthConnect,
+                    onCheckedChange = { onAction(HevyImportAction.HealthConnectSwitch(it)) },
+                    enabled = !state.importing,
+                    modifier = Modifier.testTag("hevy-health-connect-switch"),
+                )
+            }
+        }
+    }
+}
+
+/** A pill and count for each kind in [counts], in the order given. */
+@Composable
+internal fun KindRows(counts: Map<MeasurementType, Int>, tagPrefix: String) {
+    val data = PeakTheme.extendedColors.data
+    counts.forEach { (type, count) ->
+        val (name, family) = when (type) {
+            MeasurementType.WEIGHT -> R.string.hevy_kind_weight to data.weight
+            MeasurementType.BODY_FAT -> R.string.hevy_kind_body_fat to data.bodyFat
+            MeasurementType.WAIST -> R.string.hevy_kind_waist to data.measurements
+            MeasurementType.CHEST -> R.string.hevy_kind_chest to data.measurements
+            MeasurementType.ARMS -> R.string.hevy_kind_arms to data.measurements
+            MeasurementType.THIGHS -> R.string.hevy_kind_thighs to data.measurements
+            MeasurementType.HIPS -> return@forEach
+        }
+        KindRow(
+            name = stringResource(name),
+            family = family,
+            value = if (type == MeasurementType.WEIGHT) {
+                pluralStringResource(R.plurals.hevy_weigh_ins, count, count)
+            } else {
+                pluralStringResource(R.plurals.hevy_days, count, count)
+            },
+            tag = "$tagPrefix-${type.name.lowercase().replace('_', '-')}",
+        )
+    }
+}
+
+@Composable
+private fun localizedDateText(date: java.time.LocalDate): String =
+    dev.tomislavmiksik.peak.ui.base.localizedDate(date, IMPORT_DATE_SKELETON)
