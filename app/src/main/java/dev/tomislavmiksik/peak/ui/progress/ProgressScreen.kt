@@ -18,6 +18,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,8 @@ import java.time.LocalDate
 @Composable
 fun ProgressScreen(
     modifier: Modifier = Modifier,
+    scrollToTop: Boolean = false,
+    onScrolledToTop: () -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -118,7 +121,14 @@ fun ProgressScreen(
         }
     }
 
-    ProgressContent(state, viewModel::trySendAction, modifier, snackbarHostState)
+    ProgressContent(
+        state = state,
+        onAction = viewModel::trySendAction,
+        modifier = modifier,
+        snackbarHostState = snackbarHostState,
+        scrollToTop = scrollToTop,
+        onScrolledToTop = onScrolledToTop,
+    )
 }
 
 @Composable
@@ -127,8 +137,17 @@ private fun ProgressContent(
     onAction: (ProgressAction) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    scrollToTop: Boolean = false,
+    onScrolledToTop: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    // Opened from Home's weight card: show the weight card's headline, not the restored position.
+    LaunchedEffect(scrollToTop) {
+        if (scrollToTop) {
+            listState.scrollToItem(0)
+            onScrolledToTop()
+        }
+    }
     val fabExpanded by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
