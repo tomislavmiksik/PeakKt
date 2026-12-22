@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.health.connect.client.PermissionController
 import dagger.hilt.android.AndroidEntryPoint
+import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.ui.platform.rootnav.RootNavScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -60,7 +61,9 @@ class MainActivity : AppCompatActivity() {
                             // Marks the status bar as handled, so screens that pad for
                             // WindowInsets.safeDrawing only add what's left (the navigation bar
                             // and the keyboard).
-                            .consumeWindowInsets(innerPadding),
+                            .consumeWindowInsets(innerPadding)
+                            // Tapping outside a field clears its focus, on every screen (change 0024).
+                            .clearFocusOnTap(),
                         color = MaterialTheme.colorScheme.background
                     ) {
                         RootNavScreen(

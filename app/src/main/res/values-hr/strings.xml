@@ -674,6 +674,7 @@
     <string name="add_food_no_results_body">Probaj jednostavniju riječ ili provjeri pravopis.</string>
     <string name="add_food_error">Hrana se nije učitala.</string>
     <string name="add_food_sheet_values">%1$s · na 100 g: %2$d kcal · %3$s</string>
+    <string name="add_food_sheet_photo">Fotografija proizvoda</string>
     <string name="add_food_grams">Grami</string>
     <string name="add_food_grams_unit">g</string>
     <string name="add_food_grams_range">%1$d do %2$d g</string>

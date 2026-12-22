@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
@@ -106,6 +107,8 @@ fun DayTypeSheetContent(
             // A sheet is its own window: Maestro needs the test tags as resource ids here too.
             .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
+            // Tapping outside a field clears its focus (change 0024); the root's doesn't reach a sheet.
+            .clearFocusOnTap()
             .verticalScroll(rememberScrollState())
             .imePadding()
             .navigationBarsPadding()

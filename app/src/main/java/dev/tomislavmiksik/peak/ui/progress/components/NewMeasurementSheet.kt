@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
@@ -92,6 +93,8 @@ fun NewMeasurementContent(
             // A sheet is its own window: Maestro needs the test tags as resource ids here too.
             .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
+            // Tapping outside a field clears its focus (change 0024); the root's doesn't reach a sheet.
+            .clearFocusOnTap()
             .verticalScroll(rememberScrollState())
             .imePadding()
             .navigationBarsPadding()
