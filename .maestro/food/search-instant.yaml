@@ -20,7 +20,7 @@ tags: [food]
 
 # Then: the list is for the latest text, and the chicken is gone
 - extendedWaitUntil:
-    visible: { text: "Bananas, raw", below: { id: food-search } }
+    visible: { id: food-row-1105314-name, text: "Bananas, ripe and slightly ripe, raw" }
     timeout: 10000
 - assertNotVisible: { id: food-row-2646170-name }
 - assertVisible: { id: food-search, text: "bananas raw" }
