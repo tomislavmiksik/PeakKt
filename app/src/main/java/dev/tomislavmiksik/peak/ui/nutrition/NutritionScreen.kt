@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 /** Nutrition today (TOM-100, TOM-115). */
 @Composable
 fun NutritionScreen(
-    onAddFood: () -> Unit,
+    onAddFood: (LocalDate?) -> Unit,
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NutritionViewModel = hiltViewModel(),
@@ -148,7 +148,7 @@ fun NutritionScreen(
                 }
             }
 
-            NutritionEvent.OpenAddFood -> onAddFood()
+            is NutritionEvent.OpenAddFood -> onAddFood(event.date)
             NutritionEvent.OpenMyRegimen -> onOpenMyRegimen()
             NutritionEvent.ShowWriteFailed -> scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()

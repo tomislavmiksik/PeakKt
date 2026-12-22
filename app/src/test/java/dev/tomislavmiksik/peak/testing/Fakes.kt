@@ -332,6 +332,8 @@ class InMemoryDataStore : DataStore<Preferences> {
 class FakeNutritionRepository : dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository {
     val day = MutableStateFlow<dev.tomislavmiksik.peak.core.domain.model.NutritionDay?>(null)
     override val today = day.filterNotNull()
+    override fun day(date: LocalDate) = day.filterNotNull()
+    override val loggedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
     override suspend fun adjustButtons(
         date: LocalDate,
         macro: dev.tomislavmiksik.peak.core.domain.model.Macro,

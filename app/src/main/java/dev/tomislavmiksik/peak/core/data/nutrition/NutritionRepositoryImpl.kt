@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import java.time.Clock
 import java.time.DayOfWeek
@@ -69,9 +70,11 @@ class NutritionRepositoryImpl @Inject constructor(
     }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val today: Flow<NutritionDay> = dates.flatMapLatest(::observeDay)
+    override val today: Flow<NutritionDay> = dates.flatMapLatest(::day)
 
-    private fun observeDay(date: LocalDate): Flow<NutritionDay> {
+    override val loggedDates: Flow<Set<LocalDate>> = blockLogDao.observeLoggedDates().map { it.toSet() }
+
+    override fun day(date: LocalDate): Flow<NutritionDay> {
         val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val stored = combine(
             dailyTargetDao.observeRange(monday, date),
@@ -82,20 +85,15 @@ class NutritionRepositoryImpl @Inject constructor(
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val withTarget = stored.transformLatest { current ->
-            val (week, dayTypes, schedule) = current
-            val target = week.firstOrNull { it.date == date }
-            val plan = DayTypePlanner.plan(
-                date = date,
-                schedule = schedule.associate { it.dayOfWeek to it.dayTypeId },
-                earlierDays = week.filter { it.date < date }.associate { it.date to it.dayTypeId },
-                firstDay = current.firstDay,
-            )
-            if (target == null && dayTypes.isNotEmpty()) {
-                // The first read of the day stores its target; the insert brings us back here.
-                val dayType = dayTypes.firstOrNull { it.id == plan.dayTypeId } ?: dayTypes.first()
-                dailyTargetDao.insertIfAbsent(dayType.targetFor(date, blockSizes()))
-            } else {
-                emit(target to plan)
+            val target = current.week.firstOrNull { it.date == date }
+            val plan = current.plan(date)
+            val planned = if (target == null) current.plannedTarget(date, plan, blockSizes()) else null
+            when {
+                // The first read of today stores its target; the insert brings us back here.
+                planned != null && date >= LocalDate.now(clock) -> dailyTargetDao.insertIfAbsent(planned)
+                // A past day only shows the plan's target until something is logged on it (TOM-152).
+                planned != null -> emit(planned to plan)
+                else -> emit(target to plan)
             }
         }
 
@@ -122,6 +120,7 @@ class NutritionRepositoryImpl @Inject constructor(
 
     override suspend fun adjustButtons(date: LocalDate, macro: Macro, blocks: Double): ButtonUndo? =
         transactor.transaction {
+            storePlannedTarget(date)
             val sizes = dailyTargetDao.observeByDate(date).first()?.toBlockTargets()?.sizes ?: blockSizes()
             val gramsPerBlock = BlockTargets(0, 0, 0, sizes).gramsPerBlock(macro)
             val entry = blockLogDao.findButtonEntry(date)
@@ -149,6 +148,7 @@ class NutritionRepositoryImpl @Inject constructor(
 
     override suspend fun addFood(date: LocalDate, food: FoodItem, grams: Double): FoodLogUndo =
         transactor.transaction {
+            storePlannedTarget(date)
             val foodId = localFoodId(food)
             val macros = FoodMath.macros(food, grams)
             val entry = BlockLog(
@@ -254,6 +254,19 @@ class NutritionRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Stores the plan's target for a date that has none yet, so a logged past day keeps it. */
+    private suspend fun storePlannedTarget(date: LocalDate) {
+        if (dailyTargetDao.observeByDate(date).first() != null) return
+        val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val week = StoredWeek(
+            week = dailyTargetDao.observeRange(monday, date).first(),
+            dayTypes = regimenDao.observeDayTypes().first(),
+            schedule = weekScheduleDao.observeAll().first(),
+            firstDay = dailyTargetDao.observeFirstDate().first(),
+        )
+        week.plannedTarget(date, week.plan(date), blockSizes())?.let { dailyTargetDao.insertIfAbsent(it) }
+    }
+
     private suspend fun blockSizes(): BlockSizes =
         regimenDao.observeRegimen().first()?.toBlockSizes() ?: BlockSizes.DEFAULT
 }
@@ -263,7 +276,20 @@ private data class StoredWeek(
     val dayTypes: List<DayType>,
     val schedule: List<WeekSchedule>,
     val firstDay: LocalDate?,
-)
+) {
+    fun plan(date: LocalDate): DayTypePlanner.PlannedDay = DayTypePlanner.plan(
+        date = date,
+        schedule = schedule.associate { it.dayOfWeek to it.dayTypeId },
+        earlierDays = week.filter { it.date < date }.associate { it.date to it.dayTypeId },
+        firstDay = firstDay,
+    )
+
+    /** The target the plan gives [date], or null without day types. */
+    fun plannedTarget(date: LocalDate, plan: DayTypePlanner.PlannedDay, sizes: BlockSizes): DailyTarget? {
+        val dayType = dayTypes.firstOrNull { it.id == plan.dayTypeId } ?: dayTypes.firstOrNull()
+        return dayType?.targetFor(date, sizes)
+    }
+}
 
 private val BlockLog.isButtonEntry: Boolean get() = quickAdd && foodId == null
 

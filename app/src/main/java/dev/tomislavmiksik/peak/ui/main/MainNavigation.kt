@@ -42,9 +42,12 @@ data object ImportExportRoute
 @Serializable
 data class HevyImportRoute(val uri: String)
 
-/** Add food (TOM-116); [fromNutrition] makes Nutrition today show "Added: …" when it returns. */
+/**
+ * Add food (TOM-116); [fromNutrition] makes Nutrition show "Added: …" when it returns. [date] is
+ * the past day Nutrition shows (ISO, TOM-152), or null to add to today.
+ */
 @Serializable
-data class AddFoodRoute(val fromNutrition: Boolean)
+data class AddFoodRoute(val fromNutrition: Boolean, val date: String? = null)
 
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
