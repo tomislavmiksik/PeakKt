@@ -10,9 +10,11 @@ feedback link, each shown with its saved value and changed in place.
 
 ### Requirement: Profile and settings screen
 
-The Home avatar SHALL open "Profile and settings", showing a header card, then Goals,
-Nutrition, Data and About cards, each with its saved value in the person's units. Back SHALL
-return to the screen it was opened from.
+The Home avatar SHALL open "Profile and settings", showing a header card with the avatar in a
+soft tinted circle, then Goals, Nutrition, Your data (Health Connect, Import and export, Back up
+to Google Drive), Preferences (Units, Language) and About cards, each with its saved value in the
+person's units. Each row of Your data and Preferences SHALL start with a soft tinted circle icon.
+Back SHALL return to the screen it was opened from.
 
 #### Scenario: A new install's Profile shows the defaults
 
@@ -23,9 +25,14 @@ return to the screen it was opened from.
 - **THEN** "Profile and settings" shows the header card "Add your name" and "186 cm · 94.1
   kg"
 - **AND** Goals shows Steps "10,000", Cardio "120 min" and Goal weight "Not set"
-- **AND** Data shows Health Connect "Connected" and Units "kg · cm · km"
+- **AND** Your data shows Health Connect "Connected", Import and export "CSV files, from Hevy or
+  another phone" and Back up to Google Drive, in that order
+- **AND** Preferences shows Units "kg · cm · km" and Language "System default"
 - **AND** About shows Version "1.0.0 (build 1)" (the `VERSION_NAME` in `version.properties`)
-- **VERIFY** flow `.maestro/profile/overview.yaml`
+- **AND** the screenshots show the tinted icon circles (heart, arrows, cloud, ruler, translate)
+  and the avatar's soft circle, in light and dark theme (checked against the previews)
+- **VERIFY** flow `.maestro/profile/overview.yaml` (needs emulator-5554's Health Connect working
+  again for "Connected")
 
 #### Scenario: My regimen opens from Profile, and Back returns
 
@@ -118,7 +125,7 @@ own. OK SHALL save the three settings, and Cancel SHALL change none.
 
 ### Requirement: Health Connect row
 
-The Data card SHALL show whether Peak can read from Health Connect: Connected, which opens
+The Your data card SHALL show whether Peak can read from Health Connect: Connected, which opens
 Health Connect's settings, where Peak's permissions are; Not connected, with an inline Connect that asks for the
 permissions; or Not installed, with Get Health Connect.
 
