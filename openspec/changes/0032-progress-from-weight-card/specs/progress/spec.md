@@ -22,5 +22,5 @@ come back where the person left it.
 - **GIVEN** Progress scrolled down to the Measurements card
 - **WHEN** the person taps Home in the bottom bar, then Progress in the bottom bar
 - **THEN** Progress still shows the Measurements card where it was
-- **VERIFY** manual (Navigation's saved tab state, unchanged by this change); checked once on the
-  emulator and noted in the report
+- **VERIFY** manual (Navigation's saved tab state, which this change doesn't touch: only Home's
+  weight card asks for the scroll to the top)
