@@ -15,9 +15,11 @@ tags: [language]
 # Then: still on Profile, now in Croatian, and the row says Hrvatski
 - assertVisible: { id: profile-language-value, text: "Hrvatski" }
 - assertVisible: { id: profile-language, containsDescendants: [ { text: "Jezik" } ] }
+# Up to the back button above the title: with the longer Profile (TOM-150), stopping once the
+# title shows can leave the button just off the top.
 - scrollUntilVisible:
     element:
-      id: profile-title
+      id: profile-back
     direction: UP
 - assertVisible: { id: header-title, text: "Profil i postavke" }
 - takeScreenshot: choose-croatian-profile
