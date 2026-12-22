@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -40,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -67,7 +69,8 @@ import dev.tomislavmiksik.peak.core.domain.GramFormat
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
-import dev.tomislavmiksik.peak.ui.base.headerDate
+import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
+import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
@@ -207,10 +210,10 @@ private fun NutritionContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
     val content = state.content
     val addFood = stringResource(R.string.nutrition_add_food)
     val listState = rememberLazyListState()
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     val fabExpanded by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
@@ -280,51 +283,84 @@ private fun NutritionContent(
             }
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .onGloballyPositioned { listBottom = it.boundsInRoot().bottom },
-            contentPadding = PaddingValues(bottom = with(density) { clearance.toDp() }),
-            verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        ) {
-            item(key = "header") {
-                ScreenHeader(
-                    title = stringResource(R.string.nutrition_title),
-                    subtitle = headerDate(state.date),
-                )
-            }
-            when (content) {
-                NutritionContent.Loading -> item(key = "loading") { LoadingCard(horizontal) }
-                NutritionContent.Error -> item(key = "error") {
-                    MessageCard(
-                        title = stringResource(R.string.nutrition_error),
-                        body = null,
-                        actionLabel = stringResource(R.string.common_retry),
-                        onAction = { onAction(NutritionAction.Retry) },
-                        tag = "nutrition-error",
-                        modifier = horizontal,
-                    )
-                }
-
-                NutritionContent.NoTarget -> item(key = "no-target") {
-                    MessageCard(
-                        title = stringResource(R.string.nutrition_no_target_title),
-                        body = stringResource(R.string.nutrition_no_target_body),
-                        actionLabel = null,
-                        onAction = {},
-                        tag = "nutrition-no-target",
-                        modifier = horizontal,
-                    )
-                }
-
-                is NutritionContent.Loaded -> loaded(state, content, onAction, horizontal)
-            }
+        Column(Modifier.padding(padding)) {
+            // The title and the day stay in sight while the cards scroll, as on Progress (TOM-152).
+            ScreenHeader(title = stringResource(R.string.nutrition_title))
+            DateSwitcher(
+                date = state.date,
+                today = state.today,
+                onDateChange = { onAction(NutritionAction.SelectDate(it)) },
+                onOpenCalendar = { calendarOpen = true },
+                tag = "nutrition",
+                modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
+            )
+            NutritionList(state, onAction, listState, clearance, onListBottom = { listBottom = it })
         }
     }
     if (state.isPickingDayType) {
         DayTypePickerSheet(state = state, onAction = onAction)
+    }
+    if (calendarOpen) {
+        MonthCalendarDialog(
+            selected = state.date,
+            today = state.today,
+            loggedDays = state.loggedDays,
+            onSelect = {
+                calendarOpen = false
+                onAction(NutritionAction.SelectDate(it))
+            },
+            onDismiss = { calendarOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun NutritionList(
+    state: NutritionState,
+    onAction: (NutritionAction) -> Unit,
+    listState: LazyListState,
+    clearancePx: Float,
+    onListBottom: (Float) -> Unit,
+) {
+    val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
+    val content = state.content
+    val density = LocalDensity.current
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { onListBottom(it.boundsInRoot().bottom) },
+        contentPadding = PaddingValues(top = PeakSpacing.sm, bottom = with(density) { clearancePx.toDp() }),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+    ) {
+        when (content) {
+            NutritionContent.Loading -> item(key = "loading") { LoadingCard(horizontal) }
+            NutritionContent.Error -> item(key = "error") {
+                MessageCard(
+                    title = stringResource(
+                        if (state.isToday) R.string.nutrition_error else R.string.nutrition_error_day,
+                    ),
+                    body = null,
+                    actionLabel = stringResource(R.string.common_retry),
+                    onAction = { onAction(NutritionAction.Retry) },
+                    tag = "nutrition-error",
+                    modifier = horizontal,
+                )
+            }
+
+            NutritionContent.NoTarget -> item(key = "no-target") {
+                MessageCard(
+                    title = stringResource(R.string.nutrition_no_target_title),
+                    body = stringResource(R.string.nutrition_no_target_body),
+                    actionLabel = null,
+                    onAction = {},
+                    tag = "nutrition-no-target",
+                    modifier = horizontal,
+                )
+            }
+
+            is NutritionContent.Loaded -> loaded(state, content, onAction, horizontal)
+        }
     }
 }
 
@@ -345,10 +381,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
                     dayKind = content.dayKind,
                     customName = state.customDayName,
                     onClick = { onAction(NutritionAction.DayChipClick) },
+                    isToday = state.isToday,
                 )
-                state.lastMeal?.let { LastMealChip(time = it) }
+                // A reminder for the day in progress, so only on today (TOM-152).
+                state.lastMeal?.takeIf { state.isToday }?.let { LastMealChip(time = it) }
             }
-            content.movedFrom?.let { MovedTrainingNotice(movedFrom = it) }
+            content.movedFrom?.let { MovedTrainingNotice(movedFrom = it, isToday = state.isToday) }
         }
     }
     item(key = "blocks") {
@@ -361,6 +399,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
                 proteinGrams = content.proteinGrams,
                 onAdjust = onAdjust,
                 modifier = horizontal,
+                isToday = state.isToday,
             )
 
             NutritionTracking.Macros -> MacrosCard(
@@ -369,6 +408,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
                 targetKcal = content.macrosTargetKcal,
                 onAdjust = onAdjust,
                 modifier = horizontal,
+                isToday = state.isToday,
             )
         }
     }
@@ -381,6 +421,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             tracking = state.tracking,
             foods = content.foods,
             onRemoveFood = { onAction(NutritionAction.RemoveFood(it)) },
+            isToday = state.isToday,
         )
     }
 }
@@ -443,13 +484,18 @@ private fun DayTypePickerSheet(state: NutritionState, onAction: (NutritionAction
         onDismissRequest = { onAction(NutritionAction.DayTypePickerDismiss) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        DayTypePickerContent(state.dayTypes, today, onAction)
+        DayTypePickerContent(state.dayTypes, today, onAction, isToday = state.isToday)
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun DayTypePickerContent(options: List<DayTypeOption>, today: String?, onAction: (NutritionAction) -> Unit) {
+private fun DayTypePickerContent(
+    options: List<DayTypeOption>,
+    today: String?,
+    onAction: (NutritionAction) -> Unit,
+    isToday: Boolean = true,
+) {
     Column(
         modifier = Modifier
             .semantics { testTagsAsResourceId = true }
@@ -459,11 +505,14 @@ private fun DayTypePickerContent(options: List<DayTypeOption>, today: String?, o
             .selectableGroup(),
     ) {
         Text(
-            text = stringResource(R.string.nutrition_day_picker_title),
+            text = stringResource(
+                if (isToday) R.string.nutrition_day_picker_title else R.string.nutrition_day_picker_title_day,
+            ),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier
                 .padding(horizontal = PeakSpacing.xl, vertical = PeakSpacing.sm)
-                .semantics { heading() },
+                .semantics { heading() }
+                .testTag("nutrition-day-picker-title"),
         )
         options.forEach { option ->
             val selected = option.id == today
@@ -594,6 +643,40 @@ private fun NutritionMacrosOverGoalPreview() = PeakPreview {
     NutritionContent(
         state = previewLoaded(protein = 5.0, carb = 5.0, fat = 2.5).copy(tracking = NutritionTracking.Macros),
         onAction = {},
+    )
+}
+
+/** A past day (TOM-152): the switcher reads its date, the titles drop "today", no last meal chip. */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NutritionPastDayPreview() = PeakPreview {
+    NutritionContent(
+        state = previewLoaded(movedFrom = DayOfWeek.MONDAY).copy(
+            today = previewDate.plusDays(2),
+            lastMeal = LocalTime.of(19, 0),
+        ),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun NutritionPastDayMacrosPreview() = PeakPreview {
+    NutritionContent(
+        state = previewLoaded().copy(today = previewDate.plusDays(1), tracking = NutritionTracking.Macros),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun DayTypePickerPastDayPreview() = PeakPreview {
+    DayTypePickerContent(
+        options = listOf(DayTypeOption("training", null), DayTypeOption("rest", null)),
+        today = "rest",
+        onAction = {},
+        isToday = false,
     )
 }
 

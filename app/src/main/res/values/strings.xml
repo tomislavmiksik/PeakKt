@@ -532,12 +532,17 @@
     <string name="nutrition_day_rest">Rest day</string>
     <string name="nutrition_day_other">Custom day</string>
     <string name="nutrition_day_chip_action">choose today\'s day type</string>
+    <string name="nutrition_day_chip_action_day">choose this day\'s day type</string>
     <string name="nutrition_last_meal">Last meal by %1$s</string>
     <string name="nutrition_day_picker_title">Today is…</string>
+    <string name="nutrition_day_picker_title_day">This day is…</string>
     <string name="nutrition_edit_regimen">Edit my regimen</string>
     <string name="nutrition_moved_notice">%1$s\'s training moved to today</string>
+    <string name="nutrition_moved_notice_day">%1$s\'s training moved to this day</string>
     <string name="nutrition_blocks_title">Blocks today</string>
+    <string name="nutrition_blocks_title_day">Blocks</string>
     <string name="nutrition_macros_title">Macros today</string>
+    <string name="nutrition_macros_title_day">Macros</string>
     <string name="nutrition_kcal">%1$d / %2$d kcal</string>
     <string name="nutrition_kcal_to_go">%1$d kcal to go</string>
     <string name="nutrition_kcal_over_goal">%1$d kcal over goal</string>
@@ -577,6 +582,7 @@
     <string name="nutrition_quicklog_title">Quick log</string>
     <string name="nutrition_quicklog_empty">Save meals you eat often and log them here in one tap.</string>
     <string name="nutrition_logged_title">Logged today</string>
+    <string name="nutrition_logged_title_day">Logged</string>
     <string name="nutrition_logged_buttons">Added with buttons</string>
     <string name="nutrition_logged_block">%1$s %2$s</string>
     <string name="nutrition_logged_grams">%1$s g %2$s</string>
@@ -591,6 +597,7 @@
     <string name="nutrition_snackbar_failed">Couldn\'t save. Try again.</string>
     <string name="nutrition_undo">Undo</string>
     <string name="nutrition_error">Couldn\'t load today\'s blocks.</string>
+    <string name="nutrition_error_day">Couldn\'t load this day\'s blocks.</string>
     <string name="nutrition_no_target_title">Set your block targets</string>
     <string name="nutrition_no_target_body">Finish the block calculator in onboarding to start counting.</string>
     <string name="placeholder_body">This screen isn’t designed yet.</string>
@@ -690,6 +697,7 @@
     <string name="add_food_preview_grams">%1$s g</string>
     <string name="add_food_exact_note">Saved exactly in grams, so past days stay right if you change block size.</string>
     <string name="add_food_add">Add to today</string>
+    <string name="add_food_add_day">Add to %1$s</string>
     <string name="add_food_failed">Couldn\'t add the food. Try again.</string>
     <string name="add_food_source_usda">USDA</string>
     <string name="add_food_source_off">Open Food Facts</string>

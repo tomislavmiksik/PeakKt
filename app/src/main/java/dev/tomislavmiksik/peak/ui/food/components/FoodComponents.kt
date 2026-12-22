@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import dev.tomislavmiksik.peak.core.domain.FoodMath
@@ -57,6 +58,7 @@ import dev.tomislavmiksik.peak.ui.food.blocks
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
 import dev.tomislavmiksik.peak.ui.nutrition.components.shortName
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import java.time.LocalDate
 
 /** Whether foods show their Croatian names: the app's language decides (`food_names_language`). */
 @Composable
@@ -104,6 +106,7 @@ fun SelectedFoodSheet(
     sizes: BlockSizes,
     isAdding: Boolean,
     onAction: (AddFoodAction) -> Unit,
+    pastDay: LocalDate? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = { onAction(AddFoodAction.SheetDismiss) },
@@ -117,6 +120,7 @@ fun SelectedFoodSheet(
             sizes = sizes,
             isAdding = isAdding,
             onAction = onAction,
+            pastDay = pastDay,
         )
     }
 }
@@ -130,6 +134,7 @@ private fun SelectedFoodContent(
     sizes: BlockSizes,
     isAdding: Boolean,
     onAction: (AddFoodAction) -> Unit,
+    pastDay: LocalDate? = null,
 ) {
     val food = sheet.food
     val inBlocks = tracking == NutritionTracking.Blocks
@@ -218,7 +223,15 @@ private fun SelectedFoodContent(
                 .fillMaxWidth()
                 .heightIn(min = PeakSpacing.touchTarget)
                 .testTag("food-add"),
-        ) { Text(stringResource(R.string.add_food_add)) }
+        ) {
+            // "Add to today", or "Add to Sat, 19 Dec" for a past day from Nutrition (TOM-152).
+            Text(
+                pastDay?.let { day ->
+                    val skeleton = if (day.year == LocalDate.now().year) "EEEMMMd" else "EEEMMMdy"
+                    stringResource(R.string.add_food_add_day, localizedDate(day, skeleton))
+                } ?: stringResource(R.string.add_food_add),
+            )
+        }
     }
 }
 
@@ -397,6 +410,22 @@ private fun SelectedFoodMacrosPreview() = PeakPreview {
         sizes = BlockSizes.DEFAULT,
         isAdding = false,
         onAction = {},
+    )
+}
+
+/** Opened from Nutrition on a past day: the button names the day (TOM-152). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SelectedFoodPastDayPreview() = PeakPreview {
+    SelectedFoodContent(
+        sheet = FoodSheet(previewChicken, "222"),
+        croatian = false,
+        tracking = NutritionTracking.Blocks,
+        sizes = BlockSizes.DEFAULT,
+        isAdding = false,
+        onAction = {},
+        pastDay = LocalDate.of(2026, 12, 19),
     )
 }
 
