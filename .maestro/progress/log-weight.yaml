@@ -66,6 +66,8 @@ tags: [progress]
     element: { id: home-weight-value }
     centerElement: true
 - assertVisible: { id: home-weight-value, text: "94.2 kg" }
+# Progress was left scrolled down to the tiles: the weight card brings it back to the top
+# (TOM-154), so the headline shows without scrolling.
 - tapOn: { id: home-weight-value }
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.2 kg" }
