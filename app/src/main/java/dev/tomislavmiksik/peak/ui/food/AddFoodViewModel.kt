@@ -12,6 +12,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BarcodeResult
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
+import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
@@ -21,15 +22,12 @@ import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -66,11 +64,16 @@ class AddFoodViewModel @Inject constructor(
     private val source = MutableStateFlow(FoodSourceFilter.All)
     private var barcodeJob: Job? = null
     private var onlineJob: Job? = null
+    private var photoJob: Job? = null
 
-    /** The foods for the typed text, paged; waits for the screen to say which language it shows. */
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    /**
+     * The foods for the typed text, paged; waits for the screen to say which language it shows.
+     * Every keystroke searches (change 0024): a new text cancels the search before it, so an
+     * older search finishing late never replaces the newer list.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     val results: Flow<PagingData<FoodItem>> = combine(
-        query.debounce(SEARCH_DEBOUNCE_MS).distinctUntilChanged(),
+        query,
         croatian.filterNotNull(),
         source,
         retries,
@@ -111,10 +114,11 @@ class AddFoodViewModel @Inject constructor(
             AddFoodAction.SearchOnline -> searchOnline()
             is AddFoodAction.LanguageKnown -> croatian.value = action.croatian
             AddFoodAction.Retry -> retries.value += 1
-            is AddFoodAction.Pick -> update {
-                copy(sheet = FoodSheet(action.food, FoodMath.DEFAULT_GRAMS.toString()))
+            is AddFoodAction.Pick -> openSheet(action.food)
+            AddFoodAction.SheetDismiss -> {
+                photoJob?.cancel()
+                update { copy(sheet = null) }
             }
-            AddFoodAction.SheetDismiss -> update { copy(sheet = null) }
             is AddFoodAction.GramsChange -> updateSheet {
                 copy(gramsText = action.text.filter(Char::isDigit).take(GRAMS_DIGITS))
             }
@@ -152,14 +156,28 @@ class AddFoodViewModel @Inject constructor(
                 is BarcodeResult.Found -> {
                     // The list behind the sheet goes back to browsing.
                     query.value = ""
-                    update {
-                        val sheet = FoodSheet(result.food, FoodMath.DEFAULT_GRAMS.toString())
-                        copy(barcode = null, query = "", sheet = sheet)
-                    }
+                    update { copy(barcode = null, query = "") }
+                    openSheet(result.food)
                 }
                 is BarcodeResult.NotFound -> update { copy(barcode = BarcodeState.NotFound(code)) }
                 is BarcodeResult.Unreachable -> update { copy(barcode = BarcodeState.Offline(code)) }
             }
+        }
+    }
+
+    /** Opens the sheet on [food], then fetches an Open Food Facts product's photo for it (change 0024). */
+    private fun openSheet(food: FoodItem) {
+        photoJob?.cancel()
+        update { copy(sheet = FoodSheet(food, FoodMath.DEFAULT_GRAMS.toString())) }
+        if (food.origin != FoodOrigin.OpenFoodFacts) return
+        photoJob = viewModelScope.launch {
+            // Offline or no photo: the sheet stays as it is.
+            val url = try {
+                foodRepository.photoUrl(food)
+            } catch (_: IOException) {
+                null
+            } ?: return@launch
+            if (state.sheet?.food?.key == food.key) updateSheet { copy(photoUrl = url) }
         }
     }
 
@@ -225,10 +243,6 @@ class AddFoodViewModel @Inject constructor(
 
         /** The route's date argument (see `AddFoodRoute`). */
         const val DATE = "date"
-        // Long enough that typing a word runs one search, not one per letter: with the Open Food
-        // Facts products each search sorts both sources, and a queue of them made a slow phone
-        // show the old list for over 10 s (run 0019-run2).
-        private const val SEARCH_DEBOUNCE_MS = 350L
         private const val GRAMS_DIGITS = 4
         private const val BARCODE_SETTLE_MS = 400L
         private val BARCODE = Regex("\\d{8,14}")
@@ -285,6 +299,8 @@ sealed interface OnlineState {
 data class FoodSheet(
     val food: FoodItem,
     val gramsText: String,
+    /** The product's photo (change 0024); null until fetched, and for foods without one. */
+    val photoUrl: String? = null,
 ) {
     val grams: Int? get() = gramsText.toIntOrNull()
     val isValid: Boolean get() = FoodMath.isValid(grams)

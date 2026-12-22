@@ -32,6 +32,13 @@ interface FoodRepository {
     /** Open Food Facts' online search for [terms]; one request. */
     suspend fun searchOnline(terms: String): OnlineFoods
 
+    /**
+     * The photo of an Open Food Facts product for its sheet (change 0024): the one its online
+     * answer carried, else read from Open Food Facts by barcode. Null for other foods, a product
+     * without a photo, or when Open Food Facts can't be reached.
+     */
+    suspend fun photoUrl(food: FoodItem): String?
+
     /** Remembers that [code] is the food [foodId] in Peak's own database. */
     suspend fun linkBarcode(code: String, foodId: Long)
 }

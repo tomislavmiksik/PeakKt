@@ -60,10 +60,44 @@ class OpenFoodFactsClientTest {
         assertEquals("Peak/1.2.0 (Android; info@example.com)", request.header("User-Agent"))
         assertEquals("/api/v2/product/3850108031454", request.url.encodedPath)
         assertEquals(
-            "code,product_name,product_name_hr,brands,quantity,nutriments",
+            "code,product_name,product_name_hr,brands,quantity,nutriments,image_front_small_url,image_small_url",
             request.url.queryParameter("fields"),
         )
         assertEquals("GET", request.method)
+    }
+
+    @Test
+    fun `a product's photo comes with its values, front photo first`() = runTest {
+        answer = { 200 to skyrWith(""""image_small_url":"$OTHER_PHOTO","image_front_small_url":"$FRONT_PHOTO",""") }
+        assertEquals(FRONT_PHOTO, (client.product("3850108031454") as OffResult.Found).value.imageUrl)
+
+        answer = { 200 to skyrWith(""""image_small_url":"$OTHER_PHOTO",""") }
+        assertEquals(OTHER_PHOTO, (client.product("3850108031454") as OffResult.Found).value.imageUrl)
+
+        answer = { 200 to SKYR }
+        assertEquals(null, (client.product("3850108031454") as OffResult.Found).value.imageUrl)
+    }
+
+    @Test
+    fun `a photo read asks only for the photo, and offline or none is null`() = runTest {
+        answer = { 200 to """{"status":1,"product":{"image_front_small_url":"$FRONT_PHOTO"}}""" }
+        assertEquals(FRONT_PHOTO, client.photoUrl("3850108031454"))
+        val request = requests.single()
+        assertEquals("/api/v2/product/3850108031454", request.url.encodedPath)
+        assertEquals("image_front_small_url,image_small_url", request.url.queryParameter("fields"))
+        assertEquals("Peak/1.2.0 (Android; info@example.com)", request.header("User-Agent"))
+
+        answer = { 200 to """{"status":1,"product":{}}""" }
+        assertEquals(null, client.photoUrl("3850108031454"))
+        // Only https addresses are shown.
+        answer = { 200 to """{"status":1,"product":{"image_front_small_url":"http://example.com/a.jpg"}}""" }
+        assertEquals(null, client.photoUrl("3850108031454"))
+        answer = { 404 to """{"status":0}""" }
+        assertEquals(null, client.photoUrl("3850108031454"))
+        answer = { null }
+        assertEquals(null, client.photoUrl("3850108031454"))
+        answer = { 200 to "<html>" }
+        assertEquals(null, client.photoUrl("3850108031454"))
     }
 
     @Test
@@ -111,10 +145,15 @@ class OpenFoodFactsClientTest {
         assertEquals(100, requests.size)
     }
 
+    /** The Skyr's answer with [fields] (JSON, ending in a comma) added to its product. */
+    private fun skyrWith(fields: String) = SKYR.replace("\"quantity\"", "$fields\"quantity\"")
+
     private companion object {
         const val SKYR_PRODUCT = """{"product_name":"Skyr natur","brands":"z bregov, Ljubljanske mlekarne",""" +
             """"quantity":"200 g","nutriments":{"energy-kcal_100g":62,"proteins_100g":11,""" +
             """"carbohydrates_100g":4,"fat_100g":0.2}}"""
         const val SKYR = """{"status":1,"product":$SKYR_PRODUCT}"""
+        const val FRONT_PHOTO = "https://images.openfoodfacts.org/images/products/385/010/803/1454/front_hr.3.200.jpg"
+        const val OTHER_PHOTO = "https://images.openfoodfacts.org/images/products/385/010/803/1454/1.200.jpg"
     }
 }
