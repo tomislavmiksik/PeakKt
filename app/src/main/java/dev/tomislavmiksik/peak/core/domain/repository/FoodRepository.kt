@@ -39,6 +39,13 @@ interface FoodRepository {
      */
     suspend fun photoUrl(food: FoodItem): String?
 
+    /**
+     * Peak's own food IDs for the [names] a food log import has (TOM-151): a food in Peak's
+     * database with exactly that name, else a built-in USDA food with exactly that English name,
+     * copied into Peak's database as logging it would. Names without a match are left out.
+     */
+    suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long>
+
     /** Remembers that [code] is the food [foodId] in Peak's own database. */
     suspend fun linkBarcode(code: String, foodId: Long)
 }

@@ -40,6 +40,13 @@ interface BlockLogDao {
     )
     fun observeEntriesWithFood(date: LocalDate): Flow<List<BlockLogWithFood>>
 
+    /** Every entry with its food's names, for the food log export (TOM-151). */
+    @Query(
+        "SELECT block_log.*, food.name AS foodName, food.nameHr AS foodNameHr FROM block_log " +
+            "LEFT JOIN food ON food.id = block_log.foodId ORDER BY date, timestamp, id",
+    )
+    suspend fun getAllWithFood(): List<BlockLogWithFood>
+
     /** Every date with at least one entry, for Nutrition's calendar (TOM-152). */
     @Query("SELECT DISTINCT date FROM block_log")
     fun observeLoggedDates(): Flow<List<LocalDate>>

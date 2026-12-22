@@ -96,6 +96,8 @@ class AddFoodViewModelTest {
             return online
         }
 
+        override suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long> = emptyMap()
+
         override suspend fun linkBarcode(code: String, foodId: Long) {
             links[code] = foodId
         }

@@ -14,6 +14,8 @@ class FakeCatalogFoodDao : CatalogFoodDao {
     override fun browseEn(usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
     override fun browseHr(usda: Int, off: Int): PagingSource<Int, CatalogHit> = error("Needs SQLite")
     override suspend fun get(fdcId: Long): CatalogFood? = foods[fdcId]
+    override suspend fun findByName(name: String): CatalogFood? =
+        foods.values.filter { it.name == name }.sortedWith(compareBy({ it.hidden }, { it.fdcId })).firstOrNull()
     override suspend fun product(code: String): CatalogProduct? = products[code]
     override suspend fun count(): Int = foods.size
     override suspend fun meta(): CatalogMeta? = meta

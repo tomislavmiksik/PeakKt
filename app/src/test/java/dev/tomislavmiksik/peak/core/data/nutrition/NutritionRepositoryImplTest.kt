@@ -208,6 +208,60 @@ class NutritionRepositoryImplTest {
         assertEquals(setOf(monday, monday.minusDays(2)), repository.loggedDates.first())
     }
 
+    private fun importRow(food: String?, kcal: Double, protein: Double, hour: Int = 12) =
+        dev.tomislavmiksik.peak.core.domain.model.FoodLogRow(
+            java.time.LocalTime.of(hour, 0),
+            food,
+            food?.let { 250.0 },
+            kcal,
+            MacroGrams(protein, 10.0, 5.0),
+        )
+
+    private fun importPlan(
+        replace: Boolean,
+        vararg days: Pair<LocalDate, List<dev.tomislavmiksik.peak.core.domain.model.FoodLogRow>>,
+    ) =
+        dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan(sortedMapOf(*days), replace, 0, 0)
+
+    @Test
+    fun `a food log import links known foods and adds the rest up into the day's quick add`() = runTest {
+        db.onboarded()
+        val rows = listOf(
+            importRow("Chicken", 300.0, 56.0, hour = 8),
+            importRow("Grandma's soup", 200.0, 10.0, hour = 13),
+            importRow(null, 450.0, 30.0, hour = 19),
+        )
+
+        repository.importFoodLog(importPlan(false, monday to rows), mapOf("Chicken" to 7L))
+
+        val logs = db.logs.value
+        assertEquals(2, logs.size)
+        val food = logs.single { it.foodId == 7L }
+        assertEquals(250.0, food.foodGrams)
+        assertEquals(300.0, food.kcal, 0.0)
+        assertEquals(Instant.parse("2026-12-07T08:00:00Z"), food.timestamp)
+        val quick = logs.single { it.quickAdd }
+        assertEquals(650.0, quick.kcal, 0.0)
+        assertEquals(40.0, quick.proteinG, 0.0)
+        assertEquals(Instant.parse("2026-12-07T19:00:00Z"), quick.timestamp)
+        // The day's target is stored, as logging does.
+        assertEquals(DayType.TRAINING, db.targets.value.getValue(monday).dayTypeId)
+        assertEquals(950.0, today().eatenKcal, 0.0)
+    }
+
+    @Test
+    fun `Overwrite replaces the day's whole food log`() = runTest {
+        db.onboarded()
+        repository.adjustButtons(monday, Macro.Protein, 1.0)
+        repository.addFood(monday, chicken, 100.0)
+
+        repository.importFoodLog(importPlan(true, monday to listOf(importRow(null, 450.0, 30.0))), emptyMap())
+
+        val quick = db.logs.value.single()
+        assertEquals(450.0, quick.kcal, 0.0)
+        assertEquals(30.0, quick.proteinG, 0.0)
+    }
+
     private val chicken = dev.tomislavmiksik.peak.core.domain.model.FoodItem(
         id = 7,
         name = "Chicken",

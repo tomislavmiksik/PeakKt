@@ -12,7 +12,11 @@ import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
+import dev.tomislavmiksik.peak.core.domain.model.HEVY_SOURCE
+import dev.tomislavmiksik.peak.core.domain.model.PEAK_FILE_SOURCE
+import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeNutritionRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
 import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.ProgressRangeRequests
@@ -76,14 +80,22 @@ class HevyImportViewModelTest {
         return HevyMeasurementsParser.HEVY_COLUMNS.joinToString(",") { cells.getValue(it) }
     }
 
-    private fun TestScope.viewModel(uri: String = "file"): HevyImportViewModel {
+    private val nutrition = FakeNutritionRepository()
+    private val foodIds = mutableMapOf<String, Long>()
+    private val foods = object : FoodRepository by unusedFoods() {
+        override suspend fun localFoodIdsByName(names: Set<String>) = foodIds.filterKeys { it in names }
+    }
+
+    private fun TestScope.viewModel(uri: String = "file", source: String = "HEVY"): HevyImportViewModel {
         val viewModel = HevyImportViewModel(
-            SavedStateHandle(mapOf("uri" to uri)),
+            SavedStateHandle(mapOf("uri" to uri, "source" to source)),
             HevyFileReader(documents, clock, dispatcher),
             measurements,
             healthConnect,
             ranges,
             clock,
+            nutrition,
+            foods,
         )
         advanceUntilIdle()
         return viewModel
@@ -208,4 +220,81 @@ class HevyImportViewModelTest {
 
         assertEquals(ChartRange.ALL, ranges.range.value)
     }
+
+    // From a Peak export (TOM-151)
+
+    @Test
+    fun `a Peak measurements file previews like Hevy's and keeps its own source`() = runTest {
+        files["file"] = PickedDocument(
+            "peak-measurements.csv",
+            "date,weight_kg,arms_cm\n2026-12-20,91.0,36\n2026-12-21,90.0,\n",
+        )
+
+        val viewModel = viewModel(source = "PEAK")
+        val preview = viewModel.preview
+
+        assertTrue(viewModel.isPeak)
+        assertEquals(2, preview.days)
+        assertEquals(mapOf(MeasurementType.WEIGHT to 2, MeasurementType.ARMS to 1), preview.kindCounts)
+        assertFalse(preview.hasArms)
+        val inserted = preview.plan.actions.map { it.measurement }
+        assertTrue(inserted.all { it.sourceApp == PEAK_FILE_SOURCE })
+        assertEquals(36f, inserted.single { it.type == MeasurementType.ARMS }.value)
+    }
+
+    @Test
+    fun `a Hevy file picked from a Peak export can't be read`() = runTest {
+        files["file"] = PickedDocument("hevy.csv", hevy(row(1, "90")))
+
+        assertEquals(
+            HevyImportState.CantRead("hevy.csv", CantReadReason.NOT_PEAK),
+            viewModel(source = "PEAK").stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `a Peak food log previews its days and imports with the matched foods`() = runTest {
+        files["file"] = PickedDocument(
+            "peak-food-log.csv",
+            "date,time,food,grams,kcal,protein_g,carbs_g,fat_g\n" +
+                "2026-12-20,08:00,Chicken,200,240,45,0,5\n" +
+                "2026-12-21,08:00,Chicken,250,300,56,0,7\n" +
+                "2026-12-21,19:00,,,450,30,50,14\n",
+        )
+        nutrition.loggedDates.value = setOf(today)
+        foodIds["Chicken"] = 9L
+
+        val viewModel = viewModel(source = "PEAK")
+        val preview = viewModel.stateFlow.value as HevyImportState.FoodPreview
+        assertEquals(2, preview.days)
+        assertEquals(2, preview.foods)
+        assertEquals(1, preview.quickAdds)
+        assertEquals(1, preview.plan.existingDays)
+        assertEquals(1, preview.daysToImport)
+
+        viewModel.trySendAction(HevyImportAction.PickChoice(ExistingChoice.OVERWRITE))
+        advanceUntilIdle()
+        assertEquals(2, (viewModel.stateFlow.value as HevyImportState.FoodPreview).daysToImport)
+
+        viewModel.trySendAction(HevyImportAction.Import)
+        advanceUntilIdle()
+
+        val done = viewModel.stateFlow.value as HevyImportState.FoodDone
+        assertEquals(2, done.plan.changedDays.size)
+        val (plan, ids) = nutrition.foodImports.single()
+        assertTrue(plan.replace)
+        assertEquals(mapOf("Chicken" to 9L), ids)
+    }
+
+    @Test
+    fun `Hevy's imports still keep Hevy's source`() = runTest {
+        files["file"] = PickedDocument("hevy.csv", hevy(row(1, "90")))
+
+        assertEquals(HEVY_SOURCE, viewModel().preview.plan.actions.single().measurement.sourceApp)
+    }
+
+    private fun unusedFoods(): FoodRepository = java.lang.reflect.Proxy.newProxyInstance(
+        FoodRepository::class.java.classLoader,
+        arrayOf(FoodRepository::class.java),
+    ) { _, method, _ -> error("${method.name} isn't used by these tests") } as FoodRepository
 }

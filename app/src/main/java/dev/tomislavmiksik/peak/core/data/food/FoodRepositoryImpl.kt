@@ -83,6 +83,28 @@ class FoodRepositoryImpl @Inject constructor(
         links.upsert(BarcodeLink(barcode = code, foodId = foodId, createdAt = clock.instant()))
     }
 
+    override suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long> {
+        if (names.isEmpty()) return emptyMap()
+        seeder.ensureSeeded()
+        return names.mapNotNull { name ->
+            val id = foodDao.findByName(name)?.id ?: catalog.foodByName(name)?.let { built ->
+                foodDao.findBySourceId(FoodSource.USDA, built.fdcId.toString())?.id ?: foodDao.insert(
+                    Food(
+                        name = built.name,
+                        nameHr = built.nameHr,
+                        kcalPer100g = built.kcal,
+                        proteinPer100g = built.protein,
+                        carbPer100g = built.carbs,
+                        fatPer100g = built.fat,
+                        source = FoodSource.USDA,
+                        fdcId = built.fdcId.toString(),
+                    ),
+                )
+            }
+            id?.let { name to it }
+        }.toMap()
+    }
+
     private companion object {
         const val PAGE_SIZE = 40
     }

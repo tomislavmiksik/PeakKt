@@ -8,7 +8,22 @@ import java.util.SortedMap
 /** `sourceApp` of values imported from Hevy that stay in Peak (TOM-150). */
 const val HEVY_SOURCE = "com.hevy"
 
-/** The columns of Hevy's measurements export that Peak keeps (hips stay out, TOM-150 decision). */
+/**
+ * `sourceApp` of measurements imported from a Peak export that stay in Peak (TOM-151); treated
+ * like [HEVY_SOURCE].
+ */
+const val PEAK_FILE_SOURCE = "dev.coralforge.peak.csv"
+
+/** Where imported measurements come from: entries kept in Peak carry one of these as `sourceApp`. */
+val IMPORT_SOURCES: Set<String> = setOf(HEVY_SOURCE, PEAK_FILE_SOURCE)
+
+/** Which kind of file the import screen reads (TOM-151). */
+enum class ImportSource { HEVY, PEAK }
+
+/**
+ * The columns of an imported measurements file that Peak keeps (hips stay out, TOM-150 decision).
+ * Hevy has left and right biceps and thighs; a Peak export has one [ARMS] and one [THIGHS] value.
+ */
 enum class HevyColumn {
     WEIGHT,
     BODY_FAT,
@@ -18,6 +33,8 @@ enum class HevyColumn {
     RIGHT_BICEP,
     LEFT_THIGH,
     RIGHT_THIGH,
+    ARMS,
+    THIGHS,
 }
 
 /** Which of Hevy's left and right values becomes Peak's one value. */

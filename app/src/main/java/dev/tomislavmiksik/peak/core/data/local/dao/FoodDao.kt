@@ -30,6 +30,10 @@ interface FoodDao {
     @Query("SELECT * FROM food WHERE barcode = :barcode ORDER BY id LIMIT 1")
     suspend fun findByBarcode(barcode: String): Food?
 
+    /** A food with exactly [name], for a food log import (TOM-151). */
+    @Query("SELECT * FROM food WHERE name = :name ORDER BY id LIMIT 1")
+    suspend fun findByName(name: String): Food?
+
     @Query("SELECT * FROM food WHERE id = :id")
     suspend fun getById(id: Long): Food?
 
