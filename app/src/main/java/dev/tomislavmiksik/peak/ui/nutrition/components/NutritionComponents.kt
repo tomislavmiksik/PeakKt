@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FitnessCenter
@@ -172,7 +173,8 @@ fun LastMealChip(time: LocalTime, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .heightIn(min = AssistChipDefaults.Height)
-            .clip(MaterialTheme.shapes.small)
+            // A pill like the chips next to it (TOM-147).
+            .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(horizontal = PeakSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
@@ -335,9 +337,10 @@ fun MacroRowItem(
             }
             FilledTonalButton(
                 onClick = { onAdjust(HALF) },
+                // The soft tint: faint in dark theme, not a solid block (TOM-147).
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.container,
-                    contentColor = colors.onContainer,
+                    containerColor = colors.soft,
+                    contentColor = colors.onSoft,
                 ),
                 contentPadding = padding,
                 modifier = minHeight

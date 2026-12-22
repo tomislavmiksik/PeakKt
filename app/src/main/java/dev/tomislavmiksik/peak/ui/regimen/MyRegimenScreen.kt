@@ -84,6 +84,7 @@ import dev.tomislavmiksik.peak.ui.regimen.components.DayTypeSheetHost
 import dev.tomislavmiksik.peak.ui.regimen.components.LastMealTimeDialog
 import dev.tomislavmiksik.peak.ui.regimen.components.dayTypeName
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -410,10 +411,11 @@ private fun BlockChip(macro: Macro, count: Int, dayTypeId: String, grams: Int? =
         text = grams?.let { stringResource(R.string.regimen_grams_chip, it, macro.shortName()) }
             ?: stringResource(R.string.regimen_block_chip, count, macro.shortName()),
         style = MaterialTheme.typography.labelLarge,
-        color = colors.onContainer,
+        color = colors.onSoft,
+        // A soft tinted pill, faint in dark theme (TOM-147).
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(colors.container)
+            .clip(CircleShape)
+            .background(colors.soft)
             .padding(horizontal = PeakSpacing.sm, vertical = PeakSpacing.xs)
             .testTag("regimen-daytype-$dayTypeId-${macro.tag}"),
     )
@@ -486,9 +488,10 @@ private fun ScheduleCellItem(
                 .sizeIn(minWidth = PeakSpacing.touchTarget, minHeight = PeakSpacing.touchTarget)
                 .squareToContent()
                 .clip(CircleShape)
+                // Training in the activity tint, as on Home (TOM-147).
                 .background(
                     if (isTraining) {
-                        MaterialTheme.colorScheme.secondaryContainer
+                        PeakTheme.extendedColors.data.activity.soft
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHighest
                     },
@@ -499,7 +502,7 @@ private fun ScheduleCellItem(
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
                 color = if (isTraining) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
+                    PeakTheme.extendedColors.data.activity.onSoft
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
