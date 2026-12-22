@@ -1,0 +1,15 @@
+# On Import and export: From a Peak export, then picks ${FILE} in Download in Android's file
+# picker (DocumentsUI), and waits for Import a Peak export (change 0033). The files come from
+# .maestro/import-export/push-fixtures.sh, which must run before the flows.
+# Usage: - runFlow: { file: ../_peak/pick-peak-file.yaml, env: { FILE: peak-measurements.csv } }
+appId: ${APP_ID}
+tags: [helper]
+---
+- scrollUntilVisible:
+    element: { id: import-export-peak }
+    direction: UP
+- tapOn: { id: import-export-peak }
+- runFlow: pick-download-file.yaml
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import a Peak export" }
+    timeout: 15000
