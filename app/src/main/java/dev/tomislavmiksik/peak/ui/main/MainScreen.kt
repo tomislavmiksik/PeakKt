@@ -7,6 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -45,6 +48,8 @@ fun MainScreen(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
+    // Home's weight card opens Progress at the top; the bottom bar brings it back where it was (TOM-154).
+    var progressToTop by rememberSaveable { mutableStateOf(false) }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -102,7 +107,10 @@ fun MainScreen(
                         when (destination) {
                             HomeDestination.Activity -> navController.navigateToTab(BottomNavDestination.Activity)
                             HomeDestination.Nutrition -> navController.navigateToTab(BottomNavDestination.Nutrition)
-                            HomeDestination.Weight -> navController.navigateToTab(BottomNavDestination.Progress)
+                            HomeDestination.Weight -> {
+                                progressToTop = true
+                                navController.navigateToTab(BottomNavDestination.Progress)
+                            }
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
                             HomeDestination.AddFood -> navController.navigate(AddFoodRoute(fromNutrition = false))
                             else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
@@ -122,7 +130,10 @@ fun MainScreen(
                 )
             }
             composable<ProgressRoute> {
-                ProgressScreen()
+                ProgressScreen(
+                    scrollToTop = progressToTop,
+                    onScrolledToTop = { progressToTop = false },
+                )
             }
             composable<ProfileRoute> {
                 ProfileScreen(

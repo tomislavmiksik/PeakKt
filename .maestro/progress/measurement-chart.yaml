@@ -16,8 +16,11 @@ tags: [progress]
 - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "37.5" } }
 
 # When: the person taps the Waist row
+# The row can stop at the list's bottom edge, counted as visible with its value off screen:
+# centre it (TOM-154).
 - scrollUntilVisible:
     element: { id: progress-measurement-waist }
+    centerElement: true
 - assertVisible: { id: progress-measurement-waist-value, text: "98.5 cm" }
 - assertVisible: { id: progress-measurement-waist-change, text: "−0.5" }
 - assertNotVisible: { id: progress-measurement-chart }
