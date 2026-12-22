@@ -73,7 +73,7 @@ fun PeakSnackbar(
 ) {
     Snackbar(
         modifier = modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         containerColor = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         action = actionLabel?.let {

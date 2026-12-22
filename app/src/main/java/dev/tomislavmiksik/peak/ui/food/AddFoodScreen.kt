@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -445,6 +446,7 @@ private fun SourceChips(selected: FoodSourceFilter, onSelect: (FoodSourceFilter)
                 onClick = { onSelect(source) },
                 // The theme's spacing beside the label, on top of the chip's own (change 0024).
                 label = { Text(stringResource(label), modifier = Modifier.padding(horizontal = PeakSpacing.sm)) },
+                shape = CircleShape,
                 modifier = Modifier
                     .heightIn(min = PeakSpacing.touchTarget)
                     .testTag(tag),
@@ -464,7 +466,7 @@ private fun FoodNotice(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm)
