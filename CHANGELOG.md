@@ -92,6 +92,8 @@ numbers by hand.
 
 ### Fixed
 
+- Tapping the weight card on Home opens Progress at the top, with your weight showing, even
+  after you scrolled Progress down (TOM-154)
 - Progress reads your whole weight and body fat history from Health Connect again, if an
   earlier sync could only see the last 30 days (TOM-104)
 - The welcome screen no longer shows step dots and a Skip button that suggested more intro
