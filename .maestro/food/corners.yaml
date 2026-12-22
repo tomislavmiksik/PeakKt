@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags: [food]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: Chips are pills and notices have large corners (food, change 0031)
+# A flow can't read shapes: the screenshots are judged in the report.
+- runFlow: ../_peak/start-on-nutrition.yaml
+- setAirplaneMode: enabled
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+
+# The offline notice and the source chips
+- tapOn: { id: food-search }
+- inputText: "3850999000010"
+- extendedWaitUntil:
+    visible: { id: food-offline-text, text: "You're offline. Foods on this phone still work." }
+    timeout: 10000
+- hideKeyboard
+- assertVisible: { id: food-source-all }
+- takeScreenshot: corners-offline-notice-chips
+
+# The food sheet's block shortcuts
+- tapOn: { id: food-search-clear }
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- hideKeyboard
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-shortcut-one }
+    timeout: 10000
+- assertVisible: { id: food-shortcut-half }
+- assertVisible: { id: food-shortcut-two }
+- takeScreenshot: corners-shortcuts

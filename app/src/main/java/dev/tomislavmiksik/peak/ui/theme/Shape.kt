@@ -5,17 +5,19 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * Peak's corner radii, read through `MaterialTheme.shapes`:
+ * Peak's corner radii, read through `MaterialTheme.shapes` (TOM-149: circles, pills, and large
+ * corners for containers):
  *
  * - `extraSmall` 4: progress bars, small indicators
- * - `small` 8: blocks, tags, filter chips
- * - `medium` 12: input fields, tonal blocks inside a card
- * - `large` 16: FAB, meal cards, tiles
+ * - `small` 8: skeleton blocks while loading
+ * - `medium` 12: Material's own input fields; no new uses
+ * - `large` 16: tiles, notices, meal cards, the snackbar
  * - `extraLarge` 24: main screen cards, segmented track
  * - `extraExtraLarge` 28: bottom sheets and dialogs
  *
  * M3 dialogs and sheets default to `extraLarge`, so pass `shapes.extraExtraLarge` to them.
- * Buttons, the search bar and avatars are fully rounded (`CircleShape`).
+ * Icon badges and avatars are circles, and chips, buttons and the search bar pills: both
+ * `CircleShape`.
  */
 val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),

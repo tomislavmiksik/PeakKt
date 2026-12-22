@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /**
  * The header every top-level screen starts with: a small [subtitle] (a date, a period) above the
@@ -98,11 +99,13 @@ fun ScreenHeader(
 @Composable
 private fun HeaderAvatar(action: HeaderAction.Avatar) {
     val description = stringResource(R.string.header_avatar_description)
+    // The weight tint, as the Profile avatar (TOM-149, TOM-150).
+    val tint = PeakTheme.extendedColors.data.weight
     Surface(
         onClick = action.onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = tint.soft,
+        contentColor = tint.onSoft,
         modifier = Modifier
             .testTag("header-avatar")
             .semantics {

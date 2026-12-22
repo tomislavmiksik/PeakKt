@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -219,6 +220,7 @@ private fun SelectedFoodContent(
                                 ),
                             )
                         },
+                        shape = CircleShape,
                         modifier = Modifier
                             .heightIn(min = PeakSpacing.touchTarget)
                             .testTag("food-shortcut-${shortcutName(shortcut.blocks)}"),
