@@ -29,7 +29,13 @@ import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Straighten
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
 import dev.tomislavmiksik.peak.ui.profile.ProfileAction
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
@@ -44,9 +50,10 @@ fun SettingsRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     value: String? = null,
+    icon: RowIcon? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    RowFrame(title, subtitle, tag, modifier, onClick = onClick) {
+    RowFrame(title, subtitle, tag, modifier, icon = icon, onClick = onClick) {
         value?.let {
             Text(
                 text = it,
@@ -69,6 +76,7 @@ fun ComingSoonRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     withSwitch: Boolean = false,
+    icon: RowIcon? = null,
 ) {
     val comingSoon = stringResource(R.string.common_coming_soon)
     RowFrame(
@@ -77,6 +85,7 @@ fun ComingSoonRow(
         tag = tag,
         modifier = modifier,
         muted = true,
+        icon = icon,
         subtitleTag = if (withSwitch) "$tag-coming-soon" else null,
     ) {
         if (withSwitch) {
@@ -95,7 +104,12 @@ fun ComingSoonRow(
 
 /** Health Connect's status, with Connect when Peak has no access and Get when it isn't installed. */
 @Composable
-fun HealthConnectRow(status: HealthConnectStatus?, onAction: (ProfileAction) -> Unit, modifier: Modifier = Modifier) {
+fun HealthConnectRow(
+    status: HealthConnectStatus?,
+    onAction: (ProfileAction) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: RowIcon? = null,
+) {
     val tag = "profile-health-connect"
     val statusText = stringResource(
         when (status) {
@@ -111,6 +125,7 @@ fun HealthConnectRow(status: HealthConnectStatus?, onAction: (ProfileAction) -> 
         tag = tag,
         modifier = modifier,
         subtitleTag = "$tag-status",
+        icon = icon,
         onClick = { onAction(ProfileAction.HealthConnectClick) }.takeIf { status == HealthConnectStatus.Connected },
         clickLabel = stringResource(R.string.profile_health_connect_open),
     ) {
@@ -147,6 +162,7 @@ private fun RowFrame(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
     subtitleTag: String? = null,
+    icon: RowIcon? = null,
     onClick: (() -> Unit)? = null,
     clickLabel: String? = null,
     trailing: @Composable RowScope.() -> Unit,
@@ -169,6 +185,7 @@ private fun RowFrame(
             .testTag(tag)
             .padding(vertical = PeakSpacing.sm),
     ) {
+        icon?.let { TintedIcon(it.icon, it.family) }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             subtitle?.let {
@@ -194,6 +211,13 @@ private fun SettingsRowPreview() = PeakPreview {
         SettingsRow(title = "Version", value = "1.0.0 (build 42)", tag = "v")
         val units = unitsSummary(Units(WeightUnit.LBS, LengthUnit.IN))
         SettingsRow(title = "Units", value = units, tag = "u", onClick = {})
+        SettingsRow(
+            title = "Units",
+            value = units,
+            tag = "ui",
+            icon = RowIcon(Icons.Outlined.Straighten, PeakTheme.extendedColors.data.weight),
+            onClick = {},
+        )
     }
 }
 
@@ -203,6 +227,12 @@ private fun ComingSoonRowPreview() = PeakPreview {
     Column(modifier = Modifier.padding(PeakSpacing.lg)) {
         ComingSoonRow(title = "Tracking", subtitle = "blocks or kcal and macros", tag = "t")
         ComingSoonRow(title = "Back up to Google Drive", subtitle = "meals", tag = "b", withSwitch = true)
+        ComingSoonRow(
+            title = "Back up to Google Drive",
+            tag = "bi",
+            withSwitch = true,
+            icon = RowIcon(Icons.Outlined.CloudUpload, PeakTheme.extendedColors.data.goal),
+        )
     }
 }
 
@@ -215,6 +245,9 @@ private fun HealthConnectRowPreview() = PeakPreview {
         HealthConnectRow(HealthConnectStatus.NoPermission, onAction = {})
         HealthConnectRow(HealthConnectStatus.NotInstalled, onAction = {})
         HealthConnectRow(null, onAction = {})
+        val heart = RowIcon(Icons.Outlined.FavoriteBorder, PeakTheme.extendedColors.data.heart)
+        HealthConnectRow(HealthConnectStatus.Connected, onAction = {}, icon = heart)
+        HealthConnectRow(HealthConnectStatus.NoPermission, onAction = {}, icon = heart)
     }
 }
 //endregion

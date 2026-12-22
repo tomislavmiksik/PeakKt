@@ -211,7 +211,10 @@
     <string name="profile_my_regimen_sub">blocks, day types, schedule, eating window</string>
     <string name="profile_tracking">Tracking</string>
     <string name="profile_tracking_sub">blocks or kcal and macros</string>
-    <string name="profile_data">Data</string>
+    <string name="profile_your_data">Your data</string>
+    <string name="profile_preferences">Preferences</string>
+    <string name="profile_import_export">Import and export</string>
+    <string name="profile_import_export_sub">CSV files, from Hevy or another phone</string>
     <string name="profile_health_connect">Health Connect</string>
     <string name="profile_health_connect_connected">Connected</string>
     <string name="profile_health_connect_not_connected">Not connected</string>
@@ -709,4 +712,77 @@
     <string name="nutrition_snackbar_food_removed">Removed: %1$s</string>
     <string name="nutrition_logged_food_grams">%1$s g</string>
     <string name="nutrition_logged_food_remove">Remove %1$s</string>
+    <!-- Import and export (TOM-150) -->
+    <string name="import_export_title">Import and export</string>
+    <string name="import_export_import">Import</string>
+    <string name="import_export_import_body">Bring your history into Peak from a CSV file.</string>
+    <string name="import_export_hevy">From Hevy</string>
+    <string name="import_export_hevy_sub">Weight, body fat and measurements</string>
+    <string name="import_export_note">Days imported from Hevy show up on Progress like any weigh-in or measurement.</string>
+    <string name="hevy_title">Import from Hevy</string>
+    <string name="hevy_change">Change</string>
+    <plurals name="hevy_file_days">
+        <item quantity="one">%1$d day · %2$s – %3$s</item>
+        <item quantity="other">%1$d days · %2$s – %3$s</item>
+    </plurals>
+    <string name="hevy_in_file">In this file</string>
+    <string name="hevy_kind_weight">Weight</string>
+    <string name="hevy_kind_body_fat">Body fat</string>
+    <string name="hevy_kind_waist">Waist</string>
+    <string name="hevy_kind_chest">Chest</string>
+    <string name="hevy_kind_arms">Arms</string>
+    <string name="hevy_kind_thighs">Thighs</string>
+    <string name="hevy_kind_measurements">Measurements</string>
+    <string name="hevy_none">none</string>
+    <plurals name="hevy_weigh_ins">
+        <item quantity="one">%d weigh-in</item>
+        <item quantity="other">%d weigh-ins</item>
+    </plurals>
+    <plurals name="hevy_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="hevy_left_out_note">Neck, shoulders, hips, forearms and calves aren’t in Peak yet, so they stay out.</string>
+    <plurals name="hevy_unreadable">
+        <item quantity="one">%d row couldn’t be read and is left out.</item>
+        <item quantity="other">%d rows couldn’t be read and are left out.</item>
+    </plurals>
+    <string name="hevy_limbs_title">Arms and thighs</string>
+    <string name="hevy_limbs_body">Hevy keeps left and right. Peak keeps one value for each.</string>
+    <string name="hevy_left">Left</string>
+    <string name="hevy_right">Right</string>
+    <string name="hevy_average">Average</string>
+    <string name="hevy_existing_title">Days Peak already has</string>
+    <string name="hevy_existing_body">On these days Peak already has a value, from Health Connect or typed in.</string>
+    <string name="hevy_keep_peak">Keep Peak’s</string>
+    <string name="hevy_overwrite">Overwrite with Hevy’s</string>
+    <string name="hevy_health_connect">Also save to Health Connect</string>
+    <string name="hevy_health_connect_sub">Weigh-ins and body fat, so other apps see them too</string>
+    <plurals name="hevy_import_days">
+        <item quantity="one">Import %d day</item>
+        <item quantity="other">Import %d days</item>
+    </plurals>
+    <string name="hevy_import_nothing">Nothing new to import</string>
+    <string name="hevy_save_failed">Couldn’t save the import. Nothing was changed.</string>
+    <string name="hevy_try_again">Try again</string>
+    <plurals name="hevy_done_title">
+        <item quantity="one">%d day imported</item>
+        <item quantity="other">%d days imported</item>
+    </plurals>
+    <string name="hevy_skipped">Skipped</string>
+    <plurals name="hevy_skipped_days">
+        <item quantity="one">%d day Peak had</item>
+        <item quantity="other">%d days Peak had</item>
+    </plurals>
+    <string name="hevy_done_health_connect">Also saved to Health Connect.</string>
+    <string name="hevy_done_health_connect_later">Saved in Peak. Health Connect gets them at the next sync.</string>
+    <string name="hevy_see_progress">See it on Progress</string>
+    <string name="hevy_done">Done</string>
+    <string name="hevy_not_measurements">Not a measurement file</string>
+    <string name="hevy_cant_read_title">Peak can’t read this file</string>
+    <string name="hevy_cant_read_workouts">This looks like Hevy’s workout export. Peak needs the measurements export, measurement_data.csv. Nothing was imported.</string>
+    <string name="hevy_cant_read_other">Peak needs Hevy’s measurements export, measurement_data.csv. Nothing was imported.</string>
+    <string name="hevy_nothing_title">Nothing to import</string>
+    <string name="hevy_nothing_body">This file has no weight, body fat or measurements Peak keeps. Nothing was imported.</string>
+    <string name="hevy_choose_another">Choose another file</string>
 </resources>

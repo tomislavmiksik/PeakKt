@@ -19,7 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Straighten
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,12 +82,14 @@ import dev.tomislavmiksik.peak.ui.profile.components.ComingSoonRow
 import dev.tomislavmiksik.peak.ui.profile.components.EditGoalSheet
 import dev.tomislavmiksik.peak.ui.profile.components.EditProfileSheet
 import dev.tomislavmiksik.peak.ui.profile.components.HealthConnectRow
+import dev.tomislavmiksik.peak.ui.profile.components.RowIcon
 import dev.tomislavmiksik.peak.ui.profile.components.SettingsRow
 import dev.tomislavmiksik.peak.ui.profile.components.TrackingDialog
 import dev.tomislavmiksik.peak.ui.profile.components.UnitsDialog
 import dev.tomislavmiksik.peak.ui.profile.components.label
 import dev.tomislavmiksik.peak.ui.profile.components.unitsSummary
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -92,6 +99,7 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenImportExport: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -156,6 +164,7 @@ fun ProfileScreen(
         onAction = viewModel::trySendAction,
         onBack = onBack,
         onOpenMyRegimen = onOpenMyRegimen,
+        onOpenImportExport = onOpenImportExport,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         language = language,
@@ -196,6 +205,7 @@ private fun ProfileContent(
     onBack: () -> Unit,
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenImportExport: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     language: AppLanguage = AppLanguage.System,
     onLanguageClick: () -> Unit = {},
@@ -243,7 +253,8 @@ private fun ProfileContent(
                     HeaderCard(user, state.units, state.latestWeightKg, onAction, horizontal)
                     GoalsCard(user, state.units, onAction, horizontal)
                     NutritionCard(state.tracking, onOpenMyRegimen, onAction, horizontal)
-                    DataCard(state.healthConnect, state.units, language, onAction, onLanguageClick, horizontal)
+                    YourDataCard(state.healthConnect, onAction, onOpenImportExport, horizontal)
+                    PreferencesCard(state.units, language, onAction, onLanguageClick, horizontal)
                     AboutCard(state.version, onAction, horizontal)
                 }
             }
@@ -325,10 +336,12 @@ private fun HeaderCard(
 @Composable
 private fun Avatar(name: String?) {
     val initials = name?.initials()
+    // TOM-150: the weight family's soft tint, as the mock-up's avatar.
+    val family = PeakTheme.extendedColors.data.weight
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = family.soft,
+        contentColor = family.onSoft,
     ) {
         // No fixed size: the circle wraps its content with padding and is made square around it.
         Box(contentAlignment = Alignment.Center, modifier = Modifier.squareAroundContent().padding(PeakSpacing.md)) {
@@ -422,34 +435,58 @@ private fun NutritionCard(
 }
 
 @Composable
-private fun DataCard(
+private fun YourDataCard(
     healthConnect: HealthConnectStatus?,
-    units: Units,
-    language: AppLanguage,
     onAction: (ProfileAction) -> Unit,
-    onLanguageClick: () -> Unit,
+    onOpenImportExport: () -> Unit,
     modifier: Modifier,
 ) {
+    val data = PeakTheme.extendedColors.data
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
-        CardTitle(stringResource(R.string.profile_data))
-        HealthConnectRow(healthConnect, onAction)
+        CardTitle(stringResource(R.string.profile_your_data))
+        HealthConnectRow(healthConnect, onAction, icon = RowIcon(Icons.Outlined.FavoriteBorder, data.heart))
+        // TOM-150.
+        SettingsRow(
+            title = stringResource(R.string.profile_import_export),
+            subtitle = stringResource(R.string.profile_import_export_sub),
+            tag = "profile-import-export",
+            icon = RowIcon(Icons.Outlined.SwapVert, data.measurements),
+            onClick = onOpenImportExport,
+        )
         // TOM-134: shown off until Google Drive backup is built.
         ComingSoonRow(
             title = stringResource(R.string.profile_backup),
             subtitle = stringResource(R.string.profile_backup_sub),
             tag = "profile-backup",
             withSwitch = true,
+            icon = RowIcon(Icons.Outlined.CloudUpload, data.goal),
         )
+    }
+}
+
+@Composable
+private fun PreferencesCard(
+    units: Units,
+    language: AppLanguage,
+    onAction: (ProfileAction) -> Unit,
+    onLanguageClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val data = PeakTheme.extendedColors.data
+    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+        CardTitle(stringResource(R.string.profile_preferences))
         SettingsRow(
             title = stringResource(R.string.profile_units),
             value = unitsSummary(units),
             tag = "profile-units",
+            icon = RowIcon(Icons.Outlined.Straighten, data.weight),
             onClick = { onAction(ProfileAction.UnitsClick) },
         )
         SettingsRow(
             title = stringResource(R.string.profile_language),
             value = languageName(language),
             tag = "profile-language",
+            icon = RowIcon(Icons.Outlined.Translate, data.weight),
             onClick = onLanguageClick,
         )
     }

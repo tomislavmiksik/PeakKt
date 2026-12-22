@@ -34,6 +34,14 @@ data class PlaceholderRoute(val kind: PlaceholderKind)
 @Serializable
 data object MyRegimenRoute
 
+/** Import and export (TOM-150), from Profile. */
+@Serializable
+data object ImportExportRoute
+
+/** Import from Hevy (TOM-150), with the file picked on Import and export. */
+@Serializable
+data class HevyImportRoute(val uri: String)
+
 /** Add food (TOM-116); [fromNutrition] makes Nutrition today show "Added: …" when it returns. */
 @Serializable
 data class AddFoodRoute(val fromNutrition: Boolean)
