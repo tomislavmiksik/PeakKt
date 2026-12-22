@@ -63,6 +63,9 @@ numbers by hand.
 
 ### Changed
 
+- Rounder, calmer shapes: Add food's chips and block shortcuts are pills, its notices and
+  every snackbar have softer corners, and the avatar at the top of Home is a soft green
+  circle (TOM-149)
 - Add food searches as you type, without waiting; tapping outside a text field anywhere in
   Peak hides the keyboard; Add food's list sits right on the keyboard, its source chips have
   more room, and Open Food Facts products show their photo in the food sheet (TOM-153)
