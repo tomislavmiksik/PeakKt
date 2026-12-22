@@ -152,7 +152,7 @@ fun MainScreen(
                 HevyImportScreen(
                     onBack = { navController.popBackStack(ImportExportRoute, inclusive = false) },
                     onSeeProgress = { navController.navigateToTab(BottomNavDestination.Progress) },
-                    onSeeNutrition = { navController.navigateToTab(BottomNavDestination.Nutrition) },
+                    onSeeNutrition = { navController.leaveImportFor(BottomNavDestination.Nutrition) },
                 )
             }
             composable<AddFoodRoute> {
@@ -177,6 +177,16 @@ fun MainScreen(
 private fun NavController.navigateToTab(destination: BottomNavDestination) {
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+// Like navigateToTab, but drops Home's Profile → Import and export → import screens instead of
+// saving them, so Home opens on Home afterwards, not on the import's Done screen (TOM-151).
+private fun NavController.leaveImportFor(destination: BottomNavDestination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id)
         launchSingleTop = true
         restoreState = true
     }
