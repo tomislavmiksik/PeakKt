@@ -37,11 +37,12 @@ One `StateFlow<HevyImportState>`:
 | State | Shows | Tags |
 |---|---|---|
 | `Reading` | spinner | `hevy-loading` |
-| `Preview` | file card, In this file, note, optional unreadable-rows line, optional Arms and thighs, optional Days Peak already has, optional switch, Import button | `hevy-file-name`, `hevy-file-days`, `hevy-change`, `hevy-kind-<weight\|body-fat\|waist\|chest\|arms\|thighs\|measurements>` (+`-count`), `hevy-unreadable`, `hevy-arms-<left\|right\|average>`, `hevy-thighs-<…>`, `hevy-existing-count`, `hevy-keep`, `hevy-overwrite`, `hevy-health-connect-switch`, `hevy-import` |
+| `Preview` | file card, In this file, note, optional unreadable-rows line, optional Arms and thighs, optional Days Peak already has, optional switch, Import button | `hevy-file-name`, `hevy-file-days`, `hevy-change`, `hevy-kind-<weight\|body-fat\|waist\|chest\|arms\|thighs\|measurements>` (+`-count`), `hevy-unreadable`, `hevy-arms-<left\|right\|average>`, `hevy-thighs-<…>`, `hevy-existing-count`, `hevy-existing-keep-peak`, `hevy-existing-overwrite`, `hevy-health-connect-switch`, `hevy-import` |
 | `Importing` | Preview with the button busy, Back disabled | `hevy-import` |
-| `Done` | summary card, See it on Progress, Done | `hevy-done-title`, `hevy-done-dates`, `hevy-done-kind-…`, `hevy-done-skipped`, `hevy-done-health-connect`, `hevy-see-progress`, `hevy-done` |
-| `CantRead` | file card "Not a measurement file", reason card, Choose another file | `hevy-cant-read`, `hevy-cant-read-reason`, `hevy-choose-another` |
-| `SaveFailed` | Preview with an error line and Try again (real error colours: the save failed) | `hevy-save-error` |
+| `Done` | summary card, See it on Progress, Done | `hevy-done-title`, `hevy-done-dates`, `hevy-done-kind-…`, `hevy-done-skipped` (+`-count`), `hevy-done-health-connect`, `hevy-see-progress`, `hevy-done` |
+| `CantRead` | file card "Not a measurement file", reason card, Choose another file | `hevy-cant-read-reason`, `hevy-choose-another` |
+| `SaveFailed` | Preview with an error line; Import tries again (real error colours: the save failed) | `hevy-save-error` |
+| `LoadFailed` | Peak's rows couldn't be read for the preview; Try again | `hevy-load-error`, `hevy-retry` |
 
 Pills use `ColorFamily.soft`/`onSoft` (weight `data.weight`, body fat `data.bodyFat`, lengths
 `data.measurements`, skipped muted `surfaceContainerLow`); segmented buttons use the family's
@@ -95,8 +96,10 @@ No API and no schema change.
   switch is on or an own linked row was overwritten, best effort, and reports Written or
   Refused. A new DAO query reads every row in a date range for the planner.
 - Many pushes: one `writeBodyRecord` per entry as today; a 200-day import is 200 small writes,
-  done after the transaction while the Done screen already shows. If that proves slow, batch in
+  done after the transaction, before Done shows (the button stays busy). If that proves slow, batch in
   `HealthConnectRepository` in a follow-up.
+- Arms and thighs: when the picked side is missing on a day, the other side is used; averages
+  round to 0.1 cm.
 
 ## Technical Choices
 

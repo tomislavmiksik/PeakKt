@@ -26,19 +26,20 @@ there, and "Import N days".
 
 #### Scenario: The preview counts what's in the file
 
-- **GIVEN** a fresh install that finished onboarding, with Health Connect permissions denied,
-  and `hevy-measurements.csv` in Download (from `push-fixtures.sh`: 10 days ending today, a
-  weigh-in each day, 90.0 kg today, body fat on 3 days, no circumferences, and one row whose
-  date can't be read)
+- **GIVEN** a fresh install that finished onboarding (About you's weigh-in, 94.1 kg today), with
+  Health Connect permissions denied, and `hevy-measurements.csv` in Download (from
+  `push-fixtures.sh`: 10 days ending today, 91.0 kg on each earlier day and 90.0 kg today, body
+  fat on 3 days, no circumferences, and one row whose date can't be read)
 - **WHEN** the person taps From Hevy on Import and export and picks `hevy-measurements.csv`
 - **THEN** the file card reads "hevy-measurements.csv" and "10 days · <the day 9 days ago> –
   <today>"
 - **AND** In this file shows Weight "10 weigh-ins", Body fat "3 days" and a muted Measurements
   "none", with the note that neck, shoulders, hips, forearms and calves aren't in Peak, and "1 row
   couldn't be read and is left out."
-- **AND** there is no Arms and thighs card, no Days Peak already has card and no Health Connect
-  switch, and the button reads "Import 10 days"
-- **AND WHEN** the person goes Back, Progress still shows its first-day state: nothing was saved
+- **AND** Days Peak already has reads "1 day" (today's weigh-in) with Keep Peak's selected, there
+  is no Arms and thighs card and no Health Connect switch, and the button reads "Import 9 days"
+- **AND WHEN** the person goes Back, Progress's 7-day average still reads 94.1 kg: nothing was
+  saved
 - **VERIFY** flow `.maestro/import-export/hevy-preview.yaml`
 
 ### Requirement: Files Peak can't read
@@ -55,8 +56,8 @@ can't read this file" with why and Choose another file, and SHALL import nothing
   workout export. Peak needs the measurements export, measurement_data.csv. Nothing was
   imported."
 - **AND** Choose another file opens the file picker again
-- **AND** after the person cancels the picker and goes to Progress, Progress shows its
-  first-day state
+- **AND** after the person cancels the picker and goes to Progress, the 7-day average still
+  reads About you's 94.1 kg
 - **VERIFY** flow `.maestro/import-export/hevy-wrong-file.yaml`
 
 ### Requirement: Importing and the Done summary
@@ -68,14 +69,14 @@ show on Progress like any entry.
 
 #### Scenario: Imported weigh-ins show on Progress
 
-- **GIVEN** a fresh install that finished onboarding, with Health Connect permissions denied
-  and `hevy-measurements.csv` in Download (10 days ending today, 90.0 kg today, body fat on 3
-  days)
-- **WHEN** the person picks it on Import from Hevy and taps "Import 10 days"
-- **THEN** Done shows "10 days imported" with "<the day 9 days ago> – <today>", Weight "10
-  weigh-ins" and Body fat "3 days"
-- **AND WHEN** they tap See it on Progress, Progress opens with All selected and the last
-  weigh-in reads 90.0 kg, today
+- **GIVEN** a fresh install that finished onboarding (94.1 kg today), with Health Connect
+  permissions denied and `hevy-measurements.csv` in Download (91.0 kg on the 9 earlier days,
+  body fat on 3 of them, the latest 17.5 % yesterday)
+- **WHEN** the person picks it on Import from Hevy and taps "Import 9 days"
+- **THEN** Done shows "9 days imported" with "<the day 9 days ago> – <yesterday>", Weight "9
+  weigh-ins", Body fat "3 days" and Skipped "1 day Peak had"
+- **AND WHEN** they tap See it on Progress, Progress opens with All selected, the 7-day average
+  reads 91.4 kg (six imported days of 91.0 kg and today's 94.1 kg) and body fat 17.5 %
 - **VERIFY** flow `.maestro/import-export/hevy-import-progress.yaml`
 
 ### Requirement: Days Peak already has
@@ -131,12 +132,12 @@ to Health Connect as Peak's records, and Done SHALL say so.
 
 #### Scenario: Also save to Health Connect writes the weigh-ins there
 
-- **GIVEN** a fresh install that finished onboarding, with Health Connect permissions granted
-  and `hevy-measurements.csv` in Download (10 weigh-ins, body fat on 3 days)
+- **GIVEN** a fresh install that finished onboarding (94.1 kg today), with Health Connect
+  permissions granted and `hevy-measurements.csv` in Download (10 weigh-ins, body fat on 3 days)
 - **WHEN** the person picks the file and, with Also save to Health Connect left on, taps
-  "Import 10 days"
+  "Import 9 days"
 - **THEN** Done shows "Also saved to Health Connect."
-- **AND** Health Connect's data screen lists Peak's weight on those 10 days and body fat on
+- **AND** Health Connect's data screen lists Peak's weight on those 9 days and body fat on
   those 3 days (manual check)
 - **VERIFY** flow `.maestro/import-export/hevy-health-connect.yaml` (needs emulator-5554's
   Health Connect working again); manual for Health Connect's data screen (outside Peak)

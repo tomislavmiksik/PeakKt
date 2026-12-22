@@ -44,3 +44,9 @@
   Never use `~/Downloads/measurement_data.csv`.
 - 2026-12-21: Tomislav agreed to the scenarios and the recommendations: Hips left out (named in
   the note), earlier `com.hevy` rows matched and never added again (unit test), "Masno tkivo".
+- 2026-12-21: Corrected the GIVEN data of "The preview counts what's in the file", "A wrong
+  file imports nothing", "Imported weigh-ins show on Progress" and "Also save to Health
+  Connect": onboarding saves About you's weigh-in (94.1 kg today) as Peak's own, so a fresh
+  install already has today and Keep Peak's imports 9 of the fixture's 10 days. Scenario names
+  and what they check are unchanged; the numbers follow the app. Fixture weights are 91.0 kg
+  on the 9 earlier days and 90.0 kg today.
