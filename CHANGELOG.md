@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Nutrition has a date switcher and a month calendar, as Progress does: look back at an
+  earlier day, and log blocks or add food to it. The calendar fills the days you logged
+  something (TOM-152)
 - Onboarding asks about you (sex, age, height, weight, activity and, if you have it, body
   fat) and your goal (lose, maintain or gain, gentle or standard), shows the daily calories
   that come out of it and why, and starts the block calculator from them. In Calories and
