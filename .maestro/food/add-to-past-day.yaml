@@ -46,6 +46,11 @@ tags: [food]
 - extendedWaitUntil:
     visible: { id: nutrition-date, containsDescendants: [ { text: "Today" } ] }
     timeout: 5000
+# The date switcher stays at the top while the list scrolls, so the list is still down at the
+# logged food: back up to the protein count first.
+- scrollUntilVisible:
+    element: { id: nutrition-protein-count }
+    direction: UP
 - extendedWaitUntil:
     visible: { id: nutrition-protein-count, text: "0 / 4" }
     timeout: 5000

@@ -40,6 +40,8 @@ data class FoodItem(
     /** The product's barcode (Open Food Facts), when known. */
     val barcode: String? = null,
     val brand: String? = null,
+    /** The product's photo (Open Food Facts, change 0024), when an online answer carried it. */
+    val imageUrl: String? = null,
 ) {
     fun displayName(croatian: Boolean): String = if (croatian) nameHr ?: name else name
 

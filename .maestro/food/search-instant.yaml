@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: The list follows the latest text at once (food, change 0024)
+# A late older search never replacing a newer one is checked by AddFoodViewModelTest.
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: chicken breast raw
+- extendedWaitUntil:
+    visible: { id: food-row-2646170-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+
+# When: the field is cleared and "bananas raw" typed
+- tapOn: { id: food-search-clear }
+- tapOn: { id: food-search }
+- inputText: bananas raw
+- hideKeyboard
+
+# Then: the list is for the latest text, and the chicken is gone
+- extendedWaitUntil:
+    visible: { id: food-row-1105314-name, text: "Bananas, ripe and slightly ripe, raw" }
+    timeout: 10000
+- assertNotVisible: { id: food-row-2646170-name }
+- assertVisible: { id: food-search, text: "bananas raw" }
+- takeScreenshot: search-instant

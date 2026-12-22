@@ -4,9 +4,9 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import dev.tomislavmiksik.peak.core.data.food.catalog.CatalogFoodDao
 import dev.tomislavmiksik.peak.core.data.food.catalog.CatalogHit
 import dev.tomislavmiksik.peak.core.data.food.catalog.CatalogProduct
+import dev.tomislavmiksik.peak.core.data.food.catalog.CatalogSearchQueries
 import dev.tomislavmiksik.peak.core.data.food.catalog.FoodCatalogSeeder
 import dev.tomislavmiksik.peak.core.data.food.catalog.FoodSearchText
 import dev.tomislavmiksik.peak.core.data.food.off.OffProduct
@@ -32,7 +32,7 @@ import java.time.Clock
 import javax.inject.Inject
 
 class FoodRepositoryImpl @Inject constructor(
-    private val dao: CatalogFoodDao,
+    private val catalog: CatalogSearchQueries,
     private val seeder: FoodCatalogSeeder,
     private val foodDao: FoodDao,
     private val links: BarcodeLinkDao,
@@ -47,13 +47,10 @@ class FoodRepositoryImpl @Inject constructor(
             val match = FoodSearchText.matchQuery(query)
             val usda = if (source == FoodSourceFilter.OpenFoodFacts) 0 else 1
             val products = if (source == FoodSourceFilter.Usda) 0 else 1
+            // Every keystroke searches (change 0024); the caller's flatMapLatest cancels the older
+            // search, and these sources stop its query rather than let it run on.
             val pager = Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
-                when {
-                    match == null && croatian -> dao.browseHr(usda, products)
-                    match == null -> dao.browseEn(usda, products)
-                    croatian -> dao.searchHr(match, usda, products)
-                    else -> dao.searchEn(match, usda, products)
-                }
+                catalog.pagingSource(match, croatian, usda, products)
             }
             emitAll(pager.flow.map { page -> page.map { it.toFoodItem() } })
         }
@@ -62,7 +59,7 @@ class FoodRepositoryImpl @Inject constructor(
         val onPhone = (links.foodFor(code) ?: foodDao.findByBarcode(code))?.toFoodItem()
             ?: run {
                 seeder.ensureSeeded()
-                dao.product(code)?.toFoodItem()
+                catalog.product(code)?.toFoodItem()
             }
         if (onPhone != null) return BarcodeResult.Found(onPhone)
         return when (val online = off.product(code)) {
@@ -75,6 +72,11 @@ class FoodRepositoryImpl @Inject constructor(
     override suspend fun searchOnline(terms: String): OnlineFoods = when (val result = off.search(terms)) {
         is OffResult.Found -> OnlineFoods.Found(result.value.map { it.toFoodItem() })
         else -> OnlineFoods.Unreachable
+    }
+
+    override suspend fun photoUrl(food: FoodItem): String? {
+        if (food.origin != FoodOrigin.OpenFoodFacts) return null
+        return food.imageUrl ?: food.barcode?.let { off.photoUrl(it) }
     }
 
     override suspend fun linkBarcode(code: String, foodId: Long) {
@@ -117,6 +119,7 @@ internal fun OffProduct.toFoodItem() = FoodItem(
     per100g = MacroGrams(protein = protein, carb = carbs, fat = fat),
     barcode = code,
     brand = brand,
+    imageUrl = imageUrl,
 )
 
 /**

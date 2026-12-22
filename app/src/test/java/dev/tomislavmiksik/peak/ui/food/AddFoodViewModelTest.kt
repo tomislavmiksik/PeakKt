@@ -22,7 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -61,11 +62,28 @@ class AddFoodViewModelTest {
     private var barcodes: (String) -> BarcodeResult = { BarcodeResult.NotFound(it) }
     private var online: OnlineFoods = OnlineFoods.Unreachable
     private val onlineSearches = mutableListOf<String>()
+
+    /** How long the fake search takes to answer for a text (change 0024); 0 answers at once. */
+    private var searchDelayMs: (String) -> Long = { 0L }
+
+    /** The texts whose search answered, in order. */
+    private val answered = mutableListOf<String>()
+    private var photo: (FoodItem) -> String? = { null }
+    private val photoReads = mutableListOf<FoodItem>()
     private val foods = object : FoodRepository {
         override fun search(query: String, croatian: Boolean, source: FoodSourceFilter): Flow<PagingData<FoodItem>> {
             searches += query to croatian
             sources += source
-            return flowOf(PagingData.empty())
+            return flow {
+                delay(searchDelayMs(query))
+                answered += query
+                emit(PagingData.empty())
+            }
+        }
+
+        override suspend fun photoUrl(food: FoodItem): String? {
+            photoReads += food
+            return photo(food)
         }
 
         override suspend fun lookupBarcode(code: String): BarcodeResult {
@@ -382,5 +400,72 @@ class AddFoodViewModelTest {
         assertEquals(sunday, db.logs.value.single().date)
         assertEquals(sunday, viewModel.stateFlow.value.date)
         assertTrue(events.single() is AddFoodEvent.Added)
+    }
+
+    // Change 0024: search on every keystroke, and the product photo.
+
+    @Test
+    fun `every keystroke searches at once, without waiting for typing to pause`() = vmTest {
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = false))
+        runCurrent()
+        "ban".indices.forEach { end ->
+            viewModel.trySendAction(AddFoodAction.QueryChange("ban".substring(0, end + 1)))
+            runCurrent()
+        }
+
+        assertEquals(listOf("", "b", "ba", "ban"), searches.map { it.first })
+        assertEquals(listOf("", "b", "ba", "ban"), answered)
+    }
+
+    @Test
+    fun `an older search answering late never replaces the newer list`() = vmTest {
+        searchDelayMs = { if (it == "chicken") 1_000L else 0L }
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian = false))
+        runCurrent()
+        viewModel.trySendAction(AddFoodAction.QueryChange("chicken"))
+        runCurrent()
+        viewModel.trySendAction(AddFoodAction.QueryChange("banana"))
+        runCurrent()
+        testScheduler.advanceTimeBy(2_000)
+        runCurrent()
+
+        assertEquals(listOf("", "chicken", "banana"), searches.map { it.first })
+        assertEquals(listOf("", "banana"), answered)
+    }
+
+    @Test
+    fun `an Open Food Facts product's sheet gets its photo, a USDA food's asks for none`() = vmTest {
+        photo = { "https://images.openfoodfacts.org/images/products/385/010/803/1454/front_hr.3.200.jpg" }
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.Pick(skyr))
+        runCurrent()
+        assertEquals(
+            "https://images.openfoodfacts.org/images/products/385/010/803/1454/front_hr.3.200.jpg",
+            viewModel.sheet.photoUrl,
+        )
+
+        viewModel.trySendAction(AddFoodAction.SheetDismiss)
+        viewModel.trySendAction(AddFoodAction.Pick(chicken))
+        runCurrent()
+        assertNull(viewModel.sheet.photoUrl)
+        assertEquals(listOf(skyr), photoReads)
+    }
+
+    @Test
+    fun `offline or without a photo, the sheet stays as it is`() = vmTest {
+        photo = { throw java.io.IOException("offline") }
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(AddFoodAction.Pick(skyr))
+        runCurrent()
+        assertNull(viewModel.sheet.photoUrl)
+        assertEquals("100", viewModel.sheet.gramsText)
+
+        photo = { null }
+        viewModel.trySendAction(AddFoodAction.SheetDismiss)
+        viewModel.trySendAction(AddFoodAction.Pick(skyr))
+        runCurrent()
+        assertNull(viewModel.sheet.photoUrl)
     }
 }

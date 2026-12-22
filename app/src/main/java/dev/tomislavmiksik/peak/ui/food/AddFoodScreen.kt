@@ -443,7 +443,8 @@ private fun SourceChips(selected: FoodSourceFilter, onSelect: (FoodSourceFilter)
             FilterChip(
                 selected = selected == source,
                 onClick = { onSelect(source) },
-                label = { Text(stringResource(label)) },
+                // The theme's spacing beside the label, on top of the chip's own (change 0024).
+                label = { Text(stringResource(label), modifier = Modifier.padding(horizontal = PeakSpacing.sm)) },
                 modifier = Modifier
                     .heightIn(min = PeakSpacing.touchTarget)
                     .testTag(tag),

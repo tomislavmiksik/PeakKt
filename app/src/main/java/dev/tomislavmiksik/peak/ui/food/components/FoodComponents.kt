@@ -1,5 +1,15 @@
 package dev.tomislavmiksik.peak.ui.food.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -143,6 +153,7 @@ private fun SelectedFoodContent(
         modifier = Modifier
             .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
+            .clearFocusOnTap()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = PeakSpacing.xl)
@@ -150,24 +161,37 @@ private fun SelectedFoodContent(
             .testTag("food-sheet"),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
-        Text(
-            text = food.displayName(croatian),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .semantics { heading() }
-                .testTag("food-sheet-name"),
-        )
-        Text(
-            text = stringResource(
-                R.string.add_food_sheet_values,
-                sourceText(food),
-                KcalFormat.whole(food.kcalPer100g),
-                macroGramsText(food.per100g),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("food-sheet-values"),
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(
+                modifier = Modifier.weight(PHOTO_TEXT_WEIGHT),
+                verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+            ) {
+                Text(
+                    text = food.displayName(croatian),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .semantics { heading() }
+                        .testTag("food-sheet-name"),
+                )
+                Text(
+                    text = stringResource(
+                        R.string.add_food_sheet_values,
+                        sourceText(food),
+                        KcalFormat.whole(food.kcalPer100g),
+                        macroGramsText(food.per100g),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("food-sheet-values"),
+                )
+            }
+            sheet.photoUrl?.let { url ->
+                ProductPhoto(url = url, modifier = Modifier.weight(1f))
+            }
+        }
         blocks?.let {
             Text(
                 text = blockChipText(it),
@@ -233,6 +257,27 @@ private fun SelectedFoodContent(
             )
         }
     }
+}
+
+/**
+ * An Open Food Facts product's photo (change 0024): a square that scales with the sheet's width,
+ * on a neutral fill while it loads. A photo that fails to load is left out, as if there were none.
+ */
+@Composable
+private fun ProductPhoto(url: String, modifier: Modifier = Modifier) {
+    var failed by remember(url) { mutableStateOf(false) }
+    if (failed) return
+    AsyncImage(
+        model = url,
+        contentDescription = stringResource(R.string.add_food_sheet_photo),
+        contentScale = ContentScale.Fit,
+        onError = { failed = true },
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .testTag("food-sheet-photo"),
+    )
 }
 
 @Composable
@@ -346,6 +391,8 @@ private fun shortcutName(blocks: Double): String = when (blocks) {
     else -> "two"
 }
 
+/** The name and values take three quarters of the sheet's width beside a photo, the photo one. */
+private const val PHOTO_TEXT_WEIGHT = 3f
 private const val HALF = 0.5
 private const val ONE = 1.0
 
@@ -448,6 +495,20 @@ private fun SelectedFoodOutOfRangePreview() = PeakPreview {
 private fun SelectedFoodOpenFoodFactsPreview() = PeakPreview {
     SelectedFoodContent(
         sheet = FoodSheet(previewSkyr, "227"),
+        croatian = false,
+        tracking = NutritionTracking.Blocks,
+        sizes = BlockSizes.DEFAULT,
+        isAdding = false,
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SelectedFoodPhotoPreview() = PeakPreview {
+    SelectedFoodContent(
+        sheet = FoodSheet(previewSkyr, "227", photoUrl = "https://images.openfoodfacts.org/preview.jpg"),
         croatian = false,
         tracking = NutritionTracking.Blocks,
         sizes = BlockSizes.DEFAULT,

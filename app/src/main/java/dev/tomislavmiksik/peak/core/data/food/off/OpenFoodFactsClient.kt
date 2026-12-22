@@ -28,6 +28,8 @@ data class OffProduct(
     val protein: Double,
     val carbs: Double,
     val fat: Double,
+    /** The front photo's small version (change 0024), when the product has one. */
+    val imageUrl: String? = null,
 )
 
 /** What an online lookup gave. [Unreachable] covers no network, server errors and our own limit. */
@@ -67,6 +69,26 @@ class OpenFoodFactsClient(
             } catch (_: IllegalArgumentException) {
                 OffResult.Unreachable
             }
+        }
+    }
+
+    /**
+     * The address of [code]'s small front photo (change 0024), for a product whose search row
+     * didn't carry it; null when it has none or Open Food Facts can't be reached. Counts as a
+     * product read.
+     */
+    suspend fun photoUrl(code: String): String? {
+        if (!productWindow.tryAcquire(clock.instant())) return null
+        val url = "$baseUrl/api/v2/product/$code".toHttpUrl().newBuilder()
+            .addQueryParameter("fields", PHOTO_FIELDS)
+            .build()
+        val body = get(url.toString())?.takeIf { it != NOT_FOUND_BODY }
+        return try {
+            body?.let { json.decodeFromString<ProductResponse>(it).product?.photo() }
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
         }
     }
 
@@ -154,7 +176,13 @@ class OpenFoodFactsClient(
         val brands: String? = null,
         val quantity: String? = null,
         val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
+        @SerialName("image_front_small_url") val frontSmall: String? = null,
+        @SerialName("image_small_url") val small: String? = null,
     ) {
+        /** The front photo, else any small photo; only https addresses. */
+        fun photo(): String? = listOf(frontSmall, small)
+            .firstOrNull { it?.trim()?.startsWith("https://") == true }?.trim()
+
         fun toProduct(code: String): OffProduct? {
             val values = listOf("energy-kcal_100g", "proteins_100g", "carbohydrates_100g", "fat_100g")
                 .map { key -> nutriments[key]?.let(::number) }
@@ -170,6 +198,7 @@ class OpenFoodFactsClient(
                 protein = values[1]!!,
                 carbs = values[2]!!,
                 fat = values[3]!!,
+                imageUrl = photo(),
             )
         }
 
@@ -185,7 +214,8 @@ class OpenFoodFactsClient(
         private const val SEARCH_PAGE = 20
         private const val HTTP_NOT_FOUND = 404
         private const val NOT_FOUND_BODY = "\u0000not-found"
-        private const val FIELDS = "code,product_name,product_name_hr,brands,quantity,nutriments"
+        private const val PHOTO_FIELDS = "image_front_small_url,image_small_url"
+        private const val FIELDS = "code,product_name,product_name_hr,brands,quantity,nutriments,$PHOTO_FIELDS"
         private val MINUTE: Duration = Duration.ofMinutes(1)
         private val json = Json { ignoreUnknownKeys = true }
 

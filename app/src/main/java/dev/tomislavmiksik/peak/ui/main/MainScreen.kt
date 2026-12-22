@@ -15,6 +15,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -86,7 +88,11 @@ fun MainScreen(
         NavHost(
             navController = navController,
             startDestination = HomeRoute,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+            modifier = Modifier
+                .padding(bottom = innerPadding.calculateBottomPadding())
+                // The bottom bar's space counts as handled, so a screen's keyboard padding adds only
+                // what the keyboard covers beyond it, with no gap above the keyboard (change 0024).
+                .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding())),
             enterTransition = { fadeIn(animationSpec = tween(150)) },
             exitTransition = { fadeOut(animationSpec = tween(150)) }
         ) {

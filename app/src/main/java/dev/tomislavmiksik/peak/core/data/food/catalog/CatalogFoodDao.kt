@@ -17,61 +17,17 @@ import androidx.room.Upsert
 @Dao
 interface CatalogFoodDao {
 
-    @Query(
-        "SELECT * FROM (" +
-            "SELECT 0 AS kind, f.fdcId AS id, NULL AS code, f.name, f.nameHr, NULL AS brand, " +
-            "f.kcal, f.protein, f.carbs, f.fat, " +
-            "CASE WHEN f.isBrand THEN 2 ELSE 0 END AS grp, f.isFoundation AS foundation, f.sortEn AS sort " +
-            "FROM catalog_food f JOIN catalog_food_fts ON f.fdcId = catalog_food_fts.rowid " +
-            "WHERE catalog_food_fts MATCH :match AND f.hidden = 0 AND :usda = 1 " +
-            "UNION ALL " +
-            "SELECT 1, p.rowId, p.code, p.name, NULL, p.brand, p.kcal, p.protein, p.carbs, p.fat, " +
-            "1, 0, p.sort " +
-            "FROM catalog_product p JOIN catalog_product_fts ON p.rowId = catalog_product_fts.rowid " +
-            "WHERE catalog_product_fts MATCH :match AND :off = 1" +
-            ") ORDER BY grp, foundation DESC, sort",
-    )
+    @Query(CatalogSql.SEARCH_EN)
     fun searchEn(match: String, usda: Int, off: Int): PagingSource<Int, CatalogHit>
 
-    @Query(
-        "SELECT * FROM (" +
-            "SELECT 0 AS kind, f.fdcId AS id, NULL AS code, f.name, f.nameHr, NULL AS brand, " +
-            "f.kcal, f.protein, f.carbs, f.fat, " +
-            "CASE WHEN f.isBrand THEN 2 ELSE 0 END AS grp, f.isFoundation AS foundation, f.sortHr AS sort " +
-            "FROM catalog_food f JOIN catalog_food_fts ON f.fdcId = catalog_food_fts.rowid " +
-            "WHERE catalog_food_fts MATCH :match AND f.hidden = 0 AND :usda = 1 " +
-            "UNION ALL " +
-            "SELECT 1, p.rowId, p.code, p.name, NULL, p.brand, p.kcal, p.protein, p.carbs, p.fat, " +
-            "1, 0, p.sort " +
-            "FROM catalog_product p JOIN catalog_product_fts ON p.rowId = catalog_product_fts.rowid " +
-            "WHERE catalog_product_fts MATCH :match AND :off = 1" +
-            ") ORDER BY grp, foundation DESC, sort",
-    )
+    @Query(CatalogSql.SEARCH_HR)
     fun searchHr(match: String, usda: Int, off: Int): PagingSource<Int, CatalogHit>
 
     /** Nothing typed: everything A–Z in the same groups. */
-    @Query(
-        "SELECT * FROM (" +
-            "SELECT 0 AS kind, fdcId AS id, NULL AS code, name, nameHr, NULL AS brand, " +
-            "kcal, protein, carbs, fat, CASE WHEN isBrand THEN 2 ELSE 0 END AS grp, sortEn AS sort " +
-            "FROM catalog_food WHERE hidden = 0 AND :usda = 1 " +
-            "UNION ALL " +
-            "SELECT 1, rowId, code, name, NULL, brand, kcal, protein, carbs, fat, 1, sort " +
-            "FROM catalog_product WHERE :off = 1" +
-            ") ORDER BY grp, sort",
-    )
+    @Query(CatalogSql.BROWSE_EN)
     fun browseEn(usda: Int, off: Int): PagingSource<Int, CatalogHit>
 
-    @Query(
-        "SELECT * FROM (" +
-            "SELECT 0 AS kind, fdcId AS id, NULL AS code, name, nameHr, NULL AS brand, " +
-            "kcal, protein, carbs, fat, CASE WHEN isBrand THEN 2 ELSE 0 END AS grp, sortHr AS sort " +
-            "FROM catalog_food WHERE hidden = 0 AND :usda = 1 " +
-            "UNION ALL " +
-            "SELECT 1, rowId, code, name, NULL, brand, kcal, protein, carbs, fat, 1, sort " +
-            "FROM catalog_product WHERE :off = 1" +
-            ") ORDER BY grp, sort",
-    )
+    @Query(CatalogSql.BROWSE_HR)
     fun browseHr(usda: Int, off: Int): PagingSource<Int, CatalogHit>
 
     @Query("SELECT * FROM catalog_food WHERE fdcId = :fdcId")
