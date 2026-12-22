@@ -12,7 +12,8 @@ later SHALL never replace them.
 
 - **GIVEN** Add food is open, in English
 - **WHEN** the user types "chicken breast raw", clears the field and types "bananas raw"
-- **THEN** the list shows "Bananas, raw" and not "Chicken, breast, boneless, skinless, raw"
+- **THEN** the list shows "Bananas, ripe and slightly ripe, raw" and not "Chicken, breast,
+  boneless, skinless, raw"
 - **AND** an older search finishing after a newer one never replaces the newer list (checked
   by the unit test `AddFoodViewModelTest` with a search that answers late: a flow can't time
   two searches)
@@ -30,8 +31,7 @@ without a photo, when offline, and when the photo fails to load.
 - **WHEN** the user types "skyr natur" and taps "Skyr natur" (z bregov, barcode
   3850108031454, a product with a photo on Open Food Facts)
 - **THEN** the sheet shows the product's photo beside "Skyr natur"
-- **VERIFY** flow `.maestro/food/sheet-photo.yaml` (needs the emulator online; blocked while
-  the emulator's DNS is broken)
+- **VERIFY** flow `.maestro/food/sheet-photo.yaml` (needs the emulator online)
 
 #### Scenario: Offline, and for USDA foods, the sheet has no photo
 
