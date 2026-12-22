@@ -53,6 +53,10 @@ numbers by hand.
   neighbours from Open Food Facts even without internet, search Open Food Facts online for
   anything missing, filter by source, and teach Peak an unknown barcode by picking its food
   (TOM-103)
+- Import your weight, body fat and measurements from Hevy's CSV export: Profile › Import and
+  export › From Hevy shows what's in the file, lets you keep Peak's days or overwrite them with
+  Hevy's, pick left, right or the average for arms and thighs, and also save to Health Connect.
+  Profile's settings are now in Your data and Preferences, with soft tinted icons (TOM-150)
 
 ### Changed
 
