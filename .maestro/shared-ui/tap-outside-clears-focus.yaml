@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario: Tapping outside Add food's search hides the keyboard (shared-ui, change 0024)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- assertVisible: { id: food-search, focused: true }
+- tapOn: { id: food-title }
+- assertVisible: { id: food-search, focused: false }
+- assertVisible: { id: food-search, text: "chicken breast raw" }
+- takeScreenshot: tap-outside-add-food
+
+# Scenario: Tapping outside the grams field in the food sheet
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+- tapOn: { id: food-grams }
+- eraseText: 5
+- inputText: "150"
+- assertVisible: { id: food-grams, focused: true }
+- tapOn: { id: food-sheet-name }
+- assertVisible: { id: food-grams, focused: false }
+- assertVisible: { id: food-preview-kcal, text: "150 g is 168 kcal" }
+- takeScreenshot: tap-outside-food-sheet
+
+# Scenario: Tapping outside a field in My regimen
+- back
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- tapOn: { id: food-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-add-food }
+    timeout: 10000
+- runFlow: ../_peak/open-my-regimen.yaml
+- tapOn: { id: regimen-block-protein }
+- assertVisible: { id: regimen-block-protein, focused: true }
+- tapOn: { id: regimen-title }
+- assertVisible: { id: regimen-block-protein, focused: false }
+- takeScreenshot: tap-outside-regimen

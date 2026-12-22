@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+tags: [food, online]
+---
+# Scenario: An Open Food Facts product shows its photo (food, change 0024)
+# Needs the emulator online: the photo comes from images.openfoodfacts.org.
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow:
+    file: ../_peak/open-add-food.yaml
+    env:
+      QUERY: skyr natur
+- extendedWaitUntil:
+    visible: { id: food-row-off-3850108031454-name, text: "Skyr natur" }
+    timeout: 10000
+
+# When: the Skyr is picked
+- tapOn: { id: food-row-off-3850108031454 }
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Skyr natur" }
+    timeout: 10000
+
+# Then: its photo shows beside the name
+- extendedWaitUntil:
+    visible: { id: food-sheet-photo }
+    timeout: 15000
+- takeScreenshot: sheet-photo

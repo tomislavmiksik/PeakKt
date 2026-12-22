@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags: [food]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: Offline, and for USDA foods, the sheet has no photo (food, change 0024)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- setAirplaneMode: enabled
+
+# When: Add food, then the Skyr's barcode typed in the search field
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: "3850108031454"
+
+# Then: the sheet on the offline Open Food Facts product, with its values and no photo
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Skyr natur" }
+    timeout: 10000
+- assertVisible: { id: food-sheet-values, text: "z bregov · Open Food Facts · per 100 g: 62 kcal · 11 g P · 4 g C · 0 g F" }
+- assertVisible: { id: food-sheet-chip, text: "1 P = 227 g" }
+- assertNotVisible: { id: food-sheet-photo }
+- takeScreenshot: sheet-photo-offline-skyr
+
+# And: a USDA food's sheet has no photo either
+- back
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- tapOn: { id: food-search }
+- inputText: chicken breast raw
+- hideKeyboard
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet-name, text: "Chicken, breast, boneless, skinless, raw" }
+    timeout: 10000
+- assertNotVisible: { id: food-sheet-photo }
+- takeScreenshot: sheet-photo-offline-chicken

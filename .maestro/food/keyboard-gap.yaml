@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags: [food]
+---
+# Scenario: The list sits on the keyboard (food, change 0024)
+# Scenario: The source chips have room around their labels (food, change 0024)
+# A flow can't measure positions or padding: the screenshot is judged in the report.
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+
+# When: "chicken" typed, with the keyboard left up
+- tapOn: { id: food-search }
+- inputText: chicken
+- extendedWaitUntil:
+    visible: { id: food-list }
+    timeout: 10000
+- assertVisible: { id: food-search, focused: true }
+- assertVisible: { id: food-source-all }
+- takeScreenshot: keyboard-gap
