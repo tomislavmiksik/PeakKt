@@ -164,4 +164,56 @@ class NutritionRepositoryImplTest {
         assertEquals(DayType.TRAINING, day.dayTypeId)
         assertNull(day.movedFrom)
     }
+
+    @Test
+    fun `a past day without a target shows the plan's and stores nothing until something is logged`() = runTest {
+        db.onboarded()
+        today()
+        // Last Monday: a Training day by the default plan, never opened.
+        val lastMonday = monday.minusWeeks(1)
+
+        val day = repository.day(lastMonday).first()
+
+        assertEquals(DayType.TRAINING, day.dayTypeId)
+        assertEquals(listOf(4, 5, 5), Macro.entries.map { requireNotNull(day.targets)[it] })
+        assertNull(db.targets.value[lastMonday])
+
+        repository.adjustButtons(lastMonday, Macro.Protein, 1.0)
+
+        assertEquals(DayType.TRAINING, db.targets.value.getValue(lastMonday).dayTypeId)
+        assertEquals(25, db.targets.value.getValue(lastMonday).proteinBlockGrams)
+        assertEquals(25.0, repository.day(lastMonday).first().eaten.protein, 0.0)
+        assertEquals(0.0, today().eaten.protein, 0.0)
+    }
+
+    @Test
+    fun `adding a food to a past day stores its target and logs it there`() = runTest {
+        db.onboarded()
+        val yesterday = monday.minusDays(1)
+
+        repository.addFood(yesterday, chicken, 100.0)
+
+        assertEquals(yesterday, db.logs.value.single().date)
+        // Sunday: a Training day by the default plan.
+        assertEquals(DayType.TRAINING, db.targets.value.getValue(yesterday).dayTypeId)
+        assertEquals(1, repository.day(yesterday).first().foods.size)
+    }
+
+    @Test
+    fun `logged dates are the days with any entry`() = runTest {
+        db.onboarded()
+        repository.adjustButtons(monday, Macro.Protein, 1.0)
+        repository.addFood(monday.minusDays(2), chicken, 100.0)
+
+        assertEquals(setOf(monday, monday.minusDays(2)), repository.loggedDates.first())
+    }
+
+    private val chicken = dev.tomislavmiksik.peak.core.domain.model.FoodItem(
+        id = 7,
+        name = "Chicken",
+        nameHr = null,
+        kcalPer100g = 120.0,
+        per100g = MacroGrams(protein = 22.5, carb = 0.0, fat = 2.6),
+        origin = dev.tomislavmiksik.peak.core.domain.model.FoodOrigin.Custom,
+    )
 }

@@ -116,9 +116,14 @@ class AddFoodViewModelTest {
         }
     }
 
-    private fun TestScope.createViewModel(fromNutrition: Boolean = true): Pair<AddFoodViewModel, List<AddFoodEvent>> {
+    private fun TestScope.createViewModel(
+        fromNutrition: Boolean = true,
+        date: LocalDate? = null,
+    ): Pair<AddFoodViewModel, List<AddFoodEvent>> {
         val viewModel = AddFoodViewModel(
-            SavedStateHandle(mapOf(AddFoodViewModel.FROM_NUTRITION to fromNutrition)),
+            SavedStateHandle(
+                mapOf(AddFoodViewModel.FROM_NUTRITION to fromNutrition, AddFoodViewModel.DATE to date?.toString()),
+            ),
             foods,
             repository,
             preferences,
@@ -361,5 +366,21 @@ class AddFoodViewModelTest {
         viewModel.trySendAction(AddFoodAction.QueryChange("skyr natur"))
         runCurrent()
         assertNull(viewModel.stateFlow.value.online)
+    }
+
+    @Test
+    fun `opened from Nutrition on a past day, Add logs to that day`() = vmTest {
+        val sunday = LocalDate.of(2026, 12, 6)
+        val (viewModel, events) = createViewModel(date = sunday)
+        assertTrue(viewModel.stateFlow.value.isPastDay)
+        assertEquals(sunday, viewModel.stateFlow.value.date)
+
+        viewModel.trySendAction(AddFoodAction.Pick(chicken))
+        viewModel.trySendAction(AddFoodAction.Add)
+        runCurrent()
+
+        assertEquals(sunday, db.logs.value.single().date)
+        assertEquals(sunday, viewModel.stateFlow.value.date)
+        assertTrue(events.single() is AddFoodEvent.Added)
     }
 }

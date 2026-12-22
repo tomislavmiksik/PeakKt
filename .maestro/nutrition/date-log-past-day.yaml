@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenarios (nutrition, change 0025):
+# - Blocks logged on a past day stay on that day
+# - A past day's day type changes that day only
+# Given: a Training day with nothing logged, Nutrition on yesterday
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-date-previous }
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Yesterday" } ] }
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+
+# When: +1 on Protein
+- tapOn: { id: nutrition-protein-plus }
+# Then: logged on yesterday
+- extendedWaitUntil:
+    visible: "Logged: +1 P"
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+- scrollUntilVisible:
+    element: { id: nutrition-logged-buttons-blocks }
+    centerElement: true
+- assertVisible: { id: nutrition-logged-buttons, containsDescendants: [ { text: "Added with buttons" } ] }
+- assertVisible: { id: nutrition-logged-buttons-blocks, text: "1 P" }
+- takeScreenshot: date-log-past-day
+
+# When: the chip switches yesterday to Rest
+- scrollUntilVisible:
+    element: { id: nutrition-day-chip }
+    direction: UP
+- tapOn: { id: nutrition-day-chip }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-picker-title, text: "This day is…" }
+    timeout: 5000
+- tapOn: { id: nutrition-daytype-option-rest }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Rest day" }
+    timeout: 5000
+# Yesterday keeps its log
+- assertVisible: { id: nutrition-protein-count, text: "1 / 4" }
+
+# And when: back to today -> still Training, nothing logged
+- tapOn: { id: nutrition-date-next }
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Today" } ] }
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Training day" }
+    timeout: 5000
+- assertVisible: { id: nutrition-protein-count, text: "0 / 4" }
+
+# And: Home's card shows today
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-nutrition-log-first }
+    centerElement: true
+- assertVisible: { id: home-nutrition-day, text: "Training day" }

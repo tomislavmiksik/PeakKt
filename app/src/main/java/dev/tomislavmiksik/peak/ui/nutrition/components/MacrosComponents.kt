@@ -50,11 +50,14 @@ fun MacrosCard(
     targetKcal: Int,
     onAdjust: (Macro, Double) -> Unit,
     modifier: Modifier = Modifier,
+    isToday: Boolean = true,
 ) {
     HomeCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
             Text(
-                text = stringResource(R.string.nutrition_macros_title),
+                text = stringResource(
+                    if (isToday) R.string.nutrition_macros_title else R.string.nutrition_macros_title_day,
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("nutrition-macros-title"),
             )

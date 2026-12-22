@@ -253,6 +253,7 @@ private fun AddFoodContent(
             sizes = state.sizes,
             isAdding = state.isAdding,
             onAction = onAction,
+            pastDay = state.date.takeIf { state.isPastDay },
         )
     }
 }

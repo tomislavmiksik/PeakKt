@@ -109,7 +109,9 @@ fun MainScreen(
             }
             composable<NutritionRoute> {
                 NutritionScreen(
-                    onAddFood = { navController.navigate(AddFoodRoute(fromNutrition = true)) },
+                    onAddFood = { date ->
+                        navController.navigate(AddFoodRoute(fromNutrition = true, date = date?.toString()))
+                    },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
                 )
             }

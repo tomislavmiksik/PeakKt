@@ -437,4 +437,61 @@ class NutritionTodayViewModelTest {
         runCurrent()
         assertEquals(1670, viewModel.loaded.macrosTargetKcal)
     }
+
+    @Test
+    fun `a past day shows its own log, logs there, and today keeps its own`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        val monday = LocalDate.of(2026, 12, 7)
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 1.0))
+        runCurrent()
+
+        viewModel.trySendAction(NutritionAction.SelectDate(monday.minusDays(1)))
+        runCurrent()
+        assertEquals(monday.minusDays(1), viewModel.stateFlow.value.date)
+        assertFalse(viewModel.stateFlow.value.isToday)
+        assertEquals(0.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+
+        viewModel.trySendAction(NutritionAction.Adjust(Macro.Protein, 2.0))
+        runCurrent()
+        assertEquals(2.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+        assertEquals(setOf(monday, monday.minusDays(1)), viewModel.stateFlow.value.loggedDays)
+
+        viewModel.trySendAction(NutritionAction.AddFoodClick)
+        runCurrent()
+        assertEquals(NutritionEvent.OpenAddFood(monday.minusDays(1)), events.last())
+
+        viewModel.trySendAction(NutritionAction.SelectDate(monday))
+        runCurrent()
+        assertTrue(viewModel.stateFlow.value.isToday)
+        assertEquals(1.0, viewModel.loaded.row(Macro.Protein).eaten, 0.0)
+        viewModel.trySendAction(NutritionAction.AddFoodClick)
+        runCurrent()
+        assertEquals(NutritionEvent.OpenAddFood(null), events.last())
+    }
+
+    @Test
+    fun `days after today can't be chosen`() = vmTest {
+        val (viewModel, _) = createViewModel()
+
+        viewModel.trySendAction(NutritionAction.SelectDate(LocalDate.of(2026, 12, 9)))
+        runCurrent()
+
+        assertEquals(LocalDate.of(2026, 12, 7), viewModel.stateFlow.value.date)
+        assertTrue(viewModel.stateFlow.value.isToday)
+    }
+
+    @Test
+    fun `a chosen past day stays when the day turns`() = vmTest {
+        clock.now = Instant.parse("2026-12-07T23:50:00Z")
+        val (viewModel, _) = createViewModel()
+        viewModel.trySendAction(NutritionAction.SelectDate(LocalDate.of(2026, 12, 6)))
+        runCurrent()
+
+        clock.now = Instant.parse("2026-12-08T00:00:01Z")
+        advanceTimeBy(10 * 60 * 1000L + 1)
+        runCurrent()
+
+        assertEquals(LocalDate.of(2026, 12, 6), viewModel.stateFlow.value.date)
+        assertEquals(DayKind.Training, viewModel.loaded.dayKind)
+    }
 }

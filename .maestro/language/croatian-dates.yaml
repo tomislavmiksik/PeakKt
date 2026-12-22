@@ -34,10 +34,8 @@ tags: [language]
     visible: { id: nutrition-protein-count, text: "1 / 4" }
     timeout: 5000
 
-# Then: the header date as Croatian writes it ("petak, 18. prosinca"): weekday, day, month
-- assertVisible:
-    id: header-subtitle
-    text: "(ponedjeljak|utorak|srijeda|četvrtak|petak|subota|nedjelja), \\d{1,2}\\. (siječnja|veljače|ožujka|travnja|svibnja|lipnja|srpnja|kolovoza|rujna|listopada|studenoga?|prosinca)"
+# Nutrition's date is in its date switcher since change 0025: "Danas" (today)
+- assertVisible: { id: nutrition-date, containsDescendants: [ { text: "Danas" } ] }
 
 # When: the protein block becomes 20 g in My regimen, and back
 - runFlow: ../_peak/open-my-regimen.yaml
@@ -57,9 +55,15 @@ tags: [language]
     timeout: 5000
 - takeScreenshot: croatian-dates-nutrition
 
-# Back to System default, so later flows start in English (decision 4)
+# Then: the header date as Croatian writes it ("petak, 18. prosinca"): weekday, day, month.
+# Home's header, since Nutrition's date moved into its date switcher (change 0025).
 - tapOn:
     id: nav-home
+- assertVisible:
+    id: header-subtitle
+    text: "(ponedjeljak|utorak|srijeda|četvrtak|petak|subota|nedjelja), \\d{1,2}\\. (siječnja|veljače|ožujka|travnja|svibnja|lipnja|srpnja|kolovoza|rujna|listopada|studenoga?|prosinca)"
+
+# Back to System default, so later flows start in English (decision 4)
 - tapOn:
     id: header-avatar
 - extendedWaitUntil:

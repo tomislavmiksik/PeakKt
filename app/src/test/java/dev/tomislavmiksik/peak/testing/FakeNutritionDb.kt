@@ -75,6 +75,8 @@ class FakeNutritionDb {
 
         override suspend fun getById(id: Long): BlockLog? = logs.value.firstOrNull { it.id == id }
 
+        override fun observeLoggedDates(): Flow<List<LocalDate>> = logs.map { all -> all.map { it.date }.distinct() }
+
         override fun observeDayTotals(date: LocalDate): Flow<DayTotals> = observeEntries(date).map { day ->
             DayTotals(day.sumOf { it.proteinG }, day.sumOf { it.carbG }, day.sumOf { it.fatG }, day.sumOf { it.kcal })
         }

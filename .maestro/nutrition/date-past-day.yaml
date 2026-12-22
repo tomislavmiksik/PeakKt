@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Stepping back shows the earlier day, and today keeps its log (nutrition, change 0025)
+# Given: a Training day with +1 Protein logged today and nothing yesterday
+- runFlow: ../_peak/start-on-nutrition.yaml
+- assertVisible: { id: nutrition-date, containsDescendants: [ { text: "Today" } ] }
+- assertVisible: { id: nutrition-date-next, enabled: false }
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+
+# When: the person taps ◀
+- tapOn: { id: nutrition-date-previous }
+
+# Then: yesterday, empty, with titles that don't say "today"
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Yesterday" } ] }
+    timeout: 5000
+- assertVisible: { id: nutrition-date-next, enabled: true }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-blocks-title, text: "Blocks" }
+- takeScreenshot: date-past-day
+- scrollUntilVisible:
+    element: { id: nutrition-logged-empty }
+    centerElement: true
+- assertVisible: { id: nutrition-logged-title, text: "Logged" }
+- assertVisible: { id: nutrition-logged-empty, text: "Nothing logged yet" }
+
+# And when: they tap ▶ -> today again, with its log
+- tapOn: { id: nutrition-date-next }
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Today" } ] }
+    timeout: 5000
+- assertVisible: { id: nutrition-date-next, enabled: false }
+- scrollUntilVisible:
+    element: { id: nutrition-protein-count }
+    direction: UP
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- assertVisible: { id: nutrition-blocks-title, text: "Blocks today" }

@@ -57,6 +57,9 @@ class AddFoodViewModel @Inject constructor(
     /** Whether Add food was opened from Nutrition today, which then shows the "Added" snackbar. */
     private val fromNutrition: Boolean = savedStateHandle.get<Boolean>(FROM_NUTRITION) ?: false
 
+    /** The past day Nutrition shows (TOM-152); null adds to today. */
+    private val pastDay: LocalDate? = savedStateHandle.get<String>(DATE)?.let(LocalDate::parse)
+
     private val query = MutableStateFlow("")
     private val croatian = MutableStateFlow<Boolean?>(null)
     private val retries = MutableStateFlow(0)
@@ -76,11 +79,12 @@ class AddFoodViewModel @Inject constructor(
         .cachedIn(viewModelScope)
 
     init {
+        pastDay?.let { update { copy(date = it, isPastDay = true) } }
         preferences.trackingFlow
             .onEach { trySendAction(AddFoodAction.Internal.TrackingLoaded(it)) }
             .launchIn(viewModelScope)
-        // Today's block sizes, for "1 P = 111 g" and the shortcuts; the regimen's defaults until read.
-        nutritionRepository.today
+        // The day's block sizes, for "1 P = 111 g" and the shortcuts; the regimen's defaults until read.
+        (pastDay?.let(nutritionRepository::day) ?: nutritionRepository.today)
             .onEach { day ->
                 day.targets?.let { trySendAction(AddFoodAction.Internal.SizesLoaded(it.sizes, day.date)) }
             }
@@ -188,7 +192,7 @@ class AddFoodViewModel @Inject constructor(
         val sheet = state.sheet?.takeIf { it.isValid && !state.isAdding } ?: return
         val grams = sheet.grams ?: 0
         update { copy(isAdding = true) }
-        val date = state.date ?: LocalDate.now(clock)
+        val date = pastDay ?: state.date ?: LocalDate.now(clock)
         viewModelScope.launch {
             try {
                 val undo = nutritionRepository.addFood(date, sheet.food, grams.toDouble())
@@ -218,6 +222,9 @@ class AddFoodViewModel @Inject constructor(
     companion object {
         /** The route's argument name (see `AddFoodRoute`). */
         const val FROM_NUTRITION = "fromNutrition"
+
+        /** The route's date argument (see `AddFoodRoute`). */
+        const val DATE = "date"
         // Long enough that typing a word runs one search, not one per letter: with the Open Food
         // Facts products each search sorts both sources, and a queue of them made a slow phone
         // show the old list for over 10 s (run 0019-run2).
@@ -245,6 +252,8 @@ data class AddFoodState(
     val tracking: NutritionTracking = NutritionTracking.Blocks,
     val sizes: BlockSizes = BlockSizes.DEFAULT,
     val date: LocalDate? = null,
+    /** Whether Add food adds to a past day, so its button names the day (TOM-152). */
+    val isPastDay: Boolean = false,
     val sheet: FoodSheet? = null,
     val isAdding: Boolean = false,
     val source: FoodSourceFilter = FoodSourceFilter.All,

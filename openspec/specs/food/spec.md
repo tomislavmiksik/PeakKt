@@ -130,8 +130,8 @@ preview of the kcal and each macro for the grams. Grams outside 1 to 2000 SHALL 
 ### Requirement: Adding a food to today
 
 Add SHALL log the food's exact grams with its kcal (the food's kcal per 100 g × grams) and
-its protein, carb and fat grams to today, return to Nutrition today and show "Added:
-<name> · <grams> g" with Undo, which removes that entry.
+its protein, carb and fat grams to today, or to the day Nutrition shows when opened from it,
+return to Nutrition and show "Added: <name> · <grams> g" with Undo, which removes that entry.
 
 #### Scenario: Adding chicken counts its blocks and kcal today
 
@@ -167,6 +167,17 @@ its protein, carb and fat grams to today, return to Nutrition today and show "Ad
 - **AND** (pending decision F8) the sheet showed no "1 P = …" chip and no block shortcuts,
   and its preview showed Protein "45 g" without blocks
 - **VERIFY** flow `.maestro/food/add-macros.yaml`
+
+#### Scenario: Adding a food to a past day
+
+- **GIVEN** a Training day in Blocks with nothing logged, Nutrition on yesterday
+- **WHEN** the user opens Add food, picks "Chicken, breast, boneless, skinless, raw", taps
+  "2 P · 222 g" and the button, which reads "Add to" and yesterday's short date
+- **THEN** Nutrition still shows "Yesterday", with the snackbar "Added: Chicken, breast,
+  boneless, skinless, raw · 222 g", Protein "2 / 4", and the food with "222 g" in
+  the logged card
+- **AND WHEN** they go to today, Protein shows "0 / 4" and the logged card "Nothing logged yet"
+- **VERIFY** flow `.maestro/food/add-to-past-day.yaml`
 
 ### Requirement: Barcodes find products
 

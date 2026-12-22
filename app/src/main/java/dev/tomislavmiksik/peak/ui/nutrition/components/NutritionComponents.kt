@@ -80,16 +80,22 @@ import kotlin.math.roundToInt
 
 // region Day chip and notice
 
-/** Today's day type; tapping it opens the "Today is…" sheet. [customName] names a custom type. */
+/**
+ * The day's type; tapping it opens the "Today is…" sheet. [customName] names a custom type;
+ * [isToday] false words its action for a past day (TOM-152).
+ */
 @Composable
 fun DayChip(
     dayKind: DayKind,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     customName: String? = null,
+    isToday: Boolean = true,
 ) {
     val label = customName ?: dayKind.label()
-    val action = stringResource(R.string.nutrition_day_chip_action)
+    val action = stringResource(
+        if (isToday) R.string.nutrition_day_chip_action else R.string.nutrition_day_chip_action_day,
+    )
     AssistChip(
         onClick = onClick,
         label = { Text(text = label, modifier = Modifier.testTag("nutrition-day-chip-label")) },
@@ -122,12 +128,13 @@ fun DayKind.label(): String = stringResource(
     },
 )
 
-/** A muted notice that a missed training moved to today (AGENTS.md, 2026-12-10). */
+/** A muted notice that a missed training moved to the day (AGENTS.md, 2026-12-10). */
 @Composable
 fun MovedTrainingNotice(
     movedFrom: DayOfWeek,
     modifier: Modifier = Modifier,
     locale: Locale = Locale.getDefault(),
+    isToday: Boolean = true,
 ) {
     Row(
         modifier = modifier
@@ -145,7 +152,7 @@ fun MovedTrainingNotice(
         )
         Text(
             text = stringResource(
-                R.string.nutrition_moved_notice,
+                if (isToday) R.string.nutrition_moved_notice else R.string.nutrition_moved_notice_day,
                 movedFrom.getDisplayName(TextStyle.FULL, locale),
             ),
             style = MaterialTheme.typography.bodyMedium,
@@ -199,11 +206,14 @@ fun BlocksCard(
     proteinGrams: Double,
     onAdjust: (Macro, Double) -> Unit,
     modifier: Modifier = Modifier,
+    isToday: Boolean = true,
 ) {
     HomeCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
             Text(
-                text = stringResource(R.string.nutrition_blocks_title),
+                text = stringResource(
+                    if (isToday) R.string.nutrition_blocks_title else R.string.nutrition_blocks_title_day,
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("nutrition-blocks-title"),
             )
@@ -513,11 +523,18 @@ fun LoggedTodayCard(
     tracking: NutritionTracking = NutritionTracking.Blocks,
     foods: List<LoggedFoodRow> = emptyList(),
     onRemoveFood: (Long) -> Unit = {},
+    isToday: Boolean = true,
 ) {
     val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
     val croatian = rememberCroatianNames()
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
-        Text(stringResource(R.string.nutrition_logged_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(
+                if (isToday) R.string.nutrition_logged_title else R.string.nutrition_logged_title_day,
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag("nutrition-logged-title"),
+        )
         if (logged == null && foods.isEmpty()) {
             Text(
                 text = stringResource(R.string.nutrition_logged_empty_title),

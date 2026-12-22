@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The calendar marks logged days and picks a day (nutrition, change 0025)
+# Given: a Training day with +1 Protein today and nothing yesterday
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- runScript: ../_peak/dates.js
+
+# When: the person taps the date
+- tapOn: { id: nutrition-date }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+# Then: Day mode only, today chosen, the next month and tomorrow not pickable
+- assertNotVisible: { id: calendar-mode-range }
+- assertVisible: { id: calendar-next, enabled: false }
+- assertVisible: { id: "calendar-day-${output.today}", checked: true }
+- runFlow:
+    when:
+      true: ${output.tomorrow != null}
+    commands:
+      - assertVisible: { id: "calendar-day-${output.tomorrow}", enabled: false }
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-previous }
+# Yesterday: nothing logged, an empty circle
+# (the "Logged" label is on the circle inside the day's cell)
+- assertNotVisible: { id: "calendar-day-${output.yesterday}", containsDescendants: [ { text: ".*Logged" } ] }
+- takeScreenshot: date-calendar
+
+# And when: they tap yesterday -> the dialog closes and the date reads "Yesterday"
+- tapOn: { id: "calendar-day-${output.yesterday}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- assertVisible: { id: nutrition-date, containsDescendants: [ { text: "Yesterday" } ] }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+
+# And when: they log +1 Protein and open the calendar again -> yesterday is logged
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / 4" }
+    timeout: 5000
+- tapOn: { id: nutrition-date }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+- assertVisible:
+    id: "calendar-day-${output.yesterday}"
+    checked: true
+    containsDescendants: [ { text: ".*Logged" } ]
+- takeScreenshot: date-calendar-logged
+- tapOn: { id: calendar-close }

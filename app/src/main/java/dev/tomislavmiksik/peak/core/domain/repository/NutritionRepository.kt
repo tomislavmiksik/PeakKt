@@ -17,8 +17,19 @@ interface NutritionRepository {
     val today: Flow<NutritionDay>
 
     /**
+     * The [date]'s day (TOM-152). Today stores its target on the first read, as [today] does; a past
+     * date without a stored target shows the week's plan's target and stores nothing until
+     * something is logged on it or its day type is switched.
+     */
+    fun day(date: java.time.LocalDate): Flow<NutritionDay>
+
+    /** The dates with anything logged (foods or the buttons' blocks), for Nutrition's calendar. */
+    val loggedDates: Flow<Set<java.time.LocalDate>>
+
+    /**
      * Adds [blocks] (negative to take back) of [macro] to the date's button entry, never below
-     * zero. Returns what Undo needs, or null when nothing changed.
+     * zero. Returns what Undo needs, or null when nothing changed. A date without a stored target
+     * first stores the plan's.
      */
     suspend fun adjustButtons(date: java.time.LocalDate, macro: Macro, blocks: Double): ButtonUndo?
 
@@ -30,7 +41,8 @@ interface NutritionRepository {
 
     /**
      * Logs [grams] of [food] on [date] with its kcal and macro grams (TOM-116). A catalogue food is
-     * first copied into Peak's own database, so the log keeps it whatever the catalogue does.
+     * first copied into Peak's own database, so the log keeps it whatever the catalogue does. A date
+     * without a stored target first stores the plan's.
      */
     suspend fun addFood(date: java.time.LocalDate, food: FoodItem, grams: Double): FoodLogUndo
 

@@ -16,7 +16,10 @@ import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -38,9 +41,12 @@ class NutritionViewModel @Inject constructor(
     private val clock: Clock,
     private val addedFoods: AddedFoodNotices,
 ) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
-    initialState = NutritionState(date = LocalDate.now(clock)),
+    initialState = LocalDate.now(clock).let { NutritionState(date = it, today = it) },
 ) {
     private var loadJob: Job? = null
+
+    /** The day picked in the date switcher (TOM-152); null follows today, across midnight too. */
+    private val selected = MutableStateFlow<LocalDate?>(null)
 
     init {
         load()
@@ -49,6 +55,11 @@ class NutritionViewModel @Inject constructor(
             NutritionAction.Internal.RegimenLoaded(targets.map { DayTypeOption(it.dayTypeId, it.name) }, lastMeal)
         }
             .onEach(::trySendAction)
+            .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
+            .launchIn(viewModelScope)
+        // The calendar's filled days: any day with something logged (TOM-152).
+        repository.loggedDates
+            .onEach { trySendAction(NutritionAction.Internal.LoggedDaysLoaded(it)) }
             .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
             .launchIn(viewModelScope)
         // Blocks, or grams and kcal (TOM-137); the data source falls back to Blocks on a failed read.
@@ -86,20 +97,22 @@ class NutritionViewModel @Inject constructor(
                 copy(dayTypes = action.dayTypes, lastMeal = action.lastMeal)
             }
             is NutritionAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
-            NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood)
+            NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood(selected.value))
             NutritionAction.Retry -> load()
-            is NutritionAction.Internal.DayLoaded -> update {
-                copy(date = action.day.date, content = action.day.toContent(clock))
-            }
+            is NutritionAction.SelectDate -> selectDate(action.date)
+            is NutritionAction.Internal.DayLoaded -> dayLoaded(action.day)
+            is NutritionAction.Internal.LoggedDaysLoaded -> update { copy(loggedDays = action.dates) }
 
             NutritionAction.Internal.LoadFailed -> update { copy(content = NutritionContent.Error) }
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun load() {
         loadJob?.cancel()
         update { copy(content = NutritionContent.Loading) }
-        loadJob = repository.today
+        loadJob = selected
+            .flatMapLatest { date -> if (date == null) repository.today else repository.day(date) }
             .onEach { trySendAction(NutritionAction.Internal.DayLoaded(it)) }
             // A failed read is an error with Retry, never zero blocks.
             .catch { e ->
@@ -107,6 +120,24 @@ class NutritionViewModel @Inject constructor(
                 trySendAction(NutritionAction.Internal.LoadFailed)
             }
             .launchIn(viewModelScope)
+    }
+
+    /** Shows [date], never after today; today itself follows the clock again. */
+    private fun selectDate(date: LocalDate) {
+        val today = LocalDate.now(clock)
+        val day = date.coerceAtMost(today)
+        if (day == state.date && today == state.today) return
+        selected.value = day.takeIf { it < today }
+        update { copy(date = day, today = today, content = NutritionContent.Loading, isPickingDayType = false) }
+    }
+
+    /** A read of the day on screen; one still queued from the day before a switch is dropped. */
+    private fun dayLoaded(day: NutritionDay) {
+        val today = LocalDate.now(clock)
+        val expected = selected.value
+        if (expected != null && day.date != expected) return
+        if (expected == null && day.date < today) return
+        update { copy(date = day.date, today = maxOf(today, day.date), content = day.toContent(clock)) }
     }
 
     private fun adjust(macro: Macro, blocks: Double) {
@@ -119,7 +150,7 @@ class NutritionViewModel @Inject constructor(
         }
     }
 
-    /** Today's day type from the sheet; logs stay, the targets become the picked type's. */
+    /** The chosen day's type from the sheet; logs stay, the targets become the picked type's. */
     private fun pickDayType(dayTypeId: String) {
         update { copy(isPickingDayType = false) }
         val loaded = state.content as? NutritionContent.Loaded ?: return
@@ -203,7 +234,14 @@ data class NutritionState(
     val lastMeal: LocalTime? = null,
     val isPickingDayType: Boolean = false,
     val tracking: NutritionTracking = NutritionTracking.Blocks,
+    /** Today's date, where the date switcher stops (TOM-152). */
+    val today: LocalDate = date,
+    /** Days with anything logged, filled in the calendar. */
+    val loggedDays: Set<LocalDate> = emptySet(),
 ) {
+    /** Whether the chosen day is today: past days drop "today" from the titles. */
+    val isToday: Boolean get() = date >= today
+
     /** The person's name for today's custom day type; null for Training and Rest. */
     val customDayName: String?
         get() = (content as? NutritionContent.Loaded)?.dayTypeId
@@ -285,7 +323,8 @@ sealed interface NutritionEvent {
         val undo: ButtonUndo,
     ) : NutritionEvent
     data object ShowWriteFailed : NutritionEvent
-    data object OpenAddFood : NutritionEvent
+    /** [date] is the past day to add to, or null for today. */
+    data class OpenAddFood(val date: LocalDate?) : NutritionEvent
     data object OpenMyRegimen : NutritionEvent
 }
 
@@ -301,10 +340,12 @@ sealed interface NutritionAction {
     data object EditRegimenClick : NutritionAction
     data object AddFoodClick : NutritionAction
     data object Retry : NutritionAction
+    data class SelectDate(val date: LocalDate) : NutritionAction
 
     sealed interface Internal : NutritionAction {
         data class DayLoaded(val day: NutritionDay) : Internal
         data object LoadFailed : Internal
+        data class LoggedDaysLoaded(val dates: Set<LocalDate>) : Internal
         data class RegimenLoaded(val dayTypes: List<DayTypeOption>, val lastMeal: LocalTime?) : Internal
         data class TrackingLoaded(val tracking: NutritionTracking) : Internal
     }
