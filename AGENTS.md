@@ -23,11 +23,13 @@ default JDK (24) breaks detekt.
 | Start the test data | None: no backend; `clearState: true` resets the app's data |
 | Run the flows | `maestro test --udid emulator-5554 -e APP_ID=dev.coralforge.peak --exclude-tags no-health-connect .maestro` |
 | Run the flows that need a phone without Health Connect | Boot `peak_api33` (Android 13): `emulator -avd peak_api33 -port 5556`, `ANDROID_SERIAL=emulator-5556 ./gradlew installProdRelease`, then `maestro test --udid emulator-5556 -e APP_ID=dev.coralforge.peak --include-tags no-health-connect .maestro` |
-| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick patch, minor or major (`.github/workflows/release.yml`). Builds `prodRelease`; never edit `version.properties` or tag by hand |
+| Make a release (only when the developer asks) | GitHub Actions, workflow "Release", Run workflow, pick patch, minor or major (`.github/workflows/release.yml`). Builds `prodRelease`. A changed `VERSION_NAME` that reaches `main` releases too, so an agent never edits `version.properties` or tags |
+| Check the release build without releasing | `gh workflow run release.yml --ref <branch> -f check_only=true`: signed APK as an artifact of the run, nothing published |
 
 - Flavours `dev`, `staging`, `prod` (`app/env/<flavour>/application.properties`, from the
   `.template`, gitignored) × build types `debug`, `release`. Release has R8 off
-  (`isMinifyEnabled = false`) and is signed with the local debug keystore.
+  (`isMinifyEnabled = false`). Local release builds are signed with the Mac's debug keystore,
+  GitHub's with Peak's own key (TOM-127): one can't install over the other.
 - Design values come from the `PeakTheme` tokens in `ui/theme`; the project's detekt rule
   `HardcodedDesignValue` fails on `dp`, `sp` and `Color(…)` literals elsewhere.
 - On this machine, flows run on `emulator-5554`, and those tagged `no-health-connect` on
@@ -55,6 +57,11 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-23: Releases are built by GitHub Actions only, no Fastlane, and when the version is
+  bumped, not on every push to `main`. They are signed with one fixed key, stored as the
+  repository secrets `PEAK_KEYSTORE_BASE64`, `PEAK_KEYSTORE_PASSWORD`, `PEAK_KEY_ALIAS` and
+  `PEAK_KEY_PASSWORD`; the original stays outside the repo. This replaces the debug key the
+  workflow made (2026-12-14 below). Play Store signing is still open. (Tomislav, TOM-127.)
 - 2026-12-22: A workout is any exercise session the person logged (actively recorded or manual
   entry), whatever its length; one recorded automatically counts only from 20 minutes. The rule is
   `WorkoutRule` (`core/domain`) and `HealthConnectRepository` applies it, so every screen gets
