@@ -84,6 +84,9 @@ fun ProgressScreen(
     onScrolledToTop: () -> Unit = {},
     onAdjustBlocks: (BlockChange) -> Unit = {},
     onComparePhotos: (PhotoAngle) -> Unit = {},
+    onOpenHistory: (ProgressHistory) -> Unit = {},
+    logWeight: Boolean = false,
+    onLogWeightOpened: () -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
     photosViewModel: ProgressPhotosViewModel = hiltViewModel(),
 ) {
@@ -102,6 +105,15 @@ fun ProgressScreen(
     // Opened from Home's weight card: the weight card, not the photos left open last time.
     LaunchedEffect(scrollToTop) {
         if (scrollToTop) tab = ProgressTab.Measurements
+    }
+
+    // Log weight on Weight history: New measurement on today.
+    LaunchedEffect(logWeight) {
+        if (logWeight) {
+            tab = ProgressTab.Measurements
+            viewModel.trySendAction(ProgressAction.LogWeightToday)
+            onLogWeightOpened()
+        }
     }
 
     EventsEffect(viewModel) { event ->
@@ -170,8 +182,12 @@ fun ProgressScreen(
         photos = photosState,
         onPhotosAction = photosViewModel::trySendAction,
         onComparePhotos = onComparePhotos,
+        onOpenHistory = onOpenHistory,
     )
 }
+
+/** The history screens Progress's cards open. */
+enum class ProgressHistory { Weight, Measurements }
 
 /** The two halves of Progress. */
 enum class ProgressTab { Measurements, Photos }
@@ -190,6 +206,7 @@ private fun ProgressContent(
     photos: ProgressPhotosState = ProgressPhotosState(state.today),
     onPhotosAction: (ProgressPhotosAction) -> Unit = {},
     onComparePhotos: (PhotoAngle) -> Unit = {},
+    onOpenHistory: (ProgressHistory) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
@@ -263,7 +280,7 @@ private fun ProgressContent(
                     modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
                 )
             }
-            MeasurementsTab(state, onAction, onAdjustBlocks, listState)
+            MeasurementsTab(state, onAction, onAdjustBlocks, onOpenHistory, listState)
         }
     }
     PhotoSheets(photos, onPhotosAction)
@@ -292,6 +309,7 @@ private fun MeasurementsTab(
     state: ProgressState,
     onAction: (ProgressAction) -> Unit,
     onAdjustBlocks: (BlockChange) -> Unit,
+    onOpenHistory: (ProgressHistory) -> Unit,
     listState: LazyListState,
 ) {
     PeakPullRefresh(
@@ -320,7 +338,7 @@ private fun MeasurementsTab(
                 },
             )
 
-            else -> ProgressList(state, onAction, onAdjustBlocks, listState)
+            else -> ProgressList(state, onAction, onAdjustBlocks, onOpenHistory, listState)
         }
     }
 }
@@ -349,6 +367,7 @@ private fun ProgressList(
     state: ProgressState,
     onAction: (ProgressAction) -> Unit,
     onAdjustBlocks: (BlockChange) -> Unit,
+    onOpenHistory: (ProgressHistory) -> Unit,
     listState: LazyListState,
 ) {
     val data = state.data ?: return
@@ -370,6 +389,7 @@ private fun ProgressList(
                 onSelectRange = { onAction(ProgressAction.SelectRange(it)) },
                 onLogWeight = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
                 modifier = horizontal,
+                onOpenHistory = { onOpenHistory(ProgressHistory.Weight) },
             )
         }
         state.advice?.let { advice ->
@@ -383,6 +403,7 @@ private fun ProgressList(
                 unit = state.units.length,
                 onAdd = { onAction(ProgressAction.OpenSheet(MeasurementField.Waist)) },
                 modifier = horizontal,
+                onOpenHistory = { onOpenHistory(ProgressHistory.Measurements) },
             )
         }
     }

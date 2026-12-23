@@ -15,6 +15,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,7 @@ fun WeightProgressCard(
     onSelectRange: (ChartRange) -> Unit,
     onLogWeight: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {},
 ) {
     // A new range or day starts without a read-out.
     var selected by rememberSaveable(chart?.start, chart?.end) { mutableStateOf<LocalDate?>(null) }
@@ -105,6 +107,12 @@ fun WeightProgressCard(
             RangeChips(chart.range.takeUnless { chart.isCustom }, onSelectRange)
             WeightChart(chart, unit, today, selected, onSelect = { selected = it })
             WeightTiles(weight, chart, unit)
+            TextButton(
+                onClick = onOpenHistory,
+                modifier = Modifier
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .testTag("progress-weight-history"),
+            ) { Text(stringResource(R.string.history_open_weight)) }
         }
     }
 }
@@ -137,7 +145,7 @@ private fun WeightHeadline(weight: WeightSummary, unit: WeightUnit, today: Local
 }
 
 @Composable
-private fun RangeChips(range: ChartRange?, onSelect: (ChartRange) -> Unit) {
+internal fun RangeChips(range: ChartRange?, onSelect: (ChartRange) -> Unit) {
     val tint = PeakTheme.extendedColors.data.weight
     val ranges = ChartRange.entries
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

@@ -969,4 +969,25 @@
         <item quantity="few">%d tjedna</item>
         <item quantity="other">%d tjedana</item>
     </plurals>
+    <string name="history_open_weight">Povijest težine</string>
+    <string name="history_open_measurements">Povijest mjera</string>
+    <string name="history_since">%1$s od %2$s</string>
+    <string name="history_pace">Prosječni tempo</string>
+    <string name="history_pace_value">%1$s %%/tj.</string>
+    <string name="history_goal_date">Ovim tempom</string>
+    <string name="history_weeks">Tjedni</string>
+    <string name="history_week">%1$d. tjedan</string>
+    <string name="history_week_info">%1$s · %2$s – %3$s</string>
+    <string name="history_week_show">Prikaži vaganja</string>
+    <string name="history_week_hide">Sakrij vaganja</string>
+    <string name="history_waist_where">U visini pupka, opušteno</string>
+    <string name="history_range_half">6M</string>
+    <string name="history_range_empty">Nema unosa u ovom razdoblju.</string>
+    <string name="history_part_empty">Još nema unosa za ovaj dio tijela.</string>
+    <string name="history_entries">Unosi</string>
+    <string name="history_first_entry">prvi unos</string>
+    <string name="history_edit">Promijeni ili izbriši</string>
+    <string name="history_edit_title">%1$s, %2$s</string>
+    <string name="history_entry_deleted">Mjerenje izbrisano</string>
+    <string name="history_measure_note">Mjeri se svaka 2 tjedna, ujutro, na istom mjestu. Dodirni unos da ga promijeniš ili izbrišeš.</string>
 </resources>

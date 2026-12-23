@@ -43,7 +43,10 @@ import dev.tomislavmiksik.peak.ui.base.ExitConfirmBackHandler
 import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.base.components.PeakBottomNav
 import dev.tomislavmiksik.peak.ui.nutrition.NutritionScreen
+import dev.tomislavmiksik.peak.ui.progress.ProgressHistory
 import dev.tomislavmiksik.peak.ui.progress.ProgressScreen
+import dev.tomislavmiksik.peak.ui.progress.history.MeasurementHistoryScreen
+import dev.tomislavmiksik.peak.ui.progress.history.WeightHistoryScreen
 import dev.tomislavmiksik.peak.ui.progress.photos.PhotoCompareScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -54,6 +57,8 @@ fun MainScreen(
     val navController = rememberNavController()
     // Home's weight card opens Progress at the top; the bottom bar brings it back where it was (TOM-154).
     var progressToTop by rememberSaveable { mutableStateOf(false) }
+    // Weight history's Log weight goes back to Progress, which opens New measurement (TOM-113).
+    var logWeight by rememberSaveable { mutableStateOf(false) }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -68,6 +73,8 @@ fun MainScreen(
             ?.toRoute<AddFoodRoute>()?.let { it.fromNutrition || it.forMeal } == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         currentDestination?.hasRoute<PhotoCompareRoute>() == true -> BottomNavDestination.Progress
+        currentDestination?.hasRoute<WeightHistoryRoute>() == true -> BottomNavDestination.Progress
+        currentDestination?.hasRoute<MeasurementHistoryRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
 
@@ -152,7 +159,29 @@ fun MainScreen(
                     onScrolledToTop = { progressToTop = false },
                     onAdjustBlocks = { navController.navigate(CalculatorRoute.fromTrend(it)) },
                     onComparePhotos = { navController.navigate(PhotoCompareRoute(it.name)) },
+                    onOpenHistory = {
+                        navController.navigate(
+                            when (it) {
+                                ProgressHistory.Weight -> WeightHistoryRoute
+                                ProgressHistory.Measurements -> MeasurementHistoryRoute
+                            },
+                        )
+                    },
+                    logWeight = logWeight,
+                    onLogWeightOpened = { logWeight = false },
                 )
+            }
+            composable<WeightHistoryRoute> {
+                WeightHistoryScreen(
+                    onBack = { navController.popBackStack() },
+                    onLogWeight = {
+                        logWeight = true
+                        navController.popBackStack<WeightHistoryRoute>(inclusive = true)
+                    },
+                )
+            }
+            composable<MeasurementHistoryRoute> {
+                MeasurementHistoryScreen(onBack = { navController.popBackStack() })
             }
             composable<PhotoCompareRoute> {
                 PhotoCompareScreen(onBack = { navController.popBackStack() })

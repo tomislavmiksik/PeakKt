@@ -61,6 +61,13 @@ data class SavedMealsRoute(val date: String? = null)
 @Serializable
 data class PhotoCompareRoute(val angle: String)
 
+/** Weight history and Measurement history (TOM-113), from Progress's cards. */
+@Serializable
+data object WeightHistoryRoute
+
+@Serializable
+data object MeasurementHistoryRoute
+
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {
