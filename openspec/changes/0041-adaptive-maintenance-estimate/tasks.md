@@ -20,7 +20,7 @@
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 CHANGELOG.md line under Unreleased (Added), ending with TOM-157
+- [x] 4.1 CHANGELOG.md line under Unreleased (Added), ending with TOM-157
 - [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` on JDK 21
 - [ ] 4.3 Flows on emulator-5558; report under `.agents/runs/0041-adaptive-maintenance-estimate/`
 

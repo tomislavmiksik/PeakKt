@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- After about three weeks of logged food and weigh-ins, Profile's Goal and pace works out your
+  calories from them, not only from a formula, and gets closer to you over the next two weeks.
+  "Why this number?" says which one is in use. Nothing changes until you save (TOM-157)
 - Profile can recalculate your blocks from your goal: check your weight and the rest of About you,
   pick a goal and pace, and Peak suggests blocks, as when you set it up (TOM-125)
 - Profile shows your goal and pace with its daily calories. Change it there, and Peak offers blocks
