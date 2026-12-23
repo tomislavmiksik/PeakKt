@@ -1,0 +1,26 @@
+# On Profile: opens Goal and pace (Your goal), and with WHY set to "true" also "Why this number?"
+# (change 0041).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- runFlow:
+    when:
+      true: ${String(WHY) == 'true'}
+    commands:
+      - scrollUntilVisible:
+          element: { id: goal-why }
+          centerElement: true
+      - tapOn: { id: goal-why }
+      - extendedWaitUntil:
+          visible: { id: goal-why-title }
+          timeout: 5000

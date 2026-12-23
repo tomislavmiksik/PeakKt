@@ -5,6 +5,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.energy.BodyProfile
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyCalculator
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
+import dev.tomislavmiksik.peak.core.domain.energy.MaintenanceHistory
 import dev.tomislavmiksik.peak.core.domain.energy.Sex
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.GoalPace
@@ -157,9 +158,16 @@ data class GoalInputs(
 
 enum class OwnKcalError { Empty, TooHigh }
 
-/** Each goal's result for [profile] at its chosen pace: the three cards' numbers. */
-fun resultsFor(profile: BodyProfile, goals: GoalInputs): Map<WeightGoal, EnergyResult> =
-    WeightGoal.entries.associateWith { EnergyCalculator.calculate(profile, it, goals.pace(it)) }
+/**
+ * Each goal's result for [profile] at its chosen pace: the three cards' numbers. [history] is what
+ * maintenance can be measured from; onboarding has none (TOM-157).
+ */
+fun resultsFor(
+    profile: BodyProfile,
+    goals: GoalInputs,
+    history: MaintenanceHistory? = null,
+): Map<WeightGoal, EnergyResult> =
+    WeightGoal.entries.associateWith { EnergyCalculator.calculate(profile, it, goals.pace(it), history) }
 
 /** Shows a stored number without a trailing ".0": 94.1 stays "94.1", 186.0 becomes "186". */
 internal fun Double.toFieldText(): String {

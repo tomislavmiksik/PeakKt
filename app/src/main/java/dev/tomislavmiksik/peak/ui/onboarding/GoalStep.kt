@@ -63,6 +63,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyConfig
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
 import dev.tomislavmiksik.peak.core.domain.energy.ExplanationRow
+import dev.tomislavmiksik.peak.core.domain.energy.MaintenanceHistory
+import dev.tomislavmiksik.peak.core.domain.energy.MeasuredMaintenance
 import dev.tomislavmiksik.peak.core.domain.energy.RestingFormula
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.GoalPace
@@ -71,6 +73,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.text.NumberFormat
+import java.time.LocalDate
 import kotlin.math.abs
 
 private const val ILLUSTRATION_ASPECT_RATIO = 318f / 120f
@@ -134,7 +137,14 @@ internal fun GoalStep(state: OnboardingState, onAction: (OnboardingAction) -> Un
     // "Why this number?" explains Peak's estimate, also while an own number is set.
     val result = state.goalEstimate
     if (state.goal.isWhyOpen && picked != null && result != null) {
-        WhySheet(picked, state.goal.pace(picked), result, onDismiss = { onAction(OnboardingAction.ShowWhy(false)) })
+        WhySheet(
+            goal = picked,
+            pace = state.goal.pace(picked),
+            result = result,
+            // Onboarding has no history to measure from, so it doesn't talk about it (TOM-157).
+            showSource = state.reopened != null,
+            onDismiss = { onAction(OnboardingAction.ShowWhy(false)) },
+        )
     }
 }
 
@@ -515,19 +525,31 @@ private fun DrawScope.drawTrail(goal: WeightGoal, far: Color, near: Color, trail
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun WhySheet(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, onDismiss: () -> Unit) {
+private fun WhySheet(
+    goal: WeightGoal,
+    pace: GoalPace?,
+    result: EnergyResult,
+    showSource: Boolean,
+    onDismiss: () -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        WhyContent(goal, pace, result, onDismiss)
+        WhyContent(goal, pace, result, showSource, onDismiss)
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WhyContent(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, onDismiss: () -> Unit) {
+private fun WhyContent(
+    goal: WeightGoal,
+    pace: GoalPace?,
+    result: EnergyResult,
+    showSource: Boolean,
+    onDismiss: () -> Unit,
+) {
     val formula = when (result.formula) {
         RestingFormula.MIFFLIN_ST_JEOR -> R.string.onboarding_why_formula_mifflin
         RestingFormula.CUNNINGHAM -> R.string.onboarding_why_formula_cunningham
@@ -539,7 +561,9 @@ private fun WhyContent(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, 
         delta < 0 -> stringResource(R.string.onboarding_why_lose, abs(delta))
         else -> stringResource(R.string.onboarding_why_gain, delta)
     }
-    val text = listOf(stringResource(formula), adjust, stringResource(R.string.onboarding_why_start)).joinToString(" ")
+    // Only the formula's number is a starting point.
+    val start = if (result.measured == null) stringResource(R.string.onboarding_why_start) else null
+    val text = listOfNotNull(stringResource(formula), adjust, start).joinToString(" ")
     Column(
         modifier = Modifier
             .semantics { testTagsAsResourceId = true }
@@ -560,6 +584,14 @@ private fun WhyContent(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("goal-why-text"),
         )
+        if (showSource) {
+            Text(
+                text = result.measured.sourceText(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("goal-why-source"),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -584,6 +616,14 @@ private fun WhyContent(goal: WeightGoal, pace: GoalPace?, result: EnergyResult, 
     }
 }
 
+/** Whether maintenance is the formula's or measured, and over how many days (TOM-157). */
+@Composable
+private fun MeasuredMaintenance?.sourceText(): String = when {
+    this == null -> stringResource(R.string.onboarding_why_source_formula)
+    isMostlyMeasured -> stringResource(R.string.onboarding_why_source_measured, days)
+    else -> stringResource(R.string.onboarding_why_source_partly, days)
+}
+
 @Composable
 private fun WhyRow(index: Int, row: ExplanationRow, isLast: Boolean) {
     val label = when (row) {
@@ -593,6 +633,7 @@ private fun WhyRow(index: Int, row: ExplanationRow, isLast: Boolean) {
             NumberFormat.getNumberInstance().apply { maximumFractionDigits = FACTOR_DIGITS }.format(row.factor),
             stringResource(row.level.titleRes()),
         )
+        is ExplanationRow.Measured -> stringResource(R.string.onboarding_why_row_measured)
         is ExplanationRow.Pace -> stringResource(
             R.string.onboarding_why_row_pace,
             if (row.deltaKcal < 0) "−" else "+",
@@ -740,6 +781,34 @@ private fun GoalReopenedSaveFailedPreview() = PeakPreview {
 @Composable
 private fun GoalWhyPreview() = PeakPreview {
     val state = goalState(WeightGoal.LOSE)
-    WhyContent(WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), onDismiss = {})
+    WhyContent(
+        WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), showSource = false, onDismiss = {},
+    )
 }
+
+/** Opened from Profile, with [days] days of 2,000 kcal at a stable weight (TOM-157). */
+@Composable
+private fun WhyFromProfile(days: Int) {
+    val today = LocalDate.of(2026, 12, 23)
+    val dates = (1..days).map { today.minusDays(it.toLong()) }
+    val history = MaintenanceHistory(today, dates.associateWith { 2000.0 }, dates.associateWith { 94.1 })
+    val state = goalState(WeightGoal.LOSE).copy(reopened = ReopenedCalculator(history = history))
+    WhyContent(
+        WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), showSource = true, onDismiss = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalWhyFormulaPreview() = PeakPreview { WhyFromProfile(days = 0) }
+
+@PreviewLightDark
+@Composable
+private fun GoalWhyPartlyMeasuredPreview() = PeakPreview { WhyFromProfile(days = 21) }
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalWhyMeasuredPreview() = PeakPreview { WhyFromProfile(days = 35) }
 //endregion

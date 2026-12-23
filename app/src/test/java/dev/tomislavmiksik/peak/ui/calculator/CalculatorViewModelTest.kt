@@ -6,6 +6,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.data.nutrition.MaintenanceHistoryReader
 import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
@@ -20,6 +21,7 @@ import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeNutritionRepository
 import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
@@ -65,6 +67,7 @@ class CalculatorViewModelTest {
     private val notices = CalculatorNotices()
     private val healthConnect = FakeHealthConnectRepository()
     private val measurements = FakeMeasurementRepository()
+    private val nutrition = FakeNutritionRepository()
     private val clock = MutableClock(Instant.parse("2026-12-23T10:00:00Z"))
 
     @Before
@@ -77,8 +80,9 @@ class CalculatorViewModelTest {
         handle: SavedStateHandle = SavedStateHandle(),
     ): Pair<CalculatorViewModel, List<CalculatorEvent>> {
         val prefill = AboutYouPrefill(healthConnect, measurements, clock)
+        val history = MaintenanceHistoryReader(nutrition, measurements, regimen, clock)
         val viewModel =
-            CalculatorViewModel(regimen, users, preferences, notices, prefill, measurements, clock, handle)
+            CalculatorViewModel(regimen, users, preferences, notices, prefill, history, measurements, clock, handle)
         val events = mutableListOf<CalculatorEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
@@ -534,6 +538,54 @@ class CalculatorViewModelTest {
             assertEquals(listOf(training, rest), notices.pending.value?.undo?.targets?.targets)
             assertEquals(listOf(CalculatorEvent.Close), events)
         }
+
+    /** 2,000 kcal on each of the last 35 days while losing 0.5 kg a week, to 94.1 kg this week. */
+    private fun withFourMeasuredWeeks() {
+        withPerson()
+        measurements.weights = measurements.weights.filter { it.date == today } +
+            (1L..35L).map { weighIn(94.1f + (it - 1) / 7 * 0.5f, daysAgo = it) }
+        nutrition.kcalByDay = (0L..35L).associate { today.minusDays(it) to 2000.0 }
+    }
+
+    @Test
+    fun `from Profile, the goal's calories are measured from the food log and weigh-ins`() = runTest(dispatcher) {
+        withFourMeasuredWeeks()
+        val (viewModel, events) = open(fromProfile(CalculatorMode.Goal))
+
+        // 80 % of 2,550 measured and 20 % of the formula's 2,727, minus 550.
+        assertEquals(2040, viewModel.steps.goalResult?.targetKcal)
+        assertEquals(28, viewModel.steps.goalEstimate?.measured?.days)
+        assertEquals(person, users.storedUser.value)
+
+        send(viewModel, OnboardingAction.GoalContinue)
+        assertEquals(2040, users.storedUser.value.goalKcal)
+        assertTrue(regimen.savedTargets.isEmpty())
+        assertEquals(listOf(CalculatorEvent.Close), events)
+    }
+
+    @Test
+    fun `an own number wins over the measured estimate`() = runTest(dispatcher) {
+        withFourMeasuredWeeks()
+        users.storedUser.value = person.copy(goalKcal = 1800, goalKcalIsOwn = true)
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Goal))
+
+        assertEquals(1800, viewModel.steps.goalResult?.targetKcal)
+        assertEquals(2040, viewModel.steps.goalEstimate?.targetKcal)
+    }
+
+    @Test
+    fun `a food log that can't be read is an error, not the formula's number`() = runTest(dispatcher) {
+        withFourMeasuredWeeks()
+        nutrition.failReads = true
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Goal))
+        assertTrue(viewModel.stateFlow.value.isError)
+
+        nutrition.failReads = false
+        viewModel.trySendAction(CalculatorAction.Retry)
+        advanceUntilIdle()
+        assertFalse(viewModel.stateFlow.value.isError)
+        assertEquals(2040, viewModel.steps.goalResult?.targetKcal)
+    }
 
     @Test
     fun `an unreachable Health Connect still opens with Peak's own weight`() = runTest(dispatcher) {

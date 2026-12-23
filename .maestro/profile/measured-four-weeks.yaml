@@ -1,0 +1,66 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Four counted weeks are mostly measured (profile)
+# Scenario: Nothing changes without Save, and the number stays after it (profile)
+# Given: 35 days of 2,000 kcal and 0.5 kg lost a week. The first 7 don't count, so 28 do:
+# 2,000 + 1.5 × 7,700 ÷ 21 = 2,550 measured; 80 % of it and 20 % of the formula's 2,727 is 2,585
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-weights-35-days.csv } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-food-35-days.csv } }
+
+# When: Goal and pace; then: Maintain 2,590, Lose 0.5 kg a week 2,040
+- runFlow: ../_peak/open-goal-and-pace.yaml
+- assertVisible: { id: goal-kcal-lose, text: "~2,040" }
+- scrollUntilVisible:
+    element: { id: goal-kcal-short-maintain }
+- assertVisible: { id: goal-kcal-short-maintain, text: "~2,590 kcal" }
+- takeScreenshot: measured-four-weeks-goal
+
+# And: Why this number? says it is measured, with a step for it
+- scrollUntilVisible:
+    element: { id: goal-why }
+    centerElement: true
+- tapOn: { id: goal-why }
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~2,040 kcal\\?" }
+    timeout: 5000
+- assertVisible:
+    id: goal-why-source
+    text: "Mostly measured from 28 days of your food log and weigh-ins, partly from the formula\\."
+- assertVisible: { id: goal-why-row-1-label, text: "× 1.375 · On my feet" }
+- assertVisible: { id: goal-why-row-1-value, text: "2,730 kcal" }
+- assertVisible: { id: goal-why-row-2-label, text: "With your food log and weigh-ins" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,590 kcal" }
+- assertVisible: { id: goal-why-row-3-label, text: "− 550 · 0.5 kg a week" }
+- assertVisible: { id: goal-why-row-3-value, text: "2,040 kcal" }
+- takeScreenshot: measured-four-weeks-why
+- tapOn: { id: goal-why-close }
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+
+# When: Back without Save; then: the saved goal is as it was
+- back
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "~2,180 kcal" }
+    timeout: 10000
+
+# When: Save and Update blocks; then: the measured number is the goal
+- runFlow: ../_peak/open-goal-and-pace.yaml
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: offer-body, text: "Your goal is now ~2,040 kcal a day\\. These blocks fit it\\." }
+    timeout: 10000
+- tapOn: { id: offer-update }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 10000
+- assertVisible: { id: profile-goal-pace-value, text: "~2,040 kcal" }
+- takeScreenshot: measured-four-weeks-saved
+
+# And: the new target doesn't start the measuring over
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+- assertVisible: { id: goal-why-title, text: "Why ~2,040 kcal\\?" }
+- assertVisible: { id: goal-why-source, text: "Mostly measured from 28 days.*" }
+- takeScreenshot: measured-four-weeks-after-save

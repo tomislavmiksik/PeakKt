@@ -271,7 +271,7 @@ Step 3 of 4, Your goal, SHALL show Lose weight, Maintain and Gain weight with no
 and Continue disabled. Picking one SHALL expand it with its daily kcal, what that means, the
 paces 0.25 to 1 kg a week for Lose and Gain, and "Why this number?"; the others SHALL collapse
 to one line with their kcal. The sheet SHALL name the formula and show the steps at rest, ×
-activity and ± pace, ending at Peak's estimate.
+activity and ± pace, ending at the formula's estimate.
 
 #### Scenario: The sample person's targets for each goal and pace
 
@@ -293,7 +293,7 @@ activity and ± pace, ending at Peak's estimate.
 - **WHEN** the person taps "Why this number?"
 - **THEN** the sheet "Why ~2,180 kcal?" names the Mifflin–St Jeor formula and shows "At
   rest" "1,980 kcal", "× 1.375 · On my feet" "2,730 kcal" and "− 550 · 0.5 kg a week"
-  "2,180 kcal"
+  "2,180 kcal", and no line about the food log and weigh-ins
 - **AND** after Got it, Back to About you, picking "Physical work" and Next, the sheet for
   Maintain still names Mifflin–St Jeor, with "At rest" "1,980 kcal" and "× 1.5 · Physical
   work" "2,980 kcal"

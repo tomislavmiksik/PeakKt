@@ -26,6 +26,9 @@ interface NutritionRepository {
     /** The dates with anything logged (foods or the buttons' blocks), for Nutrition's calendar. */
     val loggedDates: Flow<Set<java.time.LocalDate>>
 
+    /** The kcal logged on each date from [from] to [to]; dates without an entry are left out (TOM-157). */
+    suspend fun loggedKcal(from: java.time.LocalDate, to: java.time.LocalDate): Map<java.time.LocalDate, Double>
+
     /**
      * Adds [blocks] (negative to take back) of [macro] to the date's button entry, never below
      * zero. Returns what Undo needs, or null when nothing changed. A date without a stored target

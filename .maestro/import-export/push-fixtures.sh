@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes the made-up CSV files the import-export flows (changes 0027 and 0033, TOM-150 and
-# TOM-151) and the progress/advice-*.yaml flows (change 0034, TOM-102) pick, and copies them to
-# the emulator's Download folder. Maestro can't put a file on the device, so run this before
+# TOM-151), the progress/advice-*.yaml flows (change 0034, TOM-102) and the profile/measured-*.yaml
+# flows (change 0041, TOM-157) pick, and copies them to the emulator's Download folder. Maestro can't put a file on the device, so run this before
 # those flows:
 #   .maestro/import-export/push-fixtures.sh            (emulator-5554)
 #   ANDROID_SERIAL=emulator-5556 .maestro/import-export/push-fixtures.sh
@@ -109,11 +109,43 @@ weights_file slow 94.3 7 94.5          # 0.2 % in both weeks
 weights_file few 95.5 3                # 1.5 %, from 3 weigh-ins last week
 weights_file one-slow 94.3 7 95.2      # 0.2 % this week, 0.9 % the week before
 
+# measured-*.csv (TOM-157): Peak exports of made-up food and weigh-ins, both up to yesterday, for
+# the maintenance Peak measures. Onboarding saves today's 94.1 kg, and today never counts.
+# Food is one quick add a day.
+food_file() { # name, days, kcal, and the kcal of every third day (default: the same)
+  local name="$1" days="$2" kcal="$3" third="${4:-$3}" n eaten
+  {
+    echo "date,time,food,grams,kcal,protein_g,carbs_g,fat_g"
+    for ((n = 1; n <= days; n++)); do
+      eaten="$kcal"; [ $((n % 3)) = 0 ] && eaten="$third"
+      echo "$(iso_date "$n"),12:00,,,$eaten,30,50,14"
+    done
+  } > "$out/measured-food-$name.csv"
+}
+food_file 35-days 35 2000
+food_file 21-days 21 2000
+food_file gaps 35 2000 300             # every third day only a breakfast
+
+# A weight for each week, this week's first (days 1 to 7, then 8 to 14, …).
+weekly_weights_file() {
+  local name="$1" n week=0 kg; shift
+  {
+    echo "date,weight_kg,body_fat_percent,waist_cm,chest_cm,hips_cm,arms_cm,thighs_cm"
+    for kg in "$@"; do
+      for n in 1 2 3 4 5 6 7; do echo "$(iso_date $((week * 7 + n))),$kg,,,,,,"; done
+      week=$((week + 1))
+    done
+  } > "$out/measured-weights-$name.csv"
+}
+weekly_weights_file 35-days 94.1 94.6 95.1 95.6 96.1   # 0.5 kg lost a week
+weekly_weights_file 21-days 94.1 94.4 94.7             # 0.3 kg lost a week
+
 # Every adb call gets a time limit, so a stuck device can't hold the emulator lock.
 adb_limited() { perl -e 'alarm 60; exec @ARGV' adb "$@"; }
 
-# The advice files first: the picker lists the newest on top.
-files="peak-weights-on-track.csv peak-weights-fast.csv peak-weights-slow.csv peak-weights-few.csv \
+# The measured and advice files first: the picker lists the newest on top.
+files="measured-food-35-days.csv measured-food-21-days.csv measured-food-gaps.csv \
+  measured-weights-35-days.csv measured-weights-21-days.csv peak-weights-on-track.csv peak-weights-fast.csv peak-weights-slow.csv peak-weights-few.csv \
   peak-weights-one-slow.csv hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
 for file in $files; do
   adb_limited -s "$serial" push "$out/$file" "/sdcard/Download/$file" >/dev/null
@@ -121,4 +153,4 @@ for file in $files; do
   adb_limited -s "$serial" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
     -d "file:///sdcard/Download/$file" >/dev/null 2>&1 || true
 done
-echo "Pushed 10 fixtures to $serial:/sdcard/Download/"
+echo "Pushed 15 fixtures to $serial:/sdcard/Download/"

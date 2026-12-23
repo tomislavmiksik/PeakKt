@@ -163,8 +163,12 @@
     <string name="onboarding_why_lose">To množi time koliko si aktivan tijekom dana izvan treninga, pa oduzima oko %1$d kcal dnevno.</string>
     <string name="onboarding_why_gain">To množi time koliko si aktivan tijekom dana izvan treninga, pa dodaje oko %1$d kcal dnevno.</string>
     <string name="onboarding_why_start">Ovo je početna točka: težina u idućim tjednima pokazat će odgovara li.</string>
+    <string name="onboarding_why_source_formula">Ovaj broj dolazi iz formule. Bilježi hranu i vaganja nekoliko tjedana pa će ga Peak izmjeriti.</string>
+    <string name="onboarding_why_source_partly">Uglavnom iz formule, djelomično izmjereno iz %1$d dana tvojeg dnevnika hrane i vaganja.</string>
+    <string name="onboarding_why_source_measured">Uglavnom izmjereno iz %1$d dana tvojeg dnevnika hrane i vaganja, djelomično iz formule.</string>
     <string name="onboarding_why_row_rest">U mirovanju</string>
     <string name="onboarding_why_row_activity">× %1$s · %2$s</string>
+    <string name="onboarding_why_row_measured">Uz dnevnik hrane i vaganja</string>
     <string name="onboarding_why_row_pace">%1$s %2$d · %3$s</string>
     <string name="onboarding_why_row_floor">Podignuto na Peakov minimum</string>
     <string name="onboarding_why_row_value">%1$s kcal</string>

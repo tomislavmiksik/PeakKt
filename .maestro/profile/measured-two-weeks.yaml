@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Two counted weeks are mostly the formula (profile)
+# Given: 21 days of 2,000 kcal and 0.3 kg lost a week. The first 7 don't count, so 14 do:
+# 2,000 + 0.3 × 7,700 ÷ 7 = 2,330 measured; 20 % of it and 80 % of the formula's 2,727 is 2,648
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-weights-21-days.csv } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-food-21-days.csv } }
+
+# When: Goal and pace, Why this number?
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+
+# Then: 2,650 − 550 = 2,100, mostly from the formula
+- assertVisible: { id: goal-why-title, text: "Why ~2,100 kcal\\?" }
+- assertVisible:
+    id: goal-why-source
+    text: "Mostly from the formula, partly measured from 14 days of your food log and weigh-ins\\."
+- assertVisible: { id: goal-why-row-1-value, text: "2,730 kcal" }
+- assertVisible: { id: goal-why-row-2-label, text: "With your food log and weigh-ins" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,650 kcal" }
+- assertVisible: { id: goal-why-row-3-value, text: "2,100 kcal" }
+- takeScreenshot: measured-two-weeks-why

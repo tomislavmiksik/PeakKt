@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Without a food log, the number comes from the formula (profile)
+# Scenario: Gaps in the food log leave the formula (profile)
+# Given: Lose weight at 0.5 kg a week and nothing logged
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+- assertVisible: { id: goal-why-title, text: "Why ~2,180 kcal\\?" }
+- assertVisible: { id: goal-why-source, text: "This number comes from the formula\\..*" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,180 kcal" }
+- assertNotVisible: "With your food log and weigh-ins"
+- takeScreenshot: measured-gaps-nothing-logged
+- tapOn: { id: goal-why-close }
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+- back
+
+# When: 35 days of weigh-ins and food, but only 300 kcal on every third day
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-weights-35-days.csv } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-food-gaps.csv } }
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+
+# Then: still the formula and its number
+- assertVisible: { id: goal-why-title, text: "Why ~2,180 kcal\\?" }
+- assertVisible: { id: goal-why-source, text: "This number comes from the formula\\..*" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,180 kcal" }
+- assertNotVisible: "With your food log and weigh-ins"
+- takeScreenshot: measured-gaps-half-logged

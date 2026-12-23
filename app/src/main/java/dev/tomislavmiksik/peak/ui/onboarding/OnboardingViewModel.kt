@@ -329,7 +329,7 @@ data class OnboardingState(
 
     /** Each goal's numbers at its pace; empty until About you is valid. */
     val goalResults: Map<WeightGoal, EnergyResult>
-        get() = aboutYou.profile?.let { resultsFor(it, goal) }.orEmpty()
+        get() = aboutYou.profile?.let { resultsFor(it, goal, reopened?.history) }.orEmpty()
 
     /** Peak's estimate for the picked goal, which "Why this number?" explains. */
     val goalEstimate: EnergyResult? get() = goal.goal?.let { goalResults[it] }
