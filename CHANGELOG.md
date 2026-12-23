@@ -108,6 +108,8 @@ numbers by hand.
 
 ### Fixed
 
+- After an import, tapping Home once you've opened See it on Progress shows Home, not the import's
+  summary again (TOM-159)
 - Nothing changes in the app: the automatic check of Profile's "Coming soon" rows no longer fails
   now and then (TOM-158)
 - Tapping the weight card on Home opens Progress at the top, with your weight showing, even
