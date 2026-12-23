@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Home opens Home after See it on Progress (import-export)
+# Given: a fresh install with every permission denied, and hevy-measurements.csv imported
+- runFlow: ../_peak/open-import-export.yaml
+- runFlow: { file: ../_peak/pick-hevy-file.yaml, env: { FILE: hevy-measurements.csv } }
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { text: "Import 9 days" }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "9 days imported" }
+    timeout: 15000
+
+# When: See it on Progress, then Home in the bottom bar
+- tapOn: { id: hevy-see-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "91.4 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-range-all, checked: true }
+- assertVisible: { id: nav-progress, selected: true }
+- takeScreenshot: hevy-progress-then-home-progress
+- tapOn: { id: nav-home }
+
+# Then: Home itself, not the import's Done screen
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 10000
+- assertVisible: { id: nav-home, selected: true }
+- assertNotVisible: { id: hevy-done-title }
+- takeScreenshot: hevy-progress-then-home
+
+# And: Progress still opens from the bottom bar, with the imported days
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "91.4 kg" }
+    timeout: 10000
+- assertVisible: { id: nav-progress, selected: true }
