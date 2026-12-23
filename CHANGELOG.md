@@ -13,6 +13,10 @@ numbers by hand.
 
 ### Added
 
+- Profile can recalculate your blocks from your goal: check your weight and the rest of About you,
+  pick a goal and pace, and Peak suggests blocks, as when you set it up (TOM-125)
+- Profile shows your goal and pace with its daily calories. Change it there, and Peak offers blocks
+  that fit when yours don't, next to the ones you have (TOM-125)
 - My regimen can calculate blocks from calories: change the calories and Peak suggests new blocks
   for Training and Rest, or change any block yourself. They apply from today, with Undo (TOM-125)
 - The weight advice on Progress has Adjust, which opens the same calculator with the suggested
