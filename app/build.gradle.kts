@@ -25,6 +25,11 @@ val appVersionName: String =
 val appVersionCode: Int =
     providers.environmentVariable("BUILD_NUMBER").map(String::toInt).getOrElse(1)
 
+/** A signing value that must be there once PEAK_KEYSTORE_FILE is set. */
+fun requiredEnv(name: String): String =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: error("PEAK_KEYSTORE_FILE is set, but $name is missing")
+
 fun getPropertiesFile(flavor: String): File {
     return file("env/$flavor/application.properties")
 }
@@ -119,10 +124,20 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            // GitHub's Release workflow passes Peak's own key in the environment (TOM-127).
+            // Without it, as on a developer's machine, the debug key signs.
+            val keystorePath = providers.environmentVariable("PEAK_KEYSTORE_FILE").orNull
+            if (keystorePath.isNullOrBlank()) {
+                storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            } else {
+                storeFile = file(keystorePath)
+                storePassword = requiredEnv("PEAK_KEYSTORE_PASSWORD")
+                keyAlias = requiredEnv("PEAK_KEY_ALIAS")
+                keyPassword = requiredEnv("PEAK_KEY_PASSWORD")
+            }
         }
     }
 
