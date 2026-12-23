@@ -375,6 +375,18 @@
     <string name="progress_measurement_show_chart">Show chart</string>
     <string name="progress_measurement_hide_chart">Hide chart</string>
     <string name="progress_measurement_chart_summary">%1$s: %2$s on %3$s to %4$s on %5$s</string>
+    <!-- Weekly weight advice under the weight card (TOM-102): the bold title, then the rest -->
+    <string name="progress_advice_on_track_title">On track:</string>
+    <string name="progress_advice_on_track" formatted="false">losing 0.5–1% a week. Keep your blocks as they are.</string>
+    <string name="progress_advice_on_track_macros" formatted="false">losing 0.5–1% a week. Keep your targets as they are.</string>
+    <string name="progress_advice_fast_title">Losing fast:</string>
+    <string name="progress_advice_fast" formatted="false">more than 1% a week. Consider adding one carb block on training days.</string>
+    <string name="progress_advice_fast_macros">more than 1%% a week. Consider adding %1$d g of carbs (about %2$d kcal) on training days.</string>
+    <string name="progress_advice_stalled_title">Little or no weight loss for 2 weeks.</string>
+    <string name="progress_advice_stalled">Check your weigh-ins and steps first, then consider removing one carb block on rest days.</string>
+    <string name="progress_advice_stalled_macros">Check your weigh-ins and steps first, then consider removing %1$d g of carbs (about %2$d kcal) on rest days.</string>
+    <string name="progress_advice_rest_low">Check your weigh-ins and steps. Your rest days are already low, so keep your blocks as they are.</string>
+    <string name="progress_advice_rest_low_macros">Check your weigh-ins and steps. Your rest days are already low, so keep your targets as they are.</string>
     <string name="progress_measurements_title">Measurements</string>
     <string name="progress_measurements_last">last %1$s</string>
     <string name="progress_measurements_empty">No measurements yet. Waist, chest, arms and thighs every 2 weeks show progress the scale can miss.</string>

@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.WeightAdvice
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
@@ -52,6 +53,7 @@ import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.progress.components.MeasurementsCard
 import dev.tomislavmiksik.peak.ui.progress.components.NewMeasurementSheet
+import dev.tomislavmiksik.peak.ui.progress.components.WeightAdviceBanner
 import dev.tomislavmiksik.peak.ui.progress.components.WeightProgressCard
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import kotlinx.coroutines.launch
@@ -263,6 +265,9 @@ private fun ProgressList(
                 modifier = horizontal,
             )
         }
+        state.advice?.let { advice ->
+            item(key = "advice") { WeightAdviceBanner(advice, state.tracking, modifier = horizontal) }
+        }
         item(key = "measurements") {
             MeasurementsCard(
                 lengths = data.lengths,
@@ -334,6 +339,12 @@ private fun ProgressFirstDayPreview() = PeakPreview {
         ),
         onAction = {},
     )
+}
+
+@PreviewLightDark
+@Composable
+private fun ProgressAdvicePreview() = PeakPreview {
+    ProgressContent(previewLoaded.copy(advice = WeightAdvice.OnTrack), onAction = {})
 }
 
 @PreviewLightDark

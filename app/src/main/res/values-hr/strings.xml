@@ -258,6 +258,18 @@
     <string name="progress_measurement_show_chart">Prikaži graf</string>
     <string name="progress_measurement_hide_chart">Sakrij graf</string>
     <string name="progress_measurement_chart_summary">%1$s: %2$s (%3$s) do %4$s (%5$s)</string>
+    <!-- Weekly weight advice under the weight card (TOM-102): the bold title, then the rest -->
+    <string name="progress_advice_on_track_title">Na dobrom putu:</string>
+    <string name="progress_advice_on_track" formatted="false">gubiš 0,5–1 % tjedno. Zadrži blokove kakvi jesu.</string>
+    <string name="progress_advice_on_track_macros" formatted="false">gubiš 0,5–1 % tjedno. Zadrži ciljeve kakvi jesu.</string>
+    <string name="progress_advice_fast_title">Brzo mršaviš:</string>
+    <string name="progress_advice_fast" formatted="false">više od 1 % tjedno. Razmisli o jednom bloku ugljikohidrata više na dane treninga.</string>
+    <string name="progress_advice_fast_macros">više od 1 %% tjedno. Razmisli o %1$d g ugljikohidrata više (oko %2$d kcal) na dane treninga.</string>
+    <string name="progress_advice_stalled_title">Već 2 tjedna težina pada malo ili nimalo.</string>
+    <string name="progress_advice_stalled">Prvo provjeri vaganja i korake, a zatim razmisli o jednom bloku ugljikohidrata manje na dane odmora.</string>
+    <string name="progress_advice_stalled_macros">Prvo provjeri vaganja i korake, a zatim razmisli o %1$d g ugljikohidrata manje (oko %2$d kcal) na dane odmora.</string>
+    <string name="progress_advice_rest_low">Provjeri vaganja i korake. Dani odmora već su ti niski, pa zadrži blokove kakvi jesu.</string>
+    <string name="progress_advice_rest_low_macros">Provjeri vaganja i korake. Dani odmora već su ti niski, pa zadrži ciljeve kakvi jesu.</string>
     <string name="progress_measurements_title">Mjere</string>
     <string name="progress_measurements_last">zadnje %1$s</string>
     <string name="progress_measurements_empty">Još nema mjera. Struk, prsa, ruke i bedra svaka 2 tjedna pokazuju napredak koji vaga može propustiti.</string>

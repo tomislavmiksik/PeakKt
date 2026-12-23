@@ -1,0 +1,162 @@
+package dev.tomislavmiksik.peak.ui.progress.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.BlockChange
+import dev.tomislavmiksik.peak.core.domain.WeightAdvice
+import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
+import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
+import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
+import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+
+/**
+ * What the weekly weight says about the blocks (TOM-102): a soft tint when it's on track, a
+ * neutral notice otherwise. In Calories and macros it names grams and kcal instead of blocks.
+ */
+@Composable
+fun WeightAdviceBanner(advice: WeightAdvice, tracking: NutritionTracking, modifier: Modifier = Modifier) {
+    val onTrack = advice == WeightAdvice.OnTrack
+    val colors = MaterialTheme.colorScheme
+    val extended = PeakTheme.extendedColors
+    val style = MaterialTheme.typography.bodyMedium
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(if (onTrack) extended.positiveSoft else colors.surfaceContainerLowest)
+            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.md),
+    ) {
+        Icon(
+            imageVector = if (onTrack) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
+            contentDescription = null,
+            tint = if (onTrack) extended.onPositiveSoft else colors.onSurfaceVariant,
+            modifier = Modifier.squareOfLine(style),
+        )
+        val title = advice.title()
+        val body = advice.body(inGrams = tracking == NutritionTracking.Macros)
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(title) }
+                append(" ")
+                append(body)
+            },
+            style = style,
+            color = if (onTrack) extended.onPositiveSoft else colors.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("progress-advice-${advice.tag}"),
+        )
+    }
+}
+
+private val WeightAdvice.tag: String
+    get() = when (this) {
+        WeightAdvice.OnTrack -> "on-track"
+        is WeightAdvice.LosingFast -> "losing-fast"
+        is WeightAdvice.Stalled -> "stalled"
+    }
+
+@Composable
+private fun WeightAdvice.title(): String = stringResource(
+    when (this) {
+        WeightAdvice.OnTrack -> R.string.progress_advice_on_track_title
+        is WeightAdvice.LosingFast -> R.string.progress_advice_fast_title
+        is WeightAdvice.Stalled -> R.string.progress_advice_stalled_title
+    },
+)
+
+@Composable
+private fun WeightAdvice.body(inGrams: Boolean): String = when (this) {
+    WeightAdvice.OnTrack -> stringResource(
+        if (inGrams) R.string.progress_advice_on_track_macros else R.string.progress_advice_on_track,
+    )
+
+    is WeightAdvice.LosingFast ->
+        change.text(inGrams, R.string.progress_advice_fast, R.string.progress_advice_fast_macros)
+
+    is WeightAdvice.Stalled ->
+        change?.text(inGrams, R.string.progress_advice_stalled, R.string.progress_advice_stalled_macros)
+            ?: stringResource(
+                if (inGrams) R.string.progress_advice_rest_low_macros else R.string.progress_advice_rest_low,
+            )
+}
+
+/** The change as one carb block, or as that block's grams and kcal. */
+@Composable
+private fun BlockChange.text(inGrams: Boolean, blocksText: Int, macrosText: Int): String =
+    if (inGrams) {
+        stringResource(macrosText, blockSizes.carbGrams, BlockCalculator.totalKcal(0, 1, 0, blockSizes))
+    } else {
+        stringResource(blocksText)
+    }
+
+//region Previews
+private fun previewBlockChange(dayType: BuiltInDayType, blocks: Int) = BlockChange(
+    dayType = dayType,
+    macro = Macro.Carb,
+    blocks = blocks,
+    blockSizes = BlockSizes.DEFAULT,
+    result = DayTargets(dayType.id, proteinBlocks = 6, carbBlocks = 6 + blocks, fatBlocks = 6, inputs = null),
+)
+
+@Composable
+private fun AllAdvice(tracking: NutritionTracking) = PeakPreview {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
+        modifier = Modifier.padding(PeakSpacing.lg),
+    ) {
+        listOf(
+            WeightAdvice.OnTrack,
+            WeightAdvice.LosingFast(previewBlockChange(BuiltInDayType.Training, 1)),
+            WeightAdvice.Stalled(previewBlockChange(BuiltInDayType.Rest, -1)),
+            WeightAdvice.Stalled(change = null),
+        ).forEach { WeightAdviceBanner(it, tracking) }
+    }
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun WeightAdviceBannerPreview() = AllAdvice(NutritionTracking.Blocks)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun WeightAdviceBannerMacrosPreview() = AllAdvice(NutritionTracking.Macros)
+
+@Preview(locale = "hr", fontScale = 1.3f)
+@Composable
+private fun WeightAdviceBannerCroatianPreview() = AllAdvice(NutritionTracking.Blocks)
+//endregion
