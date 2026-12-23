@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: A picture that can't be read (progress-photos, change 0044)
+# Given: no photos, and a damaged picture file in the gallery (push-photos.sh)
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: the person picks it
+- tapOn: { id: empty-state-secondary }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "7:05" } }
+# Then: Peak says so, and keeps nothing
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Couldn’t open that photo. Try another one." }
+    timeout: 15000
+- assertVisible: { id: empty-state-title, text: "Progress photos" }
+- assertNotVisible: { id: "photos-tile-[0-9]+" }
+- takeScreenshot: photos-damaged

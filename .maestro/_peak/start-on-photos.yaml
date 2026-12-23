@@ -1,0 +1,12 @@
+# Fresh install through onboarding (start-on-progress-offline.yaml), then Progress's Photos tab, which
+# has no photos: clearState deletes them with the rest of Peak's data (change 0044).
+# Usage in a flow:
+#   - runFlow: ../_peak/start-on-photos.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow: start-on-progress-offline.yaml
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 10000

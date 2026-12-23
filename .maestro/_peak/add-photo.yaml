@@ -1,0 +1,16 @@
+# On Photos with at least one photo: Add photo, Choose from gallery, and the picture taken at ${TIME}
+# (see pick-photo.yaml), then waits for "Photo added" (change 0044).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/add-photo.yaml, env: { TIME: "9:15" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: { id: photos-add }
+- extendedWaitUntil:
+    visible: { id: photos-choose }
+    timeout: 5000
+- tapOn: { id: photos-choose }
+- runFlow: { file: pick-photo.yaml, env: { TIME: "${TIME}" } }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 15000

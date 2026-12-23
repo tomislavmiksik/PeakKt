@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: A gallery photo is added on the day it was taken (progress-photos, change 0044)
+# Given: no photos, and the made-up picture taken 56 days ago in the gallery (push-photos.sh)
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Choose from gallery and that picture
+- tapOn: { id: empty-state-secondary }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+# Then: it is in the grid under its month, with its day, and Undo is offered
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 15000
+- assertVisible: { id: snackbar-action }
+- assertVisible: { id: photos-month, text: "${output.pickedMonth}.*" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-unavailable" }
+- evalScript: ${output.firstDay = output.pickedDay}
+- takeScreenshot: photos-gallery-added
+
+# And: it is still there after Peak restarts
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: { id: nav-progress }
+    timeout: 15000
+- tapOn: { id: nav-progress }
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+    timeout: 10000
+- assertNotVisible: { id: "photos-tile-[0-9]+-unavailable" }
+
+# And when: a second one, the newest first, then Undo -> only the first is left
+- runFlow: { file: ../_peak/add-photo.yaml, env: { TIME: "9:15" } }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}", below: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" } }
+- takeScreenshot: photos-gallery-two
+- tapOn: { id: snackbar-action }
+- extendedWaitUntil:
+    notVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+    timeout: 5000
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }

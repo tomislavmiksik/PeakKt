@@ -1,0 +1,16 @@
+# In Android's photo picker (open already): picks the made-up picture taken at ${TIME}, "8:30" for the
+# first, "9:15" for the latest, "7:05" for the damaged one (progress-photos/push-photos.sh, which must
+# run before the flows). Sets output.pickedDay ("Oct 28") and output.pickedMonth ("October") from the
+# phone's own label for it, so the flow can check Peak's date.
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- extendedWaitUntil:
+    visible: "Photo taken on .* ${TIME}.*"
+    timeout: 20000
+- copyTextFrom: "Photo taken on .* ${TIME}.*"
+- evalScript: ${output.pickedDay = maestro.copiedText.match(/on (\w+ \d+)/)[1]}
+- evalScript: ${output.pickedMonth = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].filter(function (m) { return m.indexOf(output.pickedDay.split(' ')[0]) == 0 })[0]}
+- tapOn: "Photo taken on .* ${TIME}.*"

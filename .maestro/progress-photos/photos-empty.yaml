@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Without photos the tab offers the camera and the gallery (progress-photos, change 0044)
+# Given: a fresh install after onboarding
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-tab-0, selected: true }
+
+# When: Photos
+- tapOn: { id: progress-tab-1 }
+# Then: how to start, and where photos are kept; nothing of Measurements
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: empty-state-body, text: ".*Photos stay in Peak on this phone, not in your gallery or Google’s backup\\." }
+- assertVisible: { id: empty-state-primary, containsDescendants: [ { text: "Take first photo" } ] }
+- assertVisible: { id: empty-state-secondary, containsDescendants: [ { text: "Choose from gallery" } ] }
+- assertNotVisible: { id: progress-new-measurement }
+- assertNotVisible: { id: progress-date }
+- assertNotVisible: { id: photos-add }
+- takeScreenshot: photos-empty
+
+# And when: Measurements -> the weight card again
+- tapOn: { id: progress-tab-0 }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 5000
+- assertVisible: { id: progress-new-measurement }
+- assertNotVisible: { id: empty-state-title }
