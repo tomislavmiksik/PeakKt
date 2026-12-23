@@ -1,11 +1,18 @@
 package dev.tomislavmiksik.peak.ui.progress
 
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.WeightAdvice
+import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
+import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import dev.tomislavmiksik.peak.testing.MutableClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +41,8 @@ class ProgressViewModelTest {
     private val measurements = FakeMeasurementRepository()
     private val healthConnect = FakeHealthConnectRepository()
     private val user = FakeUserRepository()
+    private val regimen = FakeRegimenRepository()
+    private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val clock = MutableClock(Instant.parse("2026-12-19T08:00:00Z"))
     private val today = LocalDate.of(2026, 12, 19)
 
@@ -44,7 +53,7 @@ class ProgressViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): Pair<ProgressViewModel, List<ProgressEvent>> {
-        val viewModel = ProgressViewModel(measurements, healthConnect, user, clock)
+        val viewModel = ProgressViewModel(measurements, healthConnect, user, regimen, preferences, clock)
         val events = mutableListOf<ProgressEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.eventFlow.collect { events += it }
@@ -96,7 +105,7 @@ class ProgressViewModelTest {
             entry(MeasurementType.WEIGHT, 97.4f, daysAgo = 200),
         )
         val requests = ProgressRangeRequests()
-        val viewModel = ProgressViewModel(measurements, healthConnect, user, clock, requests)
+        val viewModel = ProgressViewModel(measurements, healthConnect, user, regimen, preferences, clock, requests)
         advanceUntilIdle()
 
         requests.request(ChartRange.ALL)
@@ -329,4 +338,69 @@ class ProgressViewModelTest {
         assertEquals(listOf(ProgressEvent.ShowSaveFailed), events)
         assertFalse(viewModel.stateFlow.value.draft!!.isSaving)
     }
+
+    //region Weekly weight advice (TOM-102)
+    private fun loseFast() {
+        user.storedUser.value = user.storedUser.value.copy(weightGoal = WeightGoal.LOSE)
+        regimen.storedTargets.value = listOf(
+            DayTargets("training", 6, 6, 6, inputs = null),
+            DayTargets("rest", 6, 6, 6, inputs = null),
+        )
+        measurements.weights = (0L..13L).map { entry(MeasurementType.WEIGHT, if (it < 7) 94.1f else 95.5f, it) }
+    }
+
+    @Test
+    fun `the advice shows on today and not on an earlier day`() = runTest {
+        loseFast()
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today.minusDays(1)))
+        advanceUntilIdle()
+        assertNull(viewModel.stateFlow.value.advice)
+
+        viewModel.trySendAction(ProgressAction.SelectDate(today))
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
+    }
+
+    @Test
+    fun `the advice follows the goal and never saves blocks`() = runTest {
+        loseFast()
+        val before = regimen.storedTargets.value
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+
+        user.storedUser.value = user.storedUser.value.copy(weightGoal = WeightGoal.GAIN)
+        advanceUntilIdle()
+
+        assertNull(viewModel.stateFlow.value.advice)
+        assertEquals(before, regimen.storedTargets.value)
+    }
+
+    @Test
+    fun `tracking reaches the state for the advice's wording`() = runTest {
+        preferences.setTracking(NutritionTracking.Macros)
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(NutritionTracking.Macros, viewModel.stateFlow.value.tracking)
+    }
+
+    @Test
+    fun `a failed read of the blocks is an error, not missing advice`() = runTest {
+        loseFast()
+        regimen.failReads = true
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.isError)
+
+        regimen.failReads = false
+        viewModel.trySendAction(ProgressAction.Retry)
+        advanceUntilIdle()
+        assertFalse(viewModel.stateFlow.value.isError)
+        assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
+    }
+    //endregion
 }

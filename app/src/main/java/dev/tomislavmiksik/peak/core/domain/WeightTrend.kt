@@ -25,18 +25,18 @@ object WeightTrend {
             .mapValues { (_, day) -> day.maxWith(latestFirst).value.toDouble() }
             .toSortedMap()
 
-    /** Mean of the days with a value in [from]..[to], or null when there is none. */
-    fun average(daily: Map<LocalDate, Double>, from: LocalDate, to: LocalDate): Double? =
-        daily.filterKeys { it in from..to }.values.takeIf { it.isNotEmpty() }?.average()
+    /** Mean of the days with a value in [from]..[to], or null when fewer than [minDays] have one. */
+    fun average(daily: Map<LocalDate, Double>, from: LocalDate, to: LocalDate, minDays: Int = 1): Double? =
+        daily.filterKeys { it in from..to }.values.takeIf { it.size >= maxOf(minDays, 1) }?.average()
 
-    /** The 7 days ending on [end]. */
-    fun weekAverage(daily: Map<LocalDate, Double>, end: LocalDate): Double? =
-        average(daily, end.minusDays(DAYS_IN_WEEK - 1), end)
+    /** The 7 days ending on [end]; null when fewer than [minDays] of them have a value. */
+    fun weekAverage(daily: Map<LocalDate, Double>, end: LocalDate, minDays: Int = 1): Double? =
+        average(daily, end.minusDays(DAYS_IN_WEEK - 1), end, minDays)
 
-    /** The 7 days ending on [end] against the 7 before, in percent; null without both. */
-    fun weekChangePercent(daily: Map<LocalDate, Double>, end: LocalDate): Double? {
-        val thisWeek = weekAverage(daily, end)
-        val lastWeek = weekAverage(daily, end.minusDays(DAYS_IN_WEEK))
+    /** The 7 days ending on [end] against the 7 before, in percent; null without [minDays] in both. */
+    fun weekChangePercent(daily: Map<LocalDate, Double>, end: LocalDate, minDays: Int = 1): Double? {
+        val thisWeek = weekAverage(daily, end, minDays)
+        val lastWeek = weekAverage(daily, end.minusDays(DAYS_IN_WEEK), minDays)
         return if (thisWeek == null || lastWeek == null) null else (thisWeek - lastWeek) / lastWeek * PERCENT
     }
 
@@ -45,6 +45,6 @@ object WeightTrend {
         (weeks - 1 downTo 0).map { weekAverage(daily, end.minusDays(it * DAYS_IN_WEEK)) }
 
     const val CHART_WEEKS = 8
-    private const val DAYS_IN_WEEK = 7L
+    const val DAYS_IN_WEEK = 7L
     private const val PERCENT = 100.0
 }

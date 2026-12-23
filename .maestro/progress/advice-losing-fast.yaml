@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Losing more than 1% suggests a carb block on training days (progress)
+# Given: Lose weight, 94.1 kg this week and 95.5 kg last week (1.5 %)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: lose } }
+
+# When: Progress opens; then: Losing fast
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-losing-fast }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-losing-fast
+    text: "Losing fast: more than 1% a week\\. Consider adding one carb block on training days\\."
+- takeScreenshot: advice-losing-fast
+
+# And when: yesterday, there is no banner
+- tapOn: { id: progress-date-previous }
+- extendedWaitUntil:
+    notVisible: { id: progress-advice-losing-fast }
+    timeout: 5000
+# The banner would be between the two cards, so with the end of one and the start of the next on
+# screen it can't be hidden further down.
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-weight-tile-change }
+- assertNotVisible: { id: "progress-advice-.*" }
+- takeScreenshot: advice-losing-fast-yesterday
+
+# And: back on today it shows again
+- tapOn: { id: progress-date-next }
+- scrollUntilVisible:
+    element: { id: progress-advice-losing-fast }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-losing-fast
+    text: "Losing fast: more than 1% a week\\. Consider adding one carb block on training days\\."
+- takeScreenshot: advice-losing-fast-today

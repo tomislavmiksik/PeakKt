@@ -285,6 +285,12 @@ data class ExtendedColorScheme(
      */
     val errorSoft: Color,
     val onErrorSoft: Color,
+    /**
+     * Fill of a good-news notice, with [onPositiveSoft] text: the secondary container in light
+     * theme, the primary's faint tint in dark, as for data tiles (TOM-102).
+     */
+    val positiveSoft: Color,
+    val onPositiveSoft: Color,
     /** Soft tints for data: charts, tiles and markers (TOM-104, change 0023). */
     val data: DataColors,
 )
@@ -400,6 +406,8 @@ val extendedLight = ExtendedColorScheme(
     inverseError = errorDark,
     errorSoft = errorContainerLight,
     onErrorSoft = onErrorContainerLight,
+    positiveSoft = secondaryContainerLight,
+    onPositiveSoft = onSecondaryContainerLight,
     data = DataColors(
         weight = primaryFamilyLight,
         bodyFat = roseFamilyLight,
@@ -421,6 +429,8 @@ val extendedDark = ExtendedColorScheme(
     inverseError = errorLight,
     errorSoft = errorSoftDark,
     onErrorSoft = errorDark,
+    positiveSoft = primarySoftDark,
+    onPositiveSoft = primaryDark,
     data = DataColors(
         weight = primaryFamilyDark,
         bodyFat = roseFamilyDark,

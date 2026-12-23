@@ -1,0 +1,15 @@
+# From Profile, back to Home and to the Progress tab, with this week's average of 94.1 kg from
+# import-weigh-ins.yaml on the weight card (change 0034).
+# Usage in a flow:
+#   - runFlow: ../_peak/profile-to-progress.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- back
+- extendedWaitUntil:
+    visible: { id: nav-progress }
+    timeout: 10000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000

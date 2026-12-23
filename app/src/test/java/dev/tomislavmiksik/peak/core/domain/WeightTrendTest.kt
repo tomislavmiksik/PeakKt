@@ -63,4 +63,15 @@ class WeightTrendTest {
         assertEquals(96.0, weeks[6]!!, 0.001)
         assertNull(weeks.first())
     }
+
+    @Test
+    fun `a week with fewer weigh-in days than asked for has no average and no change`() {
+        val daily = (0L..3L).associate { today.minusDays(it) to 94.0 } +
+            (7L..9L).associate { today.minusDays(it) to 95.0 }
+
+        assertEquals(94.0, WeightTrend.weekAverage(daily, today, minDays = 4)!!, 0.001)
+        assertNull(WeightTrend.weekAverage(daily, today.minusDays(7), minDays = 4))
+        assertNull(WeightTrend.weekChangePercent(daily, today, minDays = 4))
+        assertEquals(-1.0526, WeightTrend.weekChangePercent(daily, today, minDays = 3)!!, 0.001)
+    }
 }

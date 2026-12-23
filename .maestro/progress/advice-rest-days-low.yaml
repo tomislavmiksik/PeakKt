@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Low rest days are not lowered further (progress)
+# Given: Lose weight, two slow weeks (0.2 %), and Rest day at 1200 kcal
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-slow.csv, GOAL: lose, REST_KCAL: "1200" } }
+
+# When: Progress opens; then: only the check, and keep the blocks
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-stalled }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-stalled
+    text: "Little or no weight loss for 2 weeks\\. Check your weigh-ins and steps\\. Your rest days are already low, so keep your blocks as they are\\."
+- takeScreenshot: advice-rest-days-low

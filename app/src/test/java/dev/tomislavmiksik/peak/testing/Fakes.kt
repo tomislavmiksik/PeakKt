@@ -32,6 +32,7 @@ import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onStart
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -180,8 +181,13 @@ class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRep
     val storedLastMeal = MutableStateFlow<LocalTime?>(null)
     var failSaves = false
 
+    /** Set to make reading the day types throw, as a broken database would. */
+    var failReads = false
+
     override val blockSizes: Flow<BlockSizes> = storedSizes
-    override val dayTargets: Flow<List<DayTargets>> = storedTargets
+    override val dayTargets: Flow<List<DayTargets>> = storedTargets.onStart {
+        if (failReads) throw android.database.sqlite.SQLiteException("disk I/O error")
+    }
     override val schedule: Flow<Map<DayOfWeek, String>> = storedSchedule
     override val lastMealTime: Flow<LocalTime?> = storedLastMeal
 

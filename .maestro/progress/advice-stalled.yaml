@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Two slow weeks suggest checking first, then a carb block less on rest days (progress)
+# Given: Lose weight, 94.1 kg this week, 94.3 kg last week and 94.5 kg the week before (0.2 %)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-slow.csv, GOAL: lose } }
+
+# When: Progress opens; then: check first, then one carb block less
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-stalled }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-stalled
+    text: "Little or no weight loss for 2 weeks\\. Check your weigh-ins and steps first, then consider removing one carb block on rest days\\."
+- takeScreenshot: advice-stalled

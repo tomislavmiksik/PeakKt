@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Losing 0.5–1% a week is on track (progress)
+# Given: Lose weight, 94.1 kg this week and 94.7 kg last week (0.6 %)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-on-track.csv, GOAL: lose } }
+
+# When: Progress opens; then: On track
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-on-track }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-on-track
+    text: "On track: losing 0.5–1% a week\\. Keep your blocks as they are\\."
+- takeScreenshot: advice-on-track
