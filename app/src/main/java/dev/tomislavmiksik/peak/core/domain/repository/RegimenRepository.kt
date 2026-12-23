@@ -2,8 +2,10 @@ package dev.tomislavmiksik.peak.core.domain.repository
 
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.TargetsUndo
 import kotlinx.coroutines.flow.Flow
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** The person's regimen, kept on the device: block sizes, day types, week schedule, last meal. */
@@ -21,6 +23,12 @@ interface RegimenRepository {
     /** The last meal time, or null until one is set. */
     val lastMealTime: Flow<LocalTime?>
 
+    /**
+     * The day the targets of Training or Rest last changed (blocks, calories or block sizes), or null
+     * while they are the first ones saved (TOM-125).
+     */
+    val targetsChangedOn: Flow<LocalDate?>
+
     /** Saves the block sizes and replaces the given day types' targets, together. */
     suspend fun save(blockSizes: BlockSizes, targets: List<DayTargets>)
 
@@ -32,6 +40,15 @@ interface RegimenRepository {
      * after the others.
      */
     suspend fun saveDayType(targets: DayTargets)
+
+    /**
+     * Saves day types' targets together, from today; past days keep theirs. Returns what Undo needs,
+     * or null when one of them had no targets before (TOM-125).
+     */
+    suspend fun saveTargets(targets: List<DayTargets>): TargetsUndo?
+
+    /** Puts back the targets and the date from before [saveTargets]. */
+    suspend fun undoTargets(undo: TargetsUndo)
 
     /** Deletes a custom day type: its weekdays and today, if it uses it, move to Rest. */
     suspend fun deleteDayType(dayTypeId: String)

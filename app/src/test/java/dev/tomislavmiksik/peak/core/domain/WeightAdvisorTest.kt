@@ -167,4 +167,21 @@ class WeightAdvisorTest {
         assertNull(advise(daily, plan(dayTargets = emptyList())))
         assertNull(advise(daily, plan(dayTargets = listOf(training))))
     }
+
+    @Test
+    fun `for 14 days after the blocks changed there is no advice to change them again`() {
+        fun held(daysAgo: Long) = plan().copy(targetsChangedOn = today.minusDays(daysAgo))
+        val fast = weeks(98.0, 100.0)
+        val slow = weeks(100.0, 100.0, 100.0)
+
+        listOf(0L, 1L, 13L).forEach { daysAgo ->
+            assertNull("fast, $daysAgo", advise(fast, held(daysAgo)))
+            assertNull("slow, $daysAgo", advise(slow, held(daysAgo)))
+            assertEquals(WeightAdvice.OnTrack, advise(weeks(99.3, 100.0), held(daysAgo)))
+        }
+        assertTrue(advise(fast, held(14)) is WeightAdvice.LosingFast)
+        assertTrue(advise(slow, held(14)) is WeightAdvice.Stalled)
+        // The phone's clock was ahead when the blocks changed.
+        assertTrue(advise(fast, held(-3)) is WeightAdvice.LosingFast)
+    }
 }

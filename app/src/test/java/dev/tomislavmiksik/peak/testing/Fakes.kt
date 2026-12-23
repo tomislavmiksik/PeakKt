@@ -23,6 +23,7 @@ import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
+import dev.tomislavmiksik.peak.core.domain.model.TargetsUndo
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
@@ -190,6 +191,25 @@ class FakeRegimenRepository(sizes: BlockSizes = BlockSizes.DEFAULT) : RegimenRep
     }
     override val schedule: Flow<Map<DayOfWeek, String>> = storedSchedule
     override val lastMealTime: Flow<LocalTime?> = storedLastMeal
+    val storedChangedOn = MutableStateFlow<LocalDate?>(null)
+    override val targetsChangedOn: Flow<LocalDate?> = storedChangedOn
+
+    /** Each call to [saveTargets]. */
+    val savedTargets = mutableListOf<List<DayTargets>>()
+
+    override suspend fun saveTargets(targets: List<DayTargets>): TargetsUndo? {
+        checkWritable()
+        savedTargets += targets
+        val ids = targets.map { it.dayTypeId }
+        val before = storedTargets.value.filter { it.dayTypeId in ids }
+        targets.forEach { saveDayType(it) }
+        return TargetsUndo(before, storedChangedOn.value).takeIf { before.size == targets.size }
+    }
+
+    override suspend fun undoTargets(undo: TargetsUndo) {
+        undo.targets.forEach { saveDayType(it) }
+        storedChangedOn.value = undo.changedOn
+    }
 
     private fun checkWritable() {
         if (failSaves) throw android.database.sqlite.SQLiteException("disk I/O error")
