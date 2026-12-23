@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: One tap logs a meal (nutrition, change 0043)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+- tapOn: { id: meals-back }
+- extendedWaitUntil:
+    visible: { id: "nutrition-quicklog-meal-[0-9]+-name", text: "Chicken lunch" }
+    timeout: 5000
+- assertVisible: { id: "nutrition-quicklog-meal-[0-9]+-amount", text: "1.8 P · 0.8 C · 0.4 F" }
+- assertNotVisible: { id: nutrition-quicklog-empty }
+- takeScreenshot: quicklog-meal-card
+- tapOn: { id: "nutrition-quicklog-meal-[0-9]+-name", text: "Chicken lunch" }
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 1.8 P · 0.8 C · 0.4 F"
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: nutrition-estimate }
+    direction: UP
+- assertVisible: { id: nutrition-estimate, text: "321 / 1670 kcal · 46 g protein" }
+- takeScreenshot: quicklog-meal-logged
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: { id: nutrition-estimate, text: "0 / 1670 kcal · 0 g protein" }
+    timeout: 5000
