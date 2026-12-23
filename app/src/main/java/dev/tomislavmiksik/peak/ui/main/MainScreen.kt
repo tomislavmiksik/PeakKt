@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.tooling.preview.Preview
 import dev.tomislavmiksik.peak.ui.activity.ActivityScreen
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorRoute
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorScreen
 import dev.tomislavmiksik.peak.ui.food.AddFoodScreen
 import dev.tomislavmiksik.peak.ui.importexport.HevyImportScreen
 import dev.tomislavmiksik.peak.ui.importexport.ImportExportScreen
@@ -72,22 +74,25 @@ fun MainScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            PeakBottomNav(
-                current = selectedTab,
-                onSelect = { destination ->
-                    val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
-                    when {
-                        onTabRoot -> Unit
-                        // Profile and the detail placeholders sit on top of Home and count as the
-                        // Home tab, so going "to Home" from them means popping back to it.
-                        selectedTab == BottomNavDestination.Home &&
-                            destination == BottomNavDestination.Home ->
-                            navController.popBackStack(HomeRoute, inclusive = false)
+            // The calculator is a step of its own, with its buttons at the bottom (TOM-125).
+            if (currentDestination?.hasRoute<CalculatorRoute>() != true) {
+                PeakBottomNav(
+                    current = selectedTab,
+                    onSelect = { destination ->
+                        val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
+                        when {
+                            onTabRoot -> Unit
+                            // Profile and the detail placeholders sit on top of Home and count as the
+                            // Home tab, so going "to Home" from them means popping back to it.
+                            selectedTab == BottomNavDestination.Home &&
+                                destination == BottomNavDestination.Home ->
+                                navController.popBackStack(HomeRoute, inclusive = false)
 
-                        else -> navController.navigateToTab(destination)
+                            else -> navController.navigateToTab(destination)
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -133,6 +138,7 @@ fun MainScreen(
                 ProgressScreen(
                     scrollToTop = progressToTop,
                     onScrolledToTop = { progressToTop = false },
+                    onAdjustBlocks = { navController.navigate(CalculatorRoute.fromTrend(it)) },
                 )
             }
             composable<ProfileRoute> {
@@ -162,7 +168,14 @@ fun MainScreen(
                 )
             }
             composable<MyRegimenRoute> {
-                MyRegimenScreen(onBack = { navController.popBackStack() })
+                MyRegimenScreen(
+                    onBack = { navController.popBackStack() },
+                    onCalculate = { navController.navigate(CalculatorRoute()) },
+                )
+            }
+            composable<CalculatorRoute> {
+                // Whatever opened it is right under it.
+                CalculatorScreen(onClose = { navController.popBackStack<CalculatorRoute>(inclusive = true) })
             }
             composable<PlaceholderRoute> { entry ->
                 PlaceholderScreen(

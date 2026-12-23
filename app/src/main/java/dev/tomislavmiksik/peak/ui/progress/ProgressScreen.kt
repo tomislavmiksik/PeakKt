@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.WeightAdvice
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
@@ -51,6 +52,7 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorSavedSnackbar
 import dev.tomislavmiksik.peak.ui.progress.components.MeasurementsCard
 import dev.tomislavmiksik.peak.ui.progress.components.NewMeasurementSheet
 import dev.tomislavmiksik.peak.ui.progress.components.WeightAdviceBanner
@@ -66,6 +68,7 @@ fun ProgressScreen(
     modifier: Modifier = Modifier,
     scrollToTop: Boolean = false,
     onScrolledToTop: () -> Unit = {},
+    onAdjustBlocks: (BlockChange) -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -123,9 +126,12 @@ fun ProgressScreen(
         }
     }
 
+    CalculatorSavedSnackbar(snackbarHostState)
+
     ProgressContent(
         state = state,
         onAction = viewModel::trySendAction,
+        onAdjustBlocks = onAdjustBlocks,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         scrollToTop = scrollToTop,
@@ -141,6 +147,7 @@ private fun ProgressContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     scrollToTop: Boolean = false,
     onScrolledToTop: () -> Unit = {},
+    onAdjustBlocks: (BlockChange) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     // Opened from Home's weight card: show the weight card's headline, not the restored position.
@@ -214,7 +221,7 @@ private fun ProgressContent(
                         },
                     )
 
-                    else -> ProgressList(state, onAction, listState)
+                    else -> ProgressList(state, onAction, onAdjustBlocks, listState)
                 }
             }
         }
@@ -242,6 +249,7 @@ private fun ProgressContent(
 private fun ProgressList(
     state: ProgressState,
     onAction: (ProgressAction) -> Unit,
+    onAdjustBlocks: (BlockChange) -> Unit,
     listState: androidx.compose.foundation.lazy.LazyListState,
 ) {
     val data = state.data ?: return
@@ -266,7 +274,9 @@ private fun ProgressList(
             )
         }
         state.advice?.let { advice ->
-            item(key = "advice") { WeightAdviceBanner(advice, state.tracking, modifier = horizontal) }
+            item(key = "advice") {
+                WeightAdviceBanner(advice, state.tracking, modifier = horizontal, onAdjust = onAdjustBlocks)
+            }
         }
         item(key = "measurements") {
             MeasurementsCard(

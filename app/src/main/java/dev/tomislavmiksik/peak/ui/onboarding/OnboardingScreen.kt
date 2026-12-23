@@ -22,7 +22,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,8 +97,11 @@ fun OnboardingScreen(
     onAction: (OnboardingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Back goes to the previous step; on Welcome it asks before leaving the app.
-    BackHandler(enabled = state.step != OnboardingStep.Welcome) { onAction(OnboardingAction.Back) }
+    // Back goes to the previous step; on Welcome it asks before leaving the app. Opened again later
+    // (TOM-125), navigation closes the screen.
+    BackHandler(enabled = state.step != OnboardingStep.Welcome && state.reopened == null) {
+        onAction(OnboardingAction.Back)
+    }
     ExitConfirmBackHandler(enabled = state.step == OnboardingStep.Welcome)
 
     Box(
@@ -115,7 +122,8 @@ fun OnboardingScreen(
 
 /**
  * The frame every step shares: [content] scrolls, [actions] stay at the bottom (and above the
- * keyboard, through the safe-drawing insets).
+ * keyboard, through the safe-drawing insets). With [onBack], for steps opened again after
+ * onboarding (TOM-125), a back arrow takes the place of the progress bar.
  */
 @Composable
 internal fun OnboardingStepFrame(
@@ -123,11 +131,16 @@ internal fun OnboardingStepFrame(
     actions: (@Composable ColumnScope.() -> Unit)?,
     modifier: Modifier = Modifier,
     progressStep: Int? = null,
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         // Pinned above the scrolling content, so the step stays in view.
-        if (progressStep != null) StepProgress(progressStep)
+        if (onBack != null) {
+            StepBackButton(onBack)
+        } else if (progressStep != null) {
+            StepProgress(progressStep)
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -144,6 +157,19 @@ internal fun OnboardingStepFrame(
                 content = actions,
             )
         }
+    }
+}
+
+/** The back arrow above a step opened again after onboarding (TOM-125). */
+@Composable
+internal fun StepBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .padding(start = PeakSpacing.sm, top = PeakSpacing.sm)
+            .testTag("calculator-back"),
+    ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
     }
 }
 
@@ -229,12 +255,12 @@ private fun StepProgress(step: Int) {
 }
 
 /**
- * Illustration (when there is one), "Step n of 4", title and body: the top of each step's
- * scrolling content.
+ * Illustration (when there is one), "Step n of 4" (null when the step is opened again after
+ * onboarding), title and body: the top of each step's scrolling content.
  */
 @Composable
 internal fun StepHeader(
-    step: Int,
+    step: Int?,
     @DrawableRes illustration: Int?,
     title: String,
     body: String,
@@ -257,12 +283,14 @@ internal fun StepHeader(
                     .aspectRatio(STEP_ILLUSTRATION_ASPECT_RATIO),
             )
         }
-        Text(
-            text = stringResource(R.string.onboarding_step, step, STEP_COUNT),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("onboarding-step"),
-        )
+        if (step != null) {
+            Text(
+                text = stringResource(R.string.onboarding_step, step, STEP_COUNT),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("onboarding-step"),
+            )
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
