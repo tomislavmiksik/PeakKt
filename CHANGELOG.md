@@ -108,6 +108,8 @@ numbers by hand.
 
 ### Fixed
 
+- Nothing changes in the app: the automatic check of Profile's "Coming soon" rows no longer fails
+  now and then (TOM-158)
 - Tapping the weight card on Home opens Progress at the top, with your weight showing, even
   after you scrolled Progress down (TOM-154)
 - Progress reads your whole weight and body fat history from Health Connect again, if an

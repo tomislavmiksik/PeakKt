@@ -10,6 +10,8 @@ tags: [profile]
 - scrollUntilVisible:
     element:
       id: profile-backup
+    # A row counts as visible with its text still behind the bottom bar; centred, it is clear (TOM-158)
+    centerElement: true
 - assertVisible: { id: profile-backup-coming-soon, text: "Coming soon" }
 - assertVisible: { id: profile-backup-switch, checked: false, enabled: false }
 - tapOn:
@@ -20,6 +22,7 @@ tags: [profile]
 - scrollUntilVisible:
     element:
       id: profile-licenses
+    centerElement: true
 - assertVisible: { id: profile-privacy-coming-soon, text: "Coming soon" }
 - assertVisible: { id: profile-terms-coming-soon, text: "Coming soon" }
 - assertVisible: { id: profile-licenses-coming-soon, text: "Coming soon" }
