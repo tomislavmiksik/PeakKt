@@ -4,13 +4,18 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
-import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.domain.WeightAdvice
+import dev.tomislavmiksik.peak.core.domain.WeightAdvisor
+import dev.tomislavmiksik.peak.core.domain.WeightPlan
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
+import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.Job
@@ -31,6 +36,8 @@ class ProgressViewModel @Inject constructor(
     private val measurementRepository: MeasurementRepository,
     private val healthConnectRepository: HealthConnectRepository,
     private val userRepository: UserRepository,
+    private val regimenRepository: RegimenRepository,
+    private val preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     private val rangeRequests: ProgressRangeRequests = ProgressRangeRequests(),
 ) : BaseViewModel<ProgressState, ProgressEvent, ProgressAction>(
@@ -38,9 +45,9 @@ class ProgressViewModel @Inject constructor(
 ) {
     private var loadJob: Job? = null
 
-    /** Every measurement and the goal, as last loaded: the data is rebuilt from them for the chosen day. */
+    /** Every measurement, the goal and the blocks, as last loaded: the data is rebuilt for the chosen day. */
     private var measurements: List<Measurement> = emptyList()
-    private var goalKg: Double? = null
+    private var plan: WeightPlan? = null
     private var syncJob: Job? = null
 
     init {
@@ -52,6 +59,10 @@ class ProgressViewModel @Inject constructor(
                 trySendAction(ProgressAction.SelectRange(range))
             }
         }.launchIn(viewModelScope)
+        // Blocks or grams in the weight advice; falls back to Blocks on a failed read (TOM-137).
+        preferences.trackingFlow
+            .onEach { trySendAction(ProgressAction.Internal.TrackingLoaded(it)) }
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: ProgressAction) {
@@ -87,7 +98,7 @@ class ProgressViewModel @Inject constructor(
             is ProgressAction.Internal.Loaded -> {
                 val today = LocalDate.now(clock)
                 measurements = action.measurements
-                goalKg = action.user.goalWeightKg
+                plan = action.plan
                 update {
                     // Following today stays on today when the day turns; an earlier day stays put.
                     val date = if (date >= this.today) today else date.coerceAtMost(today)
@@ -102,6 +113,7 @@ class ProgressViewModel @Inject constructor(
                 }
             }
 
+            is ProgressAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             ProgressAction.Internal.LoadFailed -> update { copy(isLoading = false, isError = true) }
             is ProgressAction.Internal.Connected -> update { copy(isConnected = action.connected) }
             ProgressAction.Internal.SyncDone -> update { copy(isRefreshing = false) }
@@ -122,7 +134,7 @@ class ProgressViewModel @Inject constructor(
         }
     }
 
-    /** Room, the goal weight and units; a failed read shows the error with Retry, never "no data". */
+    /** Room, the goal, the blocks and units; a failed read shows the error with Retry, never "no data". */
     private fun load() {
         loadJob?.cancel()
         update { copy(isLoading = data == null, isError = false) }
@@ -130,7 +142,15 @@ class ProgressViewModel @Inject constructor(
             measurementRepository.measurements,
             userRepository.user,
             userRepository.units,
-        ) { measurements, user, units -> ProgressAction.Internal.Loaded(measurements, user, units) }
+            regimenRepository.blockSizes,
+            regimenRepository.dayTargets,
+        ) { measurements, user, units, sizes, targets ->
+            ProgressAction.Internal.Loaded(
+                measurements = measurements,
+                plan = WeightPlan(user.weightGoal, user.weightGoalPace, user.goalWeightKg, sizes, targets),
+                units = units,
+            )
+        }
             .onEach { trySendAction(it) }
             .catch { e ->
                 if (e !is SQLiteException && e !is IOException) throw e
@@ -213,9 +233,12 @@ class ProgressViewModel @Inject constructor(
     }
 
     /** The data and chart as of [ProgressState.date]: only what was logged up to that day. */
-    private fun ProgressState.rebuilt(): ProgressState = copy(
-        data = buildProgress(measurements.filter { it.date <= date }, date, goalKg),
-    ).withChart()
+    private fun ProgressState.rebuilt(): ProgressState {
+        val data = buildProgress(measurements.filter { it.date <= date }, date, plan?.goalWeightKg)
+        // About the blocks from now on, so an earlier day has none (TOM-102).
+        val advice = plan?.takeIf { isToday }?.let { WeightAdvisor.advise(data.weight?.daily.orEmpty(), today, it) }
+        return copy(data = data, advice = advice).withChart()
+    }
 
     private inline fun update(transform: ProgressState.() -> ProgressState) {
         mutableStateFlow.value = state.transform()
@@ -247,6 +270,10 @@ data class ProgressState(
     val customStart: LocalDate? = null,
     /** Days with any entry, for the calendar's filled circles. */
     val loggedDays: Set<LocalDate> = emptySet(),
+    /** What the weekly weight says about the blocks; null for no banner (TOM-102). */
+    val advice: WeightAdvice? = null,
+    /** The advice names blocks, or grams and kcal in Calories and macros. */
+    val tracking: NutritionTracking = NutritionTracking.Blocks,
 ) {
     /** Nothing logged on any day: the first-day state, whichever day is chosen. */
     val isFirstDay: Boolean get() = !isLoading && !isError && loggedDays.isEmpty()
@@ -284,7 +311,10 @@ sealed interface ProgressAction {
     data class SelectCustomRange(val start: LocalDate, val end: LocalDate) : ProgressAction
 
     sealed interface Internal : ProgressAction {
-        data class Loaded(val measurements: List<Measurement>, val user: User, val units: Units) : Internal
+        data class Loaded(val measurements: List<Measurement>, val plan: WeightPlan, val units: Units) :
+            Internal
+
+        data class TrackingLoaded(val tracking: NutritionTracking) : Internal
         data object LoadFailed : Internal
         data class Connected(val connected: Boolean) : Internal
         data object SyncDone : Internal
