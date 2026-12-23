@@ -47,6 +47,9 @@ class OnboardingViewModel @Inject constructor(
     initialState = OnboardingSavedState.restore(savedStateHandle) ?: OnboardingState()
 ) {
 
+    private val prefill =
+        AboutYouPrefill(healthConnectRepository, measurementRepository, clock)
+
     init {
         checkHealthConnect()
         viewModelScope.launch {
@@ -79,18 +82,10 @@ class OnboardingViewModel @Inject constructor(
                 openAboutYou()
             }
 
-            is OnboardingAction.AboutYou -> updateAboutYou(action)
+            is OnboardingAction.AboutYou -> mutableStateFlow.update { it.withAboutYou(action) }
             OnboardingAction.AboutYouNext -> if (state.aboutYou.canGoOn) goTo(OnboardingStep.Goal)
-            is OnboardingAction.PickGoal -> updateGoal { it.copy(goal = action.goal) }
-            is OnboardingAction.PickPace -> updateGoal { it.copy(paces = it.paces + (action.goal to action.pace)) }
-            is OnboardingAction.ShowWhy -> updateGoal { it.copy(isWhyOpen = action.show) }
-            is OnboardingAction.UseOwnKcal -> updateGoal {
-                it.copy(ownKcal = if (action.use) state.goalEstimate?.targetKcal?.toString().orEmpty() else null)
-            }
-            is OnboardingAction.OwnKcalChanged -> updateGoal {
-                if (it.isOwn) it.copy(ownKcal = action.text.digitsOnly(KCAL_DIGITS)) else it
-            }
-            OnboardingAction.GoalContinue -> goalContinue()
+            is OnboardingAction.GoalChange -> mutableStateFlow.update { it.withGoalChange(action) }
+            OnboardingAction.GoalContinue -> mutableStateFlow.update { it.atCalculatorFromGoal() }
             OnboardingAction.ChangeGoal -> goTo(OnboardingStep.Goal)
 
             is OnboardingAction.SelectDay -> mutableStateFlow.update { it.copy(selectedDay = action.day) }
@@ -136,7 +131,7 @@ class OnboardingViewModel @Inject constructor(
 
     private fun goBack() {
         if (state.goal.isWhyOpen) {
-            updateGoal { it.copy(isWhyOpen = false) }
+            mutableStateFlow.update { it.withGoalChange(OnboardingAction.ShowWhy(false)) }
             return
         }
         val previous = when (state.step) {
@@ -177,105 +172,13 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught") // Health Connect throws a mix of exception types.
     private suspend fun prefill(current: AboutYouInputs): AboutYouInputs {
         val user = try {
             userRepository.user.first()
         } catch (_: SQLException) {
             null
         }
-        val connected = try {
-            healthConnectRepository.getStatus() == HealthConnectStatus.Connected
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
-        }
-        if (connected) {
-            // Copies Health Connect's weight and body fat into Peak first (TOM-104's sync).
-            try {
-                measurementRepository.sync()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Peak's own copies are still there; About you starts from those.
-            }
-        }
-        val latestWeight = latest(MeasurementType.WEIGHT)
-        val latestBodyFat = latest(MeasurementType.BODY_FAT)
-        val weight = latestWeight?.value?.toDouble()
-        val age = user?.birthDate?.let { LocalDate.now(clock).year - it.year }?.takeIf { it in AboutYouValidation.AGE }
-        // Another app's record, copied from Health Connect, is marked "From Health Connect".
-        val hcWeight = latestWeight?.takeIf { it.sourceApp != null }?.value?.toDouble()?.toFieldText()
-        val hcBodyFat = latestBodyFat?.takeIf { it.sourceApp != null }?.value?.toDouble()?.toFieldText()
-        val bodyFat = latestBodyFat?.value?.toDouble()?.toFieldText()
-        return current.copy(
-            sex = current.sex ?: user?.gender?.takeIf { it != Gender.OTHER },
-            age = current.age.ifBlank { age?.toString().orEmpty() },
-            height = current.height.ifBlank { user?.height?.toFieldText().orEmpty() },
-            weight = current.weight.ifBlank { weight?.toFieldText().orEmpty() },
-            bodyFat = current.bodyFat.ifBlank { bodyFat.orEmpty() },
-            activity = current.activity ?: user?.activityLevel,
-            hasHealthConnect = connected,
-            weightFromHealthConnect = hcWeight,
-            bodyFatFromHealthConnect = hcBodyFat,
-            prefilledWeightKg = weight?.let { AboutYouValidation.parse(it.toFieldText()) },
-        )
-    }
-
-    /**
-     * Peak's newest weigh-in or body fat entry, its own or copied from Health Connect, by Progress's
-     * rule: the latest wins, and Health Connect wins a tie.
-     */
-    private suspend fun latest(type: MeasurementType) = try {
-        WeightTrend.latest(measurementRepository.getMeasurementData(type), type)
-    } catch (_: SQLException) {
-        null
-    }
-
-    private fun updateAboutYou(action: OnboardingAction.AboutYou) = mutableStateFlow.update {
-        val inputs = it.aboutYou
-        it.copy(
-            aboutYou = when (action) {
-                is OnboardingAction.AboutYou.Sex -> inputs.copy(sex = action.sex)
-                is OnboardingAction.AboutYou.Text -> when (action.field) {
-                    AboutYouField.Age -> inputs.copy(age = action.text.digitsOnly(AGE_DIGITS))
-                    AboutYouField.Height -> inputs.copy(height = action.text.decimal())
-                    AboutYouField.Weight -> inputs.copy(weight = action.text.decimal())
-                    AboutYouField.BodyFat -> inputs.copy(bodyFat = action.text.decimal())
-                }
-
-                is OnboardingAction.AboutYou.Activity -> inputs.copy(activity = action.level)
-                OnboardingAction.AboutYou.ToggleBodyFat -> inputs.copy(isBodyFatOpen = !inputs.isBodyFatOpen)
-            },
-        )
-    }
-
-    // endregion
-
-    // region Your goal
-
-    private fun updateGoal(change: (GoalInputs) -> GoalInputs) =
-        mutableStateFlow.update { it.copy(goal = change(it.goal)) }
-
-    /**
-     * Opens the calculator with both day types at the goal's kcal (Decision 3). Coming back
-     * with the same kcal keeps what the person did there; a new goal starts it over.
-     */
-    private fun goalContinue() {
-        val kcal = state.goalResult?.targetKcal ?: return
-        mutableStateFlow.update {
-            if (it.calculatorStartKcal == kcal) {
-                it.copy(step = OnboardingStep.Calculator)
-            } else {
-                it.copy(
-                    step = OnboardingStep.Calculator,
-                    calculatorStartKcal = kcal,
-                    inputs = BuiltInDayType.entries.associateWith { DayInputs(kcal = kcal.toString()) },
-                    selectedDay = BuiltInDayType.Training,
-                )
-            }
-        }
+        return prefill.read(current, user, failOnErrors = false)
     }
 
     // endregion
@@ -321,29 +224,11 @@ class OnboardingViewModel @Inject constructor(
 
     /** About you and Your goal on the profile, and a typed weight as a weigh-in (Decision 7). */
     private suspend fun saveProfile(snapshot: OnboardingState) {
-        val about = snapshot.aboutYou
-        val profile = about.profile
-        val goal = snapshot.goal.goal
-        val result = snapshot.goalResult
         // Only after About you and Your goal were answered (not when Done comes straight from step 1).
-        if (profile == null || goal == null || result == null) return
-        userRepository.saveEnergyProfile(
-            EnergyProfile(
-                sex = requireNotNull(about.sex),
-                birthYear = LocalDate.now(clock).year - profile.age,
-                heightCm = profile.heightCm,
-                activity = profile.activity,
-                bodyFatPercent = profile.bodyFatPercent,
-                goal = goal,
-                pace = snapshot.goal.pace(goal).takeIf { goal != WeightGoal.MAINTAIN },
-                goalKcal = result.targetKcal,
-            )
-        )
-        // A weight left as it was pre-filled is already in Peak. A typed one is today's weigh-in,
-        // which Progress's repository also writes to Health Connect when Peak may (TOM-104).
-        if (profile.weightKg != about.prefilledWeightKg) {
-            measurementRepository.saveToday(mapOf(MeasurementType.WEIGHT to profile.weightKg))
-        }
+        userRepository.saveEnergyProfile(snapshot.energyProfile(clock) ?: return)
+        // A typed weight is today's weigh-in, which Progress's repository also writes to Health
+        // Connect when Peak may (TOM-104).
+        snapshot.aboutYou.typedWeightKg?.let { measurementRepository.saveToday(mapOf(MeasurementType.WEIGHT to it)) }
     }
 
     /** Marks onboarding done (Room first, then this flag: a retry just saves the same rows again). */
@@ -359,24 +244,6 @@ class OnboardingViewModel @Inject constructor(
     }
 
     // endregion
-
-    private companion object {
-        const val KCAL_DIGITS = 4
-        const val AGE_DIGITS = 3
-        const val DECIMAL_LENGTH = 5
-    }
-
-    /** Digits with at most one decimal separator, a dot or a comma. */
-    private fun String.decimal(): String {
-        var separator = false
-        return filter { c ->
-            when {
-                c.isDigit() -> true
-                (c == '.' || c == ',') && !separator -> true.also { separator = true }
-                else -> false
-            }
-        }.take(DECIMAL_LENGTH)
-    }
 }
 
 enum class OnboardingStep { Welcome, HealthConnect, AboutYou, Goal, Calculator }
@@ -512,11 +379,15 @@ sealed class OnboardingAction {
     }
 
     data object AboutYouNext : OnboardingAction()
-    data class PickGoal(val goal: WeightGoal) : OnboardingAction()
-    data class PickPace(val goal: WeightGoal, val pace: GoalPace) : OnboardingAction()
-    data class ShowWhy(val show: Boolean) : OnboardingAction()
-    data class UseOwnKcal(val use: Boolean) : OnboardingAction()
-    data class OwnKcalChanged(val text: String) : OnboardingAction()
+
+    /** An answer on Your goal. */
+    sealed class GoalChange : OnboardingAction()
+    data class PickGoal(val goal: WeightGoal) : GoalChange()
+    data class PickPace(val goal: WeightGoal, val pace: GoalPace) : GoalChange()
+    data class ShowWhy(val show: Boolean) : GoalChange()
+    data class UseOwnKcal(val use: Boolean) : GoalChange()
+    data class OwnKcalChanged(val text: String) : GoalChange()
+
     data object GoalContinue : OnboardingAction()
     data object ChangeGoal : OnboardingAction()
     data class SelectDay(val day: BuiltInDayType) : OnboardingAction()

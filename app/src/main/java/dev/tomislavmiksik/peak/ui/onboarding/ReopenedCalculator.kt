@@ -12,6 +12,10 @@ data class ReopenedCalculator(
     val tracking: NutritionTracking = NutritionTracking.Blocks,
     /** The day type whose blocks the weight advice changed, when it opened the calculator. */
     val trendDay: BuiltInDayType? = null,
+    /** The step it was opened on: Back there closes it. */
+    val firstStep: OnboardingStep = OnboardingStep.Calculator,
+    /** Your goal is the last step, with Save (Profile's Goal and pace). */
+    val endsAtGoal: Boolean = false,
 ) {
     val inGrams: Boolean get() = tracking == NutritionTracking.Macros
 }

@@ -5,6 +5,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.UserDao
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
+import dev.tomislavmiksik.peak.core.domain.model.GoalChoice
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -57,6 +58,16 @@ class UserRepositoryImpl @Inject constructor(
             weightGoal = profile.goal,
             weightGoalPace = profile.pace,
             goalKcal = profile.goalKcal,
+            goalKcalIsOwn = profile.isOwnKcal,
+        )
+    }
+
+    override suspend fun saveGoal(choice: GoalChoice) = userDao.update {
+        it.copy(
+            weightGoal = choice.goal,
+            weightGoalPace = choice.pace,
+            goalKcal = choice.kcal,
+            goalKcalIsOwn = choice.isOwnKcal,
         )
     }
 

@@ -6,8 +6,22 @@ import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.ui.onboarding.BlockCounts
 import dev.tomislavmiksik.peak.ui.onboarding.DayInputs
+import dev.tomislavmiksik.peak.ui.onboarding.OnboardingSavedState
 import dev.tomislavmiksik.peak.ui.onboarding.OnboardingState
+import dev.tomislavmiksik.peak.ui.onboarding.OnboardingStep
 import kotlinx.serialization.Serializable
+
+/** What the calculator opens on, and what it saves (TOM-125). */
+enum class CalculatorMode {
+    /** The calculator alone, with the blocks as they are: My regimen and the weight advice. */
+    Blocks,
+
+    /** About you, Your goal, then the calculator: Profile's Recalculate from my goal. */
+    Recalculate,
+
+    /** Your goal alone, after About you if that isn't answered: Profile's Goal and pace. */
+    Goal,
+}
 
 /**
  * The block calculator, opened again after onboarding (TOM-125); it returns to the screen under it.
@@ -16,6 +30,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class CalculatorRoute(
+    val mode: CalculatorMode = CalculatorMode.Blocks,
     val trendDay: String? = null,
     val trendProtein: Int = 0,
     val trendCarbs: Int = 0,
@@ -32,6 +47,8 @@ data class CalculatorRoute(
                 BlockCalculator.totalKcal(proteinBlocks, carbBlocks, fatBlocks, change.blockSizes)
             },
         )
+
+        internal fun modeOf(handle: SavedStateHandle): CalculatorMode = handle["mode"] ?: CalculatorMode.Blocks
 
         /** How the calculator starts for the route in [handle], which navigation fills by field name. */
         internal fun startOf(handle: SavedStateHandle): CalculatorStart {
@@ -58,6 +75,8 @@ internal data class CalculatorStart(
     val selectedDay: BuiltInDayType = BuiltInDayType.Training,
     val edited: Map<BuiltInDayType, DayInputs> = emptyMap(),
     val trendDay: BuiltInDayType? = null,
+    /** The step and answers kept from before; null on a first opening. */
+    val kept: OnboardingState? = null,
 )
 
 /**
@@ -65,11 +84,17 @@ internal data class CalculatorStart(
  * the background. Day types nobody changed are read from the regimen again.
  */
 internal object CalculatorSavedState {
+    private const val STEP = "calculator.step"
+    private const val START_KCAL = "calculator.startKcal"
     private const val SELECTED_DAY = "calculator.selectedDay"
     private const val KCAL = "calculator.kcal."
     private const val COUNTS = "calculator.counts."
 
     fun save(steps: OnboardingState, handle: SavedStateHandle) {
+        // About you and Your goal are kept as in onboarding, which has its own names for them.
+        OnboardingSavedState.save(steps, handle)
+        handle[STEP] = steps.step.name
+        handle[START_KCAL] = steps.calculatorStartKcal
         handle[SELECTED_DAY] = steps.selectedDay.name
         steps.inputs.forEach { (day, inputs) ->
             val edited = inputs.takeUnless { it.isCurrent }
@@ -88,6 +113,8 @@ internal object CalculatorSavedState {
             }
             day to DayInputs(kcal, counts)
         }
-        return CalculatorStart(selectedDay, edited.toMap(), CalculatorRoute.trendDayOf(handle))
+        val step = OnboardingStep.valueOf(requireNotNull(handle.get<String>(STEP)))
+        val kept = OnboardingSavedState.restore(handle)?.copy(step = step, calculatorStartKcal = handle[START_KCAL])
+        return CalculatorStart(selectedDay, edited.toMap(), CalculatorRoute.trendDayOf(handle), kept)
     }
 }

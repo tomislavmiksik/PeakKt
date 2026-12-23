@@ -48,7 +48,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         DailyTarget::class,
         BarcodeLink::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -67,6 +67,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 9, to = 10),
         // Only adds regimen.targetsChangedOn, nullable (TOM-125).
         AutoMigration(from = 10, to = 11),
+        // Only adds user.goalKcalIsOwn, false (TOM-125).
+        AutoMigration(from = 11, to = 12),
     ],
 )
 @TypeConverters(

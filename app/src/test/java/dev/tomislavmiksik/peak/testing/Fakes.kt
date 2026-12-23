@@ -20,6 +20,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.core.domain.model.GoalChoice
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
@@ -305,6 +306,17 @@ class FakeUserRepository : UserRepository {
             weightGoal = profile.goal,
             weightGoalPace = profile.pace,
             goalKcal = profile.goalKcal,
+            goalKcalIsOwn = profile.isOwnKcal,
+        )
+    }
+
+    override suspend fun saveGoal(choice: GoalChoice) {
+        checkWritable()
+        storedUser.value = storedUser.value.copy(
+            weightGoal = choice.goal,
+            weightGoalPace = choice.pace,
+            goalKcal = choice.kcal,
+            goalKcalIsOwn = choice.isOwnKcal,
         )
     }
 

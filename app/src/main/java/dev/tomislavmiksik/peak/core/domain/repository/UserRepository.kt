@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.core.domain.repository
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
+import dev.tomislavmiksik.peak.core.domain.model.GoalChoice
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.ProfileDetails
 import dev.tomislavmiksik.peak.core.domain.model.Units
@@ -28,6 +29,9 @@ interface UserRepository {
 
     /** About you and Your goal (TOM-121 to TOM-123); keeps the name and the other goals. */
     suspend fun saveEnergyProfile(profile: EnergyProfile)
+
+    /** Your goal alone (TOM-125); About you's answers stay. */
+    suspend fun saveGoal(choice: GoalChoice)
 
     suspend fun setStepGoal(steps: Int)
 
