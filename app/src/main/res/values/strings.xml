@@ -163,6 +163,9 @@
     <string name="onboarding_why_lose">It multiplies that by how active your day is outside training, then takes off about %1$d kcal a day.</string>
     <string name="onboarding_why_gain">It multiplies that by how active your day is outside training, then adds about %1$d kcal a day.</string>
     <string name="onboarding_why_start">It\'s a starting point: your weight over the next weeks shows whether it fits.</string>
+    <string name="onboarding_why_source_formula">This number comes from the formula. Log food and weigh-ins for a few weeks and Peak measures it instead.</string>
+    <string name="onboarding_why_source_partly">Mostly from the formula, partly measured from %1$d days of your food log and weigh-ins.</string>
+    <string name="onboarding_why_source_measured">Mostly measured from %1$d days of your food log and weigh-ins, partly from the formula.</string>
     <string name="onboarding_why_row_rest">At rest</string>
     <string name="onboarding_why_row_activity">× %1$s · %2$s</string>
     <string name="onboarding_why_row_measured">From your food log and weigh-ins</string>
