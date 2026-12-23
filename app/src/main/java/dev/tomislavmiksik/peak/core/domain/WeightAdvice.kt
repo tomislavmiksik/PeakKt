@@ -9,6 +9,7 @@ import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.floor
 
 /** What the person wants their weight to do and the blocks they eat for it (TOM-102). */
@@ -18,6 +19,8 @@ data class WeightPlan(
     val goalWeightKg: Double?,
     val blockSizes: BlockSizes,
     val dayTargets: List<DayTargets>,
+    /** The day Training's or Rest's targets last changed, or null while they are the first ones. */
+    val targetsChangedOn: LocalDate? = null,
 )
 
 /**
@@ -51,6 +54,12 @@ object WeightAdvisor {
     /** Days with a weigh-in a week needs before its average counts. */
     const val MIN_WEIGH_IN_DAYS = 4
 
+    /**
+     * After Training or Rest change, the weigh-ins show the old pace until both compared weeks are
+     * new, so for this many days there is no advice to change them again (TOM-125).
+     */
+    const val HOLD_DAYS = 14L
+
     // Losses are compared in whole tenths of a percent, as the banner's text gives them.
     private const val TENTHS = 10
     private const val ON_TRACK_FROM_TENTHS = 5
@@ -63,9 +72,17 @@ object WeightAdvisor {
 
     /**
      * The advice for [today] from each day's weigh-in ([daily]), or null when there is none to give:
-     * another goal or none, no blocks saved, too few weigh-ins, or a pace no rule covers.
+     * another goal or none, no blocks saved, too few weigh-ins, or a pace no rule covers. Within
+     * [HOLD_DAYS] of a change to the blocks, only On track.
      */
-    fun advise(daily: Map<LocalDate, Double>, today: LocalDate, plan: WeightPlan): WeightAdvice? {
+    fun advise(daily: Map<LocalDate, Double>, today: LocalDate, plan: WeightPlan): WeightAdvice? =
+        verdict(daily, today, plan).takeIf { it == WeightAdvice.OnTrack || !isHeld(today, plan) }
+
+    /** A date after today (the phone's clock was moved) doesn't hold anything. */
+    private fun isHeld(today: LocalDate, plan: WeightPlan): Boolean =
+        plan.targetsChangedOn != null && ChronoUnit.DAYS.between(plan.targetsChangedOn, today) in 0 until HOLD_DAYS
+
+    private fun verdict(daily: Map<LocalDate, Double>, today: LocalDate, plan: WeightPlan): WeightAdvice? {
         val training = plan.targets(BuiltInDayType.Training)
         val rest = plan.targets(BuiltInDayType.Rest)
         val loss = lossTenths(daily, today)

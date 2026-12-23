@@ -142,12 +142,23 @@ class ProgressViewModel @Inject constructor(
             measurementRepository.measurements,
             userRepository.user,
             userRepository.units,
-            regimenRepository.blockSizes,
-            regimenRepository.dayTargets,
-        ) { measurements, user, units, sizes, targets ->
+            combine(
+                regimenRepository.blockSizes,
+                regimenRepository.dayTargets,
+                regimenRepository.targetsChangedOn,
+                ::Triple,
+            ),
+        ) { measurements, user, units, (sizes, targets, changedOn) ->
             ProgressAction.Internal.Loaded(
                 measurements = measurements,
-                plan = WeightPlan(user.weightGoal, user.weightGoalPace, user.goalWeightKg, sizes, targets),
+                plan = WeightPlan(
+                    goal = user.weightGoal,
+                    pace = user.weightGoalPace,
+                    goalWeightKg = user.goalWeightKg,
+                    blockSizes = sizes,
+                    dayTargets = targets,
+                    targetsChangedOn = changedOn,
+                ),
                 units = units,
             )
         }

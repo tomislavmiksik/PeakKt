@@ -842,4 +842,33 @@
     </plurals>
     <string name="peak_food_existing_body">On these days Peak already has food logged. Overwrite replaces that day’s whole log.</string>
     <string name="peak_see_nutrition">See it on Nutrition</string>
+
+    <!-- The block calculator opened again: My regimen and the weight advice (TOM-125) -->
+    <string name="regimen_calculate">Calculate blocks from calories</string>
+    <string name="regimen_calculate_macros">Calculate targets from calories</string>
+    <string name="calculator_title_macros">What are your daily targets?</string>
+    <string name="calculator_body">Change the calories and Peak suggests new blocks, or change any block with − and +. Nothing changes until you save.</string>
+    <string name="calculator_body_macros">Change the calories and Peak suggests new grams, or change any of them with − and +. Nothing changes until you save.</string>
+    <string name="calculator_training_now">Your training day now</string>
+    <string name="calculator_rest_now">Your rest day now</string>
+    <string name="calculator_applies_note">Applies from today to Training and Rest. Past days keep their goal.</string>
+    <string name="calculator_save">Save</string>
+    <string name="calculator_saved">New blocks apply from today</string>
+    <string name="calculator_saved_macros">New targets apply from today</string>
+    <string name="calculator_undo">Undo</string>
+    <string name="calculator_save_failed_macros">Couldn’t save your targets. Try again.</string>
+    <string name="calculator_error_body">Peak couldn’t read your saved targets. Try again.</string>
+    <string name="calculator_hidden_macros_macros">Calories include ~%1$d%% hidden macros (fat in meat, protein in grains). Grams change in steps of your block sizes, so they can land a little off what you typed.</string>
+    <string name="calculator_less_protein">Less protein</string>
+    <string name="calculator_more_protein">More protein</string>
+    <string name="calculator_less_carbs">Less carbs</string>
+    <string name="calculator_more_carbs">More carbs</string>
+    <string name="calculator_less_fat">Less fat</string>
+    <string name="calculator_more_fat">More fat</string>
+    <string name="calculator_from_trend">From your weight trend</string>
+    <string name="calculator_trend_rest_less">One carb block less on rest days</string>
+    <string name="calculator_trend_training_more">One carb block more on training days</string>
+    <string name="calculator_trend_rest_less_macros">%1$d g of carbs less on rest days</string>
+    <string name="calculator_trend_training_more_macros">%1$d g of carbs more on training days</string>
+    <string name="progress_advice_adjust">Adjust</string>
 </resources>

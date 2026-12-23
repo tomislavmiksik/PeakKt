@@ -366,6 +366,21 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `changing the blocks holds the advice, and Undo brings it back`() = runTest {
+        loseFast()
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+
+        regimen.storedChangedOn.value = today
+        advanceUntilIdle()
+        assertNull(viewModel.stateFlow.value.advice)
+
+        regimen.storedChangedOn.value = null
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
+    }
+
+    @Test
     fun `the advice follows the goal and never saves blocks`() = runTest {
         loseFast()
         val before = regimen.storedTargets.value

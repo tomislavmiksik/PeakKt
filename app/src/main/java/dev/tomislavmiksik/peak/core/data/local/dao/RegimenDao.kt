@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 @Dao
+@Suppress("TooManyFunctions") // The transactions and the single queries they are made of.
 interface RegimenDao {
 
     @Query("SELECT * FROM regimen WHERE id = ${Regimen.SINGLE_ROW_ID}")
@@ -37,10 +38,13 @@ interface RegimenDao {
     /**
      * Block sizes and day types are saved together, or not at all. Today's daily target is
      * rewritten too when its day type is one being saved; past dates never change (TOM-98).
+     * Other blocks or calories for a stored Training or Rest, or other block sizes, are dated today
+     * (TOM-125); their first ones aren't a change.
      */
     @Transaction
     suspend fun save(regimen: Regimen, dayTypes: List<DayType>, today: LocalDate) {
-        upsertRegimen(regimen)
+        val isChange = dayTypes.any { it.changesTargets(getDayType(it.id)) } || changesSizes(regimen)
+        upsertRegimen(if (isChange) regimen.copy(targetsChangedOn = today) else regimen)
         upsertDayTypes(dayTypes)
         for (dayType in dayTypes) {
             val target = getTargetSync(today, dayType.id)
@@ -60,13 +64,28 @@ interface RegimenDao {
         }
     }
 
+    /** Puts back day types read earlier, with [regimen]'s own date of the last change (Undo, TOM-125). */
+    @Transaction
+    suspend fun restore(regimen: Regimen, dayTypes: List<DayType>, today: LocalDate) {
+        save(regimen, dayTypes, today)
+        upsertRegimen(regimen)
+    }
+
+    /** True when [regimen] has other block sizes than the stored ones, and there are blocks they change. */
+    suspend fun changesSizes(regimen: Regimen): Boolean {
+        val stored = getRegimen() ?: return false
+        val sameSizes = stored.proteinBlockGrams == regimen.proteinBlockGrams &&
+            stored.carbBlockGrams == regimen.carbBlockGrams && stored.fatBlockGrams == regimen.fatBlockGrams
+        return !sameSizes && (getDayType(DayType.TRAINING) != null || getDayType(DayType.REST) != null)
+    }
+
     /**
      * Block sizes alone: today's target keeps its day type and blocks and takes the new sizes;
      * past dates never change.
      */
     @Transaction
     suspend fun saveBlockSizes(regimen: Regimen, today: LocalDate) {
-        upsertRegimen(regimen)
+        upsertRegimen(if (changesSizes(regimen)) regimen.copy(targetsChangedOn = today) else regimen)
         val target = getTargetByDate(today) ?: return
         upsertTarget(
             target.copy(
@@ -101,6 +120,9 @@ interface RegimenDao {
         deleteDayTypeById(id)
     }
 
+    @Query("SELECT * FROM regimen WHERE id = ${Regimen.SINGLE_ROW_ID}")
+    suspend fun getRegimen(): Regimen?
+
     @Query("SELECT * FROM day_type WHERE id = :id")
     suspend fun getDayType(id: String): DayType?
 
@@ -118,4 +140,11 @@ interface RegimenDao {
 
     @Upsert
     suspend fun upsertTarget(target: DailyTarget)
+}
+
+/** Training or Rest with other blocks or calories than [stored]; false for its first ones. */
+private fun DayType.changesTargets(stored: DayType?): Boolean {
+    if (stored == null || (id != DayType.TRAINING && id != DayType.REST)) return false
+    return proteinBlocks != stored.proteinBlocks || carbBlocks != stored.carbBlocks ||
+        fatBlocks != stored.fatBlocks || calcKcal != stored.calcKcal
 }

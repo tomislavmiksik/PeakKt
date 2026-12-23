@@ -15,8 +15,6 @@ import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
-import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
-import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
 import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
@@ -97,11 +95,11 @@ class OnboardingViewModel @Inject constructor(
 
             is OnboardingAction.SelectDay -> mutableStateFlow.update { it.copy(selectedDay = action.day) }
             // New calories: the split starts over.
-            is OnboardingAction.CaloriesChanged -> updateDay {
-                DayInputs(kcal = action.text.digitsOnly(KCAL_DIGITS))
+            is OnboardingAction.CaloriesChanged -> mutableStateFlow.update { it.withCalories(action.text) }
+            is OnboardingAction.AdjustBlocks -> mutableStateFlow.update {
+                it.withBlocksAdjusted(action.macro, action.delta)
             }
 
-            is OnboardingAction.AdjustBlocks -> adjustBlocks(action.macro, action.delta)
             OnboardingAction.Save -> save()
             // My regimen opens as onboarding's own step: Back returns here, Done finishes.
             OnboardingAction.Manual -> sendEvent(OnboardingEvent.NavigateToMyRegimen)
@@ -284,20 +282,9 @@ class OnboardingViewModel @Inject constructor(
 
     // region Calculator
 
-    private fun updateDay(change: (DayInputs) -> DayInputs) = mutableStateFlow.update {
-        it.copy(inputs = it.inputs + (it.selectedDay to change(it.inputs.getValue(it.selectedDay))), saveFailed = false)
-    }
-
-    /** One block more or fewer; the calories field takes the blocks' new total. */
-    private fun adjustBlocks(macro: Macro, delta: Int) {
-        val counts = state.currentInputs.countsAfter(macro, delta, state.blockSizes) ?: return
-        val total = BlockCalculator.totalKcal(counts.protein, counts.carbs, counts.fat, state.blockSizes)
-        updateDay { DayInputs(kcal = total.toString(), counts = counts) }
-    }
-
     private fun save() {
         if (state.isSaving) return
-        val invalidDay = BuiltInDayType.entries.firstOrNull { !state.suggestionFor(it).hasBlocks() }
+        val invalidDay = state.dayToFix()
         if (invalidDay != null) {
             // The current tab is valid (Save is enabled), so this is the other one: show its error.
             mutableStateFlow.update { it.copy(selectedDay = invalidDay) }
@@ -310,7 +297,7 @@ class OnboardingViewModel @Inject constructor(
                 val sizes = regimenRepository.blockSizes.first()
                 regimenRepository.save(
                     sizes,
-                    BuiltInDayType.entries.map { targetsFor(it, snapshot.inputs.getValue(it), sizes) },
+                    BuiltInDayType.entries.map { snapshot.inputs.getValue(it).toTargets(it, sizes) },
                 )
                 saveProfile(snapshot)
                 finish(OnboardingEvent.NavigateToHome)
@@ -359,18 +346,6 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    private fun targetsFor(day: BuiltInDayType, inputs: DayInputs, sizes: BlockSizes): DayTargets {
-        // What the screen shows, hand-set blocks included.
-        val blocks = inputs.suggestion(sizes) as BlockSuggestion.Valid
-        val calculatorInputs = CalculatorInputs(
-            // The calories field: what was typed, or the blocks' total after − and +.
-            kcal = requireNotNull(inputs.kcal.toIntOrNull()),
-            proteinGrams = blocks.proteinGrams,
-            carbShare = BlockCalculator.CARB_PERCENT,
-        )
-        return DayTargets(day.id, blocks.proteinBlocks, blocks.carbBlocks, blocks.fatBlocks, calculatorInputs)
-    }
-
     /** Marks onboarding done (Room first, then this flag: a retry just saves the same rows again). */
     private fun finish(then: OnboardingEvent) {
         viewModelScope.launch {
@@ -404,8 +379,6 @@ class OnboardingViewModel @Inject constructor(
     }
 }
 
-private fun String.digitsOnly(maxLength: Int) = filter(Char::isDigit).take(maxLength)
-
 enum class OnboardingStep { Welcome, HealthConnect, AboutYou, Goal, Calculator }
 
 /** Protein, carb and fat block counts. */
@@ -426,11 +399,13 @@ data class BlockCounts(val protein: Int, val carbs: Int, val fat: Int) {
 /**
  * One day type's calculator: the calories as text, so the field can be empty while editing, and
  * [counts] once the person has set blocks with − and +. Until then the blocks are the
- * suggestion for the calories.
+ * suggestion for the calories. [isCurrent] marks the saved blocks, shown until the person changes
+ * them (only in the calculator opened again after onboarding, TOM-125).
  */
 data class DayInputs(
     val kcal: String = DEFAULT_KCAL,
     val counts: BlockCounts? = null,
+    val isCurrent: Boolean = false,
 ) {
     fun suggestion(sizes: BlockSizes): BlockSuggestion = when (counts) {
         null -> BlockCalculator.suggest(kcal.toIntOrNull(), sizes)
@@ -451,6 +426,12 @@ data class DayInputs(
     companion object {
         /** Only until a goal sets the calories (previews). */
         const val DEFAULT_KCAL = "1700"
+
+        /** Blocks set one by one, with their own calories. */
+        fun ofBlocks(counts: BlockCounts, sizes: BlockSizes) = DayInputs(
+            kcal = BlockCalculator.totalKcal(counts.protein, counts.carbs, counts.fat, sizes).toString(),
+            counts = counts,
+        )
     }
 }
 
@@ -469,12 +450,15 @@ data class OnboardingState(
     val blockSizes: BlockSizes = BlockSizes.DEFAULT,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
+    /** Set when the steps are opened again after onboarding (TOM-125); null in onboarding. */
+    val reopened: ReopenedCalculator? = null,
 ) {
     val currentInputs: DayInputs get() = inputs.getValue(selectedDay)
 
     val suggestion: BlockSuggestion get() = suggestionFor(selectedDay)
 
-    val canSave: Boolean get() = !isSaving && suggestion.hasBlocks()
+    /** Saved blocks can stay as they are, also a day type set to none. */
+    val canSave: Boolean get() = !isSaving && (currentInputs.isCurrent || suggestion.hasBlocks())
 
     /** Each goal's numbers at its pace; empty until About you is valid. */
     val goalResults: Map<WeightGoal, EnergyResult>

@@ -838,4 +838,33 @@
     </plurals>
     <string name="peak_food_existing_body">Za ove dane Peak već ima zapisanu prehranu. Zamjena mijenja cijeli dnevnik tog dana.</string>
     <string name="peak_see_nutrition">Pogledaj na Prehrani</string>
+
+    <!-- The block calculator opened again: My regimen and the weight advice (TOM-125) -->
+    <string name="regimen_calculate">Izračunaj blokove iz kalorija</string>
+    <string name="regimen_calculate_macros">Izračunaj ciljeve iz kalorija</string>
+    <string name="calculator_title_macros">Koji su tvoji dnevni ciljevi?</string>
+    <string name="calculator_body">Promijeni kalorije i Peak će predložiti nove blokove, ili promijeni bilo koji blok s − i +. Ništa se ne mijenja dok ne spremiš.</string>
+    <string name="calculator_body_macros">Promijeni kalorije i Peak će predložiti nove grame, ili ih promijeni s − i +. Ništa se ne mijenja dok ne spremiš.</string>
+    <string name="calculator_training_now">Tvoj dan treninga sada</string>
+    <string name="calculator_rest_now">Tvoj dan odmora sada</string>
+    <string name="calculator_applies_note">Vrijedi od danas za Trening i Odmor. Prošli dani zadržavaju svoj cilj.</string>
+    <string name="calculator_save">Spremi</string>
+    <string name="calculator_saved">Novi blokovi vrijede od danas</string>
+    <string name="calculator_saved_macros">Novi ciljevi vrijede od danas</string>
+    <string name="calculator_undo">Poništi</string>
+    <string name="calculator_save_failed_macros">Spremanje ciljeva nije uspjelo. Pokušaj ponovno.</string>
+    <string name="calculator_error_body">Peak ne može pročitati tvoje spremljene ciljeve. Pokušaj ponovno.</string>
+    <string name="calculator_hidden_macros_macros">Kalorije uključuju ~%1$d%% skrivenih makronutrijenata (mast u mesu, proteini u žitaricama). Grami se mijenjaju u koracima veličine tvojih blokova pa mogu malo odstupati od upisanog.</string>
+    <string name="calculator_less_protein">Manje proteina</string>
+    <string name="calculator_more_protein">Više proteina</string>
+    <string name="calculator_less_carbs">Manje ugljikohidrata</string>
+    <string name="calculator_more_carbs">Više ugljikohidrata</string>
+    <string name="calculator_less_fat">Manje masti</string>
+    <string name="calculator_more_fat">Više masti</string>
+    <string name="calculator_from_trend">Iz trenda tvoje težine</string>
+    <string name="calculator_trend_rest_less">Jedan blok ugljikohidrata manje na dane odmora</string>
+    <string name="calculator_trend_training_more">Jedan blok ugljikohidrata više na dane treninga</string>
+    <string name="calculator_trend_rest_less_macros">%1$d g ugljikohidrata manje na dane odmora</string>
+    <string name="calculator_trend_training_more_macros">%1$d g ugljikohidrata više na dane treninga</string>
+    <string name="progress_advice_adjust">Prilagodi</string>
 </resources>

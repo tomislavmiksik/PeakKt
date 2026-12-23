@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Adjust in Calories and macros names grams (progress)
+# Given: Lose weight at 6 / 6 / 6 blocks (180 g carbs), 1.5 % lost this week, Calories and macros
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-tracking }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-tracking }
+- extendedWaitUntil:
+    visible: { id: tracking-dialog }
+    timeout: 5000
+- tapOn: { id: tracking-option-macros }
+- tapOn: { id: tracking-ok }
+- extendedWaitUntil:
+    visible: { id: profile-tracking-value, text: "Calories and macros" }
+    timeout: 5000
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-adjust }
+    centerElement: true
+- assertVisible: { id: progress-advice-losing-fast }
+
+# When: Adjust; then: Training with one 30 g carb block more, in grams
+- tapOn: { id: progress-advice-adjust }
+- extendedWaitUntil:
+    visible: { id: calculator-from-trend-value, text: "30 g of carbs more on training days" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-protein-grams, text: "150 g" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "210 g" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "60 g" }
+- assertNotVisible: { id: onboarding-calc-carb-blocks }
+- takeScreenshot: advice-adjust-macros

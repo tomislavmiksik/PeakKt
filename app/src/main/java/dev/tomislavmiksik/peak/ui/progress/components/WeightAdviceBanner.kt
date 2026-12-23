@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,21 +43,29 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 /**
  * What the weekly weight says about the blocks (TOM-102): a soft tint when it's on track, a
  * neutral notice otherwise. In Calories and macros it names grams and kcal instead of blocks.
+ * Advice that names a change has Adjust, which opens the calculator with it (TOM-125).
  */
 @Composable
-fun WeightAdviceBanner(advice: WeightAdvice, tracking: NutritionTracking, modifier: Modifier = Modifier) {
+fun WeightAdviceBanner(
+    advice: WeightAdvice,
+    tracking: NutritionTracking,
+    modifier: Modifier = Modifier,
+    onAdjust: (BlockChange) -> Unit = {},
+) {
     val onTrack = advice == WeightAdvice.OnTrack
+    val change = advice.change
     val colors = MaterialTheme.colorScheme
     val extended = PeakTheme.extendedColors
     val style = MaterialTheme.typography.bodyMedium
     Row(
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(if (onTrack) extended.positiveSoft else colors.surfaceContainerLowest)
-            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.md),
+            .padding(horizontal = PeakSpacing.lg)
+            // Adjust's touch area already leaves room under it.
+            .padding(top = PeakSpacing.md, bottom = if (change != null) PeakSpacing.xs else PeakSpacing.md),
     ) {
         Icon(
             imageVector = if (onTrack) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
@@ -66,20 +75,38 @@ fun WeightAdviceBanner(advice: WeightAdvice, tracking: NutritionTracking, modifi
         )
         val title = advice.title()
         val body = advice.body(inGrams = tracking == NutritionTracking.Macros)
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(title) }
-                append(" ")
-                append(body)
-            },
-            style = style,
-            color = if (onTrack) extended.onPositiveSoft else colors.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("progress-advice-${advice.tag}"),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(title) }
+                    append(" ")
+                    append(body)
+                },
+                style = style,
+                color = if (onTrack) extended.onPositiveSoft else colors.onSurface,
+                modifier = Modifier.testTag("progress-advice-${advice.tag}"),
+            )
+            if (change != null) {
+                TextButton(
+                    onClick = { onAdjust(change) },
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .testTag("progress-advice-adjust"),
+                ) {
+                    Text(stringResource(R.string.progress_advice_adjust))
+                }
+            }
+        }
     }
 }
+
+/** The change the advice names, or null when it only says to keep the blocks. */
+private val WeightAdvice.change: BlockChange?
+    get() = when (this) {
+        WeightAdvice.OnTrack -> null
+        is WeightAdvice.LosingFast -> change
+        is WeightAdvice.Stalled -> change
+    }
 
 private val WeightAdvice.tag: String
     get() = when (this) {

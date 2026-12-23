@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,10 +28,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -76,6 +79,7 @@ import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorSavedSnackbar
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
@@ -91,12 +95,13 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-/** My regimen (TOM-105, TOM-118). */
+/** My regimen (TOM-105, TOM-118). [onCalculate] opens the block calculator; null in onboarding (TOM-125). */
 @Composable
 fun MyRegimenScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
+    onCalculate: (() -> Unit)? = null,
     viewModel: MyRegimenViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -115,11 +120,14 @@ fun MyRegimenScreen(
         }
     }
 
+    CalculatorSavedSnackbar(snackbarHostState)
+
     MyRegimenContent(
         state = state,
         onAction = viewModel::trySendAction,
         onBack = onBack,
         onDone = onDone,
+        onCalculate = onCalculate,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -132,6 +140,7 @@ private fun MyRegimenContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
+    onCalculate: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     // Block sizes save when their field is left, so going back leaves the field first.
@@ -204,6 +213,33 @@ private fun MyRegimenContent(
                 else -> {
                     BlockSizeCard(state, onAction, horizontal, onEditingChange = { isEditingSize = it })
                     DayTypesCard(state, onAction, horizontal)
+                    onCalculate?.let { calculate ->
+                        OutlinedButton(
+                            onClick = {
+                                // Leaving a size field saves it, before the calculator reads it.
+                                focusManager.clearFocus()
+                                calculate()
+                            },
+                            contentPadding = PaddingValues(horizontal = PeakSpacing.xl, vertical = PeakSpacing.lg),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            modifier = horizontal
+                                .fillMaxWidth()
+                                .testTag("regimen-calculate"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.tracking == NutritionTracking.Macros) {
+                                        R.string.regimen_calculate_macros
+                                    } else {
+                                        R.string.regimen_calculate
+                                    },
+                                ),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                     ScheduleCard(state, onAction, horizontal)
                     EatingWindowCard(state.lastMeal, onAction, horizontal)
                 }
@@ -586,14 +622,19 @@ private fun previewState(
 @PreviewFontScale
 @Composable
 private fun MyRegimenLoadedPreview() = PeakPreview {
-    MyRegimenContent(state = previewState(), onAction = {}, onBack = {})
+    MyRegimenContent(state = previewState(), onAction = {}, onBack = {}, onCalculate = {})
 }
 
 @PreviewLightDark
 @PreviewFontScale
 @Composable
 private fun MyRegimenMacrosPreview() = PeakPreview {
-    MyRegimenContent(state = previewState(tracking = NutritionTracking.Macros), onAction = {}, onBack = {})
+    MyRegimenContent(
+        state = previewState(tracking = NutritionTracking.Macros),
+        onAction = {},
+        onBack = {},
+        onCalculate = {},
+    )
 }
 
 @PreviewLightDark

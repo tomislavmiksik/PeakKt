@@ -1,0 +1,66 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Without saved blocks, the calculator starts from the goal (regimen)
+# Given: onboarding through Manual with the sample person and Maintain, 2730 kcal a day
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn: { id: goal-card-maintain }
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-manual }
+    timeout: 5000
+- tapOn: { id: onboarding-calc-manual }
+- extendedWaitUntil:
+    visible: { id: regimen-done }
+    timeout: 5000
+# Onboarding's own My regimen has no calculator button: the calculator is one step back.
+- scrollUntilVisible:
+    element: { id: regimen-schedule-mon }
+- assertNotVisible: { id: regimen-calculate }
+- tapOn: { id: regimen-done }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-kcal, text: "Not set" }
+
+# When: the calculator opens; then: the goal's calories as a suggestion
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- tapOn: { id: regimen-calculate }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-kcal, text: "2730" }
+    timeout: 5000
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a training day" }
+- takeScreenshot: calculator-not-set-suggestion
+
+# And: Save sets both day types, with nothing to undo
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 5000
+- assertNotVisible: { id: snackbar-action }
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- assertVisible: { id: regimen-daytype-training-protein, text: "7 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "8 C" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "7 P" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "8 F" }
+- takeScreenshot: calculator-not-set-saved

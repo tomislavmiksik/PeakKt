@@ -288,6 +288,34 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate10To11_keepsTheRegimen_withNoChangeDated() = runBlocking {
+        createVersion(10) { db ->
+            db.execSQL(
+                "INSERT INTO regimen (id, proteinBlockGrams, carbBlockGrams, fatBlockGrams, lastMealMinutes) " +
+                    "VALUES (1, 20, 30, 10, 1050)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val dao = db.regimenDao()
+            assertEquals(Regimen(1, 20, 30, 10, 1050, targetsChangedOn = null), dao.getRegimen())
+            // The first blocks aren't a change; other ones are dated.
+            val today = LocalDate.of(2026, 12, 23)
+            val rest = DayType(DayType.REST, null, 6, 6, 6, 2180, 150, 40, 1)
+            dao.save(requireNotNull(dao.getRegimen()), listOf(rest), today)
+            assertEquals(null, dao.getRegimen()?.targetsChangedOn)
+            dao.save(requireNotNull(dao.getRegimen()), listOf(rest.copy(carbBlocks = 5)), today)
+            assertEquals(today, dao.getRegimen()?.targetsChangedOn)
+            dao.restore(requireNotNull(dao.getRegimen()).copy(targetsChangedOn = null), listOf(rest), today)
+            assertEquals(null, dao.getRegimen()?.targetsChangedOn)
+            assertEquals(6, dao.getDayType(DayType.REST)?.carbBlocks)
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun exerciseNutritionTables(db: PeakDatabase) {
         val today = LocalDate.of(2026, 12, 10)
         db.foodDao().upsert(

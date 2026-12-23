@@ -8,6 +8,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.TargetsUndo
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -38,6 +39,8 @@ class RegimenRepositoryImpl @Inject constructor(
             regimen?.lastMealMinutes?.let { LocalTime.of(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR) }
         }
 
+    override val targetsChangedOn: Flow<LocalDate?> = regimenDao.observeRegimen().map { it?.targetsChangedOn }
+
     override suspend fun save(blockSizes: BlockSizes, targets: List<DayTargets>) {
         regimenDao.save(
             regimen = storedRegimen().withSizes(blockSizes),
@@ -52,14 +55,30 @@ class RegimenRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveDayType(targets: DayTargets) {
-        val existing = regimenDao.observeDayTypes().first()
-        val sortOrder = existing.firstOrNull { it.id == targets.dayTypeId }?.sortOrder
-            ?: ((existing.maxOfOrNull { it.sortOrder } ?: -1) + 1)
-        regimenDao.save(
-            regimen = storedRegimen(),
-            dayTypes = listOf(targets.toEntity(sortOrder)),
+        regimenDao.save(storedRegimen(), listOf(targets).inOrder(), LocalDate.now(clock))
+    }
+
+    override suspend fun saveTargets(targets: List<DayTargets>): TargetsUndo? {
+        val regimen = storedRegimen()
+        val ids = targets.map { it.dayTypeId }
+        val before = regimenDao.observeDayTypes().first().filter { it.id in ids }.map { it.toDayTargets() }
+        regimenDao.save(regimen, targets.inOrder(), LocalDate.now(clock))
+        return TargetsUndo(before, regimen.targetsChangedOn).takeIf { before.size == targets.size }
+    }
+
+    override suspend fun undoTargets(undo: TargetsUndo) {
+        regimenDao.restore(
+            regimen = storedRegimen().copy(targetsChangedOn = undo.changedOn),
+            dayTypes = undo.targets.inOrder(),
             today = LocalDate.now(clock),
         )
+    }
+
+    /** Stored day types keep their place in the list; new ones go after them. */
+    private suspend fun List<DayTargets>.inOrder(): List<DayType> {
+        val places = regimenDao.observeDayTypes().first().associate { it.id to it.sortOrder }
+        var next = (places.values.maxOrNull() ?: -1) + 1
+        return map { it.toEntity(sortOrder = places[it.dayTypeId] ?: next++) }
     }
 
     override suspend fun deleteDayType(dayTypeId: String) {

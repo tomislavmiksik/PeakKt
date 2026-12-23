@@ -51,13 +51,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
 import dev.tomislavmiksik.peak.core.domain.InvalidInput
+import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
+import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
@@ -72,50 +75,34 @@ private const val PERCENT = 100
 
 @Composable
 internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    val reopened = state.reopened
+    val inGrams = reopened?.inGrams == true
     OnboardingStepFrame(
         progressStep = 4,
+        onBack = reopened?.let { { onAction(OnboardingAction.Back) } },
         actions = {
-            if (state.saveFailed) {
-                Text(
-                    text = stringResource(R.string.onboarding_calc_save_failed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                        .testTag("onboarding-calc-save-failed"),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
-                // Manual takes the width its label needs; Save and start takes the rest.
-                OutlinedButton(
-                    onClick = { onAction(OnboardingAction.Manual) },
-                    enabled = !state.isSaving,
-                    // 16 dp above and below the label: 52 dp at the default text size, growing with it.
-                    contentPadding = onboardingButtonPadding,
-                    modifier = Modifier.testTag("onboarding-calc-manual"),
-                ) {
-                    Text(stringResource(R.string.onboarding_calc_manual))
-                }
-                Button(
-                    onClick = { onAction(OnboardingAction.Save) },
-                    enabled = state.canSave,
-                    contentPadding = onboardingButtonPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("onboarding-calc-save"),
-                ) {
-                    Text(stringResource(R.string.onboarding_calc_save))
-                }
-            }
+            if (reopened != null) AppliesFromTodayNote()
+            if (state.saveFailed) SaveFailedText(inGrams)
+            if (reopened == null) OnboardingButtons(state, onAction) else SaveButton(state, onAction)
         },
     ) {
         StepHeader(
-            step = 4,
-            illustration = R.drawable.illustration_blocks,
-            title = stringResource(R.string.onboarding_calc_title),
-            body = stringResource(R.string.onboarding_calc_body),
+            step = 4.takeIf { reopened == null },
+            illustration = R.drawable.illustration_blocks.takeIf { reopened == null },
+            title = stringResource(if (inGrams) R.string.calculator_title_macros else R.string.onboarding_calc_title),
+            body = stringResource(
+                when {
+                    reopened == null -> R.string.onboarding_calc_body
+                    inGrams -> R.string.calculator_body_macros
+                    else -> R.string.calculator_body
+                },
+            ),
             titleTestTag = "onboarding-calc-title",
         )
+        if (reopened?.trendDay != null) {
+            Spacer(Modifier.height(PeakSpacing.lg))
+            FromTrendRow(reopened.trendDay, state.blockSizes, inGrams)
+        }
         state.goalResult?.let { result ->
             Spacer(Modifier.height(PeakSpacing.lg))
             FromGoalRow(state.goal, result.targetKcal, onChange = { onAction(OnboardingAction.ChangeGoal) })
@@ -134,6 +121,137 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
         Spacer(Modifier.height(PeakSpacing.md))
         SuggestionCard(state, onAction)
         Spacer(Modifier.height(PeakSpacing.sm))
+    }
+}
+
+@Composable
+private fun SaveFailedText(inGrams: Boolean) {
+    Text(
+        text = stringResource(
+            if (inGrams) R.string.calculator_save_failed_macros else R.string.onboarding_calc_save_failed,
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag("onboarding-calc-save-failed"),
+    )
+}
+
+@Composable
+private fun OnboardingButtons(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
+        // Manual takes the width its label needs; Save and start takes the rest.
+        OutlinedButton(
+            onClick = { onAction(OnboardingAction.Manual) },
+            enabled = !state.isSaving,
+            // 16 dp above and below the label: 52 dp at the default text size, growing with it.
+            contentPadding = onboardingButtonPadding,
+            modifier = Modifier.testTag("onboarding-calc-manual"),
+        ) {
+            Text(stringResource(R.string.onboarding_calc_manual))
+        }
+        Button(
+            onClick = { onAction(OnboardingAction.Save) },
+            enabled = state.canSave,
+            contentPadding = onboardingButtonPadding,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("onboarding-calc-save"),
+        ) {
+            Text(stringResource(R.string.onboarding_calc_save))
+        }
+    }
+}
+
+/** Save alone, when the calculator is opened again: manual entry is on My regimen's day types. */
+@Composable
+private fun SaveButton(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    Button(
+        onClick = { onAction(OnboardingAction.Save) },
+        enabled = state.canSave,
+        contentPadding = onboardingButtonPadding,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("onboarding-calc-save"),
+    ) {
+        Text(stringResource(R.string.calculator_save))
+    }
+}
+
+@Composable
+private fun AppliesFromTodayNote() {
+    Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
+        )
+        Text(
+            text = stringResource(R.string.calculator_applies_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("calculator-note"),
+        )
+    }
+}
+
+/** "From your weight trend": the change the calculator opened with (TOM-125). */
+@Composable
+private fun FromTrendRow(trendDay: BuiltInDayType, sizes: BlockSizes, inGrams: Boolean) {
+    // The advice only ever adds on training days and takes on rest days (TOM-102).
+    val value = when (trendDay) {
+        BuiltInDayType.Training -> if (inGrams) {
+            stringResource(R.string.calculator_trend_training_more_macros, sizes.carbGrams)
+        } else {
+            stringResource(R.string.calculator_trend_training_more)
+        }
+        BuiltInDayType.Rest -> if (inGrams) {
+            stringResource(R.string.calculator_trend_rest_less_macros, sizes.carbGrams)
+        } else {
+            stringResource(R.string.calculator_trend_rest_less)
+        }
+    }
+    SourceRow(
+        label = stringResource(R.string.calculator_from_trend),
+        value = value,
+        valueTestTag = "calculator-from-trend-value",
+    )
+}
+
+/** Where the calculator's numbers come from: a small label over the source, and an optional action. */
+@Composable
+private fun SourceRow(label: String, value: String, valueTestTag: String, action: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = PeakSpacing.lg)
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(
+                start = PeakSpacing.lg,
+                end = if (action != null) PeakSpacing.xs else PeakSpacing.lg,
+                top = PeakSpacing.sm,
+                bottom = PeakSpacing.sm,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag(valueTestTag),
+            )
+        }
+        action?.invoke()
     }
 }
 
@@ -249,29 +367,11 @@ private fun FromGoalRow(goal: GoalInputs, kcal: Int, onChange: () -> Unit) {
             kcalText,
         )
     }
-    Row(
-        modifier = Modifier
-            .padding(horizontal = PeakSpacing.lg)
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(start = PeakSpacing.lg, end = PeakSpacing.xs, top = PeakSpacing.sm, bottom = PeakSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    SourceRow(
+        label = stringResource(R.string.onboarding_calc_from_goal),
+        value = value,
+        valueTestTag = "onboarding-calc-from-goal-value",
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
-            Text(
-                text = stringResource(R.string.onboarding_calc_from_goal),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("onboarding-calc-from-goal-value"),
-            )
-        }
         TextButton(onClick = onChange, modifier = Modifier.testTag("onboarding-calc-change")) {
             Text(stringResource(R.string.onboarding_calc_change))
         }
@@ -322,15 +422,20 @@ private fun ValidSuggestion(
     onAction: (OnboardingAction) -> Unit,
 ) {
     val colors = PeakTheme.extendedColors
+    val inGrams = state.reopened?.inGrams == true
+    val isCurrent = state.currentInputs.isCurrent
     Text(
         text = stringResource(
             when (state.selectedDay) {
-                BuiltInDayType.Training -> R.string.onboarding_calc_suggestion_training
-                BuiltInDayType.Rest -> R.string.onboarding_calc_suggestion_rest
+                BuiltInDayType.Training ->
+                    if (isCurrent) R.string.calculator_training_now else R.string.onboarding_calc_suggestion_training
+                BuiltInDayType.Rest ->
+                    if (isCurrent) R.string.calculator_rest_now else R.string.onboarding_calc_suggestion_rest
             }
         ),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.testTag("onboarding-calc-suggestion-title"),
     )
     Row(
         modifier = Modifier.height(IntrinsicSize.Min),
@@ -344,7 +449,7 @@ private fun ValidSuggestion(
     }
     Text(
         text = stringResource(
-            R.string.onboarding_calc_hidden_macros,
+            if (inGrams) R.string.calculator_hidden_macros_macros else R.string.onboarding_calc_hidden_macros,
             (BlockCalculator.HIDDEN_MACRO_SHARE * PERCENT).roundToInt(),
         ),
         style = MaterialTheme.typography.bodyMedium,
@@ -393,25 +498,10 @@ private fun RowScope.MacroTile(
         Macro.Carbs -> "onboarding-calc-carb"
         Macro.Fat -> "onboarding-calc-fat"
     }
-    val labels = when (macro) {
-        Macro.Protein -> listOf(
-            R.string.onboarding_calc_protein_blocks,
-            R.string.onboarding_calc_fewer_protein_blocks,
-            R.string.onboarding_calc_more_protein_blocks,
-        )
-        Macro.Carbs -> listOf(
-            R.string.onboarding_calc_carb_blocks,
-            R.string.onboarding_calc_fewer_carb_blocks,
-            R.string.onboarding_calc_more_carb_blocks,
-        )
-        Macro.Fat -> listOf(
-            R.string.onboarding_calc_fat_blocks,
-            R.string.onboarding_calc_fewer_fat_blocks,
-            R.string.onboarding_calc_more_fat_blocks,
-        )
-    }.map { stringResource(it) }
+    val inGrams = state.reopened?.inGrams == true
+    val labels = if (inGrams) macro.gramLabels() else macro.blockLabels()
     BlockTile(
-        count = count,
+        count = count.takeUnless { inGrams },
         grams = grams,
         label = labels[0],
         color = color,
@@ -429,9 +519,50 @@ private fun RowScope.MacroTile(
     }
 }
 
+/** The tile's label, and what − and + do for TalkBack. */
+@Composable
+private fun Macro.blockLabels(): List<String> = when (this) {
+    Macro.Protein -> listOf(
+        R.string.onboarding_calc_protein_blocks,
+        R.string.onboarding_calc_fewer_protein_blocks,
+        R.string.onboarding_calc_more_protein_blocks,
+    )
+    Macro.Carbs -> listOf(
+        R.string.onboarding_calc_carb_blocks,
+        R.string.onboarding_calc_fewer_carb_blocks,
+        R.string.onboarding_calc_more_carb_blocks,
+    )
+    Macro.Fat -> listOf(
+        R.string.onboarding_calc_fat_blocks,
+        R.string.onboarding_calc_fewer_fat_blocks,
+        R.string.onboarding_calc_more_fat_blocks,
+    )
+}.map { stringResource(it) }
+
+/** The same in Calories and macros, where the tile shows grams. */
+@Composable
+private fun Macro.gramLabels(): List<String> = when (this) {
+    Macro.Protein -> listOf(
+        R.string.nutrition_macro_protein_mass,
+        R.string.calculator_less_protein,
+        R.string.calculator_more_protein,
+    )
+    Macro.Carbs -> listOf(
+        R.string.nutrition_macro_carb_mass,
+        R.string.calculator_less_carbs,
+        R.string.calculator_more_carbs,
+    )
+    Macro.Fat -> listOf(
+        R.string.nutrition_macro_fat_mass,
+        R.string.calculator_less_fat,
+        R.string.calculator_more_fat,
+    )
+}.map { stringResource(it) }
+
+/** [count] blocks over their [grams], or the grams alone when it is null (Calories and macros). */
 @Composable
 private fun BlockTile(
-    count: Int,
+    count: Int?,
     grams: Int,
     label: String,
     color: Color,
@@ -459,23 +590,34 @@ private fun BlockTile(
             modifier = Modifier.padding(horizontal = PeakSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
         ) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = color,
-                modifier = Modifier.testTag("$testTag-blocks"),
-            )
+            if (count != null) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = color,
+                    modifier = Modifier.testTag("$testTag-blocks"),
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.onboarding_calc_grams, grams),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = color,
+                    modifier = Modifier.testTag("$testTag-grams"),
+                )
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = stringResource(R.string.onboarding_calc_grams, grams),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("$testTag-grams"),
-            )
+            if (count != null) {
+                Text(
+                    text = stringResource(R.string.onboarding_calc_grams, grams),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("$testTag-grams"),
+                )
+            }
         }
         if (adjust != null) {
             Spacer(Modifier.weight(1f))
@@ -628,5 +770,72 @@ private fun CalculatorFromOwnNumberPreview() = PeakPreview {
 @Composable
 private fun CalculatorSaveFailedPreview() = PeakPreview {
     OnboardingScreen(state = calculatorState(saveFailed = true), onAction = {})
+}
+
+// Opened again from My regimen or the weight advice (TOM-125).
+private fun reopenedState(
+    day: BuiltInDayType = BuiltInDayType.Training,
+    inputs: DayInputs = DayInputs(kcal = "1700", counts = BlockCounts(7, 5, 2), isCurrent = true),
+    reopened: ReopenedCalculator = ReopenedCalculator(),
+    saveFailed: Boolean = false,
+) = calculatorState(day, inputs, saveFailed).copy(reopened = reopened)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CalculatorReopenedPreview() = PeakPreview {
+    OnboardingScreen(state = reopenedState(), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun CalculatorReopenedChangedPreview() = PeakPreview {
+    OnboardingScreen(state = reopenedState(inputs = DayInputs(kcal = "2020")), onAction = {})
+}
+
+private val previewTrend = BuiltInDayType.Rest
+private val previewTrendInputs = DayInputs(kcal = "2000", counts = BlockCounts(6, 5, 6))
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CalculatorFromTrendPreview() = PeakPreview {
+    OnboardingScreen(
+        state = reopenedState(BuiltInDayType.Rest, previewTrendInputs, ReopenedCalculator(trendDay = previewTrend)),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CalculatorReopenedMacrosPreview() = PeakPreview {
+    OnboardingScreen(
+        state = reopenedState(
+            BuiltInDayType.Rest,
+            previewTrendInputs,
+            ReopenedCalculator(NutritionTracking.Macros, previewTrend),
+        ),
+        onAction = {},
+    )
+}
+
+@Preview(locale = "hr", fontScale = 1.3f)
+@Composable
+private fun CalculatorReopenedCroatianPreview() = PeakPreview {
+    OnboardingScreen(
+        state = reopenedState(
+            BuiltInDayType.Rest,
+            previewTrendInputs,
+            ReopenedCalculator(NutritionTracking.Macros, previewTrend),
+        ),
+        onAction = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun CalculatorReopenedSaveFailedPreview() = PeakPreview {
+    OnboardingScreen(state = reopenedState(saveFailed = true), onAction = {})
 }
 //endregion

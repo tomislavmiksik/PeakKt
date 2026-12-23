@@ -1,5 +1,7 @@
 package dev.tomislavmiksik.peak.core.domain.model
 
+import java.time.LocalDate
+
 /** Grams of each macro in one block. */
 data class BlockSizes(
     val proteinGrams: Int,
@@ -43,3 +45,6 @@ data class DayTargets(
 ) {
     val isBuiltIn: Boolean get() = BuiltInDayType.entries.any { it.id == dayTypeId }
 }
+
+/** What Undo puts back after new targets (TOM-125): the day types and when they last changed before. */
+data class TargetsUndo(val targets: List<DayTargets>, val changedOn: LocalDate?)

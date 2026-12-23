@@ -177,4 +177,82 @@ class RegimenRepositoryImplTest {
         assertEquals(BlockSizes.DEFAULT, repository.blockSizes.first())
         assertEquals(LocalTime.of(18, 0), repository.lastMealTime.first())
     }
+
+    //region The calculator opened again (TOM-125)
+    private val newTraining = DayTargets(DayType.TRAINING, 5, 6, 6, CalculatorInputs(2020, 125, 40))
+    private val newRest = DayTargets(DayType.REST, 5, 5, 5, CalculatorInputs(1800, 125, 40))
+
+    @Test
+    fun `new targets apply from today, and past days and own day types keep theirs`() = runTest {
+        db.onboarded()
+        repository.saveDayType(DayTargets("refeed-1", 4, 8, 2, inputs = null, name = "Refeed"))
+        val refeed = repository.dayTargets.first().last()
+        db.targets.value = mapOf(yesterday to trainingTarget.copy(date = yesterday), today to trainingTarget)
+
+        repository.saveTargets(listOf(newTraining, newRest))
+
+        assertEquals(trainingTarget.copy(date = yesterday), db.targets.value[yesterday])
+        assertEquals(
+            trainingTarget.copy(proteinBlocks = 5, carbBlocks = 6, fatBlocks = 6, kcal = 2020),
+            db.targets.value[today],
+        )
+        assertEquals(listOf(newTraining, newRest, refeed), repository.dayTargets.first())
+        assertEquals(listOf(0, 1, 2), db.dayTypes.value.map { it.sortOrder })
+    }
+
+    @Test
+    fun `Undo puts back the targets, today's and the date of the last change`() = runTest {
+        db.onboarded()
+        val before = repository.dayTargets.first()
+        db.targets.value = mapOf(today to trainingTarget.copy(proteinBlocks = 4, carbBlocks = 5, fatBlocks = 5))
+
+        val undo = repository.saveTargets(listOf(newTraining))
+        assertEquals(today, repository.targetsChangedOn.first())
+        repository.undoTargets(requireNotNull(undo))
+
+        assertEquals(before, repository.dayTargets.first())
+        assertEquals(4, db.targets.value[today]?.proteinBlocks)
+        assertNull(repository.targetsChangedOn.first())
+    }
+
+    @Test
+    fun `the first targets offer no Undo and aren't a change`() = runTest {
+        assertNull(repository.saveTargets(listOf(newTraining, newRest)))
+
+        assertEquals(listOf(newTraining, newRest), repository.dayTargets.first())
+        assertNull(repository.targetsChangedOn.first())
+    }
+
+    @Test
+    fun `every change to Training or Rest is dated, the same blocks and other day types aren't`() = runTest {
+        repository.save(BlockSizes.DEFAULT, listOf(newTraining, newRest))
+        assertNull(repository.targetsChangedOn.first())
+
+        repository.saveDayType(newRest)
+        repository.saveDayType(DayTargets("refeed-1", 4, 8, 2, inputs = null, name = "Refeed"))
+        repository.saveDayType(DayTargets("refeed-1", 4, 9, 2, inputs = null, name = "Refeed"))
+        repository.saveBlockSizes(BlockSizes.DEFAULT)
+        assertNull(repository.targetsChangedOn.first())
+
+        repository.saveDayType(newRest.copy(carbBlocks = 4, inputs = null))
+        assertEquals(today, repository.targetsChangedOn.first())
+
+        // Later writes that change nothing keep the date.
+        clock.now = Instant.parse("2026-12-12T12:00:00Z")
+        repository.setLastMealTime(LocalTime.of(18, 0))
+        repository.saveDayType(newRest.copy(carbBlocks = 4, inputs = null))
+        assertEquals(today, repository.targetsChangedOn.first())
+
+        repository.saveBlockSizes(BlockSizes(20, 30, 10))
+        assertEquals(LocalDate.of(2026, 12, 12), repository.targetsChangedOn.first())
+    }
+
+    @Test
+    fun `block sizes changed before there are any blocks aren't a change`() = runTest {
+        repository.saveBlockSizes(BlockSizes(20, 30, 10))
+        repository.saveBlockSizes(BlockSizes(22, 30, 10))
+
+        assertNull(repository.targetsChangedOn.first())
+    }
+    //endregion
 }

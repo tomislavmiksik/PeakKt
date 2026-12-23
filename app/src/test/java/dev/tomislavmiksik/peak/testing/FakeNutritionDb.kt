@@ -148,6 +148,7 @@ class FakeNutritionDb {
 
     val regimenDao = object : RegimenDao {
         override fun observeRegimen(): Flow<Regimen?> = regimen
+        override suspend fun getRegimen(): Regimen? = regimen.value
         override fun observeDayTypes(): Flow<List<DayType>> = dayTypes
         override suspend fun upsertRegimen(regimen: Regimen) {
             this@FakeNutritionDb.regimen.value = regimen
