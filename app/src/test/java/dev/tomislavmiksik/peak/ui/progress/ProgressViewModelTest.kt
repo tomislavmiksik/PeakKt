@@ -106,6 +106,8 @@ class ProgressViewModelTest {
         )
         val requests = ProgressRangeRequests()
         val viewModel = ProgressViewModel(measurements, healthConnect, user, regimen, preferences, clock, requests)
+        val events = mutableListOf<ProgressEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
 
         requests.request(ChartRange.ALL)
@@ -114,6 +116,7 @@ class ProgressViewModelTest {
         assertEquals(ChartRange.ALL, viewModel.stateFlow.value.range)
         assertEquals(2, viewModel.stateFlow.value.chart!!.points.size)
         assertNull(requests.range.value)
+        assertEquals("leaves the Photos tab", listOf(ProgressEvent.ShowMeasurements), events)
     }
 
     @Test

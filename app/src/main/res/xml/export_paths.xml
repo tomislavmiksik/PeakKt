@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The CSV export files (TOM-151), written to cacheDir/export/ and shared through FileProvider. -->
+<!-- What Peak shares through FileProvider: the CSV export files in cacheDir/export/ (TOM-151), and
+     the file the camera app writes a progress photo to, in cacheDir/photo-capture/ (TOM-113). -->
 <paths>
     <cache-path name="export" path="export/" />
+    <cache-path name="photo-capture" path="photo-capture/" />
 </paths>

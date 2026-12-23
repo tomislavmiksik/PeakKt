@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Each angle has its own photos (progress-photos, change 0044)
+# Given: one Front photo
+- runFlow: ../_peak/start-on-photos.yaml
+- tapOn: { id: empty-state-secondary }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+    timeout: 15000
+- evalScript: ${output.frontDay = output.pickedDay}
+- assertVisible: { id: photos-angle-front, checked: true }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Front photo, .*" }
+
+# When: Side -> its own, empty, list
+- tapOn: { id: photos-angle-side }
+- extendedWaitUntil:
+    visible: { id: photos-angle-empty, text: "No photos from this angle yet." }
+    timeout: 5000
+- assertVisible: { id: photos-angle-side, checked: true }
+- assertNotVisible: { id: "photos-tile-[0-9]+" }
+
+# And when: a photo there -> a Side photo
+- runFlow: { file: ../_peak/add-photo.yaml, env: { TIME: "9:15" } }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Side photo, .*" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.frontDay}" }
+- takeScreenshot: photos-angles-side
+
+# And: Front has only the first one
+- tapOn: { id: photos-angle-front }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.frontDay}" }
+    timeout: 5000
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }

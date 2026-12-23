@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,6 +53,7 @@ import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
@@ -57,12 +62,20 @@ import dev.tomislavmiksik.peak.ui.progress.components.MeasurementsCard
 import dev.tomislavmiksik.peak.ui.progress.components.NewMeasurementSheet
 import dev.tomislavmiksik.peak.ui.progress.components.WeightAdviceBanner
 import dev.tomislavmiksik.peak.ui.progress.components.WeightProgressCard
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotoSheets
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotosContent
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotosEffects
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotosTab
+import dev.tomislavmiksik.peak.ui.progress.photos.ProgressPhotosAction
+import dev.tomislavmiksik.peak.ui.progress.photos.ProgressPhotosState
+import dev.tomislavmiksik.peak.ui.progress.photos.ProgressPhotosViewModel
+import dev.tomislavmiksik.peak.ui.progress.photos.previewPhoto
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 
-/** The Progress tab: weight, body fat and body measurements (TOM-104, TOM-113). */
+/** The Progress tab: weight, body fat and body measurements, and progress photos (TOM-104, TOM-113). */
 @Composable
 fun ProgressScreen(
     modifier: Modifier = Modifier,
@@ -70,8 +83,11 @@ fun ProgressScreen(
     onScrolledToTop: () -> Unit = {},
     onAdjustBlocks: (BlockChange) -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
+    photosViewModel: ProgressPhotosViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val photosState by photosViewModel.stateFlow.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableStateOf(ProgressTab.Measurements) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -81,10 +97,20 @@ fun ProgressScreen(
         onPauseOrDispose { }
     }
 
+    // Opened from Home's weight card: the weight card, not the photos left open last time.
+    LaunchedEffect(scrollToTop) {
+        if (scrollToTop) tab = ProgressTab.Measurements
+    }
+
     EventsEffect(viewModel) { event ->
+        if (event == ProgressEvent.ShowMeasurements) {
+            tab = ProgressTab.Measurements
+            return@EventsEffect
+        }
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
+                ProgressEvent.ShowMeasurements -> Unit
                 is ProgressEvent.ShowSaved -> {
                     // Health Connect refused the write: a note, not an error; the entry is saved.
                     val refused = event.result.healthConnect == HealthConnectWrite.Refused
@@ -126,6 +152,7 @@ fun ProgressScreen(
         }
     }
 
+    PhotosEffects(photosViewModel, snackbarHostState)
     CalculatorSavedSnackbar(snackbarHostState)
 
     ProgressContent(
@@ -136,8 +163,15 @@ fun ProgressScreen(
         snackbarHostState = snackbarHostState,
         scrollToTop = scrollToTop,
         onScrolledToTop = onScrolledToTop,
+        tab = tab,
+        onSelectTab = { tab = it },
+        photos = photosState,
+        onPhotosAction = photosViewModel::trySendAction,
     )
 }
+
+/** The two halves of Progress. */
+enum class ProgressTab { Measurements, Photos }
 
 @Composable
 private fun ProgressContent(
@@ -148,8 +182,13 @@ private fun ProgressContent(
     scrollToTop: Boolean = false,
     onScrolledToTop: () -> Unit = {},
     onAdjustBlocks: (BlockChange) -> Unit = {},
+    tab: ProgressTab = ProgressTab.Measurements,
+    onSelectTab: (ProgressTab) -> Unit = {},
+    photos: ProgressPhotosState = ProgressPhotosState(state.today),
+    onPhotosAction: (ProgressPhotosAction) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     // Opened from Home's weight card: show the weight card's headline, not the restored position.
     LaunchedEffect(scrollToTop) {
         if (scrollToTop) {
@@ -157,13 +196,8 @@ private fun ProgressContent(
             onScrolledToTop()
         }
     }
-    val fabExpanded by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-        }
-    }
-    val newMeasurement = stringResource(R.string.progress_new_measurement)
-    val loaded = !state.isLoading && !state.isError && !state.isFirstDay
+    val showsPhotos = tab == ProgressTab.Photos
+    val loaded = !showsPhotos && !state.isLoading && !state.isError && !state.isFirstDay
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
@@ -172,19 +206,43 @@ private fun ProgressContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { PeakSnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            if (loaded) {
-                ExtendedFloatingActionButton(
+            when {
+                loaded -> ProgressFab(
+                    label = stringResource(R.string.progress_new_measurement),
+                    icon = Icons.Default.Add,
+                    atTop = {
+                        listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                    },
+                    tag = "progress-new-measurement",
                     onClick = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
-                    expanded = fabExpanded,
-                    icon = { Icon(Icons.Default.Add, contentDescription = newMeasurement.takeUnless { fabExpanded }) },
-                    text = { Text(newMeasurement) },
-                    modifier = Modifier.testTag("progress-new-measurement"),
+                )
+
+                showsPhotos && photos.hasGrid -> ProgressFab(
+                    label = stringResource(R.string.photos_add),
+                    icon = Icons.Outlined.PhotoCamera,
+                    atTop = {
+                        gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+                    },
+                    tag = "photos-add",
+                    onClick = { onPhotosAction(ProgressPhotosAction.AddClick) },
                 )
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             ScreenHeader(title = stringResource(R.string.progress_title))
+            PeakTabs(
+                first = stringResource(R.string.progress_measurements_title),
+                second = stringResource(R.string.photos_tab),
+                selectedIndex = tab.ordinal,
+                onSelect = { onSelectTab(ProgressTab.entries[it]) },
+                testTagPrefix = "progress-tab",
+                modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
+            )
+            if (showsPhotos) {
+                PhotosTab(photos, onPhotosAction, Modifier.fillMaxSize(), gridState)
+                return@Column
+            }
             if (loaded) {
                 DateSwitcher(
                     date = state.date,
@@ -195,37 +253,10 @@ private fun ProgressContent(
                     modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
                 )
             }
-            PeakPullRefresh(
-                isRefreshing = state.isRefreshing,
-                onRefresh = { onAction(ProgressAction.Refresh) },
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                when {
-                    state.isLoading -> Unit
-                    state.isError -> EmptyState(
-                        title = stringResource(R.string.progress_error_title),
-                        body = stringResource(R.string.progress_error_body),
-                        primaryAction = EmptyStateAction(stringResource(R.string.common_retry)) {
-                            onAction(ProgressAction.Retry)
-                        },
-                    )
-
-                    state.isFirstDay -> EmptyState(
-                        title = stringResource(R.string.progress_first_title),
-                        body = stringResource(R.string.progress_first_body),
-                        primaryAction = EmptyStateAction(stringResource(R.string.progress_log_first)) {
-                            onAction(ProgressAction.OpenSheet(MeasurementField.Weight))
-                        },
-                        secondaryAction = EmptyStateAction(stringResource(R.string.progress_add_measurements)) {
-                            onAction(ProgressAction.OpenSheet(MeasurementField.Waist))
-                        },
-                    )
-
-                    else -> ProgressList(state, onAction, onAdjustBlocks, listState)
-                }
-            }
+            MeasurementsTab(state, onAction, onAdjustBlocks, listState)
         }
     }
+    PhotoSheets(photos, onPhotosAction)
     state.draft?.let { NewMeasurementSheet(it, healthConnect = state.isConnected, onAction = onAction) }
     if (calendarOpen && loaded) {
         MonthCalendarDialog(
@@ -245,12 +276,70 @@ private fun ProgressContent(
     }
 }
 
+/** The Measurements tab under the date: the cards, or loading, an error or the first day. */
+@Composable
+private fun MeasurementsTab(
+    state: ProgressState,
+    onAction: (ProgressAction) -> Unit,
+    onAdjustBlocks: (BlockChange) -> Unit,
+    listState: LazyListState,
+) {
+    PeakPullRefresh(
+        isRefreshing = state.isRefreshing,
+        onRefresh = { onAction(ProgressAction.Refresh) },
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        when {
+            state.isLoading -> Unit
+            state.isError -> EmptyState(
+                title = stringResource(R.string.progress_error_title),
+                body = stringResource(R.string.progress_error_body),
+                primaryAction = EmptyStateAction(stringResource(R.string.common_retry)) {
+                    onAction(ProgressAction.Retry)
+                },
+            )
+
+            state.isFirstDay -> EmptyState(
+                title = stringResource(R.string.progress_first_title),
+                body = stringResource(R.string.progress_first_body),
+                primaryAction = EmptyStateAction(stringResource(R.string.progress_log_first)) {
+                    onAction(ProgressAction.OpenSheet(MeasurementField.Weight))
+                },
+                secondaryAction = EmptyStateAction(stringResource(R.string.progress_add_measurements)) {
+                    onAction(ProgressAction.OpenSheet(MeasurementField.Waist))
+                },
+            )
+
+            else -> ProgressList(state, onAction, onAdjustBlocks, listState)
+        }
+    }
+}
+
+/** Progress's floating button; shrinks to its icon once the list scrolls. */
+@Composable
+private fun ProgressFab(
+    label: String,
+    icon: ImageVector,
+    atTop: () -> Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val expanded by remember { derivedStateOf(atTop) }
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        expanded = expanded,
+        icon = { Icon(icon, contentDescription = label.takeUnless { expanded }) },
+        text = { Text(label) },
+        modifier = Modifier.testTag(tag),
+    )
+}
+
 @Composable
 private fun ProgressList(
     state: ProgressState,
     onAction: (ProgressAction) -> Unit,
     onAdjustBlocks: (BlockChange) -> Unit,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
 ) {
     val data = state.data ?: return
     val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
@@ -365,6 +454,21 @@ private fun ProgressEarlierDayPreview() = PeakPreview { ProgressContent(previewE
 @Composable
 private fun ProgressRefreshingPreview() = PeakPreview {
     ProgressContent(previewLoaded.copy(isRefreshing = true), onAction = {})
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ProgressPhotosPreview() = PeakPreview {
+    ProgressContent(
+        previewLoaded,
+        onAction = {},
+        tab = ProgressTab.Photos,
+        photos = ProgressPhotosState(
+            today = previewToday,
+            content = PhotosContent.Loaded(listOf(previewPhoto(2, 13), previewPhoto(1, 34))),
+        ),
+    )
 }
 
 @PreviewLightDark

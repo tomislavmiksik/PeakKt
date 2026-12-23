@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Changing a photo's date and deleting it (progress-photos, change 0044)
+# Given: a Front photo from 56 days ago
+- runFlow: ../_peak/start-on-photos.yaml
+- tapOn: { id: empty-state-secondary }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+    timeout: 15000
+
+# When: opened, its date tapped and Today picked
+- tapOn: { id: "photos-tile-[0-9]+" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-date-value, text: "${output.pickedDay}, .*" }
+    timeout: 5000
+- assertVisible: { id: photo-sheet-picture, text: "Front photo, .*" }
+- takeScreenshot: photos-date-delete-sheet
+- tapOn: { id: photo-sheet-date }
+- extendedWaitUntil:
+    visible: { id: calendar-today }
+    timeout: 5000
+- tapOn: { id: calendar-today }
+- evalScript: ${output.todayLabel = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date().getMonth()] + ' ' + new Date().getDate()}
+- extendedWaitUntil:
+    visible: { id: photo-sheet-date-value, text: "${output.todayLabel}, .*" }
+    timeout: 5000
+# Then: the grid has it on today
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.todayLabel}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+
+# And when: Delete photo, first kept with Cancel, then confirmed -> no photos
+- tapOn: { id: "photos-tile-[0-9]+" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-delete }
+    timeout: 5000
+- tapOn: { id: photo-sheet-delete }
+- extendedWaitUntil:
+    visible: { id: photo-delete-title, text: "Delete this photo\\?" }
+    timeout: 5000
+- takeScreenshot: photos-date-delete-dialog
+- tapOn: { id: photo-delete-cancel }
+- assertVisible: { id: photo-sheet-picture }
+- tapOn: { id: photo-sheet-delete }
+- tapOn: { id: photo-delete-confirm }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000

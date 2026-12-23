@@ -14,7 +14,8 @@ import java.time.LocalDate
 @Dao
 interface ProgressPhotoDao {
 
-    @Query("SELECT * FROM progress_photo ORDER BY date DESC")
+    /** Newest day first; on the same day, the one added last first. */
+    @Query("SELECT * FROM progress_photo ORDER BY date DESC, id DESC")
     fun getAll(): Flow<List<ProgressPhoto>>
 
     @Query("SELECT * FROM progress_photo ORDER BY date DESC")

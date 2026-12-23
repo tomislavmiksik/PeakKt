@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Taking a photo with the camera, and changing one's mind (progress-photos, change 0044)
+# The camera is the emulator's own app (com.android.camera2) with its drawn scene. Peak asks for no
+# permission: start-on-progress-offline.yaml denies them all.
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Take first photo, and leaving the camera without one
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/shutter_button" }
+    timeout: 20000
+- back
+# Then: still no photos, and no message
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 10000
+- assertNotVisible: { id: snackbar-message }
+
+# And when: taking one and accepting it
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/shutter_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/shutter_button" }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/done_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/done_button" }
+# Then: it is in the grid with today's date
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 20000
+- evalScript: ${output.todayLabel = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date().getMonth()] + ' ' + new Date().getDate()}
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.todayLabel}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-unavailable" }
+- takeScreenshot: photos-camera-added

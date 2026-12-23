@@ -4,7 +4,9 @@
    Everything the person made is backed up: peak_database (logs, the foods they logged,
    measurements, the regimen) and the preferences. The food catalogue isn't: it is refilled
    from the bundled or downloaded list at the next start, and it would take a large share of
-   Auto Backup's 25 MB (TOM-116).
+   Auto Backup's 25 MB (TOM-116). Nor are the progress photos: a few dozen would pass the 25 MB,
+   which stops the backup of everything, and private photos don't leave the phone by themselves
+   (TOM-113).
 -->
 <full-backup-content>
     <exclude domain="database" path="peak_food_catalog" />
@@ -12,4 +14,5 @@
     <exclude domain="database" path="peak_food_catalog-shm" />
     <exclude domain="database" path="peak_food_catalog-journal" />
     <exclude domain="file" path="food-catalog/" />
+    <exclude domain="file" path="progress-photos/" />
 </full-backup-content>
