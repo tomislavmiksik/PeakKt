@@ -13,6 +13,10 @@ numbers by hand.
 
 ### Added
 
+- My regimen can calculate blocks from calories: change the calories and Peak suggests new blocks
+  for Training and Rest, or change any block yourself. They apply from today, with Undo (TOM-125)
+- The weight advice on Progress has Adjust, which opens the same calculator with the suggested
+  block already added or removed (TOM-125)
 - Progress says whether you're losing weight at a good pace when your goal is to lose weight: on
   track, losing fast, or little or no loss for 2 weeks, with what to change in your blocks (or in
   grams and kcal). It needs 4 weigh-ins a week, and Peak never changes your blocks itself (TOM-102)
@@ -69,6 +73,8 @@ numbers by hand.
 
 ### Changed
 
+- After you change Training or Rest, Progress waits 14 days before it suggests changing them again,
+  so you don't follow the same advice twice (TOM-125)
 - Home's Active tile and Recent activity leave out short walks your phone or watch detects by
   itself: those count from 20 minutes. Workouts you record or type in always count, and steps and
   distance still include every walk (TOM-130)
