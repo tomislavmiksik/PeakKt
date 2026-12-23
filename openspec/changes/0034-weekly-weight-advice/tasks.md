@@ -13,19 +13,27 @@
 
 ## 3. Flows
 
-- [ ] 3.1 `push-fixtures.sh`: made-up weigh-ins for the advice; helpers for the goal and the import
-- [ ] 3.2 The nine `progress/advice-*.yaml` flows
+- [x] 3.1 `push-fixtures.sh`: made-up weigh-ins for the advice; helpers for the goal and the import
+- [x] 3.2 The nine `progress/advice-*.yaml` flows
 
 ## 4. Changelog, checks and verification
 
-- [ ] 4.1 CHANGELOG.md line under Unreleased (Added), ending with TOM-102
-- [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` on JDK 21
-- [ ] 4.3 Flows on emulator-5558; report under `.agents/runs/0034-weekly-weight-advice/`
+- [x] 4.1 CHANGELOG.md line under Unreleased (Added), ending with TOM-102
+- [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` on JDK 21
+- [x] 4.3 Flows on emulator-5558; report under `.agents/runs/0034-weekly-weight-advice/`
 
 ## Notes
 
 - 2026-12-23: Spec written by the TOM-102 lane; decisions taken under Tomislav's standing
   instruction (see proposal.md).
+- 2026-12-23: Verification on emulator-5558 (prodRelease): `./gradlew testDevDebugUnitTest detekt
+  lintDevDebug assembleProdRelease` passed. `progress/` (with the nine new flows), `import-export/` and
+  `profile/`: 48 of 48 passed. Then only the On track banner's tint changed (`positiveSoft`), and
+  the nine advice flows passed again on that build. Report:
+  `.agents/runs/0034-weekly-weight-advice/report.md` (not committed).
+- 2026-12-23: Seen on the way: the weight card's Per week tile spreads the change over the chosen
+  range, so it can read −0.3 kg while the banner says 0.5–1% a week from the last two weeks. Not
+  changed here.
 - 2026-12-23: New strings for Tomislav's review (English and Croatian; the titles are bold):
 
 | Key | English | Croatian |
