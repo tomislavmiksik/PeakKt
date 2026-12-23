@@ -150,6 +150,13 @@ class FakeMeasurementRepository : MeasurementRepository {
         return MeasurementSaveResult(MeasurementUndo(date, values.mapValues { null }), saveResult)
     }
 
+    override suspend fun deleteLength(date: LocalDate, type: MeasurementType): MeasurementUndo {
+        if (failSave) throw android.database.sqlite.SQLiteException("disk full")
+        val old = stored.value.firstOrNull { it.date == date && it.type == type }
+        stored.value = stored.value.filter { it != old }
+        return MeasurementUndo(date, mapOf(type to old))
+    }
+
     override suspend fun undo(undo: MeasurementUndo) {
         undone += undo
     }

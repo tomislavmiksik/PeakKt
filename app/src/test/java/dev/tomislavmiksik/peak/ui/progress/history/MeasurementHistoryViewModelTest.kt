@@ -1,0 +1,142 @@
+package dev.tomislavmiksik.peak.ui.progress.history
+
+import androidx.lifecycle.SavedStateHandle
+import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeUserRepository
+import dev.tomislavmiksik.peak.testing.MutableClock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MeasurementHistoryViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val measurements = FakeMeasurementRepository()
+    private val clock = MutableClock(Instant.parse("2026-12-19T08:00:00Z"))
+    private val today = LocalDate.of(2026, 12, 19)
+    private val events = mutableListOf<MeasurementHistoryEvent>()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        measurements.weights = listOf(
+            entry(0, MeasurementType.CHEST, 108f),
+            entry(100, MeasurementType.CHEST, 110f),
+            entry(200, MeasurementType.CHEST, 112f),
+            entry(0, MeasurementType.ARMS, 38f),
+        )
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun entry(daysAgo: Long, type: MeasurementType, value: Float) = Measurement(
+        date = today.minusDays(daysAgo),
+        timestamp = clock.now.minusSeconds(daysAgo * 86_400),
+        type = type,
+        value = value,
+    )
+
+    private fun TestScope.createViewModel(): MeasurementHistoryViewModel {
+        val viewModel = MeasurementHistoryViewModel(SavedStateHandle(), measurements, FakeUserRepository(), clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun TestScope.send(viewModel: MeasurementHistoryViewModel, vararg actions: MeasurementHistoryAction) {
+        actions.forEach(viewModel::trySendAction)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `it opens on the first body part with entries`() = runTest(dispatcher) {
+        val state = createViewModel().stateFlow.value
+        assertEquals(MeasurementType.CHEST, state.type)
+        assertEquals(108.0, state.latestCm!!, 0.001)
+        assertEquals(-4.0, state.changeCm!!, 0.001)
+        assertEquals(today.minusDays(200), state.firstDate)
+    }
+
+    @Test
+    fun `a range leaves out older entries but keeps the latest value`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        send(viewModel, MeasurementHistoryAction.SelectRange(HistoryRange.Half))
+        assertEquals(2, viewModel.stateFlow.value.entries.size)
+        assertEquals(-2.0, viewModel.stateFlow.value.changeCm!!, 0.001)
+        send(viewModel, MeasurementHistoryAction.SelectRange(HistoryRange.Quarter))
+        assertNull(viewModel.stateFlow.value.changeCm)
+        assertEquals(108.0, viewModel.stateFlow.value.latestCm!!, 0.001)
+    }
+
+    @Test
+    fun `changing an entry saves only that body part on that day`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        send(viewModel, MeasurementHistoryAction.Edit(today.minusDays(100)))
+        assertEquals("110.0", viewModel.stateFlow.value.entry!!.let { it.draft.text(it.field) }.replace(',', '.'))
+        send(viewModel, MeasurementHistoryAction.EditText("109,5"), MeasurementHistoryAction.EditSave)
+
+        assertEquals(mapOf(MeasurementType.CHEST to 109.5), measurements.saved.single())
+        assertEquals(today.minusDays(100), measurements.savedOn.single())
+        assertNull(viewModel.stateFlow.value.entry)
+        assertTrue(events.single() is MeasurementHistoryEvent.ShowSaved)
+    }
+
+    @Test
+    fun `a value out of range, or none, isn't saved`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        send(viewModel, MeasurementHistoryAction.Edit(today))
+        listOf("5", "", "abc").forEach { text ->
+            send(viewModel, MeasurementHistoryAction.EditText(text), MeasurementHistoryAction.EditSave)
+            assertFalse(viewModel.stateFlow.value.entry!!.draft.canSave)
+        }
+        assertTrue(measurements.saved.isEmpty())
+    }
+
+    @Test
+    fun `deleting offers Undo with the deleted entry`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        send(viewModel, MeasurementHistoryAction.Edit(today), MeasurementHistoryAction.EditDelete)
+        assertEquals(110.0, viewModel.stateFlow.value.latestCm!!, 0.001)
+
+        val undo = (events.single() as MeasurementHistoryEvent.ShowDeleted).undo
+        assertEquals(108f, undo.previous.getValue(MeasurementType.CHEST)!!.value)
+        send(viewModel, MeasurementHistoryAction.Undo(undo))
+        assertEquals(listOf(undo), measurements.undone)
+    }
+
+    @Test
+    fun `a failed save keeps the dialog with what was typed`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        measurements.failSave = true
+        send(
+            viewModel,
+            MeasurementHistoryAction.Edit(today),
+            MeasurementHistoryAction.EditText("107"),
+            MeasurementHistoryAction.EditSave,
+        )
+        val entry = viewModel.stateFlow.value.entry!!
+        assertEquals("107", entry.draft.text(entry.field))
+        assertFalse(entry.draft.isSaving)
+        assertEquals(MeasurementHistoryEvent.ShowFailed, events.single())
+    }
+}

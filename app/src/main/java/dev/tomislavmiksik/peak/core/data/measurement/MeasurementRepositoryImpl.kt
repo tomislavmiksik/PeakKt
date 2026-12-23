@@ -7,6 +7,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.MeasurementDao
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.di.IoDispatcher
+import dev.tomislavmiksik.peak.core.domain.model.BODY_LENGTH_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
 import dev.tomislavmiksik.peak.core.domain.model.HEALTH_CONNECT_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
@@ -100,12 +101,23 @@ class MeasurementRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun deleteLength(date: LocalDate, type: MeasurementType): MeasurementUndo =
+        withContext(ioDispatcher) {
+            require(type in BODY_LENGTH_TYPES) { "$type may be in Health Connect too" }
+            mutex.withLock {
+                val old = measurementDao.getOwn(date, type)
+                old?.let { measurementDao.delete(it) }
+                MeasurementUndo(date, mapOf(type to old))
+            }
+        }
+
     override suspend fun undo(undo: MeasurementUndo) = withContext(ioDispatcher) {
         mutex.withLock {
             val removed = mutableListOf<MeasurementType>()
             undo.previous.forEach { (type, old) ->
                 val current = measurementDao.getOwn(undo.date, type)
                 when {
+                    old != null && current == null -> measurementDao.insert(old.copy(healthConnectId = null))
                     old != null -> measurementDao.update(old.copy(healthConnectId = null))
                     current != null -> {
                         measurementDao.delete(current)

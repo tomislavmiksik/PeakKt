@@ -33,6 +33,13 @@ interface MeasurementRepository {
      */
     suspend fun saveOn(date: LocalDate, values: MeasurementValues): MeasurementSaveResult
 
+    /**
+     * Deletes Peak's entry of the body length [type] on [date] and returns what [undo] needs to put
+     * it back. Body lengths are only in Peak, so nothing changes in Health Connect. Throws when Room
+     * fails.
+     */
+    suspend fun deleteLength(date: LocalDate, type: MeasurementType): MeasurementUndo
+
     /** Puts back what [undo] recorded, in Peak and in Health Connect. */
     suspend fun undo(undo: MeasurementUndo)
 
