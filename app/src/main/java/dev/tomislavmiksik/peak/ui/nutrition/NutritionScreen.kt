@@ -82,6 +82,7 @@ import dev.tomislavmiksik.peak.ui.base.scrollToKeepEndClear
 import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
+import dev.tomislavmiksik.peak.ui.meals.components.mealLoggedText
 import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.DayChip
 import dev.tomislavmiksik.peak.ui.nutrition.components.LastMealChip
@@ -104,6 +105,7 @@ import kotlinx.coroutines.launch
 fun NutritionScreen(
     onAddFood: (LocalDate?) -> Unit,
     onOpenMyRegimen: () -> Unit,
+    onOpenSavedMeals: (LocalDate?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NutritionViewModel = hiltViewModel(),
 ) {
@@ -137,6 +139,20 @@ fun NutritionScreen(
                 }
             }
 
+            is NutritionEvent.ShowMealLogged -> scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(
+                    ToneSnackbarVisuals(
+                        resources.mealLoggedText(event.undo, state.tracking),
+                        SnackbarTone.Neutral,
+                        actionLabel = undoLabel,
+                    ),
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.trySendAction(NutritionAction.UndoLogMeal(event.undo))
+                }
+            }
+
             is NutritionEvent.ShowFoodRemoved -> scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 val result = snackbarHostState.showSnackbar(
@@ -152,6 +168,7 @@ fun NutritionScreen(
             }
 
             is NutritionEvent.OpenAddFood -> onAddFood(event.date)
+            is NutritionEvent.OpenSavedMeals -> onOpenSavedMeals(event.date)
             NutritionEvent.OpenMyRegimen -> onOpenMyRegimen()
             NutritionEvent.ShowWriteFailed -> scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
@@ -412,7 +429,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             )
         }
     }
-    item(key = "quick-log") { QuickLogCard(modifier = horizontal) }
+    item(key = "quick-log") {
+        QuickLogCard(onAllMeals = { onAction(NutritionAction.AllMealsClick) }, modifier = horizontal)
+    }
     item(key = "logged") {
         LoggedTodayCard(
             logged = content.logged,

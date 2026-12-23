@@ -32,6 +32,7 @@ import dev.tomislavmiksik.peak.ui.importexport.HevyImportScreen
 import dev.tomislavmiksik.peak.ui.importexport.ImportExportScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
+import dev.tomislavmiksik.peak.ui.meals.SavedMealsScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
 import dev.tomislavmiksik.peak.ui.regimen.MyRegimenScreen
 import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
@@ -61,8 +62,9 @@ fun MainScreen(
         currentDestination?.hasRoute<NutritionRoute>() == true -> BottomNavDestination.Nutrition
         // A Nutrition setting, so the Nutrition tab.
         currentDestination?.hasRoute<MyRegimenRoute>() == true -> BottomNavDestination.Nutrition
+        currentDestination?.hasRoute<SavedMealsRoute>() == true -> BottomNavDestination.Nutrition
         navBackStackEntry?.takeIf { it.destination.hasRoute<AddFoodRoute>() }
-            ?.toRoute<AddFoodRoute>()?.fromNutrition == true -> BottomNavDestination.Nutrition
+            ?.toRoute<AddFoodRoute>()?.let { it.fromNutrition || it.forMeal } == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
@@ -132,6 +134,14 @@ fun MainScreen(
                         navController.navigate(AddFoodRoute(fromNutrition = true, date = date?.toString()))
                     },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
+                    onOpenSavedMeals = { navController.navigate(SavedMealsRoute(it?.toString())) },
+                )
+            }
+            composable<SavedMealsRoute> {
+                SavedMealsScreen(
+                    onBack = { navController.popBackStack() },
+                    onLogged = { navController.popBackStack<SavedMealsRoute>(inclusive = true) },
+                    onAddFood = { navController.navigate(AddFoodRoute(fromNutrition = false, forMeal = true)) },
                 )
             }
             composable<ProgressRoute> {

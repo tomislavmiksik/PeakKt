@@ -47,10 +47,15 @@ data class HevyImportRoute(val uri: String, val source: String = "HEVY")
 
 /**
  * Add food (TOM-116); [fromNutrition] makes Nutrition show "Added: …" when it returns. [date] is
- * the past day Nutrition shows (ISO, TOM-152), or null to add to today.
+ * the past day Nutrition shows (ISO, TOM-152), or null to add to today. [forMeal] hands the food to the
+ * meal editor instead of logging it (TOM-117).
  */
 @Serializable
-data class AddFoodRoute(val fromNutrition: Boolean, val date: String? = null)
+data class AddFoodRoute(val fromNutrition: Boolean, val date: String? = null, val forMeal: Boolean = false)
+
+/** Saved meals (TOM-117); [date] is the past day Nutrition shows (ISO), or null to log to today. */
+@Serializable
+data class SavedMealsRoute(val date: String? = null)
 
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any

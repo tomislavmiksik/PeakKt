@@ -891,4 +891,37 @@
     <string name="offer_update_macros">Ažuriraj ciljeve</string>
     <string name="offer_keep">Zadrži trenutne blokove</string>
     <string name="offer_keep_macros">Zadrži trenutne ciljeve</string>
+
+    <!-- Saved meals (TOM-117) -->
+    <string name="nutrition_all_meals">Svi obroci</string>
+    <string name="nutrition_snackbar_meal_logged">Upisano: %1$s · %2$s</string>
+    <string name="add_food_add_meal">Dodaj u obrok</string>
+    <string name="meals_title">Spremljeni obroci</string>
+    <string name="meals_block_equals">1 blok =</string>
+    <string name="meals_log_day">Upisuje se za %1$s</string>
+    <string name="meals_filter_all">Svi</string>
+    <string name="meals_no_match">Nema obroka za ovu vrstu dana.</string>
+    <string name="meals_days_both">obje vrste dana</string>
+    <string name="meals_days_training">dan treninga</string>
+    <string name="meals_days_rest">dan odmora</string>
+    <string name="meals_kcal">%1$d kcal</string>
+    <string name="meals_food">%1$s %2$s g</string>
+    <string name="meals_log">Upiši</string>
+    <string name="meals_log_description">Upiši %1$s</string>
+    <string name="meals_log_failed">Obrok nije upisan. Pokušaj ponovno.</string>
+    <string name="meals_new">Novi obrok</string>
+    <string name="meals_edit_action">uredi obrok</string>
+    <string name="meals_error">Tvoji obroci nisu se učitali.</string>
+    <string name="meals_error_body">Spremljeni obroci i dalje su na ovom mobitelu.</string>
+    <string name="meals_empty_title">Još nema spremljenih obroka</string>
+    <string name="meals_empty_body">Spremi obroke koje često jedeš pa ih u Prehrani upisuj jednim dodirom.</string>
+    <string name="meals_create_first">Napravi prvi obrok</string>
+    <string name="meals_editor_edit">Uredi obrok</string>
+    <string name="meals_editor_name">Naziv obroka</string>
+    <string name="meals_editor_slot">Kada (neobavezno)</string>
+    <string name="meals_editor_slot_hint">Doručak, 16:30…</string>
+    <string name="meals_editor_total">Cijeli obrok · %1$d kcal</string>
+    <string name="meals_editor_grams">Promijeni grame, %1$s: sada %2$s g</string>
+    <string name="meals_delete_title">Izbrisati „%1$s”?</string>
+    <string name="meals_delete_body">Ono što je iz njega upisano ostaje. Ovo se ne može poništiti.</string>
 </resources>

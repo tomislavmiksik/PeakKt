@@ -118,6 +118,7 @@ fun SelectedFoodSheet(
     isAdding: Boolean,
     onAction: (AddFoodAction) -> Unit,
     pastDay: LocalDate? = null,
+    isForMeal: Boolean = false,
 ) {
     ModalBottomSheet(
         onDismissRequest = { onAction(AddFoodAction.SheetDismiss) },
@@ -132,6 +133,7 @@ fun SelectedFoodSheet(
             isAdding = isAdding,
             onAction = onAction,
             pastDay = pastDay,
+            isForMeal = isForMeal,
         )
     }
 }
@@ -146,6 +148,7 @@ private fun SelectedFoodContent(
     isAdding: Boolean,
     onAction: (AddFoodAction) -> Unit,
     pastDay: LocalDate? = null,
+    isForMeal: Boolean = false,
 ) {
     val food = sheet.food
     val inBlocks = tracking == NutritionTracking.Blocks
@@ -250,16 +253,23 @@ private fun SelectedFoodContent(
                 .heightIn(min = PeakSpacing.touchTarget)
                 .testTag("food-add"),
         ) {
-            // "Add to today", or "Add to Sat, 19 Dec" for a past day from Nutrition (TOM-152).
+            // "Add to today", "Add to Sat, 19 Dec" for a past day from Nutrition (TOM-152), or "Add to
+            // meal" from the meal editor (TOM-117).
             Text(
-                pastDay?.let { day ->
-                    val skeleton = if (day.year == LocalDate.now().year) "EEEMMMd" else "EEEMMMdy"
-                    stringResource(R.string.add_food_add_day, localizedDate(day, skeleton))
-                } ?: stringResource(R.string.add_food_add),
+                when {
+                    isForMeal -> stringResource(R.string.add_food_add_meal)
+                    pastDay != null -> stringResource(R.string.add_food_add_day, shortDate(pastDay))
+                    else -> stringResource(R.string.add_food_add)
+                },
             )
         }
     }
 }
+
+/** "Sat, 19 Dec", with the year when it isn't this one. */
+@Composable
+internal fun shortDate(day: LocalDate): String =
+    localizedDate(day, if (day.year == LocalDate.now().year) "EEEMMMd" else "EEEMMMdy")
 
 /**
  * An Open Food Facts product's photo (change 0024): a square that scales with the sheet's width,
@@ -475,6 +485,22 @@ private fun SelectedFoodPastDayPreview() = PeakPreview {
         isAdding = false,
         onAction = {},
         pastDay = LocalDate.of(2026, 12, 19),
+    )
+}
+
+/** Opened from the meal editor (TOM-117). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SelectedFoodForMealPreview() = PeakPreview {
+    SelectedFoodContent(
+        sheet = FoodSheet(previewChicken, "200"),
+        croatian = false,
+        tracking = NutritionTracking.Blocks,
+        sizes = BlockSizes.DEFAULT,
+        isAdding = false,
+        onAction = {},
+        isForMeal = true,
     )
 }
 
