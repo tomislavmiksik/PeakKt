@@ -37,7 +37,8 @@ tags: [import-export]
 
 # And: the chicken's 250 g in Logged today, and the quick add as Added with buttons
 - scrollUntilVisible:
-    element: { id: "nutrition-logged-food-[0-9]+-name" }
+    element: { id: "nutrition-logged-food-[0-9]+-grams" }
+    centerElement: true
 - assertVisible: { id: "nutrition-logged-food-[0-9]+-name", text: "Chicken, breast, boneless, skinless, raw" }
 - assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: ".*250 g.*" }
 - scrollUntilVisible:
