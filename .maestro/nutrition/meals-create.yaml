@@ -1,0 +1,69 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenarios (change 0042):
+# - Creating a meal (nutrition)
+# - Add to meal goes back to the editor (food)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- tapOn: "Create first meal"
+- extendedWaitUntil:
+    visible: { id: meal-editor-title, text: "New meal" }
+    timeout: 5000
+- tapOn: { id: meal-editor-name }
+- inputText: "Chicken lunch"
+- tapOn: { id: meal-editor-slot }
+- inputText: "Lunch"
+- hideKeyboard
+
+# When: Add food, 200 g of chicken, Add to meal -> the editor with the name and the food
+- runFlow:
+    file: ../_peak/add-food-to-meal.yaml
+    env: { QUERY: chicken breast raw, FDC_ID: "2646170", GRAMS: "200" }
+- assertVisible: { id: meal-editor-name, text: "Chicken lunch" }
+- assertVisible: { id: meal-editor-slot, text: "Lunch" }
+- assertVisible: { id: meal-editor-item-0-name, text: "Chicken, breast, boneless, skinless, raw" }
+- assertVisible: { id: meal-editor-item-0-amount, text: "1.8 P · 0.4 F" }
+- assertVisible: { id: meal-editor-item-0-grams, containsDescendants: [ { text: "200 g" } ] }
+
+- runFlow:
+    file: ../_peak/add-food-to-meal.yaml
+    env: { QUERY: bananas ripe raw, FDC_ID: "1105314", GRAMS: "100" }
+- scrollUntilVisible:
+    element: { id: meal-editor-save }
+- assertVisible: { id: meal-editor-item-1-amount, text: "0.8 C" }
+- assertVisible: { id: meal-editor-total-kcal, text: "Whole meal · 321 kcal" }
+- assertVisible: { id: meal-editor-total-protein, text: "1.8 P" }
+- assertVisible: { id: meal-editor-total-carb, text: "0.8 C" }
+- assertVisible: { id: meal-editor-total-fat, text: "0.4 F" }
+- takeScreenshot: meals-create-editor
+
+# Then: Save shows its card
+- tapOn: { id: meal-editor-save }
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+    timeout: 5000
+- assertVisible: { id: "meal-[0-9]+-info", text: "Lunch · both day types · 321 kcal" }
+- assertVisible:
+    id: "meal-[0-9]+-foods"
+    text: "Chicken, breast, boneless, skinless, raw 200 g · Bananas, ripe and slightly ripe, raw 100 g"
+- assertVisible: { id: "meal-[0-9]+-protein", text: "1.8 P" }
+- assertVisible: { id: "meal-[0-9]+-carb", text: "0.8 C" }
+- assertVisible: { id: "meal-[0-9]+-fat", text: "0.4 F" }
+- assertVisible: "1 block = 25 g protein, 30 g carbs, 10 g fat"
+- takeScreenshot: meals-create
+
+# And: nothing was logged, and the meal is still there after a restart
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 15000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-estimate, text: "0 / 1670 kcal · 0 g protein" }
+    timeout: 10000
+- runFlow: ../_peak/open-saved-meals.yaml
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-info", text: "Lunch · both day types · 321 kcal" }
+    timeout: 5000

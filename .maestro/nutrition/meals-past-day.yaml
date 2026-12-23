@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Logging on a past day (nutrition, change 0042)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-date-previous }
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Yesterday" } ] }
+    timeout: 5000
+- runFlow: ../_peak/open-saved-meals.yaml
+- assertVisible: { id: meals-log-day, text: "Logs to [A-Z][a-z]{2}, .+" }
+- runFlow: ../_peak/save-chicken-lunch.yaml
+- takeScreenshot: meals-past-day-list
+- tapOn: "Log Chicken lunch"
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 1.8 P · 0.8 C · 0.4 F"
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: nutrition-estimate }
+    direction: UP
+- assertVisible: { id: nutrition-date, containsDescendants: [ { text: "Yesterday" } ] }
+- assertVisible: { id: nutrition-estimate, text: "321 / [0-9]+ kcal · 46 g protein" }
+- takeScreenshot: meals-past-day
+
+# And: today has nothing
+- tapOn: { id: nutrition-date-next }
+- extendedWaitUntil:
+    visible: { id: nutrition-date, containsDescendants: [ { text: "Today" } ] }
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: nutrition-estimate, text: "0 / 1670 kcal · 0 g protein" }
+    timeout: 5000

@@ -1,0 +1,69 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Changing and deleting a meal (nutrition, change 0042)
+# Given: the meal, logged once today
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+- tapOn: "Log Chicken lunch"
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 1.8 P · 0.8 C · 0.4 F"
+    timeout: 10000
+- runFlow: ../_peak/open-saved-meals.yaml
+
+# When: its chicken becomes 100 g and the banana goes
+- tapOn: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+- extendedWaitUntil:
+    visible: { id: meal-editor-title, text: "Edit meal" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: meal-editor-item-1-remove }
+- tapOn: { id: meal-editor-item-1-remove }
+- extendedWaitUntil:
+    notVisible: { id: meal-editor-item-1 }
+    timeout: 5000
+- tapOn: { id: meal-editor-item-0-grams }
+- extendedWaitUntil:
+    visible: { id: meal-grams-field }
+    timeout: 5000
+- tapOn: { id: meal-grams-field }
+- eraseText: 4
+- assertVisible: "1 to 2000 g"
+- assertVisible: { id: meal-grams-ok, enabled: false }
+- inputText: "100"
+- tapOn: { id: meal-grams-ok }
+- extendedWaitUntil:
+    visible: { id: meal-editor-item-0-amount, text: "0.9 P · 0.2 F" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: meal-editor-save }
+- takeScreenshot: meals-edit-delete-editor
+- tapOn: { id: meal-editor-save }
+# Then: its card
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-info", text: "Lunch · both day types · 112 kcal" }
+    timeout: 5000
+- assertVisible: { id: "meal-[0-9]+-protein", text: "0.9 P" }
+- assertNotVisible: { id: "meal-[0-9]+-carb" }
+
+# And when: Delete, confirmed
+- tapOn: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+- extendedWaitUntil:
+    visible: { id: meal-editor-delete }
+    timeout: 5000
+- tapOn: { id: meal-editor-delete }
+- extendedWaitUntil:
+    visible: { id: meal-delete-title, text: "Delete “Chicken lunch”\\?" }
+    timeout: 5000
+- takeScreenshot: meals-edit-delete-dialog
+- tapOn: { id: meal-delete-confirm }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "No saved meals yet" }
+    timeout: 5000
+# Then: today keeps what was logged from it
+- tapOn: { id: meals-back }
+- scrollUntilVisible:
+    element: { id: nutrition-estimate }
+    direction: UP
+- assertVisible: { id: nutrition-estimate, text: "321 / 1670 kcal · 46 g protein" }

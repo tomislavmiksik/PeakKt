@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Calories and macros shows grams (nutrition, change 0042)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+- assertVisible: { id: "meal-[0-9]+-info", text: "Lunch · both day types · 321 kcal" }
+- assertVisible: { id: "meal-[0-9]+-protein", text: "46 g P" }
+- assertVisible: { id: "meal-[0-9]+-carb", text: "23 g C" }
+- assertVisible: { id: "meal-[0-9]+-fat", text: "4 g F" }
+- assertNotVisible: "1 block = .*"
+- takeScreenshot: meals-macros
+- tapOn: "Log Chicken lunch"
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 321 kcal"
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: nutrition-kcal }
+    direction: UP
+- assertVisible: { id: nutrition-kcal, text: "321 / 1700 kcal" }
+- takeScreenshot: meals-macros-logged

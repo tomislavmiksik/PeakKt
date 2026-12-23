@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: The chips filter by day type (nutrition, change 0042)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+# Given: a second meal, "Banana", for Training only
+- tapOn: { id: meals-new }
+- extendedWaitUntil:
+    visible: { id: meal-editor-title, text: "New meal" }
+    timeout: 5000
+- tapOn: { id: meal-editor-name }
+- inputText: "Banana"
+- hideKeyboard
+- tapOn: { id: meal-editor-rest }
+- runFlow:
+    file: ../_peak/add-food-to-meal.yaml
+    env: { QUERY: bananas ripe raw, FDC_ID: "1105314", GRAMS: "100" }
+- scrollUntilVisible:
+    element: { id: meal-editor-save }
+- tapOn: { id: meal-editor-save }
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-name", text: "Banana" }
+    timeout: 5000
+# Without a slot the line starts with the day type
+- assertVisible: { id: "meal-[0-9]+-info", text: "Training day · 97 kcal" }
+- assertVisible: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+
+# When and then
+- tapOn: { id: meals-filter-rest }
+- extendedWaitUntil:
+    notVisible: { id: "meal-[0-9]+-name", text: "Banana" }
+    timeout: 5000
+- assertVisible: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+- takeScreenshot: meals-filter-rest
+- tapOn: { id: meals-filter-training }
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-name", text: "Banana" }
+    timeout: 5000
+- assertVisible: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+- takeScreenshot: meals-filter-training

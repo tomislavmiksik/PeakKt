@@ -1,0 +1,29 @@
+# On Saved meals without meals yet: saves "Chicken lunch" (when "Lunch", both day types) with 200 g of
+# chicken breast (USDA, 112 kcal per 100 g) and 100 g of banana (97 kcal per 100 g): 321 kcal, 1.8 P,
+# 0.8 C, 0.4 F at the default block sizes (TOM-117).
+# Usage in a flow:
+#   - runFlow: ../_peak/save-chicken-lunch.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: "Create first meal"
+- extendedWaitUntil:
+    visible: { id: meal-editor-title, text: "New meal" }
+    timeout: 5000
+- tapOn: { id: meal-editor-name }
+- inputText: "Chicken lunch"
+- tapOn: { id: meal-editor-slot }
+- inputText: "Lunch"
+- hideKeyboard
+- runFlow:
+    file: add-food-to-meal.yaml
+    env: { QUERY: chicken breast raw, FDC_ID: "2646170", GRAMS: "200" }
+- runFlow:
+    file: add-food-to-meal.yaml
+    env: { QUERY: bananas ripe raw, FDC_ID: "1105314", GRAMS: "100" }
+- scrollUntilVisible:
+    element: { id: meal-editor-save }
+- tapOn: { id: meal-editor-save }
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+    timeout: 5000

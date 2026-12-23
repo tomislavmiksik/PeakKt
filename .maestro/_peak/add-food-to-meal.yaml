@@ -1,0 +1,34 @@
+# In the meal editor: Add food, searches ${QUERY}, picks the USDA food ${FDC_ID} with ${GRAMS} g, and
+# goes back to the editor (TOM-117).
+# Usage in a flow:
+#   - runFlow:
+#       file: ../_peak/add-food-to-meal.yaml
+#       env: { QUERY: chicken breast raw, FDC_ID: "2646170", GRAMS: "200" }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: meal-editor-add-food }
+- tapOn: { id: meal-editor-add-food }
+- extendedWaitUntil:
+    visible: { id: food-search }
+    timeout: 10000
+- tapOn: { id: food-search }
+- inputText: ${QUERY}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: { id: "food-row-${FDC_ID}" }
+    timeout: 10000
+- tapOn: { id: "food-row-${FDC_ID}" }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: ${GRAMS}
+- hideKeyboard
+- assertVisible: { id: food-add, containsDescendants: [ { text: "Add to meal" } ] }
+- tapOn: { id: food-add }
+- extendedWaitUntil:
+    visible: { id: meal-editor-title }
+    timeout: 10000
