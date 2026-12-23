@@ -9,11 +9,13 @@ import dev.tomislavmiksik.peak.core.domain.KcalFormat
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.Meal
 import dev.tomislavmiksik.peak.core.domain.model.MealLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
+import dev.tomislavmiksik.peak.core.domain.repository.SavedMealRepository
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
@@ -35,10 +37,12 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 
+@Suppress("LongParameterList") // Three repositories and what other screens hand back.
 @HiltViewModel
 class NutritionViewModel @Inject constructor(
     private val repository: NutritionRepository,
     private val regimenRepository: RegimenRepository,
+    savedMeals: SavedMealRepository,
     preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     private val addedFoods: AddedFoodNotices,
@@ -63,6 +67,11 @@ class NutritionViewModel @Inject constructor(
         // The calendar's filled days: any day with something logged (TOM-152).
         repository.loggedDates
             .onEach { trySendAction(NutritionAction.Internal.LoggedDaysLoaded(it)) }
+            .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
+            .launchIn(viewModelScope)
+        // Quick log's meals (TOM-117); a failed read leaves them null, never "Save meals you eat often".
+        savedMeals.meals
+            .onEach { trySendAction(NutritionAction.Internal.MealsLoaded(it)) }
             .catch { e -> if (e !is SQLiteException && e !is IOException) throw e }
             .launchIn(viewModelScope)
         // Blocks, or grams and kcal (TOM-137); the data source falls back to Blocks on a failed read.
@@ -96,6 +105,7 @@ class NutritionViewModel @Inject constructor(
             }
             is NutritionAction.UndoAddFood -> write { repository.undoAddFood(action.undo) }
             is NutritionAction.UndoRemoveFood -> write { repository.restoreFood(action.undo) }
+            is NutritionAction.LogMeal -> logMeal(action.meal)
             is NutritionAction.UndoLogMeal -> write { repository.undoLogMeal(action.undo) }
             NutritionAction.AllMealsClick -> sendEvent(NutritionEvent.OpenSavedMeals(selected.value))
             NutritionAction.DayChipClick -> update { copy(isPickingDayType = true) }
@@ -109,6 +119,7 @@ class NutritionViewModel @Inject constructor(
             is NutritionAction.Internal.RegimenLoaded -> update {
                 copy(dayTypes = action.dayTypes, lastMeal = action.lastMeal)
             }
+            is NutritionAction.Internal.MealsLoaded -> update { copy(meals = action.meals) }
             is NutritionAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             NutritionAction.AddFoodClick -> sendEvent(NutritionEvent.OpenAddFood(selected.value))
             NutritionAction.Retry -> load()
@@ -161,6 +172,11 @@ class NutritionViewModel @Inject constructor(
             val undo = repository.adjustButtons(date, macro, blocks)
             if (undo != null) sendEvent(NutritionEvent.ShowLogged(macro, blocks, blocks * gramsPerBlock, undo))
         }
+    }
+
+    private fun logMeal(meal: Meal) {
+        val date = state.date
+        write { repository.logMeal(date, meal)?.let { sendEvent(NutritionEvent.ShowMealLogged(it)) } }
     }
 
     /** The chosen day's type from the sheet; logs stay, the targets become the picked type's. */
@@ -251,7 +267,17 @@ data class NutritionState(
     val today: LocalDate = date,
     /** Days with anything logged, filled in the calendar. */
     val loggedDays: Set<LocalDate> = emptySet(),
+    /** Every saved meal (TOM-117); null until read, or when they couldn't be. */
+    val meals: List<Meal>? = null,
 ) {
+    /** Quick log's meals: those for the day's type, or all of them on a custom one. */
+    val quickMeals: List<Meal>?
+        get() = when ((content as? NutritionContent.Loaded)?.dayKind) {
+            DayKind.Training -> meals?.filter { it.onTraining }
+            DayKind.Rest -> meals?.filter { it.onRest }
+            else -> meals
+        }
+
     /** Whether the chosen day is today: past days drop "today" from the titles. */
     val isToday: Boolean get() = date >= today
 
@@ -350,6 +376,7 @@ sealed interface NutritionAction {
     data class RemoveFood(val entryId: Long) : NutritionAction
     data class UndoAddFood(val undo: FoodLogUndo) : NutritionAction
     data class UndoRemoveFood(val undo: FoodLogUndo) : NutritionAction
+    data class LogMeal(val meal: Meal) : NutritionAction
     data class UndoLogMeal(val undo: MealLogUndo) : NutritionAction
     data object AllMealsClick : NutritionAction
     data object DayChipClick : NutritionAction
@@ -365,6 +392,7 @@ sealed interface NutritionAction {
         data object LoadFailed : Internal
         data class LoggedDaysLoaded(val dates: Set<LocalDate>) : Internal
         data class RegimenLoaded(val dayTypes: List<DayTypeOption>, val lastMeal: LocalTime?) : Internal
+        data class MealsLoaded(val meals: List<Meal>) : Internal
         data class TrackingLoaded(val tracking: NutritionTracking) : Internal
     }
 }

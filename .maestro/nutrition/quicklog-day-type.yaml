@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Only the day's meals show (nutrition, change 0043)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+# Given: the meal is for Rest days only
+- tapOn: { id: "meal-[0-9]+-name", text: "Chicken lunch" }
+- extendedWaitUntil:
+    visible: { id: meal-editor-training }
+    timeout: 5000
+- tapOn: { id: meal-editor-training }
+- scrollUntilVisible:
+    element: { id: meal-editor-save }
+- tapOn: { id: meal-editor-save }
+- extendedWaitUntil:
+    visible: { id: "meal-[0-9]+-info", text: "Lunch · rest day · 321 kcal" }
+    timeout: 5000
+- tapOn: { id: meals-back }
+
+# Then: a Training day says there's none
+- extendedWaitUntil:
+    visible: { id: nutrition-quicklog-no-match, text: "No meals for this day type." }
+    timeout: 5000
+- assertNotVisible: { id: "nutrition-quicklog-meal-[0-9]+" }
+
+# When: today becomes a Rest day
+- scrollUntilVisible:
+    element: { id: nutrition-day-chip }
+    direction: UP
+- tapOn: { id: nutrition-day-chip }
+- tapOn: { id: nutrition-daytype-option-rest }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label, text: "Rest day" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "nutrition-quicklog-meal-[0-9]+-name", text: "Chicken lunch" }
+    centerElement: true
+- assertNotVisible: { id: nutrition-quicklog-no-match }
+- takeScreenshot: quicklog-day-type

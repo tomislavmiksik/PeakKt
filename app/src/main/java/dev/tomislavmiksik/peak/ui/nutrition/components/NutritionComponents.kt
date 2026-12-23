@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -500,32 +499,6 @@ private fun MacroRow.leftText(): String {
 
 // region Quick log and Logged today
 
-/** Quick log: the way to Saved meals (TOM-117; the meals' chips come with change 0043). */
-@Composable
-fun QuickLogCard(onAllMeals: () -> Unit, modifier: Modifier = Modifier) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.nutrition_quicklog_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = onAllMeals,
-                modifier = Modifier
-                    .heightIn(min = PeakSpacing.touchTarget)
-                    .testTag("nutrition-all-meals"),
-            ) { Text(stringResource(R.string.nutrition_all_meals)) }
-        }
-        Text(
-            text = stringResource(R.string.nutrition_quicklog_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("nutrition-quicklog-empty"),
-        )
-    }
-}
-
 /**
  * What was logged today: the buttons' entry and each food (TOM-116), by time, or the empty state
  * with "Log first meal". A food row has a Remove icon button.
@@ -809,13 +782,6 @@ private fun BlocksCardPreview() = PeakPreview {
         onAdjust = { _, _ -> },
         modifier = Modifier.padding(PeakSpacing.lg),
     )
-}
-
-@PreviewLightDark
-@PreviewFontScale
-@Composable
-private fun QuickLogCardPreview() = PeakPreview {
-    QuickLogCard(onAllMeals = {}, modifier = Modifier.padding(PeakSpacing.lg))
 }
 
 @PreviewLightDark

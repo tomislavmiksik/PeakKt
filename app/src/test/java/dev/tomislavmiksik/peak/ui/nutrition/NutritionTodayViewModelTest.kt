@@ -4,6 +4,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
+import dev.tomislavmiksik.peak.core.data.meals.SavedMealRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
@@ -63,6 +64,7 @@ class NutritionTodayViewModelTest {
         db.blockLogDao, db.foodDao, db.dailyTargetDao, db.regimenDao, db.weekScheduleDao, db.transactor, clock,
     )
     private val regimenRepository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
+    private val savedMeals = SavedMealRepositoryImpl(db.savedMealDao, db.foodDao, db.transactor, clock)
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val mealNotices = MealNotices()
 
@@ -88,7 +90,7 @@ class NutritionTodayViewModelTest {
 
     private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
         val viewModel = NutritionViewModel(
-            repository, regimenRepository, preferences, clock, AddedFoodNotices(), mealNotices,
+            repository, regimenRepository, savedMeals, preferences, clock, AddedFoodNotices(), mealNotices,
         )
             .also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
@@ -116,7 +118,9 @@ class NutritionTodayViewModelTest {
     @Test
     fun `an added food counts its blocks and stored kcal, and Undo takes it back`() = vmTest {
         val notices = AddedFoodNotices()
-        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, notices, mealNotices)
+        val viewModel = NutritionViewModel(
+            repository, regimenRepository, savedMeals, preferences, clock, notices, mealNotices,
+        )
             .also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
@@ -167,6 +171,28 @@ class NutritionTodayViewModelTest {
         viewModel.trySendAction(NutritionAction.UndoLogMeal(undo))
         runCurrent()
         assertEquals(222.0, viewModel.loaded.foods.single().grams, 0.0)
+    }
+
+    @Test
+    fun `Quick log shows the meals for the day's type and logs one to the day on screen`() = vmTest {
+        val items = listOf(MealItem.of(chicken, 100.0))
+        savedMeals.save(Meal(name = "Both", items = items))
+        savedMeals.save(Meal(name = "Rest", onTraining = false, items = items))
+        val (viewModel, events) = createViewModel()
+        fun names() = viewModel.stateFlow.value.quickMeals?.map { it.name }
+        // Saturday: Rest by the default plan is set by hand here, so the test doesn't lean on it.
+        val saturday = LocalDate.of(2026, 12, 5)
+        repository.setDayType(saturday, DayType.REST)
+        assertEquals(listOf("Both"), names())
+
+        viewModel.trySendAction(NutritionAction.SelectDate(saturday))
+        runCurrent()
+        assertEquals(listOf("Both", "Rest"), names())
+        viewModel.trySendAction(NutritionAction.LogMeal(requireNotNull(viewModel.stateFlow.value.quickMeals).last()))
+        runCurrent()
+
+        assertEquals(saturday, db.logs.value.single().date)
+        assertEquals("Rest", (events.last() as NutritionEvent.ShowMealLogged).undo.name)
     }
 
     @Test
@@ -403,6 +429,7 @@ class NutritionTodayViewModelTest {
                 }
             },
             regimenRepository,
+            savedMeals,
             preferences,
             clock,
             AddedFoodNotices(),
