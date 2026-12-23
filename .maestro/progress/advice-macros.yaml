@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Calories and macros names grams and kcal (progress)
+# Given: Lose weight, 1.5 % lost this week, and Tracking on Calories and macros
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-tracking }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-tracking }
+- extendedWaitUntil:
+    visible: { id: tracking-dialog }
+    timeout: 5000
+- tapOn: { id: tracking-option-macros }
+- tapOn: { id: tracking-ok }
+- extendedWaitUntil:
+    visible: { id: profile-tracking-value, text: "Calories and macros" }
+    timeout: 5000
+
+# When: Progress opens; then: 30 g of carbs, about 140 kcal (30 × 4 kcal plus the hidden 15 %)
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-losing-fast }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-losing-fast
+    text: "Losing fast: more than 1% a week\\. Consider adding 30 g of carbs \\(about 140 kcal\\) on training days\\."
+- takeScreenshot: advice-macros

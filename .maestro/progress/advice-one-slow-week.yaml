@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: One slow week alone gives no advice (progress)
+# Given: Lose weight, 0.2 % lost this week and 0.9 % the week before
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-one-slow.csv, GOAL: lose } }
+
+# When: Progress opens; then: no banner
+- runFlow: ../_peak/profile-to-progress.yaml
+# The banner would be between the two cards, so with the end of one and the start of the next on
+# screen it can't be hidden further down.
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-weight-tile-change }
+- assertNotVisible: { id: "progress-advice-.*" }
+- takeScreenshot: advice-one-slow-week

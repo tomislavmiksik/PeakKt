@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Writes the made-up CSV files the import-export flows pick (changes 0027 and 0033, TOM-150 and
-# TOM-151) and copies
-# them to the emulator's Download folder. Maestro can't put a file on the device, so run this
-# before those flows:
+# Writes the made-up CSV files the import-export flows (changes 0027 and 0033, TOM-150 and
+# TOM-151) and the progress/advice-*.yaml flows (change 0034, TOM-102) pick, and copies them to
+# the emulator's Download folder. Maestro can't put a file on the device, so run this before
+# those flows:
 #   .maestro/import-export/push-fixtures.sh            (emulator-5554)
 #   ANDROID_SERIAL=emulator-5556 .maestro/import-export/push-fixtures.sh
 # Dates count back from today, so the files always end today. Every value is made up; never put
@@ -89,14 +89,36 @@ chicken='"Chicken, breast, boneless, skinless, raw"'
   echo "$(iso_date 0),19:00,,,450,30,50,14"
 } > "$out/peak-food-log.csv"
 
+# peak-weights-*.csv (TOM-102): Peak exports with weigh-ins only, for Progress's weekly advice.
+# Onboarding saves today's 94.1 kg, so they start yesterday: 94.1 kg on days 1 to 6 (this week),
+# then ${2} kg from day 7 on ${3} days (last week), then ${4} kg from day 14 on 7 days, if given.
+weights_file() {
+  local name="$1" last_week="$2" last_week_days="$3" week_before="${4:-}" n
+  {
+    echo "date,weight_kg,body_fat_percent,waist_cm,chest_cm,hips_cm,arms_cm,thighs_cm"
+    for n in 1 2 3 4 5 6; do echo "$(iso_date "$n"),94.1,,,,,,"; done
+    for ((n = 7; n < 7 + last_week_days; n++)); do echo "$(iso_date "$n"),$last_week,,,,,,"; done
+    if [ -n "$week_before" ]; then
+      for n in 14 15 16 17 18 19 20; do echo "$(iso_date "$n"),$week_before,,,,,,"; done
+    fi
+  } > "$out/peak-weights-$name.csv"
+}
+weights_file on-track 94.7 7           # 0.6 % lost this week
+weights_file fast 95.5 7               # 1.5 %
+weights_file slow 94.3 7 94.5          # 0.2 % in both weeks
+weights_file few 95.5 3                # 1.5 %, from 3 weigh-ins last week
+weights_file one-slow 94.3 7 95.2      # 0.2 % this week, 0.9 % the week before
+
 # Every adb call gets a time limit, so a stuck device can't hold the emulator lock.
 adb_limited() { perl -e 'alarm 60; exec @ARGV' adb "$@"; }
 
-files="hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
+# The advice files first: the picker lists the newest on top.
+files="peak-weights-on-track.csv peak-weights-fast.csv peak-weights-slow.csv peak-weights-few.csv \
+  peak-weights-one-slow.csv hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
 for file in $files; do
   adb_limited -s "$serial" push "$out/$file" "/sdcard/Download/$file" >/dev/null
   # So the file picker lists it right away.
   adb_limited -s "$serial" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
     -d "file:///sdcard/Download/$file" >/dev/null 2>&1 || true
 done
-echo "Pushed 5 fixtures to $serial:/sdcard/Download/"
+echo "Pushed 10 fixtures to $serial:/sdcard/Download/"

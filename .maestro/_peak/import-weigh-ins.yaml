@@ -1,0 +1,35 @@
+# Fresh install with every permission denied and 94.1 kg today (open-profile-offline.yaml), then
+# imports the made-up weigh-ins in ${FILE} (push-fixtures.sh, which must run before the flows)
+# and goes back to Profile (change 0034). GOAL and REST_KCAL as in open-profile-offline.yaml.
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: lose } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow:
+    file: open-profile-offline.yaml
+    env:
+      GOAL: ${GOAL || 'maintain'}
+      REST_KCAL: ${REST_KCAL || '0'}
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- runFlow: { file: pick-peak-file.yaml, env: { FILE: "${FILE}" } }
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { id: hevy-import }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title }
+    timeout: 15000
+- tapOn: { id: hevy-done }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: { id: profile-import-export }
+    timeout: 10000

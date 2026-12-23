@@ -1,0 +1,16 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Other goals get no advice meant for losing weight (progress)
+# Given: Gain weight, and 1.5 % lost this week (Losing fast for the goal Lose weight)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: gain } }
+
+# When: Progress opens; then: no banner
+- runFlow: ../_peak/profile-to-progress.yaml
+# The banner would be between the two cards, so with the end of one and the start of the next on
+# screen it can't be hidden further down.
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-weight-tile-change }
+- assertNotVisible: { id: "progress-advice-.*" }
+- takeScreenshot: advice-other-goal

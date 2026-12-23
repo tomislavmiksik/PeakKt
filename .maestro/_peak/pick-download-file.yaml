@@ -12,7 +12,8 @@ tags: [helper]
     commands:
       - tapOn: { text: "Show roots" }
       - tapOn: { text: "Downloads" }
-- extendedWaitUntil:
-    visible: { text: "${FILE}" }
-    timeout: 10000
+# The list can be longer than the screen.
+- scrollUntilVisible:
+    element: { text: "${FILE}" }
+    timeout: 20000
 - tapOn: { text: "${FILE}" }

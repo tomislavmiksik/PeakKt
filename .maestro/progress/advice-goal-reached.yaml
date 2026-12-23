@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: At the goal weight, no advice to eat less (progress)
+# Given: Lose weight, two slow weeks (0.2 %), and a goal weight of 94.5 kg over this week's 94.1 kg
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-slow.csv, GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-goal-weight }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-goal-weight }
+# The sheet starts at the latest weigh-in, 94 kg on its half-kilo steps.
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "94" }
+    timeout: 10000
+- tapOn: { id: edit-goal-plus }
+- tapOn: { id: edit-goal-save }
+- extendedWaitUntil:
+    visible: { id: profile-goal-weight-value, text: "94.5 kg" }
+    timeout: 10000
+
+# When: Progress opens; then: no banner
+- runFlow: ../_peak/profile-to-progress.yaml
+# The banner would be between the two cards, so with the end of one and the start of the next on
+# screen it can't be hidden further down.
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-weight-tile-change }
+- assertNotVisible: { id: "progress-advice-.*" }
+- takeScreenshot: advice-goal-reached

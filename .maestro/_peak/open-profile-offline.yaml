@@ -2,8 +2,11 @@
 # weigh-ins from Health Connect (TOM-104) and Health Connect keeps them across clearState, so
 # flows that expect only the weigh-in onboarding saved (About you's sample person, 186 cm and
 # 94.1 kg, change 0018) open Profile this way.
+# GOAL (default maintain; lose, gain) picks the card on Your goal, and REST_KCAL types that many
+# kcal for Rest day in the calculator (change 0034).
 # Usage in a flow:
 #   - runFlow: ../_peak/open-profile-offline.yaml
+#   - runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose, REST_KCAL: "1200" } }
 appId: ${APP_ID}
 tags: [helper]
 ---
@@ -19,10 +22,28 @@ tags: [helper]
 - tapOn:
     id: onboarding-hc-later
 - runFlow: about-you-sample.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-card-${GOAL || 'maintain'}
 - tapOn:
-    id: goal-card-maintain
+    id: goal-card-${GOAL || 'maintain'}
 - tapOn:
     id: goal-continue
+- runFlow:
+    when:
+      true: ${Number(REST_KCAL) > 0}
+    commands:
+      - extendedWaitUntil:
+          visible: { id: onboarding-calc-title }
+          timeout: 5000
+      - tapOn: { id: onboarding-calc-tab-1 }
+      # Double tap selects the whole number: a single tap can leave the cursor mid-number.
+      - doubleTapOn: { id: onboarding-calc-kcal }
+      - eraseText: 5
+      - inputText: ${REST_KCAL}
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: { id: onboarding-calc-save }
 - tapOn:
     id: onboarding-calc-save
 - extendedWaitUntil:
