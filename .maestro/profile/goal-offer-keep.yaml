@@ -1,0 +1,80 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Keep current blocks leaves only the goal changed (profile)
+# Scenario: An own number that fits the blocks is saved without an offer (profile)
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    centerElement: true
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: goal-card-maintain }
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: offer-keep }
+    timeout: 10000
+- assertVisible: { id: offer-body, text: "Your goal is now ~2,730 kcal a day.*" }
+- tapOn: { id: offer-keep }
+
+# Then: Maintain on the row, no snackbar, and the blocks as they were
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "~2,730 kcal" }
+    timeout: 10000
+- assertNotVisible: { id: offer-title }
+- assertNotVisible: { id: snackbar-message }
+- assertVisible: "Maintain"
+- takeScreenshot: goal-offer-keep-profile
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "6 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "6 F" }
+
+# And when: the own number 2190, which 6 / 6 / 6 blocks fit
+- back
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: goal-own-toggle }
+    centerElement: true
+- tapOn: { id: goal-own-toggle }
+- doubleTapOn: { id: goal-own-kcal }
+- eraseText: 5
+- inputText: "2190"
+- hideKeyboard
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "2,190 kcal" }
+    timeout: 10000
+- assertVisible: "Maintain · Your own number"
+- assertNotVisible: { id: offer-title }
+- takeScreenshot: goal-offer-keep-own
+
+# And: Your goal opens with that number again
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: goal-own-kcal }
+    direction: DOWN
+    centerElement: true
+- assertVisible: { id: goal-own-kcal, text: "2190.*" }
+- takeScreenshot: goal-offer-keep-own-again

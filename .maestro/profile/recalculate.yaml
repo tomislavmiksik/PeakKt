@@ -1,0 +1,127 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Recalculate goes through the steps and saves the goal and the blocks (profile)
+# Scenario: Undo puts back the blocks and the goal, and keeps the weigh-in (profile)
+# Given: the sample person at 94.1 kg with Maintain, 2730 kcal, 7 / 8 / 8 blocks
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: maintain } }
+- scrollUntilVisible:
+    element: { id: profile-goal-pace-value }
+    direction: DOWN
+    centerElement: true
+- assertVisible: { id: profile-goal-pace-value, text: "~2,730 kcal" }
+- assertVisible: "new blocks from your weight, goal and pace"
+- scrollUntilVisible:
+    element: { id: profile-recalculate }
+    centerElement: true
+- tapOn: { id: profile-recalculate }
+
+# Then: About you with the saved answers, as a screen of its own
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 10000
+- assertVisible: { id: about-you-age, text: "25.*" }
+- assertVisible: { id: about-you-height, text: "186.*" }
+- assertVisible: { id: about-you-weight, text: "94\\.1.*" }
+- assertNotVisible: { id: onboarding-step }
+- assertNotVisible: { id: nav-home }
+- takeScreenshot: recalculate-about-you
+
+# When: 92 kg, Lose weight at 0.5 kg a week
+- tapOn: { id: about-you-weight }
+- eraseText: 6
+- inputText: "92"
+- hideKeyboard
+- tapOn: { id: about-you-next }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: goal-card-lose }
+- assertVisible: { id: goal-kcal-lose, text: "~2,150" }
+- takeScreenshot: recalculate-goal
+- tapOn: { id: goal-continue }
+
+# Then: the calculator from the goal
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-from-goal-value, text: "Lose weight · 0\\.5 kg a week · ~2,150 kcal" }
+    timeout: 10000
+- assertVisible: { id: onboarding-calc-kcal, text: "2150" }
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a training day" }
+- takeScreenshot: recalculate-calculator
+
+# When: Save; then: back on Profile, with the new goal, and the snackbar
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 10000
+- assertVisible: { id: profile-goal-pace-value, text: "~2,150 kcal" }
+- assertVisible: "Lose weight · 0\\.5 kg a week"
+- takeScreenshot: recalculate-saved
+
+# And: Undo puts back the goal; the typed weight stays a weigh-in
+- tapOn: { id: snackbar-action }
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "~2,730 kcal" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-summary }
+    direction: UP
+- assertVisible: { id: profile-summary, text: ".*92\\.0 kg.*" }
+- takeScreenshot: recalculate-undone
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "7 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "8 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "8 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "7 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "8 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "8 F" }
+- takeScreenshot: recalculate-undone-regimen
+
+# And when: saved again, the blocks are the new ones, also after a restart
+- back
+- scrollUntilVisible:
+    element: { id: profile-recalculate }
+    centerElement: true
+- tapOn: { id: profile-recalculate }
+- extendedWaitUntil:
+    visible: { id: about-you-weight, text: "92.*" }
+    timeout: 10000
+- tapOn: { id: about-you-next }
+- tapOn: { id: goal-card-lose }
+- tapOn: { id: goal-continue }
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 10000
+- stopApp
+- launchApp:
+    permissions: { all: deny }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- scrollUntilVisible:
+    element: { id: profile-goal-pace-value }
+    direction: DOWN
+    centerElement: true
+- assertVisible: { id: profile-goal-pace-value, text: "~2,150 kcal" }
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "6 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "6 F" }
+- takeScreenshot: recalculate-regimen
