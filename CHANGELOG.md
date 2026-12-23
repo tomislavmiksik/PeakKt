@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Saved meals: put the foods you often eat together into a meal, with their grams, and log all of
+  them with one tap, with Undo. Open it from All meals on Nutrition. Meals can be for training days,
+  rest days or both, and logging goes to the day Nutrition shows (TOM-117)
 - After about three weeks of logged food and weigh-ins, Profile's Goal and pace works out your
   calories from them, not only from a formula, and gets closer to you over the next two weeks.
   "Why this number?" says which one is in use. Nothing changes until you save (TOM-157)
