@@ -1,0 +1,29 @@
+# On Profile: imports the made-up Peak export ${FILE} (push-fixtures.sh, which must run before the
+# flows) through Import and export, and goes back to Profile (change 0041).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-food-35-days.csv } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- runFlow: { file: pick-peak-file.yaml, env: { FILE: "${FILE}" } }
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- tapOn: { id: hevy-import }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title }
+    timeout: 15000
+- tapOn: { id: hevy-done }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: { id: profile-import-export }
+    timeout: 10000

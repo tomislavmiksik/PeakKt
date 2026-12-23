@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: An own number wins over the measured one (profile)
+# Given: four counted weeks that make the estimate 2,040 kcal (measured-four-weeks.yaml)
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-weights-35-days.csv } }
+- runFlow: { file: ../_peak/import-peak-file.yaml, env: { FILE: measured-food-35-days.csv } }
+
+# And: 1,800 kcal typed and saved, with the blocks kept
+- runFlow: ../_peak/open-goal-and-pace.yaml
+- scrollUntilVisible:
+    element: { id: goal-own-toggle }
+    centerElement: true
+- tapOn: { id: goal-own-toggle }
+- doubleTapOn: { id: goal-own-kcal }
+- eraseText: 5
+- inputText: "1800"
+- hideKeyboard
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: offer-keep }
+    timeout: 10000
+- tapOn: { id: offer-keep }
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "1,800 kcal" }
+    timeout: 10000
+
+# When: Goal and pace again; then: the own number, with the measured estimate beside it
+- runFlow: ../_peak/open-goal-and-pace.yaml
+- assertVisible: { id: goal-kcal-lose, text: "1,800" }
+- assertVisible: { id: goal-meaning, text: "Your own number\\. Peak's estimate: ~2,040\\." }
+- takeScreenshot: measured-own-number-goal

@@ -34,6 +34,8 @@ tags: [onboarding]
 - assertVisible: { id: goal-why-row-1-value, text: "2,730 kcal" }
 - assertVisible: { id: goal-why-row-2-label, text: "− 550 · 0.5 kg a week" }
 - assertVisible: { id: goal-why-row-2-value, text: "2,180 kcal" }
+# And: nothing about the food log, which onboarding doesn't have (change 0041)
+- assertNotVisible: { id: goal-why-source }
 - takeScreenshot: goal-why-mifflin
 - tapOn:
     id: goal-why-close

@@ -14,9 +14,9 @@
 
 ## 3. Flows
 
-- [ ] 3.1 Fixtures: food logs and weigh-ins of up to five weeks in `push-fixtures.sh`; helper `_peak/import-food-log.yaml`
-- [ ] 3.2 `profile/measured-four-weeks.yaml`, `measured-two-weeks.yaml`, `measured-gaps.yaml`, `measured-own-number.yaml`
-- [ ] 3.3 `onboarding/goal-why.yaml` checks that onboarding has no such line
+- [x] 3.1 Fixtures: food logs and weigh-ins of up to five weeks in `push-fixtures.sh`; helper `_peak/import-food-log.yaml`
+- [x] 3.2 `profile/measured-four-weeks.yaml`, `measured-two-weeks.yaml`, `measured-gaps.yaml`, `measured-own-number.yaml`
+- [x] 3.3 `onboarding/goal-why.yaml` checks that onboarding has no such line
 
 ## 4. Changelog, checks and verification
 
