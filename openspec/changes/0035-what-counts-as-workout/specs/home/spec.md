@@ -15,8 +15,8 @@ and calories SHALL still include every session's.
 - **WHEN** Home is shown
 - **THEN** the Active tile shows 54 min and "1 workout today"
 - **AND** Recent activity lists "Push A" and not the walk
-- **VERIFY** manual (a flow can't put exercise sessions into Health Connect without a new
-  permission for Peak); unit tests `WorkoutRuleTest`, `HealthConnectWorkoutsTest` and
+- **VERIFY** manual (no flow can put exercise sessions into Health Connect yet; Peak doesn't get a
+  write permission for it); unit tests `WorkoutRuleTest`, `HealthConnectWorkoutsTest` and
   `HomeWorkoutsTest`
 
 #### Scenario: A detected walk counts from 20 minutes
