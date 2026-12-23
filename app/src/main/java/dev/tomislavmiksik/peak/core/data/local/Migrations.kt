@@ -33,3 +33,17 @@ class Migration8To9 : AutoMigrationSpec {
         )
     }
 }
+
+/**
+ * Version 12 to 13 adds `saved_meal_item.kcal` (TOM-117). Room adds the column with 0; this fills it
+ * from each item's food.
+ */
+class Migration12To13 : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE saved_meal_item SET kcal = (SELECT food.kcalPer100g * saved_meal_item.foodGrams / 100.0 " +
+                "FROM food WHERE food.id = saved_meal_item.foodId) " +
+                "WHERE foodId IS NOT NULL AND foodGrams IS NOT NULL",
+        )
+    }
+}

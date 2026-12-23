@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: Log and Undo (nutrition, change 0042)
+# Given: 1 P from the buttons (115 kcal), 222 g of chicken (249 kcal), and the meal
+- runFlow: ../_peak/start-on-nutrition.yaml
+- tapOn: { id: nutrition-protein-plus }
+- runFlow: ../_peak/add-chicken.yaml
+- assertVisible: { id: nutrition-estimate, text: "364 / 1670 kcal · 75 g protein" }
+- runFlow: ../_peak/open-saved-meals.yaml
+- runFlow: ../_peak/save-chicken-lunch.yaml
+
+# When: Log
+- tapOn: "Log Chicken lunch"
+# Then: Nutrition, the snackbar, and the meal's foods as two more rows
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 1.8 P · 0.8 C · 0.4 F"
+    timeout: 10000
+- takeScreenshot: meals-log-undo-snackbar
+- scrollUntilVisible:
+    element: { id: nutrition-estimate }
+    direction: UP
+- assertVisible: { id: nutrition-estimate, text: "685 / 1670 kcal · 121 g protein" }
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: { id: nutrition-estimate, text: "364 / 1670 kcal · 75 g protein" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "nutrition-logged-food-[0-9]+-grams", text: "222 g" }
+    centerElement: true
+- assertNotVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "200 g" }
+- assertNotVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "100 g" }
+- assertVisible: { id: nutrition-logged-buttons }
+- takeScreenshot: meals-log-undo-undone
+
+# And when: logged again, without Undo -> both foods with their grams and amounts
+- runFlow: ../_peak/open-saved-meals.yaml
+- tapOn: "Log Chicken lunch"
+- extendedWaitUntil:
+    visible: "Logged: Chicken lunch · 1.8 P · 0.8 C · 0.4 F"
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: "nutrition-logged-food-[0-9]+-grams", text: "100 g" }
+    centerElement: true
+# The banana, as any food with traces of protein and fat reads in Logged today
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-amount", text: "0 P · 0.8 C · 0 F" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "200 g" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-amount", text: "1.8 P · 0.4 F" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: "222 g" }
+- takeScreenshot: meals-log-undo-logged

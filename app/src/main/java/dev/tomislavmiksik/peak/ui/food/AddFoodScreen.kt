@@ -108,7 +108,7 @@ fun AddFoodScreen(
     LaunchedEffect(croatian) { viewModel.trySendAction(AddFoodAction.LanguageKnown(croatian)) }
     EventsEffect(viewModel) { event ->
         when (event) {
-            is AddFoodEvent.Added -> onAdded()
+            is AddFoodEvent.Added, AddFoodEvent.PickedForMeal -> onAdded()
             AddFoodEvent.ShowAddFailed -> scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(
@@ -255,6 +255,7 @@ private fun AddFoodContent(
             isAdding = state.isAdding,
             onAction = onAction,
             pastDay = state.date.takeIf { state.isPastDay },
+            isForMeal = state.isForMeal,
         )
     }
 }

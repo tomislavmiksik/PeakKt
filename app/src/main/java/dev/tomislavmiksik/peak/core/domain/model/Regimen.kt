@@ -8,6 +8,13 @@ data class BlockSizes(
     val carbGrams: Int,
     val fatGrams: Int,
 ) {
+    /** The grams in one block of [macro]. */
+    operator fun get(macro: Macro): Int = when (macro) {
+        Macro.Protein -> proteinGrams
+        Macro.Carb -> carbGrams
+        Macro.Fat -> fatGrams
+    }
+
     companion object {
         /** Until the person changes them in My regimen. */
         val DEFAULT = BlockSizes(proteinGrams = 25, carbGrams = 30, fatGrams = 10)

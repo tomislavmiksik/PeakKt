@@ -16,11 +16,13 @@ import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.OnlineFoods
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.meals.MealNotices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,8 +42,10 @@ import javax.inject.Inject
 
 /**
  * Add food (TOM-116): search the foods, pick one, choose grams and add it to today. Barcodes,
- * source chips and Open Food Facts online (change 0019).
+ * source chips and Open Food Facts online (change 0019). Opened from the meal editor, it hands the
+ * food to the meal instead (TOM-117).
  */
+@Suppress("LongParameterList") // Its repositories, and where the food goes: the log or a meal.
 @HiltViewModel
 class AddFoodViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -49,6 +53,7 @@ class AddFoodViewModel @Inject constructor(
     private val nutritionRepository: NutritionRepository,
     preferences: PeakPreferencesDataSource,
     private val notices: AddedFoodNotices,
+    private val mealNotices: MealNotices,
     private val clock: Clock,
 ) : BaseViewModel<AddFoodState, AddFoodEvent, AddFoodAction>(initialState = AddFoodState()) {
 
@@ -57,6 +62,9 @@ class AddFoodViewModel @Inject constructor(
 
     /** The past day Nutrition shows (TOM-152); null adds to today. */
     private val pastDay: LocalDate? = savedStateHandle.get<String>(DATE)?.let(LocalDate::parse)
+
+    /** Whether the meal editor opened Add food: the food goes to the meal and isn't logged (TOM-117). */
+    private val forMeal: Boolean = savedStateHandle.get<Boolean>(FOR_MEAL) ?: false
 
     private val query = MutableStateFlow("")
     private val croatian = MutableStateFlow<Boolean?>(null)
@@ -82,6 +90,7 @@ class AddFoodViewModel @Inject constructor(
         .cachedIn(viewModelScope)
 
     init {
+        update { copy(isForMeal = forMeal) }
         pastDay?.let { update { copy(date = it, isPastDay = true) } }
         preferences.trackingFlow
             .onEach { trySendAction(AddFoodAction.Internal.TrackingLoaded(it)) }
@@ -213,6 +222,13 @@ class AddFoodViewModel @Inject constructor(
         val date = pastDay ?: state.date ?: LocalDate.now(clock)
         viewModelScope.launch {
             try {
+                if (forMeal) {
+                    state.linking?.let { foodRepository.linkBarcode(it, foodRepository.localFoodId(sheet.food)) }
+                    mealNotices.postPicked(MealItem.of(sheet.food, grams.toDouble()))
+                    update { copy(isAdding = false, sheet = null, linking = null) }
+                    sendEvent(AddFoodEvent.PickedForMeal)
+                    return@launch
+                }
                 val undo = nutritionRepository.addFood(date, sheet.food, grams.toDouble())
                 state.linking?.let { code -> undo.foodId?.let { foodRepository.linkBarcode(code, it) } }
                 if (fromNutrition) notices.post(undo)
@@ -243,6 +259,9 @@ class AddFoodViewModel @Inject constructor(
 
         /** The route's date argument (see `AddFoodRoute`). */
         const val DATE = "date"
+
+        /** The route's argument for the meal editor (see `AddFoodRoute`). */
+        const val FOR_MEAL = "forMeal"
         private const val GRAMS_DIGITS = 4
         private const val BARCODE_SETTLE_MS = 400L
         private val BARCODE = Regex("\\d{8,14}")
@@ -268,6 +287,8 @@ data class AddFoodState(
     val date: LocalDate? = null,
     /** Whether Add food adds to a past day, so its button names the day (TOM-152). */
     val isPastDay: Boolean = false,
+    /** Whether the food goes to the meal being edited, so the button says so (TOM-117). */
+    val isForMeal: Boolean = false,
     val sheet: FoodSheet? = null,
     val isAdding: Boolean = false,
     val source: FoodSourceFilter = FoodSourceFilter.All,
@@ -330,6 +351,7 @@ fun FoodItem.blocks(sizes: BlockSizes): FoodBlocks? {
 
 sealed interface AddFoodEvent {
     data class Added(val undo: FoodLogUndo) : AddFoodEvent
+    data object PickedForMeal : AddFoodEvent
     data object ShowAddFailed : AddFoodEvent
     data object OpenScanner : AddFoodEvent
 }

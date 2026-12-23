@@ -46,6 +46,9 @@ interface FoodRepository {
      */
     suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long>
 
+    /** [food]'s ID in Peak's own database, copying a catalogue food there as logging it would (TOM-117). */
+    suspend fun localFoodId(food: FoodItem): Long
+
     /** Remembers that [code] is the food [foodId] in Peak's own database. */
     suspend fun linkBarcode(code: String, foodId: Long)
 }

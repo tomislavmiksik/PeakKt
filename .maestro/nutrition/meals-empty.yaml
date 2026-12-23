@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+tags: [nutrition]
+---
+# Scenario: No saved meals yet (nutrition, change 0042)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-saved-meals.yaml
+- assertVisible: { id: empty-state-title, text: "No saved meals yet" }
+- assertNotVisible: { id: meals-filter-all }
+- assertNotVisible: { id: meals-new }
+- takeScreenshot: meals-empty
+
+- tapOn: "Create first meal"
+- extendedWaitUntil:
+    visible: { id: meal-editor-title, text: "New meal" }
+    timeout: 5000
+- assertVisible: { id: meal-editor-save, enabled: false }
+# A name alone isn't a meal
+- tapOn: { id: meal-editor-name }
+- inputText: "Chicken lunch"
+- hideKeyboard
+- assertVisible: { id: meal-editor-name, text: "Chicken lunch" }
+- assertVisible: { id: meal-editor-save, enabled: false }
+- takeScreenshot: meals-empty-editor
+
+# Cancel stores nothing, and Back goes to Nutrition
+- tapOn: { id: meal-editor-cancel }
+- extendedWaitUntil:
+    notVisible: { id: meal-editor-title }
+    timeout: 5000
+- assertVisible: { id: empty-state-title, text: "No saved meals yet" }
+- tapOn: { id: meals-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-all-meals }
+    timeout: 5000

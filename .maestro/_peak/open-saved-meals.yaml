@@ -1,0 +1,13 @@
+# From Nutrition today: All meals on the Quick log card, and waits for Saved meals (TOM-117).
+# Usage in a flow:
+#   - runFlow: ../_peak/open-saved-meals.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: nutrition-all-meals }
+    centerElement: true
+- tapOn: { id: nutrition-all-meals }
+- extendedWaitUntil:
+    visible: { id: meals-title, text: "Saved meals" }
+    timeout: 5000

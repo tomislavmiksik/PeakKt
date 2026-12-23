@@ -895,4 +895,37 @@
     <string name="offer_update_macros">Update targets</string>
     <string name="offer_keep">Keep current blocks</string>
     <string name="offer_keep_macros">Keep current targets</string>
+
+    <!-- Saved meals (TOM-117) -->
+    <string name="nutrition_all_meals">All meals</string>
+    <string name="nutrition_snackbar_meal_logged">Logged: %1$s · %2$s</string>
+    <string name="add_food_add_meal">Add to meal</string>
+    <string name="meals_title">Saved meals</string>
+    <string name="meals_block_equals">1 block =</string>
+    <string name="meals_log_day">Logs to %1$s</string>
+    <string name="meals_filter_all">All</string>
+    <string name="meals_no_match">No meals for this day type.</string>
+    <string name="meals_days_both">both day types</string>
+    <string name="meals_days_training">training day</string>
+    <string name="meals_days_rest">rest day</string>
+    <string name="meals_kcal">%1$d kcal</string>
+    <string name="meals_food">%1$s %2$s g</string>
+    <string name="meals_log">Log</string>
+    <string name="meals_log_description">Log %1$s</string>
+    <string name="meals_log_failed">Couldn\'t log the meal. Try again.</string>
+    <string name="meals_new">New meal</string>
+    <string name="meals_edit_action">edit the meal</string>
+    <string name="meals_error">Couldn\'t load your meals.</string>
+    <string name="meals_error_body">Your saved meals are still on this phone.</string>
+    <string name="meals_empty_title">No saved meals yet</string>
+    <string name="meals_empty_body">Save the meals you eat often. Then log them in one tap from Nutrition.</string>
+    <string name="meals_create_first">Create first meal</string>
+    <string name="meals_editor_edit">Edit meal</string>
+    <string name="meals_editor_name">Meal name</string>
+    <string name="meals_editor_slot">When (optional)</string>
+    <string name="meals_editor_slot_hint">Breakfast, 16:30…</string>
+    <string name="meals_editor_total">Whole meal · %1$d kcal</string>
+    <string name="meals_editor_grams">Change the grams of %1$s, now %2$s g</string>
+    <string name="meals_delete_title">Delete “%1$s”?</string>
+    <string name="meals_delete_body">What you logged from it stays. This can’t be undone.</string>
 </resources>

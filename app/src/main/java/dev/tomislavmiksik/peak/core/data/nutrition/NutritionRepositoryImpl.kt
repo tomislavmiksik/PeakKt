@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.core.data.nutrition
 
+import dev.tomislavmiksik.peak.core.data.food.localIdOf
 import dev.tomislavmiksik.peak.core.data.local.Transactor
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogWithFood
@@ -10,8 +11,6 @@ import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
-import dev.tomislavmiksik.peak.core.data.local.entity.Food
-import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
@@ -24,10 +23,11 @@ import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
-import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.LoggedFood
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.core.domain.model.Meal
+import dev.tomislavmiksik.peak.core.domain.model.MealLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -153,7 +153,7 @@ class NutritionRepositoryImpl @Inject constructor(
     override suspend fun addFood(date: LocalDate, food: FoodItem, grams: Double): FoodLogUndo =
         transactor.transaction {
             storePlannedTarget(date)
-            val foodId = localFoodId(food)
+            val foodId = foodDao.localIdOf(food)
             val macros = FoodMath.macros(food, grams)
             val entry = BlockLog(
                 date = date,
@@ -203,6 +203,37 @@ class NutritionRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun logMeal(date: LocalDate, meal: Meal): MealLogUndo? {
+        if (meal.items.isEmpty()) return null
+        return transactor.transaction {
+            storePlannedTarget(date)
+            val now = clock.instant()
+            val ids = meal.items.map { item ->
+                blockLogDao.insert(
+                    BlockLog(
+                        date = date,
+                        timestamp = now,
+                        proteinG = item.macros.protein,
+                        carbG = item.macros.carb,
+                        fatG = item.macros.fat,
+                        foodId = foodDao.localIdOf(item.food),
+                        foodGrams = item.grams,
+                        quickAdd = false,
+                        kcal = item.kcal,
+                    ),
+                )
+            }
+            val sizes = dailyTargetDao.observeByDate(date).first()?.toBlockTargets()?.sizes ?: blockSizes()
+            MealLogUndo(ids, meal.name, meal.kcal, meal.macros, sizes)
+        }
+    }
+
+    override suspend fun undoLogMeal(undo: MealLogUndo) {
+        transactor.transaction {
+            undo.entryIds.forEach { id -> blockLogDao.getById(id)?.let { blockLogDao.delete(it) } }
+        }
+    }
+
     override suspend fun importFoodLog(plan: FoodLogImportPlan, foodIds: Map<String, Long>) {
         transactor.transaction {
             plan.days.forEach { (date, rows) ->
@@ -240,32 +271,6 @@ class NutritionRepositoryImpl @Inject constructor(
                 }
             }
         }
-    }
-
-    /** The food's ID in Peak's own database, copying a catalogue food the first time it is logged. */
-    private suspend fun localFoodId(food: FoodItem): Long {
-        if (food.origin == FoodOrigin.Custom) return food.id
-        val existing = when (food.origin) {
-            // An Open Food Facts product is known by its barcode (change 0019).
-            FoodOrigin.OpenFoodFacts -> food.barcode?.let { foodDao.findByBarcode(it) }
-            else -> foodDao.findBySourceId(FoodSource.USDA, food.id.toString())
-        }
-        return existing?.id ?: foodDao.insert(food.toLocalFood())
-    }
-
-    private fun FoodItem.toLocalFood(): Food {
-        val off = origin == FoodOrigin.OpenFoodFacts
-        return Food(
-            name = name,
-            nameHr = nameHr,
-            kcalPer100g = kcalPer100g,
-            proteinPer100g = per100g.protein,
-            carbPer100g = per100g.carb,
-            fatPer100g = per100g.fat,
-            source = if (off) FoodSource.OFF else FoodSource.USDA,
-            fdcId = if (off) null else id.toString(),
-            barcode = barcode,
-        )
     }
 
     /** Stores [grams] as the date's button entry; all zero removes it. */

@@ -9,6 +9,7 @@ import dev.tomislavmiksik.peak.core.domain.KcalFormat
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.MealLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
@@ -16,6 +17,7 @@ import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import dev.tomislavmiksik.peak.ui.food.AddedFoodNotices
+import dev.tomislavmiksik.peak.ui.meals.MealNotices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -40,6 +42,7 @@ class NutritionViewModel @Inject constructor(
     preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     private val addedFoods: AddedFoodNotices,
+    private val mealNotices: MealNotices,
 ) : BaseViewModel<NutritionState, NutritionEvent, NutritionAction>(
     initialState = LocalDate.now(clock).let { NutritionState(date = it, today = it) },
 ) {
@@ -74,6 +77,14 @@ class NutritionViewModel @Inject constructor(
                 sendEvent(NutritionEvent.ShowFoodAdded(undo))
             }
             .launchIn(viewModelScope)
+        // A meal logged on Saved meals (TOM-117), the same way.
+        mealNotices.logged
+            .filterNotNull()
+            .onEach { undo ->
+                mealNotices.consumeLogged(undo)
+                sendEvent(NutritionEvent.ShowMealLogged(undo))
+            }
+            .launchIn(viewModelScope)
     }
 
     override fun handleAction(action: NutritionAction) {
@@ -85,6 +96,8 @@ class NutritionViewModel @Inject constructor(
             }
             is NutritionAction.UndoAddFood -> write { repository.undoAddFood(action.undo) }
             is NutritionAction.UndoRemoveFood -> write { repository.restoreFood(action.undo) }
+            is NutritionAction.UndoLogMeal -> write { repository.undoLogMeal(action.undo) }
+            NutritionAction.AllMealsClick -> sendEvent(NutritionEvent.OpenSavedMeals(selected.value))
             NutritionAction.DayChipClick -> update { copy(isPickingDayType = true) }
             NutritionAction.DayTypePickerDismiss -> update { copy(isPickingDayType = false) }
             is NutritionAction.PickDayType -> pickDayType(action.dayTypeId)
@@ -314,6 +327,7 @@ data class LoggedFoodRow(
 
 sealed interface NutritionEvent {
     data class ShowFoodAdded(val undo: FoodLogUndo) : NutritionEvent
+    data class ShowMealLogged(val undo: MealLogUndo) : NutritionEvent
     data class ShowFoodRemoved(val undo: FoodLogUndo) : NutritionEvent
     /** [blocks] and [grams] are negative for −. */
     data class ShowLogged(
@@ -325,6 +339,8 @@ sealed interface NutritionEvent {
     data object ShowWriteFailed : NutritionEvent
     /** [date] is the past day to add to, or null for today. */
     data class OpenAddFood(val date: LocalDate?) : NutritionEvent
+    /** [date] is the past day to log meals to, or null for today. */
+    data class OpenSavedMeals(val date: LocalDate?) : NutritionEvent
     data object OpenMyRegimen : NutritionEvent
 }
 
@@ -334,6 +350,8 @@ sealed interface NutritionAction {
     data class RemoveFood(val entryId: Long) : NutritionAction
     data class UndoAddFood(val undo: FoodLogUndo) : NutritionAction
     data class UndoRemoveFood(val undo: FoodLogUndo) : NutritionAction
+    data class UndoLogMeal(val undo: MealLogUndo) : NutritionAction
+    data object AllMealsClick : NutritionAction
     data object DayChipClick : NutritionAction
     data object DayTypePickerDismiss : NutritionAction
     data class PickDayType(val dayTypeId: String) : NutritionAction

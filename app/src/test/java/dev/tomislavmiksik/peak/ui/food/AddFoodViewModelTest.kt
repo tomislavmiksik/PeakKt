@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.food.localIdOf
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.model.BarcodeResult
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
@@ -16,6 +17,7 @@ import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.OnlineFoods
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
+import dev.tomislavmiksik.peak.ui.meals.MealNotices
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import dev.tomislavmiksik.peak.testing.MutableClock
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -55,6 +58,7 @@ class AddFoodViewModelTest {
     )
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val notices = AddedFoodNotices()
+    private val mealNotices = MealNotices()
     private val searches = mutableListOf<Pair<String, Boolean>>()
     private val sources = mutableListOf<FoodSourceFilter>()
     private val lookups = mutableListOf<String>()
@@ -95,6 +99,8 @@ class AddFoodViewModelTest {
             onlineSearches += terms
             return online
         }
+
+        override suspend fun localFoodId(food: FoodItem): Long = db.foodDao.localIdOf(food)
 
         override suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long> = emptyMap()
 
@@ -139,15 +145,21 @@ class AddFoodViewModelTest {
     private fun TestScope.createViewModel(
         fromNutrition: Boolean = true,
         date: LocalDate? = null,
+        forMeal: Boolean = false,
     ): Pair<AddFoodViewModel, List<AddFoodEvent>> {
         val viewModel = AddFoodViewModel(
             SavedStateHandle(
-                mapOf(AddFoodViewModel.FROM_NUTRITION to fromNutrition, AddFoodViewModel.DATE to date?.toString()),
+                mapOf(
+                    AddFoodViewModel.FROM_NUTRITION to fromNutrition,
+                    AddFoodViewModel.DATE to date?.toString(),
+                    AddFoodViewModel.FOR_MEAL to forMeal,
+                ),
             ),
             foods,
             repository,
             preferences,
             notices,
+            mealNotices,
             clock,
         ).also { viewModels += it }
         val events = mutableListOf<AddFoodEvent>()
@@ -191,6 +203,29 @@ class AddFoodViewModelTest {
         runCurrent()
         assertEquals(222, viewModel.sheet.grams)
         assertEquals(49.95, viewModel.sheet.macros.protein, 1e-9)
+    }
+
+    @Test
+    fun `for a meal the food goes to the editor and isn't logged, and a barcode is still linked`() = vmTest {
+        val (viewModel, events) = createViewModel(fromNutrition = false, forMeal = true)
+        assertTrue(viewModel.stateFlow.value.isForMeal)
+        viewModel.trySendAction(AddFoodAction.QueryChange("3850999000010"))
+        advanceTimeBy(1_000)
+        runCurrent()
+        viewModel.trySendAction(AddFoodAction.LinkBarcode)
+        viewModel.trySendAction(AddFoodAction.Pick(chicken))
+        viewModel.trySendAction(AddFoodAction.GramsChange("200"))
+        viewModel.trySendAction(AddFoodAction.Add)
+        runCurrent()
+
+        val picked = requireNotNull(mealNotices.picked.value)
+        assertEquals(chicken, picked.food)
+        assertEquals(200.0, picked.grams, 0.0)
+        assertEquals(224.0, picked.kcal, 1e-9)
+        assertEquals(listOf<AddFoodEvent>(AddFoodEvent.PickedForMeal), events)
+        assertTrue(db.logs.value.isEmpty())
+        assertNull(notices.pending.value)
+        assertEquals(db.foods.value.single().id, links["3850999000010"])
     }
 
     @Test

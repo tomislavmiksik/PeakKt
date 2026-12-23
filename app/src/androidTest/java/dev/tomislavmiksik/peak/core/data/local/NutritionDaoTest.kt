@@ -155,7 +155,7 @@ class NutritionDaoTest {
         assertNull(entry.foodId)
         val meal = db.savedMealDao().observeMealsWithItems().first().single { it.meal.id == mealId }
         assertEquals(1, meal.items.size)
-        assertEquals(30.0, meal.items.single().carbG, 1e-9)
+        assertEquals(30.0, meal.items.single().item.carbG, 1e-9)
     }
 
     @Test
@@ -175,10 +175,30 @@ class NutritionDaoTest {
 
         val meal = db.savedMealDao().observeMealsWithItems().first().single { it.meal.id == mealId }
 
-        assertEquals(listOf(0, 1), meal.items.map { it.position })
-        assertEquals(oatsId, meal.items[0].foodId)
-        assertEquals(80.0, meal.items[0].foodGrams!!, 1e-9)
-        assertEquals(25.0, meal.items[1].proteinG, 1e-9)
+        assertEquals(listOf(0, 1), meal.items.map { it.item.position })
+        assertEquals(oatsId, meal.items[0].item.foodId)
+        assertEquals(80.0, meal.items[0].item.foodGrams!!, 1e-9)
+        assertEquals(25.0, meal.items[1].item.proteinG, 1e-9)
+        assertEquals("Oats", meal.items[0].food?.name)
+        assertNull(meal.items[1].food)
+    }
+
+    @Test
+    fun aChangedMeal_replacesItsItems_andDeletingItRemovesThem() = runBlocking {
+        val dao = db.savedMealDao()
+        val item = SavedMealItem(mealId = 0, position = 0, proteinG = 25.0, carbG = 0.0, fatG = 0.0, kcal = 115.0)
+        val id = dao.insertMealWithItems(SavedMeal(name = "Shake"), listOf(item, item.copy(position = 1)))
+
+        val saved = requireNotNull(dao.getMeal(id))
+        dao.updateMealWithItems(saved.copy(name = "Whey", onRest = false), listOf(item.copy(kcal = 120.0)))
+
+        val meal = dao.observeMealsWithItems().first().single()
+        assertEquals("Whey", meal.meal.name)
+        assertEquals(false, meal.meal.onRest)
+        assertEquals(120.0, meal.items.single().item.kcal, 1e-9)
+
+        dao.deleteById(id)
+        assertEquals(0, dao.observeMealsWithItems().first().size)
     }
 
     @Test

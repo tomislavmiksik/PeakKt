@@ -12,6 +12,9 @@ import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
+import dev.tomislavmiksik.peak.ui.meals.MealNotices
+import dev.tomislavmiksik.peak.core.domain.model.Meal
+import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
@@ -61,6 +64,7 @@ class NutritionTodayViewModelTest {
     )
     private val regimenRepository = RegimenRepositoryImpl(db.regimenDao, db.weekScheduleDao, clock)
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
+    private val mealNotices = MealNotices()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -83,7 +87,9 @@ class NutritionTodayViewModelTest {
     }
 
     private fun TestScope.createViewModel(): Pair<NutritionViewModel, List<NutritionEvent>> {
-        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, AddedFoodNotices())
+        val viewModel = NutritionViewModel(
+            repository, regimenRepository, preferences, clock, AddedFoodNotices(), mealNotices,
+        )
             .also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -110,7 +116,7 @@ class NutritionTodayViewModelTest {
     @Test
     fun `an added food counts its blocks and stored kcal, and Undo takes it back`() = vmTest {
         val notices = AddedFoodNotices()
-        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, notices)
+        val viewModel = NutritionViewModel(repository, regimenRepository, preferences, clock, notices, mealNotices)
             .also { viewModels += it }
         val events = mutableListOf<NutritionEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
@@ -142,6 +148,38 @@ class NutritionTodayViewModelTest {
         assertTrue(viewModel.loaded.foods.isEmpty())
         // The food stays in Peak's own table for next time.
         assertEquals(1, db.foods.value.size)
+    }
+
+    @Test
+    fun `a meal logged on Saved meals shows once with Undo, which removes only its foods`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        val date = LocalDate.of(2026, 12, 7)
+        repository.addFood(date, chicken, 222.0)
+        val undo = requireNotNull(
+            repository.logMeal(date, Meal(name = "Lunch", items = List(2) { MealItem.of(chicken, 100.0) })),
+        )
+        mealNotices.postLogged(undo)
+        runCurrent()
+        assertEquals(NutritionEvent.ShowMealLogged(undo), events.last())
+        assertNull(mealNotices.logged.value)
+        assertEquals(3, viewModel.loaded.foods.size)
+
+        viewModel.trySendAction(NutritionAction.UndoLogMeal(undo))
+        runCurrent()
+        assertEquals(222.0, viewModel.loaded.foods.single().grams, 0.0)
+    }
+
+    @Test
+    fun `All meals opens Saved meals for the day on screen`() = vmTest {
+        val (viewModel, events) = createViewModel()
+        viewModel.trySendAction(NutritionAction.AllMealsClick)
+        viewModel.trySendAction(NutritionAction.SelectDate(LocalDate.of(2026, 12, 5)))
+        viewModel.trySendAction(NutritionAction.AllMealsClick)
+        runCurrent()
+        assertEquals(
+            listOf(NutritionEvent.OpenSavedMeals(null), NutritionEvent.OpenSavedMeals(LocalDate.of(2026, 12, 5))),
+            events,
+        )
     }
 
     @Test
@@ -368,6 +406,7 @@ class NutritionTodayViewModelTest {
             preferences,
             clock,
             AddedFoodNotices(),
+            mealNotices,
         ).also { viewModels += it }
         runCurrent()
         assertEquals(NutritionContent.Error, viewModel.stateFlow.value.content)

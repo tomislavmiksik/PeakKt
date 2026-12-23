@@ -48,7 +48,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         DailyTarget::class,
         BarcodeLink::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
     autoMigrations = [
         // Only adds the regimen and day_type tables (TOM-111).
@@ -69,6 +69,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
         AutoMigration(from = 10, to = 11),
         // Only adds user.goalKcalIsOwn, false (TOM-125).
         AutoMigration(from = 11, to = 12),
+        // Adds saved_meal's slot and day types, and saved_meal_item.kcal, filled from the foods (TOM-117).
+        AutoMigration(from = 12, to = 13, spec = Migration12To13::class),
     ],
 )
 @TypeConverters(

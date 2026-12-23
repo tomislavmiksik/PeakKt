@@ -1,10 +1,10 @@
 package dev.tomislavmiksik.peak.core.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import dev.tomislavmiksik.peak.core.data.local.entity.MealWithItems
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
 import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
@@ -22,6 +22,23 @@ interface SavedMealDao {
         return mealId
     }
 
+    /** Saves a changed meal and puts [items] in place of its items, together or not at all. */
+    @Transaction
+    suspend fun updateMealWithItems(meal: SavedMeal, items: List<SavedMealItem>) {
+        updateMeal(meal)
+        deleteItems(meal.id)
+        insertItems(items.map { it.copy(mealId = meal.id) })
+    }
+
+    @Update
+    suspend fun updateMeal(meal: SavedMeal)
+
+    @Query("DELETE FROM saved_meal_item WHERE mealId = :mealId")
+    suspend fun deleteItems(mealId: Long)
+
+    @Query("SELECT * FROM saved_meal WHERE id = :id")
+    suspend fun getMeal(id: Long): SavedMeal?
+
     @Insert
     suspend fun insertMeal(meal: SavedMeal): Long
 
@@ -29,8 +46,8 @@ interface SavedMealDao {
     suspend fun insertItems(items: List<SavedMealItem>)
 
     /** Deleting the meal deletes its items (CASCADE). */
-    @Delete
-    suspend fun delete(meal: SavedMeal)
+    @Query("DELETE FROM saved_meal WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     /**
      * Meals by name, each with its items ordered by position (a `@Relation` can't sort, so the
@@ -38,7 +55,7 @@ interface SavedMealDao {
      */
     fun observeMealsWithItems(): Flow<List<MealWithItems>> =
         observeMealsWithItemsRaw().map { meals ->
-            meals.map { it.copy(items = it.items.sortedBy { item -> item.position }) }
+            meals.map { it.copy(items = it.items.sortedBy { row -> row.item.position }) }
         }
 
     @Transaction
