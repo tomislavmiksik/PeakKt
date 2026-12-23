@@ -77,6 +77,8 @@ numbers by hand.
 
 ### Changed
 
+- Peak's releases on GitHub are all signed with the same key, so a newer one installs over the one
+  you have and keeps your data (TOM-127)
 - After you change Training or Rest, Progress waits 14 days before it suggests changing them again,
   so you don't follow the same advice twice (TOM-125)
 - Home's Active tile and Recent activity leave out short walks your phone or watch detects by
