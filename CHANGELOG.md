@@ -13,6 +13,8 @@ numbers by hand.
 
 ### Added
 
+- Nutrition's Quick log shows your saved meals for the day's type: tap one to log it, with Undo
+  (TOM-117)
 - Saved meals: put the foods you often eat together into a meal, with their grams, and log all of
   them with one tap, with Undo. Open it from All meals on Nutrition. Meals can be for training days,
   rest days or both, and logging goes to the day Nutrition shows (TOM-117)
