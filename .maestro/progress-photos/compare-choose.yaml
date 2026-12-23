@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Choosing another photo (progress-photos, change 0045)
+# Given: Front photos from 56 days ago, yesterday, and today (from the emulator's camera)
+- runFlow: ../_peak/open-compare.yaml
+- tapOn: { id: compare-back }
+- tapOn: { id: photos-add }
+- extendedWaitUntil:
+    visible: { id: photos-take }
+    timeout: 5000
+- tapOn: { id: photos-take }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/shutter_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/shutter_button" }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/done_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/done_button" }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 20000
+- tapOn: { id: photos-compare }
+- extendedWaitUntil:
+    visible: { id: compare-left-date, text: "${output.firstDay}" }
+    timeout: 5000
+- assertNotVisible: { id: compare-right-date, text: "${output.latestDay}" }
+
+# When: the right photo's date, and yesterday's photo
+- scrollUntilVisible:
+    element: { id: compare-pick-right }
+- tapOn: { id: compare-pick-right }
+- extendedWaitUntil:
+    visible: { id: compare-choose-title }
+    timeout: 5000
+- assertVisible: { id: "compare-choice-[0-9]+", enabled: false, containsDescendants: [ { text: ".*, ${output.firstDay}, .*" } ] }
+- takeScreenshot: compare-choose-sheet
+- tapOn: { id: "compare-choice-[0-9]+", containsDescendants: [ { text: ".*, ${output.latestDay}, .*" } ] }
+# Then: it is on the right, the first still on the left
+- extendedWaitUntil:
+    visible: { id: compare-pick-right-date, text: "${output.latestDay}, .*" }
+    timeout: 5000
+- assertVisible: { id: compare-pick-left-date, text: "${output.firstDay}, .*" }
+- assertVisible: { id: compare-right-date, text: "${output.latestDay}" }

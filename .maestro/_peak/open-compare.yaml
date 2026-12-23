@@ -1,0 +1,23 @@
+# Fresh install with two Front photos, from 56 days ago (a circle) and yesterday (a square), then Compare
+# first and latest (change 0045; push-photos.sh must run before the flows). Sets output.firstDay and
+# output.latestDay ("Oct 28"), and output.firstFull and output.latestFull ("October 28").
+# Usage in a flow:
+#   - runFlow: ../_peak/open-compare.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow: start-on-photos.yaml
+- tapOn: { id: empty-state-secondary }
+- runFlow: { file: pick-photo.yaml, env: { TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+    timeout: 15000
+- evalScript: ${output.firstDay = output.pickedDay}
+- evalScript: ${output.firstFull = output.pickedMonth + ' ' + output.pickedDay.split(' ')[1]}
+- runFlow: { file: add-photo.yaml, env: { TIME: "9:15" } }
+- evalScript: ${output.latestDay = output.pickedDay}
+- evalScript: ${output.latestFull = output.pickedMonth + ' ' + output.pickedDay.split(' ')[1]}
+- tapOn: { id: photos-compare }
+- extendedWaitUntil:
+    visible: { id: compare-title, text: "Compare" }
+    timeout: 10000

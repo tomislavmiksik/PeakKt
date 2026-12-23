@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: First and latest side by side (progress-photos, change 0045)
+# Given: Front photos from 56 days ago and yesterday; one weigh-in, today
+- runFlow: ../_peak/open-compare.yaml
+
+# Then: the first on the left, the latest on the right, 55 days apart, no weight or waist change to show
+- extendedWaitUntil:
+    visible: { id: compare-left-date, text: "${output.firstDay}" }
+    timeout: 5000
+- assertVisible: { id: compare-mode-0, selected: true }
+- assertVisible: { id: compare-right-date, text: "${output.latestDay}", rightOf: { id: compare-left-date } }
+- assertVisible: { id: compare-left, text: "Front photo, ${output.firstFull}.*" }
+- assertNotVisible: { id: "compare-(left|right)-unavailable" }
+- scrollUntilVisible:
+    element: { id: compare-time }
+- assertVisible: { id: compare-time, text: "7 weeks" }
+- assertVisible: { id: compare-weight, text: "–" }
+- assertVisible: { id: compare-waist, text: "–" }
+- takeScreenshot: compare-side-by-side
+
+# And when: Swap -> they change sides, the time stays
+- scrollUntilVisible:
+    element: { id: compare-swap }
+    direction: UP
+- tapOn: { id: compare-swap }
+- extendedWaitUntil:
+    visible: { id: compare-left-date, text: "${output.latestDay}" }
+    timeout: 5000
+- assertVisible: { id: compare-right-date, text: "${output.firstDay}" }
+- scrollUntilVisible:
+    element: { id: compare-time }
+- assertVisible: { id: compare-time, text: "7 weeks" }
+
+# And: Back returns to the photos
+- tapOn: { id: compare-back }
+- extendedWaitUntil:
+    visible: { id: photos-compare }
+    timeout: 5000
+- assertVisible: { id: nav-progress, selected: true }
