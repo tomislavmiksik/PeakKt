@@ -24,7 +24,8 @@ interface HealthConnectRepository {
 
     /**
      * Today's totals. Record types the user didn't grant read as zero or null; a failed read
-     * throws, so a failed sync isn't mistaken for a day without data.
+     * throws, so a failed sync isn't mistaken for a day without data. Its exercise count and
+     * minutes are workouts, as in [getExerciseSessions]; steps, distance and calories are all.
      */
     suspend fun getTodaySnapshot(): HealthSnapshot
     suspend fun getStepsForDate(date: LocalDate): Long
@@ -33,8 +34,9 @@ interface HealthConnectRepository {
     suspend fun getStepsForDateRange(startDate: LocalDate, endDate: LocalDate): Map<LocalDate, Long>
 
     /**
-     * Exercise sessions that started on [startDate]..[endDate], newest first. Empty without the
-     * exercise permission; throws on failure.
+     * Workouts that started on [startDate]..[endDate], newest first: the exercise sessions that
+     * count by [WorkoutRule][dev.tomislavmiksik.peak.core.domain.WorkoutRule], so short walks a
+     * phone detected are left out. Empty without the exercise permission; throws on failure.
      */
     suspend fun getExerciseSessions(startDate: LocalDate, endDate: LocalDate): List<ExerciseSession>
 

@@ -24,6 +24,8 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import dev.tomislavmiksik.peak.core.data.local.entity.HealthSnapshot
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.SessionRecording
+import dev.tomislavmiksik.peak.core.domain.WorkoutRule
 import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
 import dev.tomislavmiksik.peak.core.domain.model.HealthBodyRecord
 import dev.tomislavmiksik.peak.core.domain.model.PEAK_CLIENT_RECORD_PREFIX
@@ -120,8 +122,8 @@ class HealthConnectRepositoryImpl @Inject constructor(
         val granted = client.permissionController.getGrantedPermissions()
 
         val activityData = getActivityAggregates(startOfDay, now, granted)
-        val exercises = if (granted.canRead<ExerciseSessionRecord>()) {
-            getExercisesInRange(startOfDay, now)
+        val workouts = if (granted.canRead<ExerciseSessionRecord>()) {
+            getWorkoutsInRange(startOfDay, now)
         } else {
             emptyList()
         }
@@ -135,8 +137,8 @@ class HealthConnectRepositoryImpl @Inject constructor(
             activeCalories = activityData.activeCalories,
             totalCalories = activityData.totalCalories,
             floorsClimbed = activityData.floors,
-            exerciseCount = exercises.size,
-            exerciseDurationMinutes = exercises.sumOf {
+            exerciseCount = workouts.size,
+            exerciseDurationMinutes = workouts.sumOf {
                 Duration.between(it.startTime, it.endTime).toMinutes()
             },
             sleepDurationMinutes = sleep?.durationMinutes ?: 0,
@@ -194,7 +196,7 @@ class HealthConnectRepositoryImpl @Inject constructor(
         val start = startDate.atStartOfDay(zone).toInstant()
         val end = endDate.plusDays(1).atStartOfDay(zone).toInstant()
         val labels = mutableMapOf<String, String?>()
-        return getExercisesInRange(start, end)
+        return getWorkoutsInRange(start, end)
             .sortedByDescending { it.startTime }
             .map { record ->
                 val source = record.metadata.dataOrigin.packageName
@@ -316,8 +318,8 @@ class HealthConnectRepositoryImpl @Inject constructor(
         }
     }
 
-    // Records that need individual reads (no aggregate available)
-    private suspend fun getExercisesInRange(
+    // Records that need individual reads (no aggregate available). Only the sessions that count.
+    private suspend fun getWorkoutsInRange(
         startTime: Instant,
         endTime: Instant,
     ): List<ExerciseSessionRecord> {
@@ -325,7 +327,19 @@ class HealthConnectRepositoryImpl @Inject constructor(
             recordType = ExerciseSessionRecord::class,
             timeRangeFilter = TimeRangeFilter.between(startTime, endTime)
         )
-        return client.readRecords(request).records
+        return client.readRecords(request).records.filter {
+            WorkoutRule.isWorkout(
+                recording = it.metadata.recordingMethod.toSessionRecording(),
+                duration = Duration.between(it.startTime, it.endTime),
+            )
+        }
+    }
+
+    private fun Int.toSessionRecording(): SessionRecording = when (this) {
+        Metadata.RECORDING_METHOD_ACTIVELY_RECORDED -> SessionRecording.Active
+        Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED -> SessionRecording.Automatic
+        Metadata.RECORDING_METHOD_MANUAL_ENTRY -> SessionRecording.Manual
+        else -> SessionRecording.Unknown
     }
     //endregion
 

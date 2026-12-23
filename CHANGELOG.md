@@ -69,6 +69,9 @@ numbers by hand.
 
 ### Changed
 
+- Home's Active tile and Recent activity leave out short walks your phone or watch detects by
+  itself: those count from 20 minutes. Workouts you record or type in always count, and steps and
+  distance still include every walk (TOM-130)
 - Rounder, calmer shapes: Add food's chips and block shortcuts are pills, its notices and
   every snackbar have softer corners, and the avatar at the top of Home is a soft green
   circle (TOM-149)
