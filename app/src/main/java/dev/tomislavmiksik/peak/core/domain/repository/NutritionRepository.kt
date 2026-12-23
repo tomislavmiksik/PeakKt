@@ -4,6 +4,8 @@ import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.core.domain.model.Meal
+import dev.tomislavmiksik.peak.core.domain.model.MealLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import kotlinx.coroutines.flow.Flow
 
@@ -57,6 +59,16 @@ interface NutritionRepository {
 
     /** Brings back a removed food with the same values. */
     suspend fun restoreFood(undo: FoodLogUndo)
+
+    /**
+     * Logs each of [meal]'s foods on [date] with the grams, kcal and macros the meal keeps (TOM-117),
+     * all or none. Returns what Undo needs, or null for a meal without foods. A date without a stored
+     * target first stores the plan's.
+     */
+    suspend fun logMeal(date: java.time.LocalDate, meal: Meal): MealLogUndo?
+
+    /** Takes back exactly the entries [undo]'s log added; one removed since is skipped. */
+    suspend fun undoLogMeal(undo: MealLogUndo)
 
     /**
      * Saves a Peak food log import (TOM-151) in one transaction: per day, first deletes the day's

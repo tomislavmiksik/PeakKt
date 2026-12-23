@@ -5,6 +5,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.core.domain.model.Meal
+import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.NutritionDay
 import dev.tomislavmiksik.peak.testing.FakeNutritionDb
 import dev.tomislavmiksik.peak.testing.MutableClock
@@ -223,6 +225,46 @@ class NutritionRepositoryImplTest {
         assertEquals(setOf(monday.minusDays(3), monday.minusDays(1)), logged.keys)
         assertEquals(360.0, logged.getValue(monday.minusDays(1)), 1e-9)
         assertEquals(115.0, logged.getValue(monday.minusDays(3)), 1e-9)
+    }
+
+    @Test
+    fun `logging a meal adds each food with the values the meal keeps, and Undo removes only those`() = runTest {
+        db.onboarded()
+        repository.adjustButtons(monday, Macro.Protein, 1.0)
+        val other = repository.addFood(monday, chicken, 100.0)
+        // Saved at 100 kcal, whatever the food's values are now.
+        val old = MealItem(chicken, 80.0, 100.0, MacroGrams(protein = 20.0))
+        val meal = Meal(id = 1, name = "Lunch", items = listOf(MealItem.of(chicken, 200.0), old))
+
+        val undo = requireNotNull(repository.logMeal(monday, meal))
+
+        val day = today()
+        assertEquals(listOf(100.0, 200.0, 80.0), day.foods.map { it.grams })
+        assertEquals(listOf(120.0, 240.0, 100.0), day.foods.map { it.kcal })
+        assertEquals(20.0, day.foods.last().macros.protein, 0.0)
+        assertEquals(340.0, undo.kcal, 1e-9)
+        assertEquals(25, undo.sizes.proteinGrams)
+
+        // One of them removed by hand first.
+        repository.removeFood(undo.entryIds.first())
+        repository.undoLogMeal(undo)
+
+        assertEquals(listOf(other.entryId), today().foods.map { it.entryId })
+        assertEquals(25.0, requireNotNull(today().buttons).grams.protein, 0.0)
+    }
+
+    @Test
+    fun `logging a meal on a past day stores its target, and a meal without foods logs nothing`() = runTest {
+        db.onboarded()
+        val yesterday = monday.minusDays(1)
+
+        assertNull(repository.logMeal(yesterday, Meal(name = "Empty")))
+        assertNull(db.targets.value[yesterday])
+
+        repository.logMeal(yesterday, Meal(name = "Lunch", items = listOf(MealItem.of(chicken, 100.0))))
+
+        assertEquals(yesterday, db.logs.value.single().date)
+        assertEquals(DayType.TRAINING, db.targets.value.getValue(yesterday).dayTypeId)
     }
 
     private fun importRow(food: String?, kcal: Double, protein: Double, hour: Int = 12) =

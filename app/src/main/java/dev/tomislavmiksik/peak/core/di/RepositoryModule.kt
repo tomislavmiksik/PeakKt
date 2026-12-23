@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
 import dev.tomislavmiksik.peak.core.data.local.RoomTransactor
 import dev.tomislavmiksik.peak.core.data.local.Transactor
+import dev.tomislavmiksik.peak.core.data.meals.SavedMealRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.nutrition.NutritionRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
@@ -18,6 +19,7 @@ import dev.tomislavmiksik.peak.core.data.regimen.RegimenRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.user.UserRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
+import dev.tomislavmiksik.peak.core.domain.repository.SavedMealRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import java.time.Clock
 import javax.inject.Singleton
@@ -55,4 +57,8 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun provideNutritionRepository(impl: NutritionRepositoryImpl): NutritionRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideSavedMealRepository(impl: SavedMealRepositoryImpl): SavedMealRepository = impl
 }

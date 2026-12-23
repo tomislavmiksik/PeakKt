@@ -8,13 +8,18 @@ import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DateKcal
 import dev.tomislavmiksik.peak.core.data.local.dao.DayTotals
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
+import dev.tomislavmiksik.peak.core.data.local.dao.SavedMealDao
 import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import dev.tomislavmiksik.peak.core.data.local.entity.BlockLog
 import dev.tomislavmiksik.peak.core.data.local.entity.DailyTarget
 import dev.tomislavmiksik.peak.core.data.local.entity.DayType
 import dev.tomislavmiksik.peak.core.data.local.entity.Food
 import dev.tomislavmiksik.peak.core.data.local.entity.FoodSource
+import dev.tomislavmiksik.peak.core.data.local.entity.MealWithItems
 import dev.tomislavmiksik.peak.core.data.local.entity.Regimen
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMeal
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItem
+import dev.tomislavmiksik.peak.core.data.local.entity.SavedMealItemWithFood
 import dev.tomislavmiksik.peak.core.data.local.entity.WeekSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +32,8 @@ import java.time.LocalDate
 class FakeNutritionDb {
     val logs = MutableStateFlow<List<BlockLog>>(emptyList())
     val foods = MutableStateFlow<List<Food>>(emptyList())
+    val meals = MutableStateFlow<List<SavedMeal>>(emptyList())
+    val mealItems = MutableStateFlow<List<SavedMealItem>>(emptyList())
     val targets = MutableStateFlow<Map<LocalDate, DailyTarget>>(emptyMap())
     val regimen = MutableStateFlow<Regimen?>(null)
     val dayTypes = MutableStateFlow<List<DayType>>(emptyList())
@@ -106,6 +113,8 @@ class FakeNutritionDb {
             foods.value = foods.value.filterNot { it.id == food.id }
             // As the foreign key does: SET NULL on logged entries.
             logs.value = logs.value.map { if (it.foodId == food.id) it.copy(foodId = null) else it }
+            // CASCADE on saved meals.
+            mealItems.value = mealItems.value.filterNot { it.foodId == food.id }
         }
 
         override suspend fun insert(food: Food): Long {
@@ -130,6 +139,51 @@ class FakeNutritionDb {
 
         override fun searchByName(query: String): Flow<List<Food>> =
             foods.map { all -> all.filter { it.name.contains(query, ignoreCase = true) } }
+    }
+
+    val savedMealDao = object : SavedMealDao {
+        private var nextMealId = 1L
+        private var nextItemId = 1L
+
+        override suspend fun insertMeal(meal: SavedMeal): Long {
+            checkWritable()
+            val id = nextMealId++
+            meals.value = meals.value + meal.copy(id = id)
+            return id
+        }
+
+        override suspend fun insertItems(items: List<SavedMealItem>) {
+            checkWritable()
+            mealItems.value = mealItems.value + items.map { it.copy(id = nextItemId++) }
+        }
+
+        override suspend fun updateMeal(meal: SavedMeal) {
+            checkWritable()
+            meals.value = meals.value.map { if (it.id == meal.id) meal else it }
+        }
+
+        override suspend fun deleteItems(mealId: Long) {
+            mealItems.value = mealItems.value.filterNot { it.mealId == mealId }
+        }
+
+        override suspend fun getMeal(id: Long): SavedMeal? = meals.value.firstOrNull { it.id == id }
+
+        override suspend fun deleteById(id: Long) {
+            checkWritable()
+            meals.value = meals.value.filterNot { it.id == id }
+            deleteItems(id)
+        }
+
+        override fun observeMealsWithItemsRaw(): Flow<List<MealWithItems>> =
+            combine(meals, mealItems, foods) { meals, items, foods ->
+                meals.map { meal ->
+                    MealWithItems(
+                        meal,
+                        items.filter { it.mealId == meal.id }
+                            .map { item -> SavedMealItemWithFood(item, foods.firstOrNull { it.id == item.foodId }) },
+                    )
+                }
+            }
     }
 
     val dailyTargetDao = object : DailyTargetDao {

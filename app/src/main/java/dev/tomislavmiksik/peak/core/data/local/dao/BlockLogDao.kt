@@ -24,8 +24,8 @@ interface BlockLogDao {
 
     /**
      * The date's entry that Nutrition today's −, +½ and +1 buttons change: one per day, a quick
-     * add with no food (TOM-100). Saved meals (TOM-117) must log their quick adds so they can't
-     * be mistaken for it.
+     * add with no food (TOM-100). Saved meals (TOM-117) log only foods, so they can't be mistaken
+     * for it.
      */
     @Query("SELECT * FROM block_log WHERE date = :date AND quickAdd = 1 AND foodId IS NULL ORDER BY id LIMIT 1")
     suspend fun findButtonEntry(date: LocalDate): BlockLog?
@@ -36,7 +36,7 @@ interface BlockLogDao {
     /** The date's entries with their food's names, for Logged today (TOM-116). */
     @Query(
         "SELECT block_log.*, food.name AS foodName, food.nameHr AS foodNameHr FROM block_log " +
-            "LEFT JOIN food ON food.id = block_log.foodId WHERE date = :date ORDER BY timestamp",
+            "LEFT JOIN food ON food.id = block_log.foodId WHERE date = :date ORDER BY timestamp, block_log.id",
     )
     fun observeEntriesWithFood(date: LocalDate): Flow<List<BlockLogWithFood>>
 

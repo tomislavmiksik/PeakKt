@@ -83,6 +83,8 @@ class FoodRepositoryImpl @Inject constructor(
         links.upsert(BarcodeLink(barcode = code, foodId = foodId, createdAt = clock.instant()))
     }
 
+    override suspend fun localFoodId(food: FoodItem): Long = foodDao.localIdOf(food)
+
     override suspend fun localFoodIdsByName(names: Set<String>): Map<String, Long> {
         if (names.isEmpty()) return emptyMap()
         seeder.ensureSeeded()

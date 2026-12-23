@@ -338,6 +338,33 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate12To13_keepsSavedMeals_forBothDayTypes_withTheirFoodsKcal() = runBlocking {
+        createVersion(12) { db ->
+            db.execSQL(
+                "INSERT INTO food (id, name, kcalPer100g, proteinPer100g, carbPer100g, fatPer100g, source, " +
+                    "isFavorite) VALUES (7, 'Skyr', 60, 11, 4, 0.2, 'CUSTOM', 0)"
+            )
+            db.execSQL("INSERT INTO saved_meal (id, name, createdAt) VALUES (1, 'Breakfast', 0)")
+            db.execSQL(
+                "INSERT INTO saved_meal_item (mealId, position, foodId, foodGrams, proteinG, carbG, fatG) " +
+                    "VALUES (1, 0, 7, 150, 16.5, 6, 0.3)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val meal = db.savedMealDao().observeMealsWithItems().first().single()
+            assertEquals("Breakfast", meal.meal.name)
+            assertEquals(null, meal.meal.slot)
+            assertEquals(listOf(true, true), listOf(meal.meal.onTraining, meal.meal.onRest))
+            assertEquals(90.0, meal.items.single().item.kcal, 1e-9)
+            assertEquals(16.5, meal.items.single().item.proteinG, 1e-9)
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun exerciseNutritionTables(db: PeakDatabase) {
         val today = LocalDate.of(2026, 12, 10)
         db.foodDao().upsert(
