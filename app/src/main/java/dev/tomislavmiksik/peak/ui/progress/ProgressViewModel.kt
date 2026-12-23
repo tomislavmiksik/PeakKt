@@ -56,6 +56,7 @@ class ProgressViewModel @Inject constructor(
         rangeRequests.range.onEach { range ->
             if (range != null) {
                 rangeRequests.clear()
+                sendEvent(ProgressEvent.ShowMeasurements)
                 trySendAction(ProgressAction.SelectRange(range))
             }
         }.launchIn(viewModelScope)
@@ -301,6 +302,9 @@ sealed interface ProgressEvent {
     data class ShowSaved(val result: MeasurementSaveResult) : ProgressEvent
     data object ShowSaveFailed : ProgressEvent
     data object ShowSyncFailed : ProgressEvent
+
+    /** Something asked for the weight chart: leave the Photos tab. */
+    data object ShowMeasurements : ProgressEvent
 }
 
 sealed interface ProgressAction {
