@@ -168,7 +168,7 @@
     <string name="onboarding_why_source_measured">Mostly measured from %1$d days of your food log and weigh-ins, partly from the formula.</string>
     <string name="onboarding_why_row_rest">At rest</string>
     <string name="onboarding_why_row_activity">× %1$s · %2$s</string>
-    <string name="onboarding_why_row_measured">From your food log and weigh-ins</string>
+    <string name="onboarding_why_row_measured">With your food log and weigh-ins</string>
     <string name="onboarding_why_row_pace">%1$s %2$d · %3$s</string>
     <string name="onboarding_why_row_floor">Raised to Peak\'s floor</string>
     <string name="onboarding_why_row_value">%1$s kcal</string>

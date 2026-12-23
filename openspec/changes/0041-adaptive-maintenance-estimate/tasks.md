@@ -35,4 +35,4 @@
 | `onboarding_why_source_formula` | This number comes from the formula. Log food and weigh-ins for a few weeks and Peak measures it instead. | Ovaj broj dolazi iz formule. Bilježi hranu i vaganja nekoliko tjedana pa će ga Peak izmjeriti. |
 | `onboarding_why_source_partly` | Mostly from the formula, partly measured from %1$d days of your food log and weigh-ins. | Uglavnom iz formule, djelomično izmjereno iz %1$d dana tvojeg dnevnika hrane i vaganja. |
 | `onboarding_why_source_measured` | Mostly measured from %1$d days of your food log and weigh-ins, partly from the formula. | Uglavnom izmjereno iz %1$d dana tvojeg dnevnika hrane i vaganja, djelomično iz formule. |
-| `onboarding_why_row_measured` | From your food log and weigh-ins | Iz dnevnika hrane i vaganja |
+| `onboarding_why_row_measured` | With your food log and weigh-ins | Uz dnevnik hrane i vaganja |

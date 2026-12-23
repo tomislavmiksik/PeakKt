@@ -7,7 +7,7 @@ No board. "Why this number?" (`WhySheet`), on Your goal opened from Profile only
 | Maintenance from | Line (`goal-why-source`) | Row after activity |
 |---|---|---|
 | Formula | This number comes from the formula. Log food and weigh-ins for a few weeks and Peak measures it instead. | none |
-| Under half measured | Mostly from the formula, partly measured from N days of your food log and weigh-ins. | From your food log and weigh-ins, N kcal |
+| Under half measured | Mostly from the formula, partly measured from N days of your food log and weigh-ins. | With your food log and weigh-ins, N kcal |
 | Half or more measured | Mostly measured from N days of your food log and weigh-ins, partly from the formula. | the same |
 
 - The line replaces "It's a starting point: …", which is only true of the formula, when measured.

@@ -23,7 +23,7 @@ say which is in use. Nothing SHALL change without Save, and an own number SHALL 
 - **WHEN** they open Goal and pace
 - **THEN** Maintain shows "~2,590" and Lose weight at 0.5 kg "~2,040"
 - **AND** "Why this number?" says "Mostly measured from 28 days of your food log and weigh-ins, partly
-  from the formula." and shows "× 1.375 · On my feet" "2,730 kcal", "From your food log and weigh-ins"
+  from the formula." and shows "× 1.375 · On my feet" "2,730 kcal", "With your food log and weigh-ins"
   "2,590 kcal" and "− 550 · 0.5 kg a week" "2,040 kcal"
 - **VERIFY** flow `.maestro/profile/measured-four-weeks.yaml`
 
@@ -42,7 +42,7 @@ say which is in use. Nothing SHALL change without Save, and an own number SHALL 
   last two weeks
 - **WHEN** they open Goal and pace and tap "Why this number?"
 - **THEN** the sheet "Why ~2,100 kcal?" says "Mostly from the formula, partly measured from 14 days of
-  your food log and weigh-ins." and shows "2,650 kcal" from the food log and weigh-ins
+  your food log and weigh-ins." and shows "With your food log and weigh-ins" "2,650 kcal"
 - **VERIFY** flow `.maestro/profile/measured-two-weeks.yaml`
 
 #### Scenario: Gaps in the food log leave the formula
