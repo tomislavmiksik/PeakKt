@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Progress says whether you're losing weight at a good pace when your goal is to lose weight: on
+  track, losing fast, or little or no loss for 2 weeks, with what to change in your blocks (or in
+  grams and kcal). It needs 4 weigh-ins a week, and Peak never changes your blocks itself (TOM-102)
 - Import and export can export your measurements and food log as CSV files, one per kind,
   through Android's share menu (save to Files or Drive, or send them), and import those files
   back from a Peak export, on this phone or another (TOM-151)
