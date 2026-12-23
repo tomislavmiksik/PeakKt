@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Logging a weight from the history (progress, change 0046)
+# Given: Weight history with today's 94.1 kg
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- tapOn: { id: progress-weight-history }
+- extendedWaitUntil:
+    visible: { id: weight-history-average, text: "94.1 kg" }
+    timeout: 5000
+- assertNotVisible: { id: weight-history-change }
+
+# When: Log weight, 93.0, Save
+- tapOn: { id: weight-history-log }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- assertVisible: { id: measurement-date, text: "Today" }
+- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "93.0" } }
+# Then: Progress has the new average
+- scrollUntilVisible:
+    element: { id: progress-weight-average }
+    direction: UP
+- assertVisible: { id: progress-weight-average, text: "93.0 kg" }
+# And: so has the history
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- tapOn: { id: progress-weight-history }
+- extendedWaitUntil:
+    visible: { id: weight-history-average, text: "93.0 kg" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "weight-week-[0-9]+-[0-9]+-info" }
+- assertVisible: { id: "weight-week-[0-9]+-[0-9]+-info", text: "1 weigh-in" }
+- assertVisible: { id: "weight-week-[0-9]+-[0-9]+-average", text: "93.0 kg" }
+- takeScreenshot: weight-history-log

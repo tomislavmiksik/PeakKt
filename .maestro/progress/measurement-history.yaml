@@ -1,0 +1,89 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Changing and deleting an entry (progress, change 0046)
+# Scenario: A value out of range can't be saved (progress, change 0046)
+# Given: waist 99.0 cm yesterday and 98.5 cm today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- tapOn: { id: progress-date-previous }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "99", CHEST: "109", ARMS: "" } }
+- tapOn: { id: progress-date-next }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
+
+# When: Measurement history
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- tapOn: { id: progress-measurements-history }
+# Then: Waist with its latest value, the change, and both entries
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Waist" }
+    timeout: 5000
+- assertVisible: { id: history-subtitle, text: "At the navel, relaxed" }
+- assertVisible: { id: measurement-history-latest, text: "98.5 cm" }
+- assertVisible: { id: measurement-history-change, text: "−0.5 cm since .+" }
+- takeScreenshot: measurement-history
+- scrollUntilVisible:
+    element: { id: "measurement-entry-.*-value", text: "99.0 cm" }
+    centerElement: true
+- assertVisible: { id: "measurement-entry-.*-value", text: "98.5 cm", above: { id: "measurement-entry-.*-value", text: "99.0 cm" } }
+- assertVisible: { id: "measurement-entry-.*-first", text: "first entry" }
+
+# And when: yesterday's entry, with a value out of range
+- tapOn: { id: "measurement-entry-.*-value", text: "99.0 cm" }
+- extendedWaitUntil:
+    visible: { id: measurement-edit-title, text: "Waist, .*" }
+    timeout: 5000
+- assertVisible: { id: measurement-edit-value, text: "99.0" }
+- tapOn: { id: measurement-edit-value }
+- eraseText: 8
+- inputText: "5"
+# Then: the range shows and Save waits
+- assertVisible: { id: measurement-edit-error, text: "Enter 10–250 cm" }
+- assertVisible: { id: measurement-edit-save, enabled: false }
+- takeScreenshot: measurement-history-error
+
+# And when: 100 and Save
+- eraseText: 4
+- inputText: "100"
+- tapOn: { id: measurement-edit-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: measurement-history-change }
+    direction: UP
+- assertVisible: { id: measurement-history-change, text: "−1.5 cm since .+" }
+- scrollUntilVisible:
+    element: { id: "measurement-entry-.*-value", text: "100.0 cm" }
+
+# And when: today's entry and Delete -> the latest is yesterday's
+- scrollUntilVisible:
+    element: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+    centerElement: true
+- tapOn: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+- extendedWaitUntil:
+    visible: { id: measurement-edit-delete }
+    timeout: 5000
+- tapOn: { id: measurement-edit-delete }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement deleted" }
+    timeout: 5000
+- assertVisible: { id: measurement-history-latest, text: "100.0 cm" }
+- assertNotVisible: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+
+# And when: Undo -> it is back
+- tapOn: { id: snackbar-action }
+- extendedWaitUntil:
+    visible: { id: measurement-history-latest, text: "98.5 cm" }
+    timeout: 5000
+# And: Progress has the changed entries
+- tapOn: { id: history-back }
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist }
+    centerElement: true
+- assertVisible: { id: progress-measurement-waist-value, text: "98.5 cm" }
+- assertVisible: { id: progress-measurement-waist-change, text: "−1.5" }

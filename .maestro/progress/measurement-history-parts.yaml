@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Another body part, and one without entries (progress, change 0046)
+# Given: waist and chest logged today, no arms
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- tapOn: { id: progress-measurements-history }
+- extendedWaitUntil:
+    visible: { id: measurement-part-waist, checked: true }
+    timeout: 5000
+
+# When: Chest -> its value and entry
+- tapOn: { id: measurement-part-chest }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Chest" }
+    timeout: 5000
+- assertVisible: { id: measurement-history-latest, text: "108.0 cm" }
+- assertNotVisible: { id: history-subtitle }
+- scrollUntilVisible:
+    element: { id: "measurement-entry-.*-value" }
+- assertVisible: { id: "measurement-entry-.*-value", text: "108.0 cm" }
+
+# And when: Arms -> none yet
+- scrollUntilVisible:
+    element: { id: measurement-part-arms }
+    direction: UP
+- tapOn: { id: measurement-part-arms }
+- extendedWaitUntil:
+    visible: { id: measurement-history-empty, text: "No entries for this body part yet." }
+    timeout: 5000
+- assertNotVisible: { id: measurement-history-latest }
+- takeScreenshot: measurement-history-parts-empty

@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Weeks with their averages (progress, change 0046)
+# Given: 94.1 kg today and on the last 6 days, 95.5 kg on the 7 days before (push-fixtures.sh)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: lose } }
+- runFlow: ../_peak/profile-to-progress.yaml
+
+# When: Weight history on the weight card
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- tapOn: { id: progress-weight-history }
+# Then: the average, the change with its first day, the pace, and the weeks
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Weight" }
+    timeout: 5000
+- assertVisible: { id: weight-history-average, text: "94.1 kg" }
+- assertVisible: { id: weight-history-change, text: "−1.4 kg since .+" }
+- assertVisible: { id: nav-progress, selected: true }
+- scrollUntilVisible:
+    element: { id: weight-history-pace }
+- assertVisible: { id: weight-history-pace, text: "−0\\.[0-9] %/wk" }
+# Lose weight saved no goal weight, so there is no distance to it and no date.
+- assertVisible: { id: weight-history-to-goal, text: "–" }
+- assertVisible: { id: weight-history-goal-date, text: "–" }
+- takeScreenshot: weight-history-card
+# The last 14 days are in 2 or 3 weeks: this week's average is 94.1, the oldest one's 95.5.
+- scrollUntilVisible:
+    element: { id: "weight-week-[0-9]+-[0-9]+-average", text: "94.1 kg" }
+    centerElement: true
+- assertVisible: { id: "weight-week-[0-9]+-[0-9]+-info", text: "[0-9] weigh-ins?.*" }
+
+# And when: the oldest week -> its weigh-ins
+- scrollUntilVisible:
+    element: { id: "weight-week-[0-9]+-[0-9]+-average", text: "95.5 kg" }
+    centerElement: true
+- assertNotVisible: { id: "weight-day-.*" }
+- tapOn: { id: "weight-week-[0-9]+-[0-9]+-average", text: "95.5 kg" }
+- extendedWaitUntil:
+    visible: { id: "weight-day-.*", text: "95.5 kg" }
+    timeout: 5000
+- takeScreenshot: weight-history-week
+
+# And when: Back -> Progress
+- tapOn: { id: history-back }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Progress" }
+    timeout: 5000
