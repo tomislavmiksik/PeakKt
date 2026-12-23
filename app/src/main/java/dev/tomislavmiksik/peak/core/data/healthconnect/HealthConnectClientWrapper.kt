@@ -18,11 +18,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Open so unit tests can put a fake [HealthConnectClient] behind it. */
 @Singleton
-class HealthConnectClientWrapper @Inject constructor(
+open class HealthConnectClientWrapper @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    val healthConnectClient: HealthConnectClient by lazy {
+    open val healthConnectClient: HealthConnectClient by lazy {
         HealthConnectClient.getOrCreate(context)
     }
 
@@ -30,7 +31,7 @@ class HealthConnectClientWrapper @Inject constructor(
         return HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
     }
 
-    fun getSdkStatus(): Int {
+    open fun getSdkStatus(): Int {
         return HealthConnectClient.getSdkStatus(context)
     }
 
@@ -38,7 +39,7 @@ class HealthConnectClientWrapper @Inject constructor(
     val packageName: String get() = context.packageName
 
     /** User-facing app name for [packageName], or null if it isn't installed. */
-    fun appLabel(packageName: String): String? {
+    open fun appLabel(packageName: String): String? {
         val pm = context.packageManager
         return try {
             pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()

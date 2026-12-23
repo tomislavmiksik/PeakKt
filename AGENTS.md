@@ -55,6 +55,11 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-22: A workout is any exercise session the person logged (actively recorded or manual
+  entry), whatever its length; one recorded automatically counts only from 20 minutes. The rule is
+  `WorkoutRule` (`core/domain`) and `HealthConnectRepository` applies it, so every screen gets
+  workouts only. An unknown recording method is treated as automatic (agent's default, not yet
+  confirmed). (Tomislav, TOM-130.)
 - 2026-12-20: Data gets soft tints, still muted: each kind of data (weight, body fat,
   measurements, goal and others) has a colour family in `PeakTheme`'s `DataColors`
   (`ui/theme/Theme.kt`), the same kind of tones as the Health Connect step of onboarding.
