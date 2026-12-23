@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: In Calories and macros the calculator shows grams (regimen)
+# Given: Training 4 / 5 / 5 blocks of 25 / 30 / 10 g, and Tracking on Calories and macros
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/use-macros.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- assertVisible: "Calculate targets from calories"
+- tapOn: { id: regimen-calculate }
+
+# Then: grams, and no block counts
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title, text: "What are your daily targets\\?" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-protein-grams, text: "100 g" }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "150 g" }
+- assertVisible: { id: onboarding-calc-fat-grams, text: "50 g" }
+- assertNotVisible: { id: onboarding-calc-protein-blocks }
+- takeScreenshot: calculator-macros-current
+
+# When: + on carbs, one block of 30 g; then Save
+- tapOn: { id: onboarding-calc-carb-increase }
+- assertVisible: { id: onboarding-calc-carb-grams, text: "180 g" }
+- takeScreenshot: calculator-macros-more-carbs
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New targets apply from today" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- assertVisible: { id: regimen-daytype-training-protein, text: "100 g P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "180 g C" }
+- takeScreenshot: calculator-macros-saved

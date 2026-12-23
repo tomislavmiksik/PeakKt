@@ -1,0 +1,139 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: The calculator opens with the blocks as they are, and new calories suggest others (regimen)
+# Scenario: Save changes Training from today, leaves Refeed alone, and Undo puts it back (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- runFlow: ../_peak/add-refeed.yaml
+
+# Given: Training set by hand to 6 / 5 / 5 (4 / 5 / 5 from onboarding, + twice on protein)
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-save }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-protein-plus }
+- tapOn: { id: daytype-sheet-protein-plus }
+- assertVisible: { id: daytype-sheet-protein-count, text: "6" }
+- tapOn: { id: daytype-sheet-save }
+- extendedWaitUntil:
+    visible: { id: regimen-daytype-training-kcal, text: "~1900 kcal" }
+    timeout: 5000
+
+# When: Calculate blocks from calories
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- assertVisible: "Calculate blocks from calories"
+- takeScreenshot: calculator-save-entry
+- tapOn: { id: regimen-calculate }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title, text: "How many blocks do you need\\?" }
+    timeout: 5000
+
+# Then: the blocks as they are (1900 kcal would be split into 5 / 6 / 6), and none of onboarding's parts
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Your training day now" }
+- assertVisible: { id: onboarding-calc-kcal, text: "1900" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "5" }
+- assertVisible: { id: calculator-note, text: "Applies from today to Training and Rest\\. Past days keep their goal\\." }
+- assertVisible: "Save"
+- assertNotVisible: { id: onboarding-step }
+- assertNotVisible: { id: onboarding-progress }
+- assertNotVisible: { id: onboarding-calc-manual }
+- assertNotVisible: { id: nav-home }
+- takeScreenshot: calculator-save-current
+
+# And when: 2020 kcal, a suggestion of 5 / 6 / 6
+- doubleTapOn: { id: onboarding-calc-kcal }
+- eraseText: 5
+- inputText: "2020"
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a training day" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "5" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "6" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "6" }
+- takeScreenshot: calculator-save-suggestion
+
+# And: Rest day is still as it was
+- scrollUntilVisible:
+    element: { id: onboarding-calc-tab-1 }
+    direction: UP
+- tapOn: { id: onboarding-calc-tab-1 }
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Your rest day now" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "4" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "4" }
+
+# When: Save; then: back on My regimen with a snackbar
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 5000
+- takeScreenshot: calculator-save-snackbar
+
+# And: Undo puts Training back
+- tapOn: { id: snackbar-action }
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- extendedWaitUntil:
+    visible: { id: regimen-daytype-training-protein, text: "6 P" }
+    timeout: 5000
+- assertVisible: { id: regimen-daytype-training-carb, text: "5 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "5 F" }
+- takeScreenshot: calculator-save-undone
+
+# And when: saved again
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- tapOn: { id: regimen-calculate }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-kcal, text: "1900" }
+    timeout: 5000
+- doubleTapOn: { id: onboarding-calc-kcal }
+- eraseText: 5
+- inputText: "2020"
+- hideKeyboard
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- assertVisible: { id: regimen-daytype-training-protein, text: "5 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "6 F" }
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~2020 kcal" }
+- scrollUntilVisible:
+    element: { id: "regimen-daytype-.*-name", text: "Refeed" }
+    centerElement: true
+- assertVisible: { id: regimen-daytype-rest-protein, text: "4 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "4 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "4 F" }
+- assertVisible: { id: "regimen-daytype-.*-kcal", text: "~1770 kcal" }
+- takeScreenshot: calculator-save-saved
+
+# And: today counts to the new blocks
+- back
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 5" }
+    timeout: 5000
+- assertVisible: { id: nutrition-carb-count, text: "0 / 6" }
+- assertVisible: { id: nutrition-fat-count, text: "0 / 6" }
+- takeScreenshot: calculator-save-nutrition

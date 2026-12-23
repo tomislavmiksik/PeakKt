@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+tags: [regimen]
+---
+# Scenario: Leaving without Save changes nothing (regimen)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- tapOn: { id: regimen-calculate }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-kcal, text: "1700" }
+    timeout: 5000
+
+# When: 2500 kcal, then the back arrow
+- doubleTapOn: { id: onboarding-calc-kcal }
+- eraseText: 5
+- inputText: "2500"
+- hideKeyboard
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a training day" }
+- scrollUntilVisible:
+    element: { id: calculator-back }
+    direction: UP
+- tapOn: { id: calculator-back }
+
+# Then: My regimen as it was, no snackbar
+- extendedWaitUntil:
+    visible: { id: regimen-calculate }
+    timeout: 5000
+- assertNotVisible: { id: snackbar-message }
+- scrollUntilVisible:
+    element: { id: regimen-daytype-training }
+    direction: UP
+    centerElement: true
+- assertVisible: { id: regimen-daytype-training-protein, text: "4 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "5 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "5 F" }
+- takeScreenshot: calculator-cancel-regimen
+
+# And: opened again, it starts from the saved blocks
+- scrollUntilVisible:
+    element: { id: regimen-calculate }
+    centerElement: true
+- tapOn: { id: regimen-calculate }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-kcal, text: "1700" }
+    timeout: 5000
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Your training day now" }
+- takeScreenshot: calculator-cancel-reopened
+
+# And: Save without a change goes back and says nothing
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: regimen-calculate }
+    timeout: 5000
+- assertNotVisible: { id: snackbar-message }
+- takeScreenshot: calculator-cancel-unchanged
