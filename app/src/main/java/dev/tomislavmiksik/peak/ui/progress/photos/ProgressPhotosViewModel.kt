@@ -235,6 +235,9 @@ data class ProgressPhotosState(
     /** The chosen angle's photos, newest first. */
     val shown: List<StoredPhoto> get() = all.filter { it.angle == angle }
 
+    /** Two photos of the angle are on this phone. */
+    val canCompare: Boolean get() = shown.count { it.file != null } > 1
+
     val open: StoredPhoto? get() = all.firstOrNull { it.id == openId }
 
     /** No photo from any angle, and none on its way. */

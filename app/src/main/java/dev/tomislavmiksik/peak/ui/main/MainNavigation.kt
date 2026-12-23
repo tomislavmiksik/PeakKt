@@ -57,6 +57,10 @@ data class AddFoodRoute(val fromNutrition: Boolean, val date: String? = null, va
 @Serializable
 data class SavedMealsRoute(val date: String? = null)
 
+/** Two progress photos next to each other (TOM-113); [angle] is a `PhotoAngle` name. */
+@Serializable
+data class PhotoCompareRoute(val angle: String)
+
 /** The route each bottom-bar tab opens. */
 val BottomNavDestination.route: Any
     get() = when (this) {

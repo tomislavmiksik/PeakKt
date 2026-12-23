@@ -44,6 +44,7 @@ import dev.tomislavmiksik.peak.ui.base.components.BottomNavDestination
 import dev.tomislavmiksik.peak.ui.base.components.PeakBottomNav
 import dev.tomislavmiksik.peak.ui.nutrition.NutritionScreen
 import dev.tomislavmiksik.peak.ui.progress.ProgressScreen
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotoCompareScreen
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 @Composable
@@ -66,6 +67,7 @@ fun MainScreen(
         navBackStackEntry?.takeIf { it.destination.hasRoute<AddFoodRoute>() }
             ?.toRoute<AddFoodRoute>()?.let { it.fromNutrition || it.forMeal } == true -> BottomNavDestination.Nutrition
         currentDestination?.hasRoute<ProgressRoute>() == true -> BottomNavDestination.Progress
+        currentDestination?.hasRoute<PhotoCompareRoute>() == true -> BottomNavDestination.Progress
         else -> BottomNavDestination.Home
     }
 
@@ -149,7 +151,11 @@ fun MainScreen(
                     scrollToTop = progressToTop,
                     onScrolledToTop = { progressToTop = false },
                     onAdjustBlocks = { navController.navigate(CalculatorRoute.fromTrend(it)) },
+                    onComparePhotos = { navController.navigate(PhotoCompareRoute(it.name)) },
                 )
+            }
+            composable<PhotoCompareRoute> {
+                PhotoCompareScreen(onBack = { navController.popBackStack() })
             }
             composable<ProfileRoute> {
                 ProfileScreen(
