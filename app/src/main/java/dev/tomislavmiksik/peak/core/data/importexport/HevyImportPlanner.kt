@@ -7,6 +7,7 @@ import dev.tomislavmiksik.peak.core.domain.model.HEVY_SOURCE
 import dev.tomislavmiksik.peak.core.domain.model.HevyColumn
 import dev.tomislavmiksik.peak.core.domain.model.HevyFile
 import dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan
+import dev.tomislavmiksik.peak.core.domain.model.IMPORT_SOURCES
 import dev.tomislavmiksik.peak.core.domain.model.ImportAction
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
 import java.time.Duration
@@ -40,10 +41,13 @@ object HevyImportPlanner {
                 values[HevyColumn.BODY_FAT]?.let { put(MeasurementType.BODY_FAT, it) }
                 values[HevyColumn.WAIST]?.let { put(MeasurementType.WAIST, it) }
                 values[HevyColumn.CHEST]?.let { put(MeasurementType.CHEST, it) }
-                pick(values[HevyColumn.LEFT_BICEP], values[HevyColumn.RIGHT_BICEP], arms)
-                    ?.let { put(MeasurementType.ARMS, it) }
-                pick(values[HevyColumn.LEFT_THIGH], values[HevyColumn.RIGHT_THIGH], thighs)
-                    ?.let { put(MeasurementType.THIGHS, it) }
+                // A Peak export has one value; Hevy's left and right go by the person's pick.
+                val armValue = values[HevyColumn.ARMS]
+                    ?: pick(values[HevyColumn.LEFT_BICEP], values[HevyColumn.RIGHT_BICEP], arms)
+                armValue?.let { put(MeasurementType.ARMS, it) }
+                val thighValue = values[HevyColumn.THIGHS]
+                    ?: pick(values[HevyColumn.LEFT_THIGH], values[HevyColumn.RIGHT_THIGH], thighs)
+                thighValue?.let { put(MeasurementType.THIGHS, it) }
             }
         }.toSortedMap()
 
@@ -58,7 +62,8 @@ object HevyImportPlanner {
 
     /**
      * The plan for [values] against [existing] (every row Peak has on those days). New entries
-     * are Peak's own when [toHealthConnect], so the push writes them there, and Hevy's otherwise.
+     * are Peak's own when [toHealthConnect], so the push writes them there, and [keptSource]'s
+     * otherwise (Hevy's, or a Peak export's, TOM-151).
      */
     @Suppress("LongParameterList")
     fun plan(
@@ -68,6 +73,7 @@ object HevyImportPlanner {
         toHealthConnect: Boolean,
         zone: ZoneId,
         now: Instant,
+        keptSource: String = HEVY_SOURCE,
     ): HevyImportPlan {
         val byDayAndType = existing.groupBy { it.date to it.type }
         val actions = mutableListOf<ImportAction>()
@@ -77,7 +83,8 @@ object HevyImportPlanner {
         values.forEach { (date, dayValues) ->
             if (dayValues.keys.any { byDayAndType[date to it] != null }) existingDays++
             val dayActions = dayValues.mapNotNull { (type, value) ->
-                action(date, type, value, byDayAndType[date to type].orEmpty(), choice, toHealthConnect, zone, now)
+                val rows = byDayAndType[date to type].orEmpty()
+                action(date, type, value, rows, choice, if (toHealthConnect) null else keptSource, zone, now)
             }
             if (dayActions.isEmpty()) skippedDays++ else changedDays += date
             actions += dayActions
@@ -98,14 +105,14 @@ object HevyImportPlanner {
         value: Double,
         rows: List<Measurement>,
         choice: ExistingChoice,
-        toHealthConnect: Boolean,
+        newSource: String?,
         zone: ZoneId,
         now: Instant,
     ): ImportAction? {
         if (rows.isNotEmpty() && choice == ExistingChoice.KEEP_PEAK) return null
-        val (mine, others) = rows.partition { it.sourceApp == null || it.sourceApp == HEVY_SOURCE }
+        val (mine, others) = rows.partition { it.sourceApp == null || it.sourceApp in IMPORT_SOURCES }
         val latestOther = others.maxOfOrNull { it.timestamp }
-        // Peak's own entry first, then an earlier Hevy import: never a second row for the day.
+        // Peak's own entry first, then an earlier import: never a second row for the day.
         val current = mine.sortedWith(compareBy<Measurement> { it.sourceApp != null }.thenByDescending { it.timestamp })
             .firstOrNull()
         if (current != null) {
@@ -129,7 +136,7 @@ object HevyImportPlanner {
                 timestamp = time,
                 type = type,
                 value = value.toFloat(),
-                sourceApp = if (toHealthConnect) null else HEVY_SOURCE,
+                sourceApp = newSource,
                 createdAt = now,
             ),
         )

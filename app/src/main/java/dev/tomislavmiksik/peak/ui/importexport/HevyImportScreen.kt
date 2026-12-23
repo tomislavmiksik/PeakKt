@@ -54,6 +54,7 @@ internal val sidePadding = Modifier.padding(horizontal = PeakSpacing.lg)
 fun HevyImportScreen(
     onBack: () -> Unit,
     onSeeProgress: () -> Unit,
+    onSeeNutrition: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HevyImportViewModel = hiltViewModel(),
 ) {
@@ -61,8 +62,7 @@ fun HevyImportScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.trySendAction(HevyImportAction.FilePicked(it.toString())) }
     }
-    val importing = (state as? HevyImportState.Preview)?.importing == true
-    BackHandler(enabled = importing) {}
+    BackHandler(enabled = state.isImporting) {}
     HevyImportContent(
         state = state,
         onAction = viewModel::trySendAction,
@@ -72,9 +72,16 @@ fun HevyImportScreen(
             viewModel.trySendAction(HevyImportAction.SeeOnProgress)
             onSeeProgress()
         },
+        onSeeNutrition = onSeeNutrition,
         modifier = modifier,
+        peak = viewModel.isPeak,
     )
 }
+
+/** Saving: Back and Change are held, so the import can't be left half-way. */
+internal val HevyImportState.isImporting: Boolean
+    get() = (this as? HevyImportState.Preview)?.importing == true ||
+        (this as? HevyImportState.FoodPreview)?.importing == true
 
 @Composable
 internal fun HevyImportContent(
@@ -84,6 +91,8 @@ internal fun HevyImportContent(
     onPickFile: () -> Unit,
     onSeeProgress: () -> Unit,
     modifier: Modifier = Modifier,
+    onSeeNutrition: () -> Unit = {},
+    peak: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier,
@@ -98,8 +107,12 @@ internal fun HevyImportContent(
                 .padding(bottom = PeakSpacing.xxl),
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         ) {
-            val importing = (state as? HevyImportState.Preview)?.importing == true
-            BackAndTitle(stringResource(R.string.hevy_title), "hevy", onBack, backEnabled = !importing)
+            BackAndTitle(
+                stringResource(if (peak) R.string.peak_import_title else R.string.hevy_title),
+                "hevy",
+                onBack,
+                backEnabled = !state.isImporting,
+            )
             when (state) {
                 HevyImportState.Reading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.testTag("hevy-loading"))
@@ -108,6 +121,8 @@ internal fun HevyImportContent(
                 is HevyImportState.CantRead -> CantRead(state, onPickFile)
                 is HevyImportState.Preview -> HevyPreview(state, onAction, onPickFile)
                 is HevyImportState.Done -> HevyDone(state, onSeeProgress, onDone = onBack)
+                is HevyImportState.FoodPreview -> FoodLogPreview(state, onAction, onPickFile)
+                is HevyImportState.FoodDone -> FoodLogDone(state, onSeeNutrition, onDone = onBack)
             }
         }
     }
@@ -142,9 +157,16 @@ internal fun FileCard(name: String, line: String, onChange: (() -> Unit)?) {
 
 @Composable
 private fun CantRead(state: HevyImportState.CantRead, onPickFile: () -> Unit) {
-    state.fileName?.let { FileCard(it, stringResource(R.string.hevy_not_measurements), onChange = null) }
+    val peak = state.reason == CantReadReason.NOT_PEAK || state.reason == CantReadReason.NOTHING_PEAK
+    state.fileName?.let {
+        FileCard(
+            it,
+            stringResource(if (peak) R.string.peak_not_export else R.string.hevy_not_measurements),
+            onChange = null,
+        )
+    }
     HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
-        val nothing = state.reason == CantReadReason.NOTHING
+        val nothing = state.reason == CantReadReason.NOTHING || state.reason == CantReadReason.NOTHING_PEAK
         ImportCardTitle(stringResource(if (nothing) R.string.hevy_nothing_title else R.string.hevy_cant_read_title))
         Text(
             text = stringResource(
@@ -152,6 +174,8 @@ private fun CantRead(state: HevyImportState.CantRead, onPickFile: () -> Unit) {
                     CantReadReason.WORKOUTS -> R.string.hevy_cant_read_workouts
                     CantReadReason.OTHER -> R.string.hevy_cant_read_other
                     CantReadReason.NOTHING -> R.string.hevy_nothing_body
+                    CantReadReason.NOT_PEAK -> R.string.peak_cant_read
+                    CantReadReason.NOTHING_PEAK -> R.string.peak_nothing_body
                 },
             ),
             style = MaterialTheme.typography.bodyMedium,

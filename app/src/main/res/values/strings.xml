@@ -794,4 +794,40 @@
     <string name="hevy_nothing_title">Nothing to import</string>
     <string name="hevy_nothing_body">This file has no weight, body fat or measurements Peak keeps. Nothing was imported.</string>
     <string name="hevy_choose_another">Choose another file</string>
+    <!-- Export and Peak's own files (TOM-151) -->
+    <string name="import_export_peak">From a Peak export</string>
+    <string name="import_export_peak_sub">A file you exported from Peak, on this phone or another</string>
+    <string name="export_title">Export</string>
+    <string name="export_body">Save your data as CSV files to keep, or to open in a spreadsheet.</string>
+    <string name="export_last">last %1$s</string>
+    <string name="export_measurements">Measurements</string>
+    <string name="export_measurements_sub">Weight, body fat, waist, chest, hips, arms, thighs</string>
+    <string name="export_food">Food log</string>
+    <string name="export_food_sub">Everything you logged, with grams and macros</string>
+    <string name="export_tile_line" translatable="false">%1$s · %2$s</string>
+    <string name="export_nothing">Nothing logged yet</string>
+    <plurals name="export_files_button">
+        <item quantity="one">Export %d file</item>
+        <item quantity="other">Export %d files</item>
+    </plurals>
+    <string name="export_button_none">Export</string>
+    <string name="export_share_note">Opens Android’s share menu: save to Files or Drive, or send it.</string>
+    <string name="export_share_title">Peak’s CSV files</string>
+    <string name="export_failed">Couldn’t write the files. Try again.</string>
+    <string name="export_files_title">What’s in the files</string>
+    <string name="export_files_measurements_note">One row per day. Always kg and cm, whatever your units, so Peak can read it back.</string>
+    <string name="export_files_food_note">One row per entry. Quick adds have no food or grams.</string>
+    <string name="peak_import_title">Import a Peak export</string>
+    <string name="peak_overwrite">Overwrite with the file’s</string>
+    <string name="peak_not_export">Not a Peak export</string>
+    <string name="peak_cant_read">Peak needs a file exported from Peak: peak-measurements-….csv or peak-food-log-….csv. Nothing was imported.</string>
+    <string name="peak_nothing_body">This file has nothing Peak can import. Nothing was imported.</string>
+    <string name="peak_kind_foods">Foods</string>
+    <string name="peak_kind_quick">Quick adds</string>
+    <plurals name="peak_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="peak_food_existing_body">On these days Peak already has food logged. Overwrite replaces that day’s whole log.</string>
+    <string name="peak_see_nutrition">See it on Nutrition</string>
 </resources>

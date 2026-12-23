@@ -15,6 +15,7 @@ import androidx.room.Upsert
  * each. [usda] and [off] switch each source on (1) or off (0) for the source chips.
  */
 @Dao
+@Suppress("TooManyFunctions") // One query per use; the catalogue has no other DAO.
 interface CatalogFoodDao {
 
     @Query(CatalogSql.SEARCH_EN)
@@ -32,6 +33,10 @@ interface CatalogFoodDao {
 
     @Query("SELECT * FROM catalog_food WHERE fdcId = :fdcId")
     suspend fun get(fdcId: Long): CatalogFood?
+
+    /** A built-in food with exactly [name] in English, shown ones first (TOM-151's food log import). */
+    @Query("SELECT * FROM catalog_food WHERE name = :name ORDER BY hidden, fdcId LIMIT 1")
+    suspend fun findByName(name: String): CatalogFood?
 
     /** An Open Food Facts product by barcode (change 0019). */
     @Query("SELECT * FROM catalog_product WHERE code = :code")

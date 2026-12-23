@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Unticking one leaves Export 1 file, unticking both disables Export (import-export)
+# Given: the same start as export-both.yaml: About you's weigh-in and 222 g of chicken today
+# Health Connect denied, so only About you's weigh-in is a measurement day.
+- runFlow: ../_peak/open-profile-offline.yaml
+- back
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- runFlow: ../_peak/add-chicken.yaml
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: import-export-export }
+    centerElement: true
+
+# When: Food log is unticked; Then: Export 1 file
+- tapOn: { id: import-export-tile-food }
+- assertVisible: { id: import-export-tile-food, checked: false }
+- assertVisible: { id: import-export-export, enabled: true, containsDescendants: [ { text: "Export 1 file" } ] }
+- takeScreenshot: export-untick-one
+
+# And when: Measurements is unticked too; Then: Export, disabled
+- tapOn: { id: import-export-tile-measurements }
+- assertVisible: { id: import-export-tile-measurements, checked: false }
+- assertVisible: { id: import-export-export, enabled: false, containsDescendants: [ { text: "Export" } ] }
+- takeScreenshot: export-untick-both
+
+# And when: Food log is ticked again; Then: Export 1 file, enabled
+- tapOn: { id: import-export-tile-food }
+- assertVisible: { id: import-export-export, enabled: true, containsDescendants: [ { text: "Export 1 file" } ] }

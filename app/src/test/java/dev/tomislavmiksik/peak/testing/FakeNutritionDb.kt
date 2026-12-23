@@ -75,6 +75,12 @@ class FakeNutritionDb {
 
         override suspend fun getById(id: Long): BlockLog? = logs.value.firstOrNull { it.id == id }
 
+        override suspend fun getAllWithFood(): List<BlockLogWithFood> =
+            logs.value.sortedWith(compareBy({ it.date }, { it.timestamp }, { it.id })).map { entry ->
+                val food = foods.value.firstOrNull { it.id == entry.foodId }
+                BlockLogWithFood(entry, food?.name, food?.nameHr)
+            }
+
         override fun observeLoggedDates(): Flow<List<LocalDate>> = logs.map { all -> all.map { it.date }.distinct() }
 
         override fun observeDayTotals(date: LocalDate): Flow<DayTotals> = observeEntries(date).map { day ->
@@ -108,6 +114,9 @@ class FakeNutritionDb {
             foods.value.filter { it.source == source && it.fdcId == fdcId }.minByOrNull { it.id }
 
         override suspend fun getById(id: Long): Food? = foods.value.firstOrNull { it.id == id }
+
+        override suspend fun findByName(name: String): Food? =
+            foods.value.filter { it.name == name }.minByOrNull { it.id }
 
         override suspend fun findByBarcode(barcode: String): Food? =
             foods.value.filter { it.barcode == barcode }.minByOrNull { it.id }

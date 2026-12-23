@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Overwrite replaces a day's food log (import-export)
+# Given: a fresh install with one protein block (+1) logged today, and peak-food-log.csv
+# Health Connect denied, so only About you's weigh-in is a measurement day.
+- runFlow: ../_peak/open-profile-offline.yaml
+- back
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- tapOn: { id: nutrition-protein-plus }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "1 / .*" }
+    timeout: 5000
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-peak-file.yaml, env: { FILE: peak-food-log.csv } }
+
+# Then: today is a day Peak already has; Keep Peak's imports only yesterday
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- assertVisible: { id: hevy-existing-count, text: "1 day" }
+- assertVisible: { id: hevy-existing-keep-peak, checked: true }
+- assertVisible: { id: hevy-import, containsDescendants: [ { text: "Import 1 day" } ] }
+- takeScreenshot: peak-food-overwrite-preview
+
+# When: Overwrite with the file's, then Import 2 days
+- tapOn: { id: hevy-existing-overwrite }
+- assertVisible: { id: hevy-import, containsDescendants: [ { text: "Import 2 days" } ] }
+- tapOn: { id: hevy-import }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "2 days imported" }
+    timeout: 15000
+
+# Then: with Calories and macros, today reads the file's 750 kcal: the protein block is gone
+- tapOn: { id: peak-see-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- runFlow: ../_peak/use-macros.yaml
+- extendedWaitUntil:
+    visible: { id: nutrition-kcal, text: "750 / .* kcal" }
+    timeout: 10000
+- takeScreenshot: peak-food-overwrite-nutrition

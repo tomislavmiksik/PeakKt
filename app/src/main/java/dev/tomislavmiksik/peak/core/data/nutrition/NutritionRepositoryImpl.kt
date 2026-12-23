@@ -22,6 +22,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockTargets
 import dev.tomislavmiksik.peak.core.domain.model.ButtonEntry
 import dev.tomislavmiksik.peak.core.domain.model.ButtonUndo
 import dev.tomislavmiksik.peak.core.domain.model.FoodItem
+import dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.LoggedFood
@@ -196,6 +197,45 @@ class NutritionRepositoryImpl @Inject constructor(
                     kcal = undo.kcal,
                 ),
             )
+        }
+    }
+
+    override suspend fun importFoodLog(plan: FoodLogImportPlan, foodIds: Map<String, Long>) {
+        transactor.transaction {
+            plan.days.forEach { (date, rows) ->
+                if (plan.replace) blockLogDao.observeEntries(date).first().forEach { blockLogDao.delete(it) }
+                storePlannedTarget(date)
+                val (foods, quick) = rows.partition { row -> row.isFood && row.food in foodIds }
+                foods.forEach { row ->
+                    blockLogDao.insert(
+                        BlockLog(
+                            date = date,
+                            timestamp = date.atTime(row.time).atZone(clock.zone).toInstant(),
+                            proteinG = row.macros.protein,
+                            carbG = row.macros.carb,
+                            fatG = row.macros.fat,
+                            foodId = foodIds.getValue(row.food.orEmpty()),
+                            foodGrams = row.grams,
+                            quickAdd = false,
+                            kcal = row.kcal,
+                        ),
+                    )
+                }
+                // Nutrition keeps one quick add a day, the one its buttons change.
+                if (quick.isNotEmpty()) {
+                    val existing = blockLogDao.findButtonEntry(date)
+                    val sum = BlockLog(
+                        date = date,
+                        timestamp = date.atTime(quick.maxOf { it.time }).atZone(clock.zone).toInstant(),
+                        proteinG = quick.sumOf { it.macros.protein } + (existing?.proteinG ?: 0.0),
+                        carbG = quick.sumOf { it.macros.carb } + (existing?.carbG ?: 0.0),
+                        fatG = quick.sumOf { it.macros.fat } + (existing?.fatG ?: 0.0),
+                        quickAdd = true,
+                        kcal = quick.sumOf { it.kcal } + (existing?.kcal ?: 0.0),
+                    )
+                    if (existing == null) blockLogDao.insert(sum) else blockLogDao.update(sum.copy(id = existing.id))
+                }
+            }
         }
     }
 

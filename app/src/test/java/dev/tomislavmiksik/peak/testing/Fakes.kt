@@ -351,4 +351,15 @@ class FakeNutritionRepository : dev.tomislavmiksik.peak.core.domain.repository.N
     override suspend fun removeFood(entryId: Long): dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo? = null
     override suspend fun undoAddFood(undo: dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo) = Unit
     override suspend fun restoreFood(undo: dev.tomislavmiksik.peak.core.domain.model.FoodLogUndo) = Unit
+
+    /** The food log imports saved, with the food IDs they were given. */
+    val foodImports =
+        mutableListOf<Pair<dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan, Map<String, Long>>>()
+
+    override suspend fun importFoodLog(
+        plan: dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan,
+        foodIds: Map<String, Long>,
+    ) {
+        foodImports += plan to foodIds
+    }
 }

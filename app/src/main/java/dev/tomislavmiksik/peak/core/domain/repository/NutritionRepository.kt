@@ -54,4 +54,15 @@ interface NutritionRepository {
 
     /** Brings back a removed food with the same values. */
     suspend fun restoreFood(undo: FoodLogUndo)
+
+    /**
+     * Saves a Peak food log import (TOM-151) in one transaction: per day, first deletes the day's
+     * entries when [plan] replaces them, then logs each row whose food is in [foodIds] (Peak's food
+     * ID by name) with the row's grams, kcal and macros, and adds the other rows up into the day's
+     * one quick add. A date without a stored target first stores the plan's. Throws when Room fails.
+     */
+    suspend fun importFoodLog(
+        plan: dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan,
+        foodIds: Map<String, Long>,
+    )
 }

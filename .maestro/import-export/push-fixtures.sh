@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Writes the made-up CSV files the import-export flows pick (change 0027, TOM-150) and copies
+# Writes the made-up CSV files the import-export flows pick (changes 0027 and 0033, TOM-150 and
+# TOM-151) and copies
 # them to the emulator's Download folder. Maestro can't put a file on the device, so run this
 # before those flows:
 #   .maestro/import-export/push-fixtures.sh            (emulator-5554)
@@ -54,13 +55,48 @@ hevy_date() {
   echo "Push day,$(hevy_date 1),$(hevy_date 1),,Bench Press (Barbell),,,1,normal,80,5,,,"
 } > "$out/hevy-workouts.csv"
 
+# Peak's ISO date, "2026-12-22", for N days ago (macOS and GNU date).
+iso_date() {
+  local n="$1"
+  if date -v-1d >/dev/null 2>&1; then
+    date -v-"${n}"d '+%Y-%m-%d'
+  else
+    date -d "-${n} days" '+%Y-%m-%d'
+  fi
+}
+
+# peak-measurements.csv (TOM-151): a Peak export, 5 days ending today, 91.0 kg on the 4 earlier
+# days and 90.0 kg today, body fat 18.0 % two days ago, waist 84.0 cm today.
+{
+  echo "date,weight_kg,body_fat_percent,waist_cm,chest_cm,hips_cm,arms_cm,thighs_cm"
+  for n in 4 3 2 1 0; do
+    kg="91.0"; fat=""; waist=""
+    [ "$n" = 0 ] && kg="90.0" && waist="84.0"
+    [ "$n" = 2 ] && fat="18.0"
+    echo "$(iso_date "$n"),$kg,$fat,$waist,,,,"
+  done
+} > "$out/peak-measurements.csv"
+
+# peak-food-log.csv (TOM-151): a Peak export. Yesterday 200 g of a built-in chicken and a
+# made-up soup that isn't a Peak food; today 250 g of the chicken (300 kcal) and a quick add
+# (450 kcal), so Nutrition today reads 750 kcal.
+chicken='"Chicken, breast, boneless, skinless, raw"'
+{
+  echo "date,time,food,grams,kcal,protein_g,carbs_g,fat_g"
+  echo "$(iso_date 1),08:00,$chicken,200,240,45,0,5"
+  echo "$(iso_date 1),13:00,\"Soup, homemade, with beans\",300,210,12,30,5"
+  echo "$(iso_date 0),08:00,$chicken,250,300,56,0,7"
+  echo "$(iso_date 0),19:00,,,450,30,50,14"
+} > "$out/peak-food-log.csv"
+
 # Every adb call gets a time limit, so a stuck device can't hold the emulator lock.
 adb_limited() { perl -e 'alarm 60; exec @ARGV' adb "$@"; }
 
-for file in hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv; do
+files="hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
+for file in $files; do
   adb_limited -s "$serial" push "$out/$file" "/sdcard/Download/$file" >/dev/null
   # So the file picker lists it right away.
   adb_limited -s "$serial" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
     -d "file:///sdcard/Download/$file" >/dev/null 2>&1 || true
 done
-echo "Pushed 3 fixtures to $serial:/sdcard/Download/"
+echo "Pushed 5 fixtures to $serial:/sdcard/Download/"

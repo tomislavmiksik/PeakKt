@@ -1,0 +1,76 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: Exporting both shares two files, and the card reads last today (import-export)
+# Given: a fresh install (About you's weigh-in today) with 222 g of chicken logged today
+# Health Connect denied, so only About you's weigh-in is a measurement day.
+- runFlow: ../_peak/open-profile-offline.yaml
+- back
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 10000
+- tapOn: { id: nav-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- runFlow: ../_peak/add-chicken.yaml
+- runScript: ../_peak/dates.js
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-name }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-import-export }
+    centerElement: true
+- tapOn: { id: profile-import-export }
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import and export" }
+    timeout: 10000
+
+# Then: no last date, both tiles ticked with 1 day each, Export 2 files
+- scrollUntilVisible:
+    element: { id: import-export-export }
+    centerElement: true
+- assertNotVisible: { id: import-export-last-export }
+- assertVisible:
+    id: import-export-tile-measurements-sub
+    text: "Weight, body fat, waist, chest, hips, arms, thighs · 1 day"
+- assertVisible:
+    id: import-export-tile-food-sub
+    text: "Everything you logged, with grams and macros · 1 day"
+- assertVisible: { id: import-export-tile-measurements, checked: true }
+- assertVisible: { id: import-export-tile-food, checked: true }
+- assertVisible: { id: import-export-export, enabled: true, containsDescendants: [ { text: "Export 2 files" } ] }
+- takeScreenshot: export-both-card
+
+# And: What's in the files names today's two files and their columns
+- scrollUntilVisible:
+    element: { id: import-export-file-food-log-columns }
+    centerElement: true
+- assertVisible: { id: import-export-file-measurements-name, text: "peak-measurements-.*\\.csv" }
+- assertVisible:
+    id: import-export-file-measurements-columns
+    text: "date, weight_kg, body_fat_percent, waist_cm, chest_cm, hips_cm, arms_cm, thighs_cm"
+- assertVisible: { id: import-export-file-food-log-name, text: "peak-food-log-.*\\.csv" }
+- assertVisible:
+    id: import-export-file-food-log-columns
+    text: "date, time, food, grams, kcal, protein_g, carbs_g, fat_g"
+- takeScreenshot: export-both-files
+
+# When: Export 2 files; Android's share menu opens with Peak's two files
+- scrollUntilVisible:
+    element: { id: import-export-export }
+    centerElement: true
+- tapOn: { id: import-export-export }
+- extendedWaitUntil:
+    visible: "Sharing 2 files"
+    timeout: 15000
+- takeScreenshot: export-both-share-menu
+
+# And: back from the share menu, the card reads last today
+- back
+- extendedWaitUntil:
+    visible: { id: import-export-last-export, text: "last .*\\b${output.today}\\b.*" }
+    timeout: 10000
+- takeScreenshot: export-both-last

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.LocalDate
 import javax.inject.Inject
 
 class PeakPreferencesDataSource @Inject constructor(
@@ -23,6 +24,7 @@ class PeakPreferencesDataSource @Inject constructor(
         private val DISTANCE_UNIT_KEY = stringPreferencesKey("distance_unit")
         private val NUTRITION_TRACKING_KEY = stringPreferencesKey("nutrition_tracking")
         // Renamed so installs that marked the history read without the history permission read it once more.
+        private val LAST_EXPORT_DATE_KEY = stringPreferencesKey("last_export_date")
         private val BODY_HISTORY_SYNCED_KEY = booleanPreferencesKey("body_history_synced_with_history")
     }
 
@@ -78,6 +80,19 @@ class PeakPreferencesDataSource @Inject constructor(
     suspend fun setBodyHistorySynced(synced: Boolean) {
         dataStore.edit { preferences ->
             preferences[BODY_HISTORY_SYNCED_KEY] = synced
+        }
+    }
+
+    /** The day of the latest CSV export (TOM-151), or null before the first; unreadable reads as null. */
+    val lastExportDateFlow: Flow<LocalDate?> = dataStore.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { preferences ->
+            preferences[LAST_EXPORT_DATE_KEY]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        }
+
+    suspend fun setLastExportDate(date: LocalDate) {
+        dataStore.edit { preferences ->
+            preferences[LAST_EXPORT_DATE_KEY] = date.toString()
         }
     }
 }

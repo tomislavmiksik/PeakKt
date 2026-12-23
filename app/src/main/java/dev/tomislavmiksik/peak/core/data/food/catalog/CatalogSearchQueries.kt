@@ -43,6 +43,9 @@ class CatalogSearchQueries @Inject constructor(
         return source
     }
 
+    /** A built-in food with exactly [name] in English (TOM-151). */
+    suspend fun foodByName(name: String): CatalogFood? = database.catalogFoodDao().findByName(name)
+
     /** An Open Food Facts product by barcode (change 0019). */
     suspend fun product(code: String): CatalogProduct? = database.catalogFoodDao().product(code)
 

@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Import and export can export your measurements and food log as CSV files, one per kind,
+  through Android's share menu (save to Files or Drive, or send them), and import those files
+  back from a Peak export, on this phone or another (TOM-151)
 - Nutrition has a date switcher and a month calendar, as Progress does: look back at an
   earlier day, and log blocks or add food to it. The calendar fills the days you logged
   something (TOM-152)

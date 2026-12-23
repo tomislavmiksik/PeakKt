@@ -5,12 +5,24 @@ tags: [import-export]
 # Given: a fresh install that finished onboarding, on Home
 - runFlow: ../_peak/open-import-export.yaml
 
-# Then: the Import card and the From Hevy row
+# Then: the Import card with the From Hevy and From a Peak export rows
 - assertVisible: { id: import-export-import-body, text: "Bring your history into Peak from a CSV file." }
 - assertVisible: { id: import-export-hevy }
 - assertVisible: "From Hevy"
 - assertVisible: "Weight, body fat and measurements"
+- assertVisible: { id: import-export-peak }
+- assertVisible: "From a Peak export"
+- assertVisible: "A file you exported from Peak, on this phone or another"
 - takeScreenshot: import-export-screen
+
+# And: the Export card (change 0033)
+- scrollUntilVisible:
+    element: { id: import-export-export-body }
+    centerElement: true
+- assertVisible:
+    id: import-export-export-body
+    text: "Save your data as CSV files to keep, or to open in a spreadsheet."
+- takeScreenshot: import-export-export-card
 
 # And: Back returns to Profile and settings (still scrolled to Your data), then to Home
 - back

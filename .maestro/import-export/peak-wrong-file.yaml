@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: A Hevy file picked from a Peak export imports nothing (import-export)
+# Given: a fresh install, with hevy-measurements.csv in Download (push-fixtures.sh)
+- runFlow: ../_peak/open-import-export.yaml
+
+# When: From a Peak export, pick hevy-measurements.csv
+- runFlow: { file: ../_peak/pick-peak-file.yaml, env: { FILE: hevy-measurements.csv } }
+
+# Then: Peak can't read this file, and why
+- assertVisible: "Peak can’t read this file"
+- assertVisible:
+    id: hevy-cant-read-reason
+    text: "Peak needs a file exported from Peak: peak-measurements-….csv or peak-food-log-….csv. Nothing was imported."
+- assertVisible: { id: hevy-file-name, text: "hevy-measurements.csv" }
+- assertNotVisible: { id: hevy-import }
+- takeScreenshot: peak-wrong-file
+
+# And: Choose another file opens the picker again
+- tapOn: { id: hevy-choose-another }
+- extendedWaitUntil:
+    visible: { id: "com.google.android.documentsui:id/toolbar" }
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: { id: header-title, text: "Import a Peak export" }
+    timeout: 10000

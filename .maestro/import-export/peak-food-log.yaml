@@ -1,0 +1,47 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: A Peak food log comes back on Nutrition (import-export)
+# Given: a fresh install with nothing logged, and peak-food-log.csv (push-fixtures.sh: yesterday
+# 200 g of the built-in chicken and a made-up soup; today 250 g of the chicken at 300 kcal and a
+# quick add of 450 kcal)
+- runFlow: ../_peak/open-import-export.yaml
+- runFlow: { file: ../_peak/pick-peak-file.yaml, env: { FILE: peak-food-log.csv } }
+
+# Then: 2 days, 3 foods and 1 quick add, nothing Peak already has, Import 2 days
+- assertVisible: { id: hevy-file-name, text: "peak-food-log.csv" }
+- assertVisible: { id: hevy-file-days, text: "2 days · .* – .*" }
+- assertVisible: { id: peak-food-kind-foods-count, text: "3 entries" }
+- assertVisible: { id: peak-food-kind-quick-count, text: "1 entry" }
+- assertNotVisible: { id: hevy-existing-count }
+- assertVisible: { id: hevy-import, containsDescendants: [ { text: "Import 2 days" } ] }
+- takeScreenshot: peak-food-log-preview
+
+# When: Import 2 days
+- tapOn: { id: hevy-import }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "2 days imported" }
+    timeout: 15000
+- takeScreenshot: peak-food-log-done
+
+# And when: Tracking is Calories and macros, Nutrition today reads 300 + 450 = 750 kcal eaten
+- tapOn: { id: peak-see-nutrition }
+- extendedWaitUntil:
+    visible: { id: nutrition-day-chip-label }
+    timeout: 10000
+- runFlow: ../_peak/use-macros.yaml
+- extendedWaitUntil:
+    visible: { id: nutrition-kcal, text: "750 / .* kcal" }
+    timeout: 10000
+- takeScreenshot: peak-food-log-nutrition
+
+# And: the chicken's 250 g in Logged today, and the quick add as Added with buttons
+- scrollUntilVisible:
+    element: { id: "nutrition-logged-food-[0-9]+-grams" }
+    centerElement: true
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-name", text: "Chicken, breast, boneless, skinless, raw" }
+- assertVisible: { id: "nutrition-logged-food-[0-9]+-grams", text: ".*250 g.*" }
+- scrollUntilVisible:
+    element: { id: nutrition-logged-buttons }
+- assertVisible: { id: nutrition-logged-buttons, containsDescendants: [ { text: "Added with buttons" } ] }
+- takeScreenshot: peak-food-log-logged

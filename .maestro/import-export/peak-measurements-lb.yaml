@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+tags: [import-export]
+---
+# Scenario: A Peak measurements file comes back in lb (import-export)
+# Given: a fresh install (94.1 kg today), Health Connect denied, and peak-measurements.csv
+# (push-fixtures.sh: 5 days ending today, 91.0 kg earlier, 90.0 kg today, body fat 18.0 % two
+# days ago, waist 84.0 cm today)
+- runFlow: ../_peak/open-import-export.yaml
+- runFlow: { file: ../_peak/pick-peak-file.yaml, env: { FILE: peak-measurements.csv } }
+
+# Then: the preview counts the file, without Arms and thighs or Hevy's note
+- assertVisible: { id: hevy-file-name, text: "peak-measurements.csv" }
+- assertVisible: { id: hevy-file-days, text: "5 days · .* – .*" }
+- assertVisible: { id: hevy-kind-weight-count, text: "5 weigh-ins" }
+- assertVisible: { id: hevy-kind-body-fat-count, text: "1 day" }
+- assertVisible: { id: hevy-kind-waist-count, text: "1 day" }
+- assertNotVisible: "Arms and thighs"
+- assertNotVisible: "Neck, shoulders, hips, forearms and calves aren’t in Peak yet, so they stay out."
+- scrollUntilVisible:
+    element: { id: hevy-import }
+- assertVisible: { id: hevy-existing-count, text: "1 day" }
+- takeScreenshot: peak-measurements-preview
+
+# When: Overwrite with the file's, then Import 5 days
+- tapOn: { id: hevy-existing-overwrite }
+- assertVisible: { id: hevy-existing-overwrite, checked: true, containsDescendants: [ { text: "Overwrite with the file’s" } ] }
+- tapOn: { text: "Import 5 days" }
+- extendedWaitUntil:
+    visible: { id: hevy-done-title, text: "5 days imported" }
+    timeout: 15000
+- takeScreenshot: peak-measurements-done
+
+# And when: Units are lb, Progress's last weigh-in reads 90.0 kg as 198.4 lb
+- tapOn: { id: hevy-done }
+- back
+- extendedWaitUntil:
+    visible: { id: profile-import-export }
+    timeout: 10000
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 1, HEIGHT: 0, DISTANCE: 0 } }
+- back
+- extendedWaitUntil:
+    visible: { id: nav-progress }
+    timeout: 10000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: ".*198\\.4 lb.*" }
+    timeout: 10000
+- takeScreenshot: peak-measurements-lb

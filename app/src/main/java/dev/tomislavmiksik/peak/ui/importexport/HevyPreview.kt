@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
+import dev.tomislavmiksik.peak.core.domain.model.ImportSource
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
@@ -56,54 +57,96 @@ internal fun HevyPreview(
                 tag = "hevy-kind-measurements",
             )
         }
-        ImportNote(stringResource(R.string.hevy_left_out_note), Modifier.padding(top = PeakSpacing.sm))
-        if (state.unreadableRows > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.hevy_unreadable, state.unreadableRows, state.unreadableRows),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = PeakSpacing.xs)
-                    .testTag("hevy-unreadable"),
-            )
+        if (state.source == ImportSource.HEVY) {
+            ImportNote(stringResource(R.string.hevy_left_out_note), Modifier.padding(top = PeakSpacing.sm))
         }
+        UnreadableRows(state.unreadableRows)
     }
     if (state.hasArms || state.hasThighs) LimbsCard(state, onAction, data.measurements)
     if (state.plan.existingDays > 0) {
-        HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
-            ImportCardTitle(
-                text = stringResource(R.string.hevy_existing_title),
-                trailing = pluralStringResource(R.plurals.hevy_days, state.plan.existingDays, state.plan.existingDays),
-                trailingTag = "hevy-existing-count",
-            )
-            Text(
-                text = stringResource(R.string.hevy_existing_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Segments(
-                options = listOf(
-                    ExistingChoice.KEEP_PEAK to stringResource(R.string.hevy_keep_peak),
-                    ExistingChoice.OVERWRITE to stringResource(R.string.hevy_overwrite),
-                ),
-                selected = state.choice,
-                family = data.weight,
-                tagPrefix = "hevy-existing",
-                onSelect = { onAction(HevyImportAction.PickChoice(it)) },
-                enabled = !state.importing,
-            )
-        }
-    }
-    if (state.canWriteHealthConnect) HealthConnectCard(state, onAction)
-    if (state.saveFailed) {
-        Text(
-            text = stringResource(R.string.hevy_save_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = sidePadding.testTag("hevy-save-error"),
+        ExistingCard(
+            days = state.plan.existingDays,
+            body = stringResource(R.string.hevy_existing_body),
+            overwrite = stringResource(
+                if (state.source == ImportSource.PEAK) R.string.peak_overwrite else R.string.hevy_overwrite,
+            ),
+            choice = state.choice,
+            family = data.weight,
+            enabled = !state.importing,
+            onSelect = { onAction(HevyImportAction.PickChoice(it)) },
         )
     }
-    val count = state.daysToImport
+    if (state.canWriteHealthConnect) HealthConnectCard(state, onAction)
+    if (state.saveFailed) SaveFailed()
+    ImportButton(state.daysToImport, state.importing) { onAction(HevyImportAction.Import) }
+}
+
+/** "N rows couldn't be read and are left out.", when there are some. */
+@Composable
+internal fun UnreadableRows(count: Int) {
+    if (count > 0) {
+        Text(
+            text = pluralStringResource(R.plurals.hevy_unreadable, count, count),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(top = PeakSpacing.xs)
+                .testTag("hevy-unreadable"),
+        )
+    }
+}
+
+/** Days Peak already has, with Keep Peak's or the overwrite option. */
+@Composable
+@Suppress("LongParameterList")
+internal fun ExistingCard(
+    days: Int,
+    body: String,
+    overwrite: String,
+    choice: ExistingChoice,
+    family: ColorFamily,
+    enabled: Boolean,
+    onSelect: (ExistingChoice) -> Unit,
+) {
+    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+        ImportCardTitle(
+            text = stringResource(R.string.hevy_existing_title),
+            trailing = pluralStringResource(R.plurals.hevy_days, days, days),
+            trailingTag = "hevy-existing-count",
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Segments(
+            options = listOf(
+                ExistingChoice.KEEP_PEAK to stringResource(R.string.hevy_keep_peak),
+                ExistingChoice.OVERWRITE to overwrite,
+            ),
+            selected = choice,
+            family = family,
+            tagPrefix = "hevy-existing",
+            onSelect = onSelect,
+            enabled = enabled,
+        )
+    }
+}
+
+/** The save failed: real error colours (AGENTS.md, 2026-12-10). */
+@Composable
+internal fun SaveFailed() {
+    Text(
+        text = stringResource(R.string.hevy_save_failed),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = sidePadding.testTag("hevy-save-error"),
+    )
+}
+
+/** "Import N days", busy while saving. */
+@Composable
+internal fun ImportButton(count: Int, importing: Boolean, onClick: () -> Unit) {
     PillButton(
         text = if (count == 0) {
             stringResource(R.string.hevy_import_nothing)
@@ -112,8 +155,8 @@ internal fun HevyPreview(
         },
         tag = "hevy-import",
         enabled = count > 0,
-        busy = state.importing,
-        onClick = { onAction(HevyImportAction.Import) },
+        busy = importing,
+        onClick = onClick,
     )
 }
 

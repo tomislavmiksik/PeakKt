@@ -38,9 +38,12 @@ data object MyRegimenRoute
 @Serializable
 data object ImportExportRoute
 
-/** Import from Hevy (TOM-150), with the file picked on Import and export. */
+/**
+ * Import from Hevy (TOM-150) or from a Peak export (TOM-151), with the file picked on Import and
+ * export. [source] is an `ImportSource` name.
+ */
 @Serializable
-data class HevyImportRoute(val uri: String)
+data class HevyImportRoute(val uri: String, val source: String = "HEVY")
 
 /**
  * Add food (TOM-116); [fromNutrition] makes Nutrition show "Added: …" when it returns. [date] is
