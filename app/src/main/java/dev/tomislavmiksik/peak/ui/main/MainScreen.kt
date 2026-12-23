@@ -182,14 +182,11 @@ private fun NavController.navigateToTab(destination: BottomNavDestination) {
     }
 }
 
-// Like navigateToTab, but drops Home's Profile → Import and export → import screens instead of
-// saving them, so Home opens on Home afterwards, not on the import's Done screen (TOM-151).
+// Back to Home first, dropping Profile → Import and export → the import screens, then the tab as
+// the bottom bar opens it: Home then opens on Home, not on the import's Done screen (TOM-151).
 private fun NavController.leaveImportFor(destination: BottomNavDestination) {
-    navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id)
-        launchSingleTop = true
-        restoreState = true
-    }
+    popBackStack(HomeRoute, inclusive = false)
+    navigateToTab(destination)
 }
 
 private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
