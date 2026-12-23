@@ -13,6 +13,8 @@ numbers by hand.
 
 ### Added
 
+- Compare your first and latest progress photo, side by side or with a slider that wipes from one to
+  the other, with how much your weight and waist changed in between (TOM-113)
 - Progress has a Photos tab: take progress photos or pick them from your gallery, from the front, the
   side and the back, and see them by month. They stay in Peak on this phone, without their location,
   and aren't part of Google's backup (TOM-113)
