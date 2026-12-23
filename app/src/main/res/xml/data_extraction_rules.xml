@@ -2,7 +2,10 @@
 <!--
    Backup and device transfer on Android 12 and later (backup_rules.xml covers Android 11).
    The person's data is included; the food catalogue and the downloaded food lists aren't,
-   because Peak refills them at the next start (TOM-116).
+   because Peak refills them at the next start (TOM-116). The progress photos stay out of the
+   cloud: a few dozen would pass its 25 MB, which stops the backup of everything, and private photos
+   don't leave the phone by themselves. Setting up a new phone from this one still copies them
+   (TOM-113).
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -11,6 +14,7 @@
         <exclude domain="database" path="peak_food_catalog-shm" />
         <exclude domain="database" path="peak_food_catalog-journal" />
         <exclude domain="file" path="food-catalog/" />
+        <exclude domain="file" path="progress-photos/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="peak_food_catalog" />

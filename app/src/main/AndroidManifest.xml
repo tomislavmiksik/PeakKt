@@ -116,7 +116,8 @@
         </provider>
 
         <!-- Shares the CSV export files from cacheDir/export/ (TOM-151): the app that receives
-             them gets read access for that share only. No permission needed. -->
+             them gets read access for that share only. The camera app gets one file in
+             cacheDir/photo-capture/ to write a progress photo to (TOM-113). No permission needed. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.export"

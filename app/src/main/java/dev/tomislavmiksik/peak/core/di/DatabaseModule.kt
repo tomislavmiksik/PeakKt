@@ -13,6 +13,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.BarcodeLinkDao
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
 import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
+import dev.tomislavmiksik.peak.core.data.local.dao.ProgressPhotoDao
 import dev.tomislavmiksik.peak.core.data.local.dao.SavedMealDao
 import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
 import javax.inject.Singleton
@@ -41,6 +42,10 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideMeasurementDao(database: PeakDatabase) = database.measurementDao()
+
+    @Provides
+    @Singleton
+    fun provideProgressPhotoDao(database: PeakDatabase): ProgressPhotoDao = database.progressPhotoDao()
 
     @Provides
     @Singleton
