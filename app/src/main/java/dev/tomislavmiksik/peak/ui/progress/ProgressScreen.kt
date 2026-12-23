@@ -44,6 +44,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.WeightAdvice
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
@@ -82,6 +83,7 @@ fun ProgressScreen(
     scrollToTop: Boolean = false,
     onScrolledToTop: () -> Unit = {},
     onAdjustBlocks: (BlockChange) -> Unit = {},
+    onComparePhotos: (PhotoAngle) -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
     photosViewModel: ProgressPhotosViewModel = hiltViewModel(),
 ) {
@@ -167,6 +169,7 @@ fun ProgressScreen(
         onSelectTab = { tab = it },
         photos = photosState,
         onPhotosAction = photosViewModel::trySendAction,
+        onComparePhotos = onComparePhotos,
     )
 }
 
@@ -186,6 +189,7 @@ private fun ProgressContent(
     onSelectTab: (ProgressTab) -> Unit = {},
     photos: ProgressPhotosState = ProgressPhotosState(state.today),
     onPhotosAction: (ProgressPhotosAction) -> Unit = {},
+    onComparePhotos: (PhotoAngle) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
@@ -240,7 +244,13 @@ private fun ProgressContent(
                 modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
             )
             if (showsPhotos) {
-                PhotosTab(photos, onPhotosAction, Modifier.fillMaxSize(), gridState)
+                PhotosTab(
+                    state = photos,
+                    onAction = onPhotosAction,
+                    modifier = Modifier.fillMaxSize(),
+                    gridState = gridState,
+                    onCompare = { onComparePhotos(photos.angle) },
+                )
                 return@Column
             }
             if (loaded) {

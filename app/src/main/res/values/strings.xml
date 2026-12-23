@@ -958,4 +958,18 @@
     <string name="photos_delete_title">Delete this photo?</string>
     <string name="photos_delete_body">It’s removed from Peak. This can’t be undone.</string>
     <string name="photos_delete_failed">Couldn’t delete the photo. Try again.</string>
+    <string name="photos_compare">Compare first and latest</string>
+    <string name="compare_title">Compare</string>
+    <string name="compare_swap">Swap the photos</string>
+    <string name="compare_side_by_side">Side by side</string>
+    <string name="compare_slider_mode">Slider</string>
+    <string name="compare_slider">%1$s on the left %2$d%%, %3$s on the rest</string>
+    <string name="compare_time">Time</string>
+    <string name="compare_choose">Choose a photo</string>
+    <string name="compare_needs_two">Add two photos from this angle to compare them.</string>
+    <string name="compare_private">Photos stay in Peak on this phone, not in your gallery or Google’s backup.</string>
+    <plurals name="compare_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
 </resources>

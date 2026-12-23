@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -21,7 +22,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +62,7 @@ fun PhotosTab(
     onAction: (ProgressPhotosAction) -> Unit,
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
+    onCompare: () -> Unit = {},
 ) {
     when {
         state.content is PhotosContent.Loading -> Unit
@@ -83,6 +89,7 @@ fun PhotosTab(
 
         else -> Column(modifier) {
             AngleChips(state.angle, onSelect = { onAction(ProgressPhotosAction.SelectAngle(it)) })
+            if (state.canCompare) CompareButton(onCompare)
             PhotoGrid(state, onAction, gridState)
         }
     }
@@ -106,6 +113,21 @@ internal fun AngleChips(selected: PhotoAngle, onSelect: (PhotoAngle) -> Unit, mo
                 tag = "photos-angle-${angle.name.lowercase()}",
             )
         }
+    }
+}
+
+@Composable
+private fun CompareButton(onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PeakSpacing.lg)
+            .heightIn(min = PeakSpacing.touchTarget)
+            .testTag("photos-compare"),
+    ) {
+        Icon(Icons.Outlined.SwapHoriz, contentDescription = null)
+        Text(stringResource(R.string.photos_compare), modifier = Modifier.padding(start = PeakSpacing.sm))
     }
 }
 

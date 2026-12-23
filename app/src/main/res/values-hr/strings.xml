@@ -954,4 +954,19 @@
     <string name="photos_delete_title">Izbrisati ovu fotografiju?</string>
     <string name="photos_delete_body">Uklanja se iz Peaka. Ovo se ne može poništiti.</string>
     <string name="photos_delete_failed">Fotografija nije izbrisana. Pokušaj ponovno.</string>
+    <string name="photos_compare">Usporedi prvu i zadnju</string>
+    <string name="compare_title">Usporedba</string>
+    <string name="compare_swap">Zamijeni fotografije</string>
+    <string name="compare_side_by_side">Usporedno</string>
+    <string name="compare_slider_mode">Klizač</string>
+    <string name="compare_slider">%1$s na lijevih %2$d %%, %3$s na ostatku</string>
+    <string name="compare_time">Vrijeme</string>
+    <string name="compare_choose">Odaberi fotografiju</string>
+    <string name="compare_needs_two">Za usporedbu dodaj dvije fotografije iz ovog kuta.</string>
+    <string name="compare_private">Fotografije ostaju u Peaku na ovom mobitelu, a ne u galeriji ni u Googleovoj sigurnosnoj kopiji.</string>
+    <plurals name="compare_weeks">
+        <item quantity="one">%d tjedan</item>
+        <item quantity="few">%d tjedna</item>
+        <item quantity="other">%d tjedana</item>
+    </plurals>
 </resources>

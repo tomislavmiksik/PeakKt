@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Dragging the slider wipes from one photo to the other (progress-photos, change 0045)
+# Given: Compare with Front photos from 56 days ago and yesterday
+- runFlow: ../_peak/open-compare.yaml
+
+# When: Slider -> the first photo on half of it
+- tapOn: { id: compare-mode-1 }
+- extendedWaitUntil:
+    visible: { id: compare-slider, text: "${output.firstFull} on the left 50%, ${output.latestFull} on the rest" }
+    timeout: 5000
+- assertVisible: { id: compare-mode-1, selected: true }
+- assertNotVisible: { id: compare-left }
+- takeScreenshot: compare-slider-middle
+
+# And when: dragged to the right -> more of the first photo
+- swipe:
+    from: { id: compare-slider }
+    direction: RIGHT
+- assertVisible: { id: compare-slider, text: "${output.firstFull} on the left (6[0-9]|[7-9][0-9]|100)%, ${output.latestFull} on the rest" }
+- takeScreenshot: compare-slider-right
+# And: to the left -> less of it
+- swipe:
+    from: { id: compare-slider }
+    direction: LEFT
+- assertVisible: { id: compare-slider, text: "${output.firstFull} on the left ([0-9]|[1-3][0-9]|40)%, ${output.latestFull} on the rest" }
+- takeScreenshot: compare-slider-left
+# And: a tap in the middle, without dragging
+- tapOn: { id: compare-slider }
+- assertVisible: { id: compare-slider, text: ".* on the left (49|50|51)%, .*" }
+
+# And when: Side by side again
+- tapOn: { id: compare-mode-0 }
+- extendedWaitUntil:
+    visible: { id: compare-left-date, text: "${output.firstDay}" }
+    timeout: 5000
+- assertNotVisible: { id: compare-slider }

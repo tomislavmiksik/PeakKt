@@ -52,6 +52,13 @@ internal fun lengthText(cm: Double, unit: LengthUnit): String = stringResource(
     ProgressFormat.decimal(ProgressFormat.lengthIn(cm, unit)),
 )
 
+/** A length change with its sign: "−4.0 cm". */
+@Composable
+internal fun signedLengthText(cm: Double, unit: LengthUnit): String = stringResource(
+    if (unit == LengthUnit.CM) R.string.unit_length_cm else R.string.unit_length_in,
+    ProgressFormat.signed(ProgressFormat.lengthIn(cm, unit)),
+)
+
 @Composable
 internal fun percentText(percent: Double): String =
     stringResource(R.string.unit_percent, ProgressFormat.decimal(percent))
