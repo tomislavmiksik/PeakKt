@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import dev.tomislavmiksik.peak.core.domain.GramFormat
+import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
@@ -429,9 +430,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
             )
         }
     }
-    item(key = "quick-log") {
-        QuickLogCard(onAllMeals = { onAction(NutritionAction.AllMealsClick) }, modifier = horizontal)
-    }
+    item(key = "quick-log") { QuickLog(state, content.sizes, onAction, horizontal) }
     item(key = "logged") {
         LoggedTodayCard(
             logged = content.logged,
@@ -444,6 +443,33 @@ private fun androidx.compose.foundation.lazy.LazyListScope.loaded(
         )
     }
 }
+
+@Composable
+private fun QuickLog(
+    state: NutritionState,
+    sizes: BlockSizes,
+    onAction: (NutritionAction) -> Unit,
+    modifier: Modifier,
+) {
+    QuickLogCard(
+        meals = state.quickMeals,
+        hasMeals = !state.meals.isNullOrEmpty(),
+        tracking = state.tracking,
+        sizes = sizes,
+        onLogMeal = { onAction(NutritionAction.LogMeal(it)) },
+        onAllMeals = { onAction(NutritionAction.AllMealsClick) },
+        modifier = modifier,
+    )
+}
+
+private val NutritionContent.Loaded.sizes: BlockSizes
+    get() = rows.associate { it.macro to it.gramsPerBlock }.let { grams ->
+        BlockSizes(
+            proteinGrams = grams[Macro.Protein] ?: 0,
+            carbGrams = grams[Macro.Carb] ?: 0,
+            fatGrams = grams[Macro.Fat] ?: 0,
+        )
+    }
 
 /** The blocks card's shape with no numbers, for the moment before the first read. */
 @Composable
