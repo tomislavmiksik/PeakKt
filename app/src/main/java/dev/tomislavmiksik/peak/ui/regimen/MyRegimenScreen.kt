@@ -433,27 +433,39 @@ internal fun DayTypeRow(
         if (blocks != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
                 Macro.entries.forEach { macro ->
-                    BlockChip(macro, blocks[macro], card.id, grams = grams?.get(macro))
+                    BlockChip(
+                        macro = macro,
+                        count = blocks[macro],
+                        testTag = "regimen-daytype-${card.id}-${macro.tag}",
+                        grams = grams?.get(macro),
+                    )
                 }
             }
         }
     }
 }
 
+/** A macro's blocks, or [grams] in Calories and macros. [isMuted] is neutral, for blocks being replaced. */
 @Composable
-private fun BlockChip(macro: Macro, count: Int, dayTypeId: String, grams: Int? = null) {
+internal fun BlockChip(
+    macro: Macro,
+    count: Int,
+    testTag: String,
+    grams: Int? = null,
+    isMuted: Boolean = false,
+) {
     val colors = macro.colors()
     Text(
         text = grams?.let { stringResource(R.string.regimen_grams_chip, it, macro.shortName()) }
             ?: stringResource(R.string.regimen_block_chip, count, macro.shortName()),
         style = MaterialTheme.typography.labelLarge,
-        color = colors.onSoft,
+        color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else colors.onSoft,
         // A soft tinted pill, faint in dark theme (TOM-147).
         modifier = Modifier
             .clip(CircleShape)
-            .background(colors.soft)
+            .background(if (isMuted) MaterialTheme.colorScheme.surfaceContainerHigh else colors.soft)
             .padding(horizontal = PeakSpacing.sm, vertical = PeakSpacing.xs)
-            .testTag("regimen-daytype-$dayTypeId-${macro.tag}"),
+            .testTag(testTag),
     )
 }
 

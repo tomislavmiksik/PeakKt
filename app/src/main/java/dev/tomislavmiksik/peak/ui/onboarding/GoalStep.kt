@@ -46,8 +46,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -79,23 +81,36 @@ private const val GRAMS_PER_KG = 1000
 @Composable
 internal fun GoalStep(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
     val results = state.goalResults
+    // Opened from Profile's Goal and pace (TOM-125): Save stores the goal, and no calculator follows.
+    val endsHere = state.reopened?.endsAtGoal == true
     OnboardingStepFrame(
         progressStep = 3,
+        onBack = state.reopened?.let { { onAction(OnboardingAction.Back) } },
         actions = {
+            if (state.saveFailed && endsHere) {
+                Text(
+                    text = stringResource(R.string.calculator_goal_save_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("goal-save-failed"),
+                )
+            }
             Button(
                 onClick = { onAction(OnboardingAction.GoalContinue) },
-                enabled = state.goalResult != null,
+                enabled = state.goalResult != null && !state.isSaving,
                 contentPadding = onboardingButtonPadding,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("goal-continue"),
             ) {
-                Text(stringResource(R.string.onboarding_goal_continue))
+                Text(stringResource(if (endsHere) R.string.calculator_save else R.string.onboarding_goal_continue))
             }
         },
     ) {
         StepHeader(
-            step = 3,
+            step = 3.takeIf { state.reopened == null },
             illustration = null,
             title = stringResource(R.string.onboarding_goal_title),
             body = stringResource(R.string.onboarding_goal_body),
@@ -696,6 +711,25 @@ private fun GoalLoseFastPreview() = PeakPreview {
     val state = goalState(WeightGoal.LOSE)
     OnboardingScreen(
         state = state.copy(goal = state.goal.copy(paces = state.goal.paces + (WeightGoal.LOSE to GoalPace.KG_1))),
+        onAction = {},
+    )
+}
+
+/** Goal and pace, opened from Profile (TOM-125): Save instead of Continue. */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalReopenedPreview() = PeakPreview {
+    val reopened = ReopenedCalculator(firstStep = OnboardingStep.Goal, endsAtGoal = true)
+    OnboardingScreen(state = goalState(WeightGoal.LOSE).copy(reopened = reopened), onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun GoalReopenedSaveFailedPreview() = PeakPreview {
+    val reopened = ReopenedCalculator(firstStep = OnboardingStep.Goal, endsAtGoal = true)
+    OnboardingScreen(
+        state = goalState(WeightGoal.LOSE).copy(reopened = reopened, saveFailed = true),
         onAction = {},
     )
 }
