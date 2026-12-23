@@ -867,4 +867,24 @@
     <string name="calculator_trend_rest_less_macros">%1$d g ugljikohidrata manje na dane odmora</string>
     <string name="calculator_trend_training_more_macros">%1$d g ugljikohidrata više na dane treninga</string>
     <string name="progress_advice_adjust">Prilagodi</string>
+
+    <!-- The calculator from Profile, and the offer to update the blocks after a new goal (TOM-125) -->
+    <string name="profile_goal_pace">Cilj i tempo</string>
+    <string name="profile_goal_pace_sub">%1$s · %2$s</string>
+    <string name="profile_goal_pace_own">%1$s · tvoj broj</string>
+    <string name="profile_goal_pace_kcal">%1$s kcal</string>
+    <string name="profile_recalculate">Ponovno izračunaj iz mog cilja</string>
+    <string name="profile_recalculate_sub">novi blokovi iz tvoje težine, cilja i tempa</string>
+    <string name="profile_recalculate_sub_macros">novi ciljevi iz tvoje težine, cilja i tempa</string>
+    <string name="calculator_goal_save_failed">Spremanje cilja nije uspjelo. Pokušaj ponovno.</string>
+    <string name="offer_title">Ažurirati blokove?</string>
+    <string name="offer_title_macros">Ažurirati ciljeve?</string>
+    <string name="offer_body">Tvoj cilj je sada %1$s kcal dnevno. Ovi blokovi mu odgovaraju.</string>
+    <string name="offer_body_macros">Tvoj cilj je sada %1$s kcal dnevno. Ovi dnevni ciljevi mu odgovaraju.</string>
+    <string name="offer_now">Sada</string>
+    <string name="offer_suggested">Prijedlog</string>
+    <string name="offer_update">Ažuriraj blokove</string>
+    <string name="offer_update_macros">Ažuriraj ciljeve</string>
+    <string name="offer_keep">Zadrži trenutne blokove</string>
+    <string name="offer_keep_macros">Zadrži trenutne ciljeve</string>
 </resources>

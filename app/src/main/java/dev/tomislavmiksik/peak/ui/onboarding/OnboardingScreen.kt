@@ -98,8 +98,8 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     // Back goes to the previous step; on Welcome it asks before leaving the app. Opened again later
-    // (TOM-125), navigation closes the screen.
-    BackHandler(enabled = state.step != OnboardingStep.Welcome && state.reopened == null) {
+    // (TOM-125), navigation closes the screen from its first step.
+    BackHandler(enabled = state.step != OnboardingStep.Welcome && state.step != state.reopened?.firstStep) {
         onAction(OnboardingAction.Back)
     }
     ExitConfirmBackHandler(enabled = state.step == OnboardingStep.Welcome)

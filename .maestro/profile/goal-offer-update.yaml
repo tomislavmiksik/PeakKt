@@ -1,0 +1,100 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: A new pace offers blocks that fit it, and Update saves them (profile)
+# Given: Lose weight at 0.5 kg a week, 2180 kcal, 6 / 6 / 6 blocks
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    direction: DOWN
+    centerElement: true
+- assertVisible: { id: profile-goal-pace-value, text: "~2,180 kcal" }
+- takeScreenshot: goal-offer-update-row
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- assertVisible: "Save"
+- assertNotVisible: { id: onboarding-step }
+
+# When: 0.25 kg a week, Save
+- tapOn: { id: goal-pace-250 }
+- assertVisible: { id: goal-kcal-lose, text: "~2,450" }
+- takeScreenshot: goal-offer-update-goal
+- tapOn: { id: goal-continue }
+
+# Then: the goal is saved, and the sheet compares the blocks
+- extendedWaitUntil:
+    visible: { id: offer-title, text: "Update your blocks\\?" }
+    timeout: 10000
+- assertVisible: { id: offer-body, text: "Your goal is now ~2,450 kcal a day\\. These blocks fit it\\." }
+- assertVisible: { id: offer-training-now-carb, text: "6 C" }
+- assertVisible: { id: offer-training-now-kcal, text: "~2,140 kcal" }
+- assertVisible: { id: offer-training-suggested-protein, text: "6 P" }
+- assertVisible: { id: offer-training-suggested-carb, text: "7 C" }
+- assertVisible: { id: offer-training-suggested-fat, text: "7 F" }
+- assertVisible: { id: offer-training-suggested-kcal, text: "~2,380 kcal" }
+- assertVisible: { id: offer-rest-suggested-carb, text: "7 C" }
+- takeScreenshot: goal-offer-update-sheet
+
+# When: Update blocks
+- tapOn: { id: offer-update }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 10000
+- assertNotVisible: { id: offer-title }
+- assertVisible: { id: profile-goal-pace-value, text: "~2,450 kcal" }
+- takeScreenshot: goal-offer-update-saved
+
+# And: Undo puts back the goal and the blocks
+- tapOn: { id: snackbar-action }
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "~2,180 kcal" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "6 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "6 F" }
+
+# And when: updated again
+- back
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: goal-pace-250 }
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: offer-update }
+    timeout: 10000
+- tapOn: { id: offer-update }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "7 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "7 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "7 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "7 F" }
+- takeScreenshot: goal-offer-update-regimen

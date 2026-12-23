@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: In Calories and macros the offer shows grams (profile)
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-tracking }
+    centerElement: true
+- tapOn: { id: profile-tracking }
+- extendedWaitUntil:
+    visible: { id: tracking-dialog }
+    timeout: 10000
+- tapOn: { id: tracking-option-macros }
+- tapOn: { id: tracking-ok }
+- extendedWaitUntil:
+    visible: { id: profile-tracking-value, text: "Calories and macros" }
+    timeout: 10000
+- assertVisible: "new targets from your weight, goal and pace"
+- scrollUntilVisible:
+    element: { id: profile-goal-pace }
+    direction: UP
+    centerElement: true
+- tapOn: { id: profile-goal-pace }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: goal-pace-250 }
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: offer-title, text: "Update your targets\\?" }
+    timeout: 10000
+- assertVisible: { id: offer-training-now-carb, text: "180 g C" }
+- assertVisible: { id: offer-training-suggested-carb, text: "210 g C" }
+- assertVisible: { id: offer-training-suggested-fat, text: "70 g F" }
+- assertVisible: { id: offer-training-suggested-kcal, text: "~2,450 kcal" }
+- takeScreenshot: goal-offer-macros-sheet
+- tapOn: { id: offer-update }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New targets apply from today" }
+    timeout: 10000
+- takeScreenshot: goal-offer-macros-saved

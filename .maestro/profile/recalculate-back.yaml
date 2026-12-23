@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Going back out of Recalculate changes nothing (profile)
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: lose } }
+- scrollUntilVisible:
+    element: { id: profile-recalculate }
+    centerElement: true
+- tapOn: { id: profile-recalculate }
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 10000
+- tapOn: { id: about-you-weight }
+- eraseText: 6
+- inputText: "80"
+- hideKeyboard
+- tapOn: { id: about-you-next }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: goal-card-gain }
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-title }
+    timeout: 10000
+
+# When: Back from each step; the calculator's Change goes to Your goal too
+- tapOn: { id: onboarding-calc-change }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 10000
+- tapOn: { id: calculator-back }
+- extendedWaitUntil:
+    visible: { id: about-you-weight, text: "80.*" }
+    timeout: 10000
+- back
+# Then: Profile as it was
+- extendedWaitUntil:
+    visible: { id: profile-recalculate }
+    timeout: 10000
+- assertNotVisible: { id: snackbar-message }
+- scrollUntilVisible:
+    element: { id: profile-goal-pace-value }
+    direction: DOWN
+    centerElement: true
+- assertVisible: { id: profile-goal-pace-value, text: "~2,180 kcal" }
+- scrollUntilVisible:
+    element: { id: profile-summary }
+    direction: UP
+- assertVisible: { id: profile-summary, text: ".*94\\.1 kg.*" }
+- takeScreenshot: recalculate-back-profile
+- scrollUntilVisible:
+    element: { id: profile-my-regimen }
+    centerElement: true
+- tapOn: { id: profile-my-regimen }
+- extendedWaitUntil:
+    visible: { id: regimen-title }
+    timeout: 10000
+- assertVisible: { id: regimen-daytype-training-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-training-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-training-fat, text: "6 F" }
+- assertVisible: { id: regimen-daytype-rest-protein, text: "6 P" }
+- assertVisible: { id: regimen-daytype-rest-carb, text: "6 C" }
+- assertVisible: { id: regimen-daytype-rest-fat, text: "6 F" }

@@ -55,4 +55,9 @@ data class EnergyProfile(
     val goal: WeightGoal,
     val pace: GoalPace?,
     val goalKcal: Int,
+    /** [goalKcal] is the person's own number, not Peak's estimate. */
+    val isOwnKcal: Boolean = false,
 )
+
+/** Your goal alone, changed from Profile (TOM-125): the rest of [EnergyProfile] stays as it is. */
+data class GoalChoice(val goal: WeightGoal, val pace: GoalPace?, val kcal: Int, val isOwnKcal: Boolean)

@@ -871,4 +871,24 @@
     <string name="calculator_trend_rest_less_macros">%1$d g of carbs less on rest days</string>
     <string name="calculator_trend_training_more_macros">%1$d g of carbs more on training days</string>
     <string name="progress_advice_adjust">Adjust</string>
+
+    <!-- The calculator from Profile, and the offer to update the blocks after a new goal (TOM-125) -->
+    <string name="profile_goal_pace">Goal and pace</string>
+    <string name="profile_goal_pace_sub">%1$s · %2$s</string>
+    <string name="profile_goal_pace_own">%1$s · Your own number</string>
+    <string name="profile_goal_pace_kcal">%1$s kcal</string>
+    <string name="profile_recalculate">Recalculate from my goal</string>
+    <string name="profile_recalculate_sub">new blocks from your weight, goal and pace</string>
+    <string name="profile_recalculate_sub_macros">new targets from your weight, goal and pace</string>
+    <string name="calculator_goal_save_failed">Couldn’t save your goal. Try again.</string>
+    <string name="offer_title">Update your blocks?</string>
+    <string name="offer_title_macros">Update your targets?</string>
+    <string name="offer_body">Your goal is now %1$s kcal a day. These blocks fit it.</string>
+    <string name="offer_body_macros">Your goal is now %1$s kcal a day. These targets fit it.</string>
+    <string name="offer_now">Now</string>
+    <string name="offer_suggested">Suggested</string>
+    <string name="offer_update">Update blocks</string>
+    <string name="offer_update_macros">Update targets</string>
+    <string name="offer_keep">Keep current blocks</string>
+    <string name="offer_keep_macros">Keep current targets</string>
 </resources>

@@ -52,6 +52,10 @@ data class User(
     /** The engine's daily kcal for the goal when it was saved (TOM-121). */
     val goalKcal: Int? = null,
 
+    /** [goalKcal] is the number the person typed over Peak's estimate (TOM-125). */
+    @ColumnInfo(defaultValue = "0")
+    val goalKcalIsOwn: Boolean = false,
+
     val createdAt: Instant = Instant.now(),
 )
 

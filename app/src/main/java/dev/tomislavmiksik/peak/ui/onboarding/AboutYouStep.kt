@@ -54,6 +54,7 @@ internal fun AboutYouStep(state: OnboardingState, onAction: (OnboardingAction) -
     val inputs = state.aboutYou
     OnboardingStepFrame(
         progressStep = 2,
+        onBack = state.reopened?.let { { onAction(OnboardingAction.Back) } },
         actions = {
             Button(
                 onClick = { onAction(OnboardingAction.AboutYouNext) },
@@ -68,13 +69,13 @@ internal fun AboutYouStep(state: OnboardingState, onAction: (OnboardingAction) -
         },
     ) {
         StepHeader(
-            step = 2,
+            step = 2.takeIf { state.reopened == null },
             illustration = null,
             title = stringResource(R.string.onboarding_about_title),
             body = stringResource(R.string.onboarding_about_body),
             titleTestTag = "about-you-title",
         )
-        if (state.isAboutYouLoaded && !inputs.hasHealthConnect) {
+        if (state.isAboutYouLoaded && !inputs.hasHealthConnect && state.reopened == null) {
             Spacer(Modifier.height(PeakSpacing.lg))
             OnboardingNotice(
                 text = stringResource(R.string.onboarding_about_no_hc),
@@ -463,6 +464,18 @@ private fun AboutYouBodyFatPreview() = PeakPreview {
         state = aboutYouState(
             sampleAboutYou.copy(isBodyFatOpen = true, bodyFat = "21.8", bodyFatFromHealthConnect = "21.8"),
         ),
+        onAction = {},
+    )
+}
+
+/** Opened again from Profile (TOM-125). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AboutYouReopenedPreview() = PeakPreview {
+    OnboardingScreen(
+        state = aboutYouState(sampleAboutYou)
+            .copy(reopened = ReopenedCalculator(firstStep = OnboardingStep.AboutYou)),
         onAction = {},
     )
 }

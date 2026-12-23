@@ -146,6 +146,7 @@ fun MainScreen(
                     onBack = { navController.popBackStack() },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
                     onOpenImportExport = { navController.navigate(ImportExportRoute) },
+                    onOpenCalculator = { navController.navigate(CalculatorRoute(it)) },
                 )
             }
             composable<ImportExportRoute> {

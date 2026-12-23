@@ -316,6 +316,28 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate11To12_keepsTheGoal_asPeaksEstimate() = runBlocking {
+        createVersion(11) { db ->
+            db.execSQL(
+                "INSERT INTO user (id, name, goalSteps, goalCalories, goalActiveMinutes, goalCardioMinutesWeekly, " +
+                    "weightUnit, lengthUnit, weightGoal, weightGoalPace, goalKcal, createdAt) " +
+                    "VALUES (1, 'Ana', 10000, 500, 30, 120, 'KG', 'CM', 'LOSE', 'KG_0_5', 2180, 0)"
+            )
+        }
+
+        val db = openAppDatabase()
+        try {
+            val user = db.userDao().getUserSync()
+            assertEquals(2180, user?.goalKcal)
+            assertEquals(false, user?.goalKcalIsOwn)
+            db.userDao().update { it.copy(goalKcal = 1800, goalKcalIsOwn = true) }
+            assertEquals(true, db.userDao().getUserSync()?.goalKcalIsOwn)
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun exerciseNutritionTables(db: PeakDatabase) {
         val today = LocalDate.of(2026, 12, 10)
         db.foodDao().upsert(

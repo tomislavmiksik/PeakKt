@@ -2,21 +2,34 @@ package dev.tomislavmiksik.peak.ui.calculator
 
 import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.local.entity.Gender
+import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.BlockSuggestion
+import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.CalculatorInputs
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
+import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.TargetsUndo
+import dev.tomislavmiksik.peak.core.domain.model.Units
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
+import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
+import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
 import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
+import dev.tomislavmiksik.peak.testing.MutableClock
+import dev.tomislavmiksik.peak.ui.onboarding.AboutYouField
+import dev.tomislavmiksik.peak.ui.onboarding.AboutYouPrefill
 import dev.tomislavmiksik.peak.ui.onboarding.Macro
 import dev.tomislavmiksik.peak.ui.onboarding.OnboardingAction
 import dev.tomislavmiksik.peak.ui.onboarding.OnboardingState
+import dev.tomislavmiksik.peak.ui.onboarding.OnboardingStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -34,6 +47,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
 import dev.tomislavmiksik.peak.core.domain.model.Macro as DomainMacro
 
 /** The calculator opened again from My regimen and the weight advice (TOM-125). */
@@ -48,6 +63,9 @@ class CalculatorViewModelTest {
     private val users = FakeUserRepository()
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val notices = CalculatorNotices()
+    private val healthConnect = FakeHealthConnectRepository()
+    private val measurements = FakeMeasurementRepository()
+    private val clock = MutableClock(Instant.parse("2026-12-23T10:00:00Z"))
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -58,7 +76,9 @@ class CalculatorViewModelTest {
     private fun TestScope.open(
         handle: SavedStateHandle = SavedStateHandle(),
     ): Pair<CalculatorViewModel, List<CalculatorEvent>> {
-        val viewModel = CalculatorViewModel(regimen, users, preferences, notices, handle)
+        val prefill = AboutYouPrefill(healthConnect, measurements, clock)
+        val viewModel =
+            CalculatorViewModel(regimen, users, preferences, notices, prefill, measurements, clock, handle)
         val events = mutableListOf<CalculatorEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
@@ -118,7 +138,10 @@ class CalculatorViewModelTest {
         val saved = DayTargets("training", 5, 6, 6, CalculatorInputs(2020, 125, 40))
         assertEquals(listOf(listOf(saved)), regimen.savedTargets)
         assertEquals(listOf(saved, rest, refeed), regimen.storedTargets.value)
-        assertEquals(SavedBlocks(TargetsUndo(listOf(training), null), inGrams = false), notices.pending.value)
+        assertEquals(
+            SavedBlocks(BlocksUndo(TargetsUndo(listOf(training), null)), inGrams = false),
+            notices.pending.value,
+        )
         assertEquals(listOf(CalculatorEvent.Close), events)
     }
 
@@ -287,4 +310,239 @@ class CalculatorViewModelTest {
         // 6 / 5 / 5 at 20 / 30 / 10 g.
         assertEquals("1760", viewModel.steps.currentInputs.kcal)
     }
+
+    //region From Profile: Recalculate from my goal, and Goal and pace
+    private val today = LocalDate.of(2026, 12, 23)
+
+    /** The sample person: Lose weight at 0.5 kg a week from 94.1 kg is 2,180 kcal. */
+    private val person = User(
+        name = "Ana",
+        gender = Gender.MALE,
+        birthDate = LocalDate.of(2001, 1, 1),
+        height = 186.0,
+        activityLevel = ActivityLevel.ON_FEET,
+        weightGoal = WeightGoal.LOSE,
+        weightGoalPace = GoalPace.KG_0_5,
+        goalKcal = 2220,
+    )
+
+    private fun weighIn(kg: Float, daysAgo: Long = 0, sourceApp: String? = null) = Measurement(
+        date = today.minusDays(daysAgo),
+        timestamp = Instant.parse("2026-12-23T07:00:00Z").minusSeconds(daysAgo * 86_400),
+        type = MeasurementType.WEIGHT,
+        value = kg,
+        sourceApp = sourceApp,
+    )
+
+    private fun fromProfile(mode: CalculatorMode) = SavedStateHandle(mapOf("mode" to mode))
+
+    private fun withPerson(user: User = person) {
+        users.storedUser.value = user
+        measurements.weights = listOf(weighIn(95.0f, daysAgo = 5), weighIn(94.1f, sourceApp = "com.scale"))
+    }
+
+    @Test
+    fun `Recalculate starts on About you with the saved answers and the latest weight`() = runTest(dispatcher) {
+        withPerson()
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Recalculate))
+
+        val steps = viewModel.steps
+        assertEquals(OnboardingStep.AboutYou, steps.step)
+        with(steps.aboutYou) {
+            assertEquals(listOf("25", "186", "94.1"), listOf(age, height, weight))
+            assertEquals(Gender.MALE, sex)
+            assertEquals(ActivityLevel.ON_FEET, activity)
+            assertTrue(isWeightFromHealthConnect)
+        }
+        assertEquals(WeightGoal.LOSE, steps.goal.goal)
+        // Today's weight, not the 2,220 saved earlier.
+        assertEquals(2180, steps.goalResult?.targetKcal)
+    }
+
+    @Test
+    fun `Recalculate goes through the steps, and Save stores the profile, a typed weight and both day types`() =
+        runTest(dispatcher) {
+            withPerson()
+            val (viewModel, events) = open(fromProfile(CalculatorMode.Recalculate))
+
+            send(
+                viewModel,
+                OnboardingAction.AboutYou.Text(AboutYouField.Weight, "92"),
+                OnboardingAction.AboutYouNext,
+                OnboardingAction.PickPace(WeightGoal.LOSE, GoalPace.KG_0_25),
+                OnboardingAction.GoalContinue,
+            )
+            assertEquals(OnboardingStep.Calculator, viewModel.steps.step)
+            assertEquals("2420", viewModel.steps.currentInputs.kcal)
+            assertEquals(person, users.storedUser.value)
+            assertTrue(measurements.saved.isEmpty())
+
+            send(viewModel, OnboardingAction.Save)
+            assertEquals(
+                person.copy(weightGoalPace = GoalPace.KG_0_25, goalKcal = 2420),
+                users.storedUser.value,
+            )
+            assertEquals(listOf(mapOf(MeasurementType.WEIGHT to 92.0)), measurements.saved)
+            assertEquals(listOf("training", "rest"), regimen.savedTargets.single().map { it.dayTypeId })
+            assertEquals(refeed, regimen.storedTargets.value.last())
+            assertEquals(
+                BlocksUndo(TargetsUndo(listOf(training, rest), null), ProfileBefore(person, Units())),
+                notices.pending.value?.undo,
+            )
+            assertEquals(listOf(CalculatorEvent.Close), events)
+        }
+
+    @Test
+    fun `Back goes one step back, and out from the first step, storing nothing`() = runTest(dispatcher) {
+        withPerson()
+        val (viewModel, events) = open(fromProfile(CalculatorMode.Recalculate))
+        send(viewModel, OnboardingAction.AboutYouNext, OnboardingAction.GoalContinue)
+
+        send(viewModel, OnboardingAction.Back)
+        assertEquals(OnboardingStep.Goal, viewModel.steps.step)
+        send(viewModel, OnboardingAction.ShowWhy(true), OnboardingAction.Back)
+        assertEquals(OnboardingStep.Goal, viewModel.steps.step)
+        send(viewModel, OnboardingAction.Back)
+        assertEquals(OnboardingStep.AboutYou, viewModel.steps.step)
+        assertTrue(events.isEmpty())
+
+        send(viewModel, OnboardingAction.Back)
+        assertEquals(listOf(CalculatorEvent.Close), events)
+        assertEquals(person, users.storedUser.value)
+        assertTrue(regimen.savedTargets.isEmpty())
+    }
+
+    @Test
+    fun `an own number stays the person's own`() = runTest(dispatcher) {
+        withPerson(person.copy(goalKcal = 1800, goalKcalIsOwn = true))
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Recalculate))
+
+        assertEquals("1800", viewModel.steps.goal.ownKcal)
+        send(viewModel, OnboardingAction.AboutYouNext, OnboardingAction.GoalContinue)
+        assertEquals("1800", viewModel.steps.currentInputs.kcal)
+        send(viewModel, OnboardingAction.Save)
+        assertEquals(1800, users.storedUser.value.goalKcal)
+        assertTrue(users.storedUser.value.goalKcalIsOwn)
+    }
+
+    @Test
+    fun `Goal and pace opens Your goal, and Save stores only the goal`() = runTest(dispatcher) {
+        // 182.54 cm would be rounded if About you were saved too.
+        withPerson(person.copy(height = 182.54))
+        val (viewModel, events) = open(fromProfile(CalculatorMode.Goal))
+        assertEquals(OnboardingStep.Goal, viewModel.steps.step)
+        assertTrue(viewModel.steps.reopened?.endsAtGoal == true)
+
+        send(viewModel, OnboardingAction.PickGoal(WeightGoal.MAINTAIN), OnboardingAction.GoalContinue)
+
+        val saved = users.storedUser.value
+        assertEquals(WeightGoal.MAINTAIN, saved.weightGoal)
+        assertNull(saved.weightGoalPace)
+        assertEquals(182.54, saved.height)
+        assertTrue(regimen.savedTargets.isEmpty())
+        assertEquals(SavedGoal(ProfileBefore(person.copy(height = 182.54), Units())), notices.goal.value)
+        assertNull(notices.pending.value)
+        assertEquals(listOf(CalculatorEvent.Close), events)
+    }
+
+    @Test
+    fun `saving the same goal closes without an offer`() = runTest(dispatcher) {
+        withPerson(person.copy(goalKcal = 2180))
+        val (viewModel, events) = open(fromProfile(CalculatorMode.Goal))
+
+        send(viewModel, OnboardingAction.GoalContinue)
+
+        assertNull(notices.goal.value)
+        assertEquals(listOf(CalculatorEvent.Close), events)
+    }
+
+    @Test
+    fun `without a goal, Goal and pace asks About you first and saves both`() = runTest(dispatcher) {
+        withPerson(User())
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Goal))
+        assertEquals(OnboardingStep.AboutYou, viewModel.steps.step)
+        assertNull(viewModel.steps.goal.goal)
+
+        send(
+            viewModel,
+            OnboardingAction.AboutYou.Sex(Gender.FEMALE),
+            OnboardingAction.AboutYou.Text(AboutYouField.Age, "30"),
+            OnboardingAction.AboutYou.Text(AboutYouField.Height, "170"),
+            OnboardingAction.AboutYou.Activity(ActivityLevel.SITTING),
+            OnboardingAction.AboutYouNext,
+            OnboardingAction.PickGoal(WeightGoal.MAINTAIN),
+            OnboardingAction.GoalContinue,
+        )
+
+        with(users.storedUser.value) {
+            assertEquals(Gender.FEMALE, gender)
+            assertEquals(170.0, height)
+            assertEquals(WeightGoal.MAINTAIN, weightGoal)
+        }
+        // The weight was already in Peak.
+        assertTrue(measurements.saved.isEmpty())
+        assertNull(notices.goal.value?.before?.user?.weightGoal)
+    }
+
+    @Test
+    fun `with an answer missing, Goal and pace asks About you first`() = runTest(dispatcher) {
+        withPerson(person.copy(height = null))
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Goal))
+
+        assertEquals(OnboardingStep.AboutYou, viewModel.steps.step)
+        assertEquals(WeightGoal.LOSE, viewModel.steps.goal.goal)
+    }
+
+    @Test
+    fun `the step and the answers from Profile come back after Android stopped the app`() = runTest(dispatcher) {
+        withPerson()
+        val handle = fromProfile(CalculatorMode.Recalculate)
+        val (first, _) = open(handle)
+        send(
+            first,
+            OnboardingAction.AboutYou.Text(AboutYouField.Weight, "92"),
+            OnboardingAction.AboutYouNext,
+            OnboardingAction.GoalContinue,
+            OnboardingAction.AdjustBlocks(Macro.Protein, 1),
+        )
+        val typed = first.steps
+
+        val (viewModel, _) = open(handle)
+
+        assertEquals(OnboardingStep.Calculator, viewModel.steps.step)
+        assertEquals("92", viewModel.steps.aboutYou.weight)
+        assertEquals(typed.inputs, viewModel.steps.inputs)
+        // The same goal keeps the adjusted blocks.
+        send(viewModel, OnboardingAction.Back, OnboardingAction.GoalContinue)
+        assertEquals(typed.inputs, viewModel.steps.inputs)
+    }
+
+    @Test
+    fun `a failed profile save can be tried again, and Undo still goes back to the first blocks`() =
+        runTest(dispatcher) {
+            withPerson()
+            val (viewModel, events) = open(fromProfile(CalculatorMode.Recalculate))
+            users.failWrites = true
+            send(viewModel, OnboardingAction.AboutYouNext, OnboardingAction.GoalContinue, OnboardingAction.Save)
+            assertTrue(viewModel.steps.saveFailed)
+            assertNull(notices.pending.value)
+            assertTrue(events.isEmpty())
+
+            users.failWrites = false
+            send(viewModel, OnboardingAction.AdjustBlocks(Macro.Fat, 1), OnboardingAction.Save)
+
+            assertEquals(listOf(training, rest), notices.pending.value?.undo?.targets?.targets)
+            assertEquals(listOf(CalculatorEvent.Close), events)
+        }
+
+    @Test
+    fun `an unreachable Health Connect still opens with Peak's own weight`() = runTest(dispatcher) {
+        withPerson()
+        measurements.failSync = true
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Recalculate))
+
+        assertFalse(viewModel.stateFlow.value.isError)
+        assertEquals("94.1", viewModel.steps.aboutYou.weight)
+    }
+    //endregion
 }

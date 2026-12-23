@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.ui.onboarding
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
+import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.energy.BodyProfile
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyCalculator
 import dev.tomislavmiksik.peak.core.domain.energy.EnergyResult
@@ -139,6 +140,18 @@ data class GoalInputs(
 
     companion object {
         const val OWN_KCAL_MAX = 6000
+
+        /** The goal, pace and own number saved for [user]; onboarding's start without one (TOM-125). */
+        fun of(user: User): GoalInputs {
+            val goal = user.weightGoal ?: return GoalInputs()
+            val pace = user.weightGoalPace
+            val paces = GoalInputs().paces
+            return GoalInputs(
+                goal = goal,
+                paces = if (pace == null) paces else paces + (goal to pace),
+                ownKcal = user.goalKcal?.takeIf { user.goalKcalIsOwn }?.toString(),
+            )
+        }
     }
 }
 

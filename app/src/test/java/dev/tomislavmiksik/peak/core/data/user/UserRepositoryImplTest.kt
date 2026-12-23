@@ -6,6 +6,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.EnergyProfile
+import dev.tomislavmiksik.peak.core.domain.model.GoalChoice
 import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
@@ -147,5 +148,18 @@ class UserRepositoryImplTest {
         assertEquals(WeightGoal.LOSE, user.weightGoal)
         assertEquals(GoalPace.KG_0_5, user.weightGoalPace)
         assertEquals(2180, user.goalKcal)
+    }
+
+    @Test
+    fun `the goal alone keeps About you's answers`() = runTest {
+        val before = User(name = "Ana", height = 182.54, bodyFatPercent = 21.8, weightGoal = WeightGoal.LOSE)
+        dao.stored.value = before
+
+        repository().saveGoal(GoalChoice(WeightGoal.MAINTAIN, pace = null, kcal = 2700, isOwnKcal = true))
+
+        assertEquals(
+            before.copy(weightGoal = WeightGoal.MAINTAIN, goalKcal = 2700, goalKcalIsOwn = true),
+            repository().user.first(),
+        )
     }
 }

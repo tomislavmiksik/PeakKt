@@ -59,10 +59,12 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.AppVersion
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
+import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectStatus
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Units
+import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.language.AppLanguage
 import dev.tomislavmiksik.peak.core.language.AppLanguages
@@ -75,9 +77,15 @@ import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
+import dev.tomislavmiksik.peak.ui.calculator.BlockOfferSheetHost
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorMode
+import dev.tomislavmiksik.peak.ui.calculator.CalculatorSavedSnackbar
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.language.LanguageDialog
 import dev.tomislavmiksik.peak.ui.language.languageName
+import dev.tomislavmiksik.peak.ui.onboarding.formatKcal
+import dev.tomislavmiksik.peak.ui.onboarding.titleRes
+import dev.tomislavmiksik.peak.ui.onboarding.weekLabel
 import dev.tomislavmiksik.peak.ui.profile.components.ComingSoonRow
 import dev.tomislavmiksik.peak.ui.profile.components.EditGoalSheet
 import dev.tomislavmiksik.peak.ui.profile.components.EditProfileSheet
@@ -100,6 +108,7 @@ fun ProfileScreen(
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenImportExport: () -> Unit = {},
+    onOpenCalculator: (CalculatorMode) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -159,9 +168,13 @@ fun ProfileScreen(
     val language = remember { AppLanguages.current() }
     var languageDialogOpen by remember { mutableStateOf(false) }
 
+    CalculatorSavedSnackbar(snackbarHostState)
+    BlockOfferSheetHost(snackbarHostState)
+
     ProfileContent(
         state = state,
         onAction = viewModel::trySendAction,
+        onOpenCalculator = onOpenCalculator,
         onBack = onBack,
         onOpenMyRegimen = onOpenMyRegimen,
         onOpenImportExport = onOpenImportExport,
@@ -206,6 +219,7 @@ private fun ProfileContent(
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenImportExport: () -> Unit = {},
+    onOpenCalculator: (CalculatorMode) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     language: AppLanguage = AppLanguage.System,
     onLanguageClick: () -> Unit = {},
@@ -251,8 +265,14 @@ private fun ProfileContent(
 
                 else -> {
                     HeaderCard(user, state.units, state.latestWeightKg, onAction, horizontal)
-                    GoalsCard(user, state.units, onAction, horizontal)
-                    NutritionCard(state.tracking, onOpenMyRegimen, onAction, horizontal)
+                    GoalsCard(user, state.units, onAction, { onOpenCalculator(CalculatorMode.Goal) }, horizontal)
+                    NutritionCard(
+                        tracking = state.tracking,
+                        onOpenMyRegimen = onOpenMyRegimen,
+                        onRecalculate = { onOpenCalculator(CalculatorMode.Recalculate) },
+                        onAction = onAction,
+                        modifier = horizontal,
+                    )
                     YourDataCard(state.healthConnect, onAction, onOpenImportExport, horizontal)
                     PreferencesCard(state.units, language, onAction, onLanguageClick, horizontal)
                     AboutCard(state.version, onAction, horizontal)
@@ -375,7 +395,13 @@ private fun String.initials(): String =
 // region Goals
 
 @Composable
-private fun GoalsCard(user: User, units: Units, onAction: (ProfileAction) -> Unit, modifier: Modifier) {
+private fun GoalsCard(
+    user: User,
+    units: Units,
+    onAction: (ProfileAction) -> Unit,
+    onOpenGoal: () -> Unit,
+    modifier: Modifier,
+) {
     val integer = NumberFormat.getIntegerInstance()
     HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_goals))
@@ -401,7 +427,35 @@ private fun GoalsCard(user: User, units: Units, onAction: (ProfileAction) -> Uni
             tag = "profile-goal-weight",
             onClick = { onAction(ProfileAction.GoalClick(GoalKind.GoalWeight)) },
         )
+        GoalAndPaceRow(user, onOpenGoal)
     }
+}
+
+/** The goal picked on Your goal with its daily calories, or "Not set" (TOM-125). */
+@Composable
+private fun GoalAndPaceRow(user: User, onClick: () -> Unit) {
+    val goal = user.weightGoal
+    val kcal = user.goalKcal?.formatKcal()
+    val pace = user.weightGoalPace
+    SettingsRow(
+        title = stringResource(R.string.profile_goal_pace),
+        subtitle = goal?.let {
+            val name = stringResource(it.titleRes())
+            when {
+                user.goalKcalIsOwn -> stringResource(R.string.profile_goal_pace_own, name)
+                pace == null -> name
+                else -> stringResource(R.string.profile_goal_pace_sub, name, pace.weekLabel())
+            }
+        },
+        value = when {
+            goal == null || kcal == null -> stringResource(R.string.profile_not_set)
+            // The person's own number is exact; Peak's is an estimate.
+            user.goalKcalIsOwn -> stringResource(R.string.profile_goal_pace_kcal, kcal)
+            else -> stringResource(R.string.onboarding_goal_kcal_short, kcal)
+        },
+        tag = "profile-goal-pace",
+        onClick = onClick,
+    )
 }
 
 // endregion
@@ -412,6 +466,7 @@ private fun GoalsCard(user: User, units: Units, onAction: (ProfileAction) -> Uni
 private fun NutritionCard(
     tracking: NutritionTracking,
     onOpenMyRegimen: () -> Unit,
+    onRecalculate: () -> Unit,
     onAction: (ProfileAction) -> Unit,
     modifier: Modifier,
 ) {
@@ -422,6 +477,18 @@ private fun NutritionCard(
             subtitle = stringResource(R.string.profile_my_regimen_sub),
             tag = "profile-my-regimen",
             onClick = onOpenMyRegimen,
+        )
+        SettingsRow(
+            title = stringResource(R.string.profile_recalculate),
+            subtitle = stringResource(
+                if (tracking == NutritionTracking.Macros) {
+                    R.string.profile_recalculate_sub_macros
+                } else {
+                    R.string.profile_recalculate_sub
+                },
+            ),
+            tag = "profile-recalculate",
+            onClick = onRecalculate,
         )
         // Blocks, or Calories and macros (TOM-137).
         SettingsRow(
@@ -542,7 +609,14 @@ private fun previewState(
     healthConnect = healthConnect,
 )
 
-private val filledUser = User(name = "Tomislav Miksik", height = 186.0, goalWeightKg = 90.0)
+private val filledUser = User(
+    name = "Tomislav Miksik",
+    height = 186.0,
+    goalWeightKg = 90.0,
+    weightGoal = WeightGoal.LOSE,
+    weightGoalPace = GoalPace.KG_0_5,
+    goalKcal = 2220,
+)
 
 @Composable
 private fun ProfilePreview(state: ProfileState, language: AppLanguage = AppLanguage.System) = PeakPreview {
@@ -569,7 +643,7 @@ private fun ProfileFilledPreview() = ProfilePreview(previewState(user = filledUs
 @Composable
 private fun ProfileImperialPreview() = ProfilePreview(
     previewState(
-        user = filledUser,
+        user = filledUser.copy(goalKcal = 1800, goalKcalIsOwn = true),
         units = Units(WeightUnit.LBS, LengthUnit.IN, DistanceUnit.MI),
         latestWeightKg = 94.1,
     ),
