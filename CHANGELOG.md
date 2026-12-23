@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Progress has a Photos tab: take progress photos or pick them from your gallery, from the front, the
+  side and the back, and see them by month. They stay in Peak on this phone, without their location,
+  and aren't part of Google's backup (TOM-113)
 - Nutrition's Quick log shows your saved meals for the day's type: tap one to log it, with Undo
   (TOM-117)
 - Saved meals: put the foods you often eat together into a meal, with their grams, and log all of
