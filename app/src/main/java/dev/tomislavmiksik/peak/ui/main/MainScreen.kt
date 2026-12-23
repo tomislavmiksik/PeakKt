@@ -151,7 +151,7 @@ fun MainScreen(
             composable<HevyImportRoute> {
                 HevyImportScreen(
                     onBack = { navController.popBackStack(ImportExportRoute, inclusive = false) },
-                    onSeeProgress = { navController.navigateToTab(BottomNavDestination.Progress) },
+                    onSeeProgress = { navController.leaveImportFor(BottomNavDestination.Progress) },
                     onSeeNutrition = { navController.leaveImportFor(BottomNavDestination.Nutrition) },
                 )
             }
@@ -183,7 +183,7 @@ private fun NavController.navigateToTab(destination: BottomNavDestination) {
 }
 
 // Back to Home first, dropping Profile → Import and export → the import screens, then the tab as
-// the bottom bar opens it: Home then opens on Home, not on the import's Done screen (TOM-151).
+// the bottom bar opens it: Home then opens on Home, not on the import's Done screen (TOM-151, TOM-159).
 private fun NavController.leaveImportFor(destination: BottomNavDestination) {
     popBackStack(HomeRoute, inclusive = false)
     navigateToTab(destination)
