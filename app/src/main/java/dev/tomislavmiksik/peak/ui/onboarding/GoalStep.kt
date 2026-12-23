@@ -593,6 +593,7 @@ private fun WhyRow(index: Int, row: ExplanationRow, isLast: Boolean) {
             NumberFormat.getNumberInstance().apply { maximumFractionDigits = FACTOR_DIGITS }.format(row.factor),
             stringResource(row.level.titleRes()),
         )
+        is ExplanationRow.Measured -> stringResource(R.string.onboarding_why_row_measured)
         is ExplanationRow.Pace -> stringResource(
             R.string.onboarding_why_row_pace,
             if (row.deltaKcal < 0) "−" else "+",

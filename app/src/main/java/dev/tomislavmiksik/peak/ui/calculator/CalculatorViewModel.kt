@@ -7,7 +7,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
+import dev.tomislavmiksik.peak.core.data.nutrition.MaintenanceHistoryReader
 import dev.tomislavmiksik.peak.core.domain.BlockCalculator
+import dev.tomislavmiksik.peak.core.domain.energy.MaintenanceHistory
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
@@ -60,6 +62,7 @@ class CalculatorViewModel @Inject constructor(
     private val preferences: PeakPreferencesDataSource,
     private val notices: CalculatorNotices,
     private val prefill: AboutYouPrefill,
+    private val historyReader: MaintenanceHistoryReader,
     private val measurementRepository: MeasurementRepository,
     private val clock: Clock,
     private val savedStateHandle: SavedStateHandle,
@@ -153,11 +156,12 @@ class CalculatorViewModel @Inject constructor(
         }
     }
 
-    /** About you's saved answers with the newest weight, and the saved goal. */
+    /** About you's saved answers with the newest weight, the saved goal, and what maintenance is measured from. */
     private suspend fun loadProfile() {
         val profile = ProfileBefore(userRepository.user.first(), userRepository.units.first())
         val aboutYou = prefill.read(AboutYouInputs(), profile.user, failOnErrors = true)
-        sendAction(CalculatorAction.Internal.ProfileLoaded(profile, aboutYou))
+        // After the prefill, which first copies new weigh-ins from Health Connect.
+        sendAction(CalculatorAction.Internal.ProfileLoaded(profile, aboutYou, historyReader.read()))
     }
 
     private fun onProfileLoaded(loaded: CalculatorAction.Internal.ProfileLoaded) {
@@ -174,7 +178,11 @@ class CalculatorViewModel @Inject constructor(
                 isAboutYouLoaded = true,
                 goal = kept?.goal ?: GoalInputs.of(user),
                 calculatorStartKcal = kept?.calculatorStartKcal,
-                reopened = ReopenedCalculator(firstStep = firstStep, endsAtGoal = mode == CalculatorMode.Goal),
+                reopened = ReopenedCalculator(
+                    firstStep = firstStep,
+                    endsAtGoal = mode == CalculatorMode.Goal,
+                    history = loaded.history,
+                ),
             )
         }
     }
@@ -338,7 +346,11 @@ sealed interface CalculatorAction {
     data object Retry : CalculatorAction
 
     sealed interface Internal : CalculatorAction {
-        data class ProfileLoaded(val profile: ProfileBefore, val aboutYou: AboutYouInputs) : Internal
+        data class ProfileLoaded(
+            val profile: ProfileBefore,
+            val aboutYou: AboutYouInputs,
+            val history: MaintenanceHistory,
+        ) : Internal
         data class Loaded(val stored: StoredBlocks) : Internal
         data object LoadFailed : Internal
         data object SaveFailed : Internal

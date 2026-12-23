@@ -372,6 +372,15 @@ class FakeNutritionRepository : dev.tomislavmiksik.peak.core.domain.repository.N
     override val today = day.filterNotNull()
     override fun day(date: LocalDate) = day.filterNotNull()
     override val loggedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
+
+    /** Each date's logged kcal; [failReads] makes reading it throw, as a broken database would. */
+    var kcalByDay: Map<LocalDate, Double> = emptyMap()
+    var failReads = false
+    override suspend fun loggedKcal(from: LocalDate, to: LocalDate): Map<LocalDate, Double> {
+        if (failReads) throw android.database.sqlite.SQLiteException("disk I/O error")
+        return kcalByDay.filterKeys { it in from..to }
+    }
+
     override suspend fun adjustButtons(
         date: LocalDate,
         macro: dev.tomislavmiksik.peak.core.domain.model.Macro,

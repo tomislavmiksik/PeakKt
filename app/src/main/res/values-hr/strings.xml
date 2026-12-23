@@ -165,6 +165,7 @@
     <string name="onboarding_why_start">Ovo je početna točka: težina u idućim tjednima pokazat će odgovara li.</string>
     <string name="onboarding_why_row_rest">U mirovanju</string>
     <string name="onboarding_why_row_activity">× %1$s · %2$s</string>
+    <string name="onboarding_why_row_measured">Iz dnevnika hrane i vaganja</string>
     <string name="onboarding_why_row_pace">%1$s %2$d · %3$s</string>
     <string name="onboarding_why_row_floor">Podignuto na Peakov minimum</string>
     <string name="onboarding_why_row_value">%1$s kcal</string>

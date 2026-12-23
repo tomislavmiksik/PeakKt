@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.onboarding
 
+import dev.tomislavmiksik.peak.core.domain.energy.MaintenanceHistory
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 
@@ -16,6 +17,8 @@ data class ReopenedCalculator(
     val firstStep: OnboardingStep = OnboardingStep.Calculator,
     /** Your goal is the last step, with Save (Profile's Goal and pace). */
     val endsAtGoal: Boolean = false,
+    /** The food log and weigh-ins Your goal measures maintenance from (TOM-157). */
+    val history: MaintenanceHistory? = null,
 ) {
     val inGrams: Boolean get() = tracking == NutritionTracking.Macros
 }

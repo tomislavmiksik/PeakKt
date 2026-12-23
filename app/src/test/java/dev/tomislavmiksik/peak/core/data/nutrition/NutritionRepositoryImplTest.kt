@@ -208,6 +208,23 @@ class NutritionRepositoryImplTest {
         assertEquals(setOf(monday, monday.minusDays(2)), repository.loggedDates.first())
     }
 
+    @Test
+    fun `logged kcal is summed per date, without the days outside or without an entry`() = runTest {
+        db.onboarded()
+        repository.addFood(monday.minusDays(1), chicken, 100.0)
+        repository.addFood(monday.minusDays(1), chicken, 200.0)
+        // One protein block: 25 g × 4 kcal and the hidden 15 %.
+        repository.adjustButtons(monday.minusDays(3), Macro.Protein, 1.0)
+        repository.addFood(monday, chicken, 100.0)
+        repository.addFood(monday.minusDays(4), chicken, 100.0)
+
+        val logged = repository.loggedKcal(monday.minusDays(3), monday.minusDays(1))
+
+        assertEquals(setOf(monday.minusDays(3), monday.minusDays(1)), logged.keys)
+        assertEquals(360.0, logged.getValue(monday.minusDays(1)), 1e-9)
+        assertEquals(115.0, logged.getValue(monday.minusDays(3)), 1e-9)
+    }
+
     private fun importRow(food: String?, kcal: Double, protein: Double, hour: Int = 12) =
         dev.tomislavmiksik.peak.core.domain.model.FoodLogRow(
             java.time.LocalTime.of(hour, 0),

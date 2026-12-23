@@ -5,6 +5,7 @@ import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogDao
 import dev.tomislavmiksik.peak.core.data.local.dao.BlockLogWithFood
 import dev.tomislavmiksik.peak.core.data.local.dao.FoodDao
 import dev.tomislavmiksik.peak.core.data.local.dao.DailyTargetDao
+import dev.tomislavmiksik.peak.core.data.local.dao.DateKcal
 import dev.tomislavmiksik.peak.core.data.local.dao.DayTotals
 import dev.tomislavmiksik.peak.core.data.local.dao.RegimenDao
 import dev.tomislavmiksik.peak.core.data.local.dao.WeekScheduleDao
@@ -82,6 +83,10 @@ class FakeNutritionDb {
             }
 
         override fun observeLoggedDates(): Flow<List<LocalDate>> = logs.map { all -> all.map { it.date }.distinct() }
+
+        override suspend fun getKcalByDate(from: LocalDate, to: LocalDate): List<DateKcal> =
+            logs.value.filter { it.date in from..to }.groupBy { it.date }
+                .map { (date, day) -> DateKcal(date, day.sumOf { it.kcal }) }
 
         override fun observeDayTotals(date: LocalDate): Flow<DayTotals> = observeEntries(date).map { day ->
             DayTotals(day.sumOf { it.proteinG }, day.sumOf { it.carbG }, day.sumOf { it.fatG }, day.sumOf { it.kcal })

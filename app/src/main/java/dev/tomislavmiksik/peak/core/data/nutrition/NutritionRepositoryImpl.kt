@@ -75,6 +75,9 @@ class NutritionRepositoryImpl @Inject constructor(
 
     override val loggedDates: Flow<Set<LocalDate>> = blockLogDao.observeLoggedDates().map { it.toSet() }
 
+    override suspend fun loggedKcal(from: LocalDate, to: LocalDate): Map<LocalDate, Double> =
+        blockLogDao.getKcalByDate(from, to).associate { it.date to it.kcal }
+
     override fun day(date: LocalDate): Flow<NutritionDay> {
         val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val stored = combine(

@@ -57,6 +57,9 @@ sealed interface ExplanationRow {
 
     data class Resting(val formula: RestingFormula, override val kcal: Int) : ExplanationRow
     data class Activity(val level: ActivityLevel, val factor: Double, override val kcal: Int) : ExplanationRow
+
+    /** The formula's maintenance blended with the measured one (TOM-157). */
+    data class Measured(override val kcal: Int) : ExplanationRow
     data class Pace(
         val goal: WeightGoal,
         val pace: GoalPace,
@@ -79,11 +82,14 @@ data class EnergyResult(
     val targetKcal: Int,
     val raisedToFloor: Boolean,
     val rows: List<ExplanationRow>,
+    /** The measured part of [maintenanceKcal], or null when it is the formula's alone (TOM-157). */
+    val measured: MeasuredMaintenance? = null,
 )
 
 /**
  * Energy needs and goal calories (TOM-121): energy at rest × activity ± pace, rounded to 10 kcal
- * and never below 1,200 kcal. Pure Kotlin: Onboarding, and later Profile and My regimen, call it.
+ * and never below 1,200 kcal. With a [MaintenanceHistory] that allows it, energy at rest × activity
+ * is blended with the maintenance measured from it (TOM-157). Pure Kotlin.
  */
 object EnergyCalculator {
 
@@ -93,11 +99,14 @@ object EnergyCalculator {
         profile: BodyProfile,
         goal: WeightGoal,
         pace: GoalPace?,
+        history: MaintenanceHistory? = null,
         config: EnergyConfig = EnergyConfig.Default,
     ): EnergyResult {
         val (formula, resting) = resting(profile)
         val factor = config.activityFactors.getValue(profile.activity)
-        val maintenance = resting * factor
+        val fromFormula = resting * factor
+        val measured = history?.let { MaintenanceMeter.measure(it, fromFormula) }
+        val maintenance = measured?.blendedWith(fromFormula) ?: fromFormula
         val delta = when (goal) {
             WeightGoal.MAINTAIN -> 0
             WeightGoal.LOSE -> -config.paceKcal.getValue(pace ?: GoalPace.KG_0_5)
@@ -110,7 +119,8 @@ object EnergyCalculator {
 
         val rows = buildList {
             add(ExplanationRow.Resting(formula, round(resting, config)))
-            add(ExplanationRow.Activity(profile.activity, factor, round(maintenance, config)))
+            add(ExplanationRow.Activity(profile.activity, factor, round(fromFormula, config)))
+            if (measured != null) add(ExplanationRow.Measured(round(maintenance, config)))
             if (delta != 0) {
                 add(ExplanationRow.Pace(goal, requireNotNull(pace ?: defaultPace(goal)), delta, round(raw, config)))
             }
@@ -123,6 +133,7 @@ object EnergyCalculator {
             targetKcal = round(target, config),
             raisedToFloor = raised,
             rows = rows,
+            measured = measured,
         )
     }
 

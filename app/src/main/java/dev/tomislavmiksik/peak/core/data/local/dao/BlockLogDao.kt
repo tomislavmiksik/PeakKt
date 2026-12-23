@@ -51,6 +51,10 @@ interface BlockLogDao {
     @Query("SELECT DISTINCT date FROM block_log")
     fun observeLoggedDates(): Flow<List<LocalDate>>
 
+    /** Each logged date's kcal from [from] to [to]; dates without an entry are left out (TOM-157). */
+    @Query("SELECT date, SUM(kcal) AS kcal FROM block_log WHERE date BETWEEN :from AND :to GROUP BY date")
+    suspend fun getKcalByDate(from: LocalDate, to: LocalDate): List<DateKcal>
+
     @Query("SELECT * FROM block_log WHERE id = :id")
     suspend fun getById(id: Long): BlockLog?
 
@@ -69,6 +73,9 @@ data class DayTotals(
     val fatG: Double,
     val kcal: Double = 0.0,
 )
+
+/** A date's summed kcal. */
+data class DateKcal(val date: LocalDate, val kcal: Double)
 
 /** An entry with its food's names; both null for a button entry or a deleted food. */
 data class BlockLogWithFood(

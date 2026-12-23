@@ -2,10 +2,10 @@
 
 ## 1. Data and logic
 
-- [ ] 1.1 Logged kcal per day from the food log (DAO query and `NutritionRepository`), with a unit test
-- [ ] 1.2 `MaintenanceMeter`, with unit tests: stable weight, losing, gaps, half-logged days, a new target, limits
-- [ ] 1.3 `EnergyCalculator` takes the measured maintenance, with its step for "Why this number?"
-- [ ] 1.4 `CalculatorViewModel` reads the history for Goal and Recalculate, with unit tests
+- [x] 1.1 Logged kcal per day from the food log (DAO query and `NutritionRepository`), with a unit test
+- [x] 1.2 `MaintenanceMeter`, with unit tests: stable weight, losing, gaps, half-logged days, a new target, limits
+- [x] 1.3 `EnergyCalculator` takes the measured maintenance, with its step for "Why this number?"
+- [x] 1.4 `CalculatorViewModel` reads the history for Goal and Recalculate, with unit tests
 
 ## 2. Screens
 
