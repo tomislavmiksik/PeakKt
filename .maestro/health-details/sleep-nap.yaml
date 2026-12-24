@@ -15,7 +15,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "7 h 30 min"
     timeout: 15000
-- assertVisible: "23:00 – 06:30"
+- assertVisible: { id: home-sleep-times, text: "23:00 – 06:30|11:00.PM – 6:30.AM" }
 - assertNotVisible: "0 h 40 min"
 - takeScreenshot: sleep-nap-home
 - tapOn: "Sleep"
