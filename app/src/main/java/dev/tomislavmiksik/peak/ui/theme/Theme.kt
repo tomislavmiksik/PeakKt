@@ -266,6 +266,8 @@ data class ColorFamily(
     val track: Color,
     val soft: Color = container,
     val onSoft: Color = onContainer,
+    /** Fill of a detail chart's bars, where [color] is too bright for a large area. */
+    val bar: Color = color,
 )
 
 /**
@@ -334,7 +336,7 @@ private val roseFamilyLight = ColorFamily(
 )
 private val roseFamilyDark = ColorFamily(
     dataRoseDark, onDataRoseDark, dataRoseContainerDark, onDataRoseContainerDark, dataRoseTrackDark,
-    soft = dataRoseSoftDark, onSoft = dataRoseDark,
+    soft = dataRoseSoftDark, onSoft = dataRoseDark, bar = dataRoseBarDark,
 )
 private val lavenderFamilyLight = ColorFamily(
     dataLavenderLight, onDataLavenderLight, dataLavenderContainerLight, onDataLavenderContainerLight,

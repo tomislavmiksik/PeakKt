@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -175,9 +176,20 @@ internal data class DayRow(val day: LocalDate, val value: String, val info: Stri
 /** The days with data, newest first; a tap opens the day. */
 @Composable
 internal fun DetailDays(rows: List<DayRow>, onOpenDay: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    DetailList(stringResource(R.string.detail_days), rows, modifier) { DayRowItem(it, onOpenDay) }
+}
+
+/** Rows on one card under a [title]. */
+@Composable
+internal fun <T> DetailList(
+    title: String,
+    rows: List<T>,
+    modifier: Modifier = Modifier,
+    row: @Composable (T) -> Unit,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
         Text(
-            text = stringResource(R.string.detail_days),
+            text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
@@ -189,9 +201,9 @@ internal fun DetailDays(rows: List<DayRow>, onOpenDay: (LocalDate) -> Unit, modi
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
-            rows.forEachIndexed { index, row ->
+            rows.forEachIndexed { index, item ->
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = PeakSpacing.lg))
-                DayRowItem(row, onOpenDay)
+                row(item)
             }
         }
     }
@@ -200,32 +212,13 @@ internal fun DetailDays(rows: List<DayRow>, onOpenDay: (LocalDate) -> Unit, modi
 @Composable
 private fun DayRowItem(row: DayRow, onOpenDay: (LocalDate) -> Unit) {
     val tag = "detail-day-${row.day}"
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onOpenDay(row.day) }
-            .heightIn(min = PeakSpacing.touchTarget)
-            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.md)
-            .testTag(tag),
+    DetailRow(
+        title = localizedDate(row.day, "EEEEMMMd"),
+        value = row.value,
+        tag = tag,
+        info = row.info,
+        modifier = Modifier.clickable(role = Role.Button) { onOpenDay(row.day) },
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
-            Text(localizedDate(row.day, "EEEEMMMd"), style = MaterialTheme.typography.bodyLarge)
-            row.info?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("$tag-info"),
-                )
-            }
-        }
-        Text(
-            text = row.value,
-            style = MaterialTheme.typography.titleSmall.tabular(),
-            modifier = Modifier.testTag("$tag-value"),
-        )
         if (row.goalReached) {
             val tint = PeakTheme.extendedColors.data.activity
             Text(
@@ -244,6 +237,46 @@ private fun DayRowItem(row: DayRow, onOpenDay: (LocalDate) -> Unit) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** A row of a [DetailList]: [info] under the [title], the [value] on the right and [trailing] after it. */
+@Composable
+internal fun DetailRow(
+    title: String,
+    value: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+    info: String? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .heightIn(min = PeakSpacing.touchTarget)
+            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.md)
+            .testTag(tag),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            info?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("$tag-info"),
+                )
+            }
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.tabular(),
+            modifier = Modifier.testTag("$tag-value"),
+        )
+        trailing()
     }
 }
 
@@ -367,6 +400,17 @@ private fun DetailDaysPreview() = PeakPreview {
         onOpenDay = {},
         modifier = Modifier.padding(PeakSpacing.lg),
     )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun DetailListPreview() = PeakPreview {
+    DetailList(
+        title = "Naps",
+        rows = listOf("13:00 – 13:30" to "30 min", "18:00 – 18:40" to "40 min"),
+        modifier = Modifier.padding(PeakSpacing.lg),
+    ) { (times, length) -> DetailRow(title = times, value = length, tag = "") }
 }
 
 @PreviewLightDark

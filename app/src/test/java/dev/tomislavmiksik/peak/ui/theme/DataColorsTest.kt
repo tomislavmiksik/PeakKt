@@ -74,6 +74,16 @@ class DataColorsTest {
         }
     }
 
+    /** The heart rate bars (TOM-168): muted, but still told apart from the card (WCAG 1.4.11). */
+    @Test
+    fun `dark heart bars are softer than the line colour and stand out from the card`() {
+        val heart = extendedDark.data.heart
+        assertTrue(heart.bar.luminance() < heart.color.luminance() * 0.7)
+        assertTrue(contrast(heart.bar, surfaceContainerLowestDark) >= 3.0)
+        assertEquals(extendedLight.data.heart.color, extendedLight.data.heart.bar)
+        assertEquals(extendedDark.data.activity.color, extendedDark.data.activity.bar)
+    }
+
     @Test
     fun `the soft error tint is readable in both themes`() {
         themes.forEach { (theme, scheme) ->

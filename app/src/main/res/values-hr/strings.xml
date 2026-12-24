@@ -1041,7 +1041,13 @@
     </plurals>
     <string name="detail_sleep_bedtime">U krevet</string>
     <string name="detail_sleep_wake">Buđenje</string>
-    <string name="detail_sleep_asleep">Spavanje</string>
+    <string name="detail_sleep_in_bed">Vrijeme u krevetu</string>
+    <string name="detail_sleep_naps">Drijemanje</string>
+    <plurals name="detail_sleep_nap_count">
+        <item quantity="one">%1$d drijemanje, %2$s</item>
+        <item quantity="few">%1$d drijemanja, %2$s</item>
+        <item quantity="other">%1$d drijemanja, %2$s</item>
+    </plurals>
     <string name="detail_sleep_average_bedtime">Prosj. u krevet</string>
     <string name="detail_sleep_average_wake">Prosj. buđenje</string>
     <string name="detail_sleep_long_nights">Noći 7 h+</string>
@@ -1053,6 +1059,7 @@
     <string name="detail_sleep_stages">Faze sna</string>
     <string name="detail_sleep_chart">San po noćima. %1$d od %2$d noći s podacima trajalo je 7 sati ili dulje.</string>
     <string name="detail_sleep_note">San dolazi iz Health Connecta i pripada danu buđenja. Faze se vide samo ako ih bilježi aplikacija koja ga je zabilježila.</string>
+    <string name="detail_sleep_note_naps">San dolazi iz Health Connecta i pripada danu buđenja. Drijemanje se ne računa u prosjeke. Dnevni san kraći od 3 sata uvijek je drijemanje.</string>
     <string name="detail_sleep_note_days">San dolazi iz Health Connecta i pripada danu buđenja. Dodirni dan za faze sna.</string>
     <string name="detail_heart">Puls</string>
     <string name="detail_heart_bpm">%1$s o/min</string>
