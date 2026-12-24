@@ -38,6 +38,7 @@ import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -207,8 +208,8 @@ class HomeViewModel @Inject constructor(
                     distanceMeters = todaySnapshot.distanceMeters,
                     tiles = TodayTiles(
                         sleepMinutes = todaySnapshot.sleepDurationMinutes,
-                        sleepStart = todaySnapshot.sleepStartTime,
-                        sleepEnd = todaySnapshot.sleepEndTime,
+                        sleepStart = todaySnapshot.sleepStartTime?.let(LocalTime::parse),
+                        sleepEnd = todaySnapshot.sleepEndTime?.let(LocalTime::parse),
                         sleepIsYesterdays = todaySnapshot.sleepDate == today.minusDays(1),
                         heartRate = todaySnapshot.heartRate,
                         totalCalories = todaySnapshot.totalCalories,

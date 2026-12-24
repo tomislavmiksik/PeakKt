@@ -53,6 +53,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 @Composable
@@ -236,8 +237,8 @@ private fun previewState(connection: HealthConnection, synced: Boolean = true): 
         tiles = if (synced) {
             TodayTiles(
                 sleepMinutes = 432,
-                sleepStart = "23:40",
-                sleepEnd = "06:52",
+                sleepStart = LocalTime.of(23, 40),
+                sleepEnd = LocalTime.of(6, 52),
                 heartRate = 58,
                 totalCalories = 2_140.0,
                 activeCalories = 620.0,

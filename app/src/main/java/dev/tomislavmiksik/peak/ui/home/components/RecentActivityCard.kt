@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -44,7 +45,6 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 @Composable
@@ -140,7 +140,7 @@ private fun SessionRow(session: ExerciseSession, today: LocalDate) {
 @Composable
 private fun sessionMeta(session: ExerciseSession, today: LocalDate): String {
     val start = session.startTime.atZone(ZoneId.systemDefault())
-    val time = start.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val time = clockTime(start.toLocalTime())
     val day = when (start.toLocalDate()) {
         today -> stringResource(R.string.home_recent_today, time)
         today.minusDays(1) -> stringResource(R.string.home_recent_yesterday, time)

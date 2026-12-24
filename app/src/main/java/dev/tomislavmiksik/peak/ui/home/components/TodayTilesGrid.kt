@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
@@ -45,6 +46,7 @@ import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import java.time.LocalTime
 
 /** Sleep, Heart rate, Burned and Active. Each tile opens its own detail screen. */
 @Composable
@@ -78,10 +80,15 @@ fun TodayTilesGrid(
                 },
                 unit = if (hasSleep) stringResource(R.string.home_tile_sleep_unit) else null,
                 supporting = if (hasSleep && tiles.sleepStart != null && tiles.sleepEnd != null) {
-                    stringResource(R.string.home_tile_sleep_range, tiles.sleepStart, tiles.sleepEnd)
+                    stringResource(
+                        R.string.home_tile_sleep_range,
+                        clockTime(tiles.sleepStart),
+                        clockTime(tiles.sleepEnd),
+                    )
                 } else {
                     stringResource(R.string.home_tile_sleep_empty)
                 },
+                supportingTag = "home-sleep-times",
                 note = if (hasSleep && tiles.sleepIsYesterdays) stringResource(R.string.common_yesterday) else null,
                 onClick = { onTileClick(HomeDestination.Sleep) },
                 modifier = Modifier.weight(1f),
@@ -143,6 +150,7 @@ private fun TodayTile(
     value: String,
     unit: String?,
     supporting: String,
+    supportingTag: String = "",
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     note: String? = null,
@@ -210,6 +218,7 @@ private fun TodayTile(
             text = supporting,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(supportingTag),
         )
     }
 }
@@ -219,8 +228,8 @@ private const val MINUTES_PER_HOUR = 60
 //region Previews
 private val previewTiles = TodayTiles(
     sleepMinutes = 432,
-    sleepStart = "23:40",
-    sleepEnd = "06:52",
+    sleepStart = LocalTime.of(23, 40),
+    sleepEnd = LocalTime.of(6, 52),
     heartRate = 58,
     totalCalories = 2_140.0,
     activeCalories = 620.0,
