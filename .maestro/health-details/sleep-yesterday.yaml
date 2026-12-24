@@ -15,6 +15,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "0 h 30 min"
     timeout: 15000
+# Then: the tile says so, above its times
+- assertVisible: { id: home-sleep-day, text: "Yesterday" }
+- assertVisible: "23:00 – 23:30"
+- takeScreenshot: sleep-yesterday-home
 - tapOn: "Sleep"
 - extendedWaitUntil:
     visible: { id: detail-value, text: "0 h 30 min" }
