@@ -128,6 +128,10 @@ class FakeHealthTotals(private val zone: ZoneId) {
             amounts.any { it.metric in metrics && it.time >= range.first && it.time < range.second }
         val sums = metrics.mapNotNull { metric ->
             amounts.filter { it.metric === metric && it.time >= time.first && it.time < time.second }
+                // Seen on Android 16: sliced by day, calories from the very start of the range are left out.
+                .filterNot {
+                    time != range && it.time == range.first && metric === TotalCaloriesBurnedRecord.ENERGY_TOTAL
+                }
                 .takeIf { it.isNotEmpty() }
                 ?.let { found -> metric.metricKey to found.map { it.value } }
         }

@@ -252,17 +252,20 @@ class HealthDetailRepositoryImpl @Inject constructor(
             .toList()
     }
 
-    /** One slice per day of local time, so a day the clocks change is one slice too. */
+    /**
+     * One slice per day of local time, so a day the clocks change is one slice too. It starts a day early:
+     * Health Connect leaves a day's calories out of the first slice when they were recorded from midnight on.
+     */
     private suspend fun days(
         range: DayRange,
         metrics: Set<AggregateMetric<*>>,
     ): List<Pair<LocalDate, AggregationResult>> {
-        val start = range.start.atStartOfDay()
+        val start = range.start.minusDays(1).atStartOfDay()
         val end = minOf(range.end.plusDays(1).atStartOfDay(), LocalDateTime.now(clock))
-        if (end <= start) return emptyList()
+        if (end <= range.start.atStartOfDay()) return emptyList()
         return client.aggregateGroupByPeriod(
             AggregateGroupByPeriodRequest(metrics, TimeRangeFilter.between(start, end), Period.ofDays(1)),
-        ).map { it.startTime.toLocalDate() to it.result }
+        ).map { it.startTime.toLocalDate() to it.result }.filter { (day, _) -> day in range }
     }
     //endregion
 

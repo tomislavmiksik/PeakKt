@@ -214,6 +214,15 @@ class HealthDetailMetricsTest {
     }
 
     @Test
+    fun `Monday's calories recorded from midnight on count in the week`() = runTest {
+        val monday = today.minusDays(3)
+        health.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL, monday.atStartOfDay(), 2_300.0)
+        health.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL, monday.minusDays(1).atStartOfDay(), 9_000.0)
+        val week = repository.energyIn(DetailPeriod.Week.range(today))
+        assertEquals(mapOf(monday to EnergyTotal(2_300.0, null)), week.days)
+    }
+
+    @Test
     fun `the active average leaves out days without active calories`() = runTest {
         energy(today.minusDays(2), 2_000.0, 400.0)
         energy(today.minusDays(1), 2_400.0, null)
