@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Weight history and Measurement history, from Progress's cards: how each week went, your average pace
+  and when you'd reach your goal at it, and every body measurement, which you can change or delete
+  (TOM-113)
 - Compare your first and latest progress photo, side by side or with a slider that wipes from one to
   the other, with how much your weight and waist changed in between (TOM-113)
 - Progress has a Photos tab: take progress photos or pick them from your gallery, from the front, the

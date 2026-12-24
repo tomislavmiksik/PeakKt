@@ -92,6 +92,26 @@ class MeasurementRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `deleting a body length removes that entry only, and Undo puts it back`() = runTest {
+        val repository = repository()
+        repository.saveOn(today.minusDays(1), mapOf(MeasurementType.WAIST to 99.0))
+        repository.saveToday(mapOf(MeasurementType.WAIST to 98.5, MeasurementType.CHEST to 108.0))
+        val before = dao.rows.value.toSet()
+
+        val undo = repository.deleteLength(today, MeasurementType.WAIST)
+        assertEquals(before.size - 1, dao.rows.value.size)
+        assertEquals(listOf(99.0f), dao.rows.value.filter { it.type == MeasurementType.WAIST }.map { it.value })
+
+        repository.undo(undo)
+        assertEquals(before, dao.rows.value.toSet())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `a weigh-in can't be deleted as a body length`() = runTest {
+        repository().deleteLength(today, MeasurementType.WEIGHT)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `saving for a future day is refused`() = runTest {
         repository().saveOn(today.plusDays(1), mapOf(MeasurementType.WEIGHT to 94.0))

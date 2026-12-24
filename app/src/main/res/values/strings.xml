@@ -972,4 +972,25 @@
         <item quantity="one">%d week</item>
         <item quantity="other">%d weeks</item>
     </plurals>
+    <string name="history_open_weight">Weight history</string>
+    <string name="history_open_measurements">Measurement history</string>
+    <string name="history_since">%1$s since %2$s</string>
+    <string name="history_pace">Average pace</string>
+    <string name="history_pace_value">%1$s %%/wk</string>
+    <string name="history_goal_date">At this pace</string>
+    <string name="history_weeks">Weeks</string>
+    <string name="history_week">Week %1$d</string>
+    <string name="history_week_info">%1$s · %2$s – %3$s</string>
+    <string name="history_week_show">Show weigh-ins</string>
+    <string name="history_week_hide">Hide weigh-ins</string>
+    <string name="history_waist_where">At the navel, relaxed</string>
+    <string name="history_range_half">6M</string>
+    <string name="history_range_empty">No entries in this range.</string>
+    <string name="history_part_empty">No entries for this body part yet.</string>
+    <string name="history_entries">Entries</string>
+    <string name="history_first_entry">first entry</string>
+    <string name="history_edit">Change or delete</string>
+    <string name="history_edit_title">%1$s, %2$s</string>
+    <string name="history_entry_deleted">Measurement deleted</string>
+    <string name="history_measure_note">Measure every 2 weeks, in the morning, at the same spot. Tap an entry to change or delete it.</string>
 </resources>

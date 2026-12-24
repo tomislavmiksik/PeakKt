@@ -56,7 +56,7 @@ class FakeMeasurementDao : MeasurementDao {
     override suspend fun insert(measurement: Measurement): Long {
         val hcId = measurement.healthConnectId
         check(hcId == null || rows.value.none { it.healthConnectId == hcId }) { "UNIQUE constraint failed" }
-        val id = nextId++
+        val id = measurement.id.takeIf { it != 0L } ?: nextId++
         rows.value = rows.value + measurement.copy(id = id)
         return id
     }

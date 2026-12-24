@@ -1,5 +1,7 @@
 # On Progress: opens New measurement (the first-day button or the floating button), types
 # weight ${WEIGHT} and taps Save, then waits for the sheet to close.
+# No hideKeyboard in the sheet: now and then its Back closes the keyboard and the sheet both, and what was
+# typed is gone (Android's log shows the two 40 ms apart). The sheet scrolls above the keyboard instead.
 # Usage: - runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.2" } }
 appId: ${APP_ID}
 tags: [helper]
@@ -20,7 +22,6 @@ tags: [helper]
 - tapOn: { id: measurement-weight }
 - eraseText
 - inputText: ${WEIGHT}
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
 - tapOn: { id: measurement-save }

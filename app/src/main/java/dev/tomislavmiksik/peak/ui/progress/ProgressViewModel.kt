@@ -72,6 +72,10 @@ class ProgressViewModel @Inject constructor(
             ProgressAction.Refresh -> sync(userInitiated = true)
             ProgressAction.Retry -> load()
             is ProgressAction.OpenSheet -> openSheet(action.focus)
+            ProgressAction.LogWeightToday -> {
+                update { copy(date = today, customStart = null).rebuilt() }
+                openSheet(MeasurementField.Weight)
+            }
             is ProgressAction.SheetText -> editDraft { copy(texts = texts + (action.field to action.text)) }
             is ProgressAction.WeightAdjust -> editDraft {
                 copy(texts = texts + (MeasurementField.Weight to MeasurementForm.adjustWeight(this, action.direction)))
@@ -312,6 +316,9 @@ sealed interface ProgressAction {
     data object Refresh : ProgressAction
     data object Retry : ProgressAction
     data class OpenSheet(val focus: MeasurementField) : ProgressAction
+
+    /** Log weight on Weight history (TOM-113): back to today with New measurement open. */
+    data object LogWeightToday : ProgressAction
     data class SheetText(val field: MeasurementField, val text: String) : ProgressAction
     data class WeightAdjust(val direction: Int) : ProgressAction
     data object SheetCancel : ProgressAction

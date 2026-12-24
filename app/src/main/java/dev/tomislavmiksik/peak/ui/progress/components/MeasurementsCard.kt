@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ fun MeasurementsCard(
     unit: LengthUnit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {},
     initiallyExpanded: MeasurementType? = null,
 ) {
     // One body part's chart open at a time; tapping its row opens or closes it.
@@ -108,6 +110,12 @@ fun MeasurementsCard(
                     }
                 }
             }
+            TextButton(
+                onClick = onOpenHistory,
+                modifier = Modifier
+                    .heightIn(min = PeakSpacing.touchTarget)
+                    .testTag("progress-measurements-history"),
+            ) { Text(stringResource(R.string.history_open_measurements)) }
         }
     }
 }
