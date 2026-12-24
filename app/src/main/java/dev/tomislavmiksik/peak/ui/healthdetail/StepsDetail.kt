@@ -27,6 +27,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
 
 /** A day's steps: the total, its hours, the distance and how much of the goal it is. */
 @Composable
@@ -56,7 +57,7 @@ internal fun StepsDayCard(report: StepsDayReport, goal: Long, unit: DistanceUnit
             tiles = listOf(
                 stringResource(R.string.detail_distance) to distanceText(total.distanceMeters, unit),
                 stringResource(R.string.detail_of_goal) to if (goal > 0) {
-                    stringResource(R.string.home_climb_percent, (total.steps * PERCENT / goal).toInt())
+                    stringResource(R.string.home_climb_percent, (total.steps * PERCENT / goal).roundToInt())
                 } else {
                     stringResource(R.string.progress_no_value)
                 },
@@ -154,7 +155,7 @@ internal fun dayColumns(range: DayRange, column: @Composable (LocalDate) -> Char
 
 private const val LABEL_HOURS = 6
 private const val DAYS_IN_WEEK = 7
-private const val PERCENT = 100
+private const val PERCENT = 100.0
 
 //region Previews
 internal val previewDetailToday: LocalDate = LocalDate.of(2026, 12, 24)
