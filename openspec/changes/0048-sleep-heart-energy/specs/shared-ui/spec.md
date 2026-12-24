@@ -1,6 +1,14 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Empty state
+
+**Reason**: its example, a detail screen that isn't designed yet, no longer exists: all four are built.
+**Migration**: replaced by "Full-screen empty state", the same rule with a detail screen without access as
+its example.
+
+## ADDED Requirements
+
+### Requirement: Full-screen empty state
 
 Full-screen empty and error moments SHALL use one empty state: an optional illustration, a
 title, a body, and an optional primary action and text action. Illustrations SHALL appear
