@@ -3,6 +3,8 @@ package dev.tomislavmiksik.peak.ui.progress.photos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
@@ -163,7 +166,7 @@ private fun SourceRow(icon: ImageVector, label: String, tag: String, onClick: ()
 }
 
 /** One photo, large, with its side and its day (tap to change them) and Delete photo. */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PhotoSheetContent(
     photo: StoredPhoto,
@@ -195,8 +198,9 @@ private fun PhotoSheetContent(
             InfoNote(stringResource(R.string.photos_missing_body), tag = "photo-sheet-missing", isBoxed = false)
         }
         AngleChoice(photo.angle, onSetAngle, tag = "photo-sheet-angle")
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        // Delete photo goes under the date when both don't fit on a line.
+        FlowRow(
+            itemVerticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
             DayPicker(
@@ -234,6 +238,7 @@ private fun AngleChoicePreview() = PeakPreview { AngleChoice(PhotoAngle.Side, on
 
 @PreviewLightDark
 @PreviewFontScale
+@Preview(locale = "hr", fontScale = 2f)
 @Composable
 private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), previewToday, {}, {}, {}) }
 
