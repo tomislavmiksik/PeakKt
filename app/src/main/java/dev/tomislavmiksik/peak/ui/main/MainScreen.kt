@@ -35,9 +35,7 @@ import dev.tomislavmiksik.peak.ui.healthdetail.HealthDetailScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
 import dev.tomislavmiksik.peak.ui.meals.SavedMealsScreen
-import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderKind
 import dev.tomislavmiksik.peak.ui.regimen.MyRegimenScreen
-import dev.tomislavmiksik.peak.ui.placeholder.PlaceholderScreen
 import dev.tomislavmiksik.peak.ui.profile.ProfileScreen
 import androidx.navigation.NavController
 import androidx.navigation.toRoute
@@ -131,9 +129,10 @@ fun MainScreen(
                             }
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
                             HomeDestination.AddFood -> navController.navigate(AddFoodRoute(fromNutrition = false))
-                            HomeDestination.Steps ->
-                                navController.navigate(HealthDetailRoute(HealthMetric.Steps.name))
-                            else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
+                            HomeDestination.Steps -> navController.navigate(HealthMetric.Steps.route)
+                            HomeDestination.Sleep -> navController.navigate(HealthMetric.Sleep.route)
+                            HomeDestination.HeartRate -> navController.navigate(HealthMetric.HeartRate.route)
+                            HomeDestination.Energy -> navController.navigate(HealthMetric.Energy.route)
                         }
                     },
                 )
@@ -235,12 +234,6 @@ fun MainScreen(
                     },
                 )
             }
-            composable<PlaceholderRoute> { entry ->
-                PlaceholderScreen(
-                    kind = entry.toRoute<PlaceholderRoute>().kind,
-                    onBack = { navController.popBackStack() },
-                )
-            }
         }
     }
 }
@@ -260,14 +253,8 @@ private fun NavController.leaveImportFor(destination: BottomNavDestination) {
     navigateToTab(destination)
 }
 
-private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
-    HomeDestination.Sleep -> PlaceholderKind.Sleep
-    HomeDestination.HeartRate -> PlaceholderKind.HeartRate
-    HomeDestination.Energy -> PlaceholderKind.Energy
-    HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile, HomeDestination.Weight,
-    HomeDestination.AddFood, HomeDestination.Steps ->
-        error("$this has a real screen and isn't routed to a placeholder")
-}
+/** The detail screen of a number on Home, opened on Home's day. */
+private val HealthMetric.route: HealthDetailRoute get() = HealthDetailRoute(name)
 
 //region Previews
 @Preview(showBackground = true)

@@ -373,7 +373,7 @@ data class HomeState(
     )
 }
 
-/** Screens Home links to. Most aren't designed yet and open a placeholder (TOM-119). */
+/** Screens Home links to. */
 enum class HomeDestination { Profile, Steps, Sleep, HeartRate, Energy, Weight, Nutrition, AddFood, Activity }
 
 sealed interface HomeMessage {
