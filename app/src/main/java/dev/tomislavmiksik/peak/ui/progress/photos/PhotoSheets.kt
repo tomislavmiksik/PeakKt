@@ -3,6 +3,7 @@ package dev.tomislavmiksik.peak.ui.progress.photos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -61,7 +63,7 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
             onDismissRequest = { onAction(ProgressPhotosAction.AddDismiss) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) { AddPhotoSheetContent(onAction) }
+        ) { AddPhotoSheetContent(state.newAngle, onAction) }
     }
     state.open?.let { photo ->
         var isPickingDate by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +73,12 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            PhotoSheetContent(photo, onPickDate = { isPickingDate = true }, onDelete = { isConfirmingDelete = true })
+            PhotoSheetContent(
+                photo = photo,
+                onPickDate = { isPickingDate = true },
+                onDelete = { isConfirmingDelete = true },
+                onSetAngle = { onAction(ProgressPhotosAction.SetAngle(photo.id, it)) },
+            )
         }
         if (isPickingDate) {
             MonthCalendarDialog(
@@ -96,7 +103,7 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun AddPhotoSheetContent(onAction: (ProgressPhotosAction) -> Unit) {
+private fun AddPhotoSheetContent(angle: PhotoAngle, onAction: (ProgressPhotosAction) -> Unit) {
     Column(
         modifier = Modifier
             // A sheet is its own window: Maestro needs the test tags as resource ids here too.
@@ -114,12 +121,37 @@ private fun AddPhotoSheetContent(onAction: (ProgressPhotosAction) -> Unit) {
                 .semantics { heading() }
                 .testTag("photos-add-title"),
         )
+        AngleChoice(
+            selected = angle,
+            onSelect = { onAction(ProgressPhotosAction.SelectNewAngle(it)) },
+            tag = "photos-add-angle",
+            contentPadding = PaddingValues(horizontal = PeakSpacing.xl),
+        )
         SourceRow(Icons.Outlined.PhotoCamera, stringResource(R.string.photos_take), "photos-take") {
             onAction(ProgressPhotosAction.TakePhoto)
         }
         SourceRow(Icons.Outlined.PhotoLibrary, stringResource(R.string.photos_choose), "photos-choose") {
             onAction(ProgressPhotosAction.ChooseFromGallery)
         }
+    }
+}
+
+/** Which side a photo is of, under the word Angle. */
+@Composable
+private fun AngleChoice(
+    selected: PhotoAngle,
+    onSelect: (PhotoAngle) -> Unit,
+    tag: String,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
+        Text(
+            text = stringResource(R.string.photos_angle),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(contentPadding),
+        )
+        AngleChips(selected, onSelect, tag = tag, contentPadding = contentPadding)
     }
 }
 
@@ -140,10 +172,15 @@ private fun SourceRow(icon: ImageVector, label: String, tag: String, onClick: ()
     }
 }
 
-/** One photo, large, with its day (tap to change it) and Delete photo. */
+/** One photo, large, with its side and its day (tap to change them) and Delete photo. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun PhotoSheetContent(photo: StoredPhoto, onPickDate: () -> Unit, onDelete: () -> Unit) {
+private fun PhotoSheetContent(
+    photo: StoredPhoto,
+    onPickDate: () -> Unit,
+    onDelete: () -> Unit,
+    onSetAngle: (PhotoAngle) -> Unit,
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
         modifier = Modifier
@@ -178,6 +215,7 @@ private fun PhotoSheetContent(photo: StoredPhoto, onPickDate: () -> Unit, onDele
                 )
             }
         }
+        AngleChoice(photo.angle, onSetAngle, tag = "photo-sheet-angle")
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
@@ -236,17 +274,22 @@ private fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun AddPhotoSheetPreview() = PeakPreview { AddPhotoSheetContent(onAction = {}) }
+private fun AddPhotoSheetPreview() = PeakPreview { AddPhotoSheetContent(PhotoAngle.Front, onAction = {}) }
 
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), {}, {}) }
+private fun AngleChoicePreview() = PeakPreview { AngleChoice(PhotoAngle.Side, onSelect = {}, tag = "preview") }
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), {}, {}, {}) }
 
 @PreviewLightDark
 @Composable
 private fun PhotoSheetMissingPreview() = PeakPreview {
-    PhotoSheetContent(previewPhoto(1, 13, onPhone = false), {}, {})
+    PhotoSheetContent(previewPhoto(1, 13, onPhone = false), {}, {}, {})
 }
 
 @PreviewLightDark

@@ -920,10 +920,10 @@
     <string name="photos_tab">Fotografije</string>
     <string name="photos_empty_title">Fotografije napretka</string>
     <string name="photos_empty_body">Isti kut, isto svjetlo, svaka 2 tjedna. Fotografije ostaju u Peaku na ovom mobitelu, a ne u galeriji ni u Googleovoj sigurnosnoj kopiji.</string>
-    <string name="photos_take_first">Snimi prvu fotografiju</string>
     <string name="photos_choose">Odaberi iz galerije</string>
     <string name="photos_add">Dodaj fotografiju</string>
     <string name="photos_take">Snimi fotografiju</string>
+    <string name="photos_angle">Kut</string>
     <string name="photos_front">Sprijeda</string>
     <string name="photos_side">Sa strane</string>
     <string name="photos_back">Straga</string>

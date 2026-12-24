@@ -924,10 +924,10 @@
     <string name="photos_tab">Photos</string>
     <string name="photos_empty_title">Progress photos</string>
     <string name="photos_empty_body">Same angle, same light, every 2 weeks. Photos stay in Peak on this phone, not in your gallery or Google’s backup.</string>
-    <string name="photos_take_first">Take first photo</string>
     <string name="photos_choose">Choose from gallery</string>
     <string name="photos_add">Add photo</string>
     <string name="photos_take">Take photo</string>
+    <string name="photos_angle">Angle</string>
     <string name="photos_front">Front</string>
     <string name="photos_side">Side</string>
     <string name="photos_back">Back</string>
