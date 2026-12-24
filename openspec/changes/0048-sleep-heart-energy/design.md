@@ -7,6 +7,8 @@
   read from records, newest first.
 - Energy: a result without data origins is Health Connect's own estimate. In a sliced read every slice names
   the origins of the whole range, so a day without active calories is asked about on its own.
+- Every sliced read starts a day early and drops that day: on Android 16 Health Connect leaves out of the first
+  slice a day's calories recorded from midnight on.
 - `LatestReadings.kt` holds the "latest of the last 24 hours" reads, shared by Home and `dayOnHome`.
 - `HealthDetailState.isOpening` stays true until the person picks a period or a day. Until then every load
   asks for Home's day again.
