@@ -39,7 +39,7 @@ onFlowComplete:
 # A day without steps isn't zero steps
 - tapOn: { id: detail-previous }
 - extendedWaitUntil:
-    visible: { id: detail-empty, text: "Health Connect has no data for this day\\." }
+    visible: { id: detail-empty, text: "No data for this day\\." }
     timeout: 10000
 - assertVisible: { id: detail-range, text: "Yesterday" }
 - assertNotVisible: { id: detail-value }
