@@ -13,6 +13,8 @@ numbers by hand.
 
 ### Added
 
+- Sex has a third choice, Other, when you set up Peak and in Edit profile. Your calories then use the middle
+  of the formula's values for men and women, and "Why this number?" explains it (TOM-163)
 - Sleep, Heart rate and Energy have their own screens: tap them on Home for a day, a week or a month. See
   last night's stages, your latest heart rate with the day's lowest and highest, and the calories you burned
   at rest and active (TOM-155)

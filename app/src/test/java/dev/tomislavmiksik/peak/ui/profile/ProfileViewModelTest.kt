@@ -143,6 +143,23 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `Other is saved and shows when the sheet opens again`() = runTest(dispatcher) {
+        users.storedUser.value = User(height = 168.0, birthDate = LocalDate.of(1990, 1, 1), gender = Gender.MALE)
+        val viewModel = loaded()
+
+        act(
+            viewModel,
+            ProfileAction.EditProfileClick,
+            ProfileAction.Edit.SexChanged(Gender.OTHER),
+            ProfileAction.Edit.Save,
+        )
+        act(viewModel, ProfileAction.EditProfileClick)
+
+        assertEquals(Gender.OTHER, users.storedUser.value.gender)
+        assertEquals(Gender.OTHER, viewModel.profileEditor.sex)
+    }
+
+    @Test
     fun `cancel leaves the profile as it was`() = runTest(dispatcher) {
         users.storedUser.value = User(name = "Ana")
         val viewModel = loaded()

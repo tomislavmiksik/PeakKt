@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: The choices and the explanation in Croatian (profile)
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: maintain } }
+- runFlow: { file: ../_peak/set-language.yaml, env: { LANGUAGE: hr } }
+
+# When: Edit profile
+- scrollUntilVisible:
+    element: { id: profile-edit }
+    direction: UP
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-sex-2 }
+    timeout: 10000
+
+# Then: Muško, Žensko and Drugo
+- assertVisible: { id: edit-profile-sex-0, containsDescendants: [ { text: "Muško" } ] }
+- assertVisible: { id: edit-profile-sex-1, containsDescendants: [ { text: "Žensko" } ] }
+- assertVisible: { id: edit-profile-sex-2, containsDescendants: [ { text: "Drugo" } ] }
+- tapOn: { id: edit-profile-sex-2 }
+- assertVisible: { id: edit-profile-sex-2, selected: true }
+- takeScreenshot: edit-sex-croatian-sheet
+- tapOn: { id: edit-profile-save }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 10000
+
+# And: "Zašto ovaj broj?" explains the middle value
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+- assertVisible: { id: goal-why-text, text: ".*Peak uzima sredinu.*83 kcal.*" }
+- takeScreenshot: edit-sex-croatian-why
+- tapOn: { id: goal-why-close }
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+- back
+
+# Back to System default, so later flows start in English
+- runFlow: { file: ../_peak/set-language.yaml, env: { LANGUAGE: system } }
+- assertVisible: { id: profile-language-value, text: "System default" }

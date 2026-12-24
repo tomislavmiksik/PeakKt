@@ -92,8 +92,9 @@
     <string name="onboarding_about_body">Peak ovo koristi da procijeni koliko energije dnevno trošiš. Ostaje na tvom mobitelu.</string>
     <string name="onboarding_about_no_hc">Health Connect nije povezan, pa ovo upiši ručno. Poveži ga kasnije u Profilu i Peak će ti držati težinu ažurnom.</string>
     <string name="onboarding_about_sex">Spol</string>
-    <string name="onboarding_about_male">Muško</string>
-    <string name="onboarding_about_female">Žensko</string>
+    <string name="sex_male">Muško</string>
+    <string name="sex_female">Žensko</string>
+    <string name="sex_other">Drugo</string>
     <string name="onboarding_about_age">Dob</string>
     <string name="onboarding_about_unit_years">god.</string>
     <string name="onboarding_about_height">Visina</string>
@@ -157,6 +158,7 @@
     <string name="onboarding_goal_illustration_gain">Staza koja se penje do zastavice na vrhu</string>
     <string name="onboarding_why_title">Zašto ~%1$s kcal?</string>
     <string name="onboarding_why_formula_mifflin">Peak procjenjuje koliko trošiš u mirovanju iz spola, dobi, visine i težine, formulom Mifflin–St Jeor.</string>
+    <string name="onboarding_why_formula_mifflin_middle">Formula Mifflin–St Jeor ima jednu vrijednost za muškarce i jednu za žene. Peak uzima sredinu, koja se od svake razlikuje najviše 83 kcal dnevno, i njome iz dobi, visine i težine procjenjuje koliko trošiš u mirovanju.</string>
     <string name="onboarding_why_formula_cunningham">Peak procjenjuje koliko trošiš u mirovanju iz bezmasne mase, formulom Cunningham, jer si upisao postotak masnog tkiva.</string>
     <string name="onboarding_why_formula_measured">Peak koristi izmjerenu potrošnju u mirovanju.</string>
     <string name="onboarding_why_maintain">To množi time koliko si aktivan tijekom dana izvan treninga i tu staje, jer želiš ostati na ovoj težini.</string>
@@ -592,8 +594,6 @@
     <string name="edit_profile_unit_ft">ft</string>
     <string name="edit_profile_birth_year">Godina rođenja</string>
     <string name="edit_profile_sex">Spol, za procjenu kalorija</string>
-    <string name="edit_profile_male">Muško</string>
-    <string name="edit_profile_female">Žensko</string>
     <string name="edit_profile_note">Sve ovdje ostaje u Peaku.</string>
     <string name="edit_profile_error_height_cm">Unesi 100–250 cm</string>
     <string name="edit_profile_error_height_ft">Unesi 3 ft 4 in – 8 ft 2 in</string>

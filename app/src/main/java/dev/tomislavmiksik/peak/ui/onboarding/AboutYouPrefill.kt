@@ -1,7 +1,6 @@
 package dev.tomislavmiksik.peak.ui.onboarding
 
 import android.database.SQLException
-import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.data.local.entity.User
@@ -37,7 +36,7 @@ class AboutYouPrefill @Inject constructor(
         val age = user?.birthDate?.let { LocalDate.now(clock).year - it.year }?.takeIf { it in AboutYouValidation.AGE }
         val bodyFat = latestBodyFat?.value?.toDouble() ?: user?.bodyFatPercent
         return current.copy(
-            sex = current.sex ?: user?.gender?.takeIf { it != Gender.OTHER },
+            sex = current.sex ?: user?.gender,
             age = current.age.ifBlank { age?.toString().orEmpty() },
             height = current.height.ifBlank { user?.height?.toFieldText().orEmpty() },
             weight = current.weight.ifBlank { weight?.toFieldText().orEmpty() },

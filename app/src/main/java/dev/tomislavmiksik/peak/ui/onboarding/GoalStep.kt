@@ -552,6 +552,7 @@ private fun WhyContent(
 ) {
     val formula = when (result.formula) {
         RestingFormula.MIFFLIN_ST_JEOR -> R.string.onboarding_why_formula_mifflin
+        RestingFormula.MIFFLIN_ST_JEOR_MIDDLE -> R.string.onboarding_why_formula_mifflin_middle
         RestingFormula.CUNNINGHAM -> R.string.onboarding_why_formula_cunningham
         RestingFormula.MEASURED -> R.string.onboarding_why_formula_measured
     }
@@ -781,6 +782,17 @@ private fun GoalReopenedSaveFailedPreview() = PeakPreview {
 @Composable
 private fun GoalWhyPreview() = PeakPreview {
     val state = goalState(WeightGoal.LOSE)
+    WhyContent(
+        WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), showSource = false, onDismiss = {},
+    )
+}
+
+/** Other, without body fat: the formula's middle value (TOM-163). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalWhyMiddlePreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE, sampleAboutYou.copy(sex = Gender.OTHER))
     WhyContent(
         WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), showSource = false, onDismiss = {},
     )
