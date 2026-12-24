@@ -4,8 +4,7 @@ tags: [progress-photos]
 # Scenario: One photo has nothing to compare with (progress-photos, change 0045)
 # Given: one Front photo -> no Compare
 - runFlow: ../_peak/start-on-photos.yaml
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
 - extendedWaitUntil:
     visible: { id: "photos-tile-[0-9]+" }
     timeout: 15000

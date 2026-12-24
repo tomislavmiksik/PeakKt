@@ -4,8 +4,7 @@ tags: [progress-photos]
 # Scenario: Changing a photo's date and deleting it (progress-photos, change 0044)
 # Given: a Front photo from 56 days ago
 - runFlow: ../_peak/start-on-photos.yaml
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
 - extendedWaitUntil:
     visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
     timeout: 15000

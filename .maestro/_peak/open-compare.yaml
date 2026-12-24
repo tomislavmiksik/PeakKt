@@ -7,8 +7,7 @@ appId: ${APP_ID}
 tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
 ---
 - runFlow: start-on-photos.yaml
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: pick-photo.yaml, env: { TIME: "8:30" } }
+- runFlow: { file: add-first-photo.yaml, env: { TIME: "8:30" } }
 - extendedWaitUntil:
     visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
     timeout: 15000

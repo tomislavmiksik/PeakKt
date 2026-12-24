@@ -5,9 +5,8 @@ tags: [progress-photos]
 # Given: no photos, and the made-up picture taken 56 days ago in the gallery (push-photos.sh)
 - runFlow: ../_peak/start-on-photos.yaml
 
-# When: Choose from gallery and that picture
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+# When: Add photo, Choose from gallery and that picture
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
 # Then: it is in the grid under its month, with its day, and Undo is offered
 - extendedWaitUntil:
     visible: { id: snackbar-message, text: "Photo added" }

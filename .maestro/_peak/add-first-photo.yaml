@@ -1,0 +1,13 @@
+# On Photos without photos: Add photo, where Front is picked, Choose from gallery, and the picture taken at
+# ${TIME} (see pick-photo.yaml). The flow then waits for what it expects (change 0053).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-front, checked: true }
+    timeout: 5000
+- tapOn: { id: photos-choose }
+- runFlow: { file: pick-photo.yaml, env: { TIME: "${TIME}" } }

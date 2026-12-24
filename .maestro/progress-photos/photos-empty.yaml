@@ -17,12 +17,27 @@ tags: [progress-photos]
     timeout: 5000
 - assertVisible: { id: progress-tab-1, selected: true }
 - assertVisible: { id: empty-state-body, text: ".*Photos stay in Peak on this phone, not in your gallery or Google’s backup\\." }
-- assertVisible: { id: empty-state-primary, containsDescendants: [ { text: "Take first photo" } ] }
-- assertVisible: { id: empty-state-secondary, containsDescendants: [ { text: "Choose from gallery" } ] }
+- assertVisible: { id: empty-state-primary, containsDescendants: [ { text: "Add photo" } ] }
 - assertNotVisible: { id: progress-new-measurement }
 - assertNotVisible: { id: progress-date }
 - assertNotVisible: { id: photos-add }
 - takeScreenshot: photos-empty
+
+# And when: Add photo -> the side, with Front picked, and the camera and the gallery
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-title, text: "Add photo" }
+    timeout: 5000
+- assertVisible: { id: photos-add-angle-front, checked: true, containsDescendants: [ { text: "Front" } ] }
+- assertVisible: { id: photos-add-angle-side, checked: false, containsDescendants: [ { text: "Side" } ] }
+- assertVisible: { id: photos-add-angle-back, checked: false, containsDescendants: [ { text: "Back" } ] }
+- assertVisible: { id: photos-take, containsDescendants: [ { text: "Take photo" } ] }
+- assertVisible: { id: photos-choose, containsDescendants: [ { text: "Choose from gallery" } ] }
+- takeScreenshot: photos-empty-add
+- back
+- extendedWaitUntil:
+    notVisible: { id: photos-add-title }
+    timeout: 5000
 
 # And when: Measurements -> the weight card again
 - tapOn: { id: progress-tab-0 }
