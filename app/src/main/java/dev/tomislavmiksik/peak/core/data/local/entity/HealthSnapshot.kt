@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.core.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import java.time.LocalDate
 
@@ -26,4 +27,8 @@ data class HealthSnapshot(
 
     // Vitals
     val heartRate: Long = 0,
-)
+) {
+    /** The day the sleep ended, which can be the day before [date]. Not stored, so the table stays as it is. */
+    @Ignore
+    var sleepDate: LocalDate? = null
+}

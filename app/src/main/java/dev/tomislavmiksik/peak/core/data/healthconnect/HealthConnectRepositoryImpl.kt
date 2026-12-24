@@ -146,7 +146,7 @@ class HealthConnectRepositoryImpl @Inject constructor(
             sleepStartTime = sleep?.start?.format(timeFormatter),
             sleepEndTime = sleep?.end?.format(timeFormatter),
             heartRate = heartRate ?: 0,
-        )
+        ).apply { sleepDate = sleep?.end?.toLocalDate() }
     }
 
     override suspend fun getStepsForDate(date: LocalDate): Long {

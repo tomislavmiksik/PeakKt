@@ -209,6 +209,7 @@ class HomeViewModel @Inject constructor(
                         sleepMinutes = todaySnapshot.sleepDurationMinutes,
                         sleepStart = todaySnapshot.sleepStartTime,
                         sleepEnd = todaySnapshot.sleepEndTime,
+                        sleepIsYesterdays = todaySnapshot.sleepDate == today.minusDays(1),
                         heartRate = todaySnapshot.heartRate,
                         totalCalories = todaySnapshot.totalCalories,
                         activeCalories = todaySnapshot.activeCalories,

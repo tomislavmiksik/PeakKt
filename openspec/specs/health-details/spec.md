@@ -113,7 +113,8 @@ over. A result SHALL only be shown for the period the person has chosen.
 Sleep SHALL show a day's main sleep: the time asleep, bedtime, wake-up and time in bed, and its stages when an
 app recorded them. A week or month SHALL show the average time asleep, bedtime and wake-up over the days with a
 main sleep, and how many were 7 hours or longer. Home's tile SHALL show the same number: today's main sleep, or
-yesterday's when today has none. Time recorded as awake SHALL NOT count as asleep.
+yesterday's when today has none, and then the tile SHALL say "Yesterday" with its times. Time recorded as awake
+SHALL NOT count as asleep.
 
 #### Scenario: Last night with its stages
 
@@ -122,13 +123,15 @@ yesterday's when today has none. Time recorded as awake SHALL NOT count as aslee
 - **WHEN** the person taps Home's Sleep tile, which reads "1 h 00 min"
 - **THEN** Sleep opens on Today with 1 h 00 min, the four stages with their minutes, bedtime 23:00, woke up
   00:05 and time in bed 1 h 5 min
+- **AND** the tile doesn't say Yesterday
 - **VERIFY** flow `.maestro/health-details/sleep-day.yaml`
 
 #### Scenario: The tile's sleep opens on its own day
 
 - **GIVEN** 30 minutes of sleep yesterday evening and none that ended today, so Home shows yesterday's
-- **WHEN** the person taps Home's Sleep tile
-- **THEN** Sleep opens on Yesterday with the tile's 0 h 30 min
+- **WHEN** Home shows
+- **THEN** the Sleep tile says Yesterday above 23:00 – 23:30
+- **AND WHEN** the person taps it, Sleep opens on Yesterday with the tile's 0 h 30 min
 - **AND WHEN** they tap the arrow to the later day, Today says there is no data
 - **VERIFY** flow `.maestro/health-details/sleep-yesterday.yaml`
 
@@ -140,6 +143,13 @@ yesterday's when today has none. Time recorded as awake SHALL NOT count as aslee
   were 7 hours or longer
 - **AND** the list has those three days only; Tuesday opens with 6 h 00 min, no stages, and 6 h 0 min in bed
 - **VERIFY** flow `.maestro/health-details/sleep-week.yaml`
+
+#### Scenario: Yesterday's sleep in Croatian with large text
+
+- **GIVEN** the same sleep, Peak in Croatian and Android's largest font size
+- **WHEN** Home shows
+- **THEN** the Sleep tile shows "Jučer" and both times in full, and TalkBack reads "Jučer" as part of the tile
+- **VERIFY** manual (a flow can't change the font size); checked by hand
 
 ### Requirement: Heart rate detail
 

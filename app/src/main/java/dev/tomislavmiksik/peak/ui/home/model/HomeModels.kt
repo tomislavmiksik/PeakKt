@@ -72,6 +72,8 @@ data class TodayTiles(
     val sleepMinutes: Long = 0,
     val sleepStart: String? = null,
     val sleepEnd: String? = null,
+    /** Today has no main sleep yet, so this one ended yesterday (TOM-169). */
+    val sleepIsYesterdays: Boolean = false,
     val heartRate: Long = 0,
     val totalCalories: Double = 0.0,
     val activeCalories: Double = 0.0,
