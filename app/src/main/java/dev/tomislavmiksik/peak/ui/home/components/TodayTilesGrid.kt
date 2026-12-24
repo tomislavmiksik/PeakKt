@@ -3,7 +3,10 @@ package dev.tomislavmiksik.peak.ui.home.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -19,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
@@ -54,7 +59,7 @@ fun TodayTilesGrid(
         modifier = modifier.semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
             val hasSleep = tiles.sleepMinutes > 0
             TodayTile(
                 label = stringResource(R.string.home_tile_sleep),
@@ -75,6 +80,7 @@ fun TodayTilesGrid(
                 } else {
                     stringResource(R.string.home_tile_sleep_empty)
                 },
+                note = if (hasSleep && tiles.sleepIsYesterdays) stringResource(R.string.common_yesterday) else null,
                 onClick = { onTileClick(HomeDestination.Sleep) },
                 modifier = Modifier.weight(1f),
             )
@@ -92,7 +98,7 @@ fun TodayTilesGrid(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
             val hasTotal = tiles.totalCalories > 0
             TodayTile(
                 label = stringResource(R.string.home_tile_burned),
@@ -137,9 +143,10 @@ private fun TodayTile(
     supporting: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     HomeCard(
-        modifier = modifier,
+        modifier = modifier.fillMaxHeight(),
         onClick = onClick,
         clickLabel = stringResource(R.string.home_tile_detail, label),
         shape = MaterialTheme.shapes.large,
@@ -188,11 +195,19 @@ private fun TodayTile(
             },
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold).tabular(),
         )
+        // Its own line: "Yesterday 23:00 – 06:30" would read as last night's sleep.
+        if (note != null) {
+            Text(
+                text = note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("home-sleep-day"),
+            )
+        }
         Text(
             text = supporting,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
         )
     }
 }
@@ -200,43 +215,36 @@ private fun TodayTile(
 private const val MINUTES_PER_HOUR = 60
 
 //region Previews
-@Preview(widthDp = 390)
-@PreviewLightDark
-@PreviewFontScale
+private val previewTiles = TodayTiles(
+    sleepMinutes = 432,
+    sleepStart = "23:40",
+    sleepEnd = "06:52",
+    heartRate = 58,
+    totalCalories = 2_140.0,
+    activeCalories = 620.0,
+    activeMinutes = 54,
+    workouts = 1,
+)
+
 @Composable
-private fun TodayTilesGrid_default_preview() {
-    PeakTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            TodayTilesGrid(
-                tiles = TodayTiles(
-                    sleepMinutes = 432,
-                    sleepStart = "23:40",
-                    sleepEnd = "06:52",
-                    heartRate = 58,
-                    totalCalories = 2_140.0,
-                    activeCalories = 620.0,
-                    activeMinutes = 54,
-                    workouts = 1,
-                ),
-                onTileClick = {},
-                modifier = Modifier.padding(PeakSpacing.lg),
-            )
-        }
-    }
+private fun TilesPreview(tiles: TodayTiles) = PeakPreview {
+    TodayTilesGrid(tiles = tiles, onTileClick = {}, modifier = Modifier.padding(PeakSpacing.lg))
 }
 
 @Preview(widthDp = 390)
 @PreviewLightDark
+@PreviewFontScale
 @Composable
-private fun TodayTilesGrid_noData_preview() {
-    PeakTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            TodayTilesGrid(
-                tiles = TodayTiles.NoData,
-                onTileClick = {},
-                modifier = Modifier.padding(PeakSpacing.lg),
-            )
-        }
-    }
-}
+private fun TodayTilesGrid_default_preview() = TilesPreview(previewTiles)
+
+@PreviewLightDark
+@PreviewFontScale
+@Preview(widthDp = 360, locale = "hr", fontScale = 2f)
+@Composable
+private fun TodayTilesGrid_yesterdaysSleep_preview() = TilesPreview(previewTiles.copy(sleepIsYesterdays = true))
+
+@Preview(widthDp = 390)
+@PreviewLightDark
+@Composable
+private fun TodayTilesGrid_noData_preview() = TilesPreview(TodayTiles.NoData)
 //endregion
