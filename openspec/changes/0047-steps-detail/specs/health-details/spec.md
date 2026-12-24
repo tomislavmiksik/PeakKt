@@ -62,7 +62,7 @@ over. A result SHALL only be shown for the period the person has chosen.
 
 - **GIVEN** no steps in Health Connect yesterday
 - **WHEN** the person opens Steps and taps the arrow to the earlier day
-- **THEN** it says Health Connect has no data for this day, without a number, a chart or tiles
+- **THEN** it says "No data for this day", without a number, a chart or tiles
 - **AND** Day, Week, Month and the arrows still work
 - **VERIFY** flow `.maestro/health-details/steps-day.yaml`
 
