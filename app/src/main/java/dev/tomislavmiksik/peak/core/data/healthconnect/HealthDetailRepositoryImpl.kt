@@ -184,9 +184,16 @@ class HealthDetailRepositoryImpl @Inject constructor(
     override suspend fun energyIn(range: DayRange): EnergyRangeReport = EnergyRangeReport(
         range = range,
         days = days(range, energyMetrics()).mapNotNull { (day, result) ->
-            if (result.isRecorded) result.toEnergyTotal()?.let { day to it } else null
+            if (isEnergyRecorded(day, result)) result.toEnergyTotal()?.let { day to it } else null
         }.toMap(),
     )
+
+    /** A slice names the sources of the whole range, so a day without active calories is asked about alone. */
+    private suspend fun isEnergyRecorded(day: LocalDate, slice: AggregationResult): Boolean = when {
+        !slice.isRecorded -> false
+        slice[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL] != null -> true
+        else -> client.aggregate(AggregateRequest(energyMetrics(), instants(day))).isRecorded
+    }
 
     private suspend fun energyMetrics(): Set<AggregateMetric<*>> = buildSet {
         add(TotalCaloriesBurnedRecord.ENERGY_TOTAL)

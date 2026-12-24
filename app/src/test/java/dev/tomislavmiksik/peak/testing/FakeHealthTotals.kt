@@ -90,7 +90,7 @@ class FakeHealthTotals(private val zone: ZoneId) {
         return generateSequence(start) { it + slice }.takeWhile { it < end }.map {
             val to = minOf(it + slice, end)
             AggregationResultGroupedByDuration::class.java.constructors.first { c -> c.parameterCount == 5 }
-                .newInstance(result(request.metrics(), it to to), it, to, zone.rules.getOffset(it), false)
+                .newInstance(result(request.metrics(), it to to, start to end), it, to, zone.rules.getOffset(it), false)
                 as AggregationResultGroupedByDuration
         }.toList()
     }
@@ -98,17 +98,23 @@ class FakeHealthTotals(private val zone: ZoneId) {
     private fun days(request: Any): List<AggregationResultGroupedByPeriod> {
         val filter = request.filter()
         val end = checkNotNull(filter.localEndTime)
+        val range = checkNotNull(filter.localStartTime).atZone(zone).toInstant() to end.atZone(zone).toInstant()
         val slice = request.read("getTimeRangeSlicer") as Period
         return generateSequence(checkNotNull(filter.localStartTime)) { it + slice }.takeWhile { it < end }.map {
             val to = minOf(it + slice, end)
             val instants = it.atZone(zone).toInstant() to to.atZone(zone).toInstant()
             AggregationResultGroupedByPeriod::class.java.constructors.first { c -> c.parameterCount == 4 }
-                .newInstance(result(request.metrics(), instants), it, to, false) as AggregationResultGroupedByPeriod
+                .newInstance(result(request.metrics(), instants, range), it, to, false) as AggregationResultGroupedByPeriod
         }.toList()
     }
 
     // The library's constructors and getters are internal, but public in its bytecode.
-    private fun result(metrics: Set<AggregateMetric<*>>, time: Pair<Instant, Instant>): AggregationResult {
+    private fun result(
+        metrics: Set<AggregateMetric<*>>,
+        time: Pair<Instant, Instant>,
+        /** A slice names the sources of the whole range, as Health Connect's do. */
+        range: Pair<Instant, Instant> = time,
+    ): AggregationResult {
         val beats = heart.flatMap { it.samples }.filter { it.time >= time.first && it.time < time.second }
             .map { it.beatsPerMinute }
         val rates = if (beats.isEmpty()) emptyMap() else mapOf(
@@ -116,6 +122,8 @@ class FakeHealthTotals(private val zone: ZoneId) {
             HeartRateRecord.BPM_MIN to beats.min(),
             HeartRateRecord.BPM_MAX to beats.max(),
         ).filterKeys { it in metrics }.mapKeys { (metric, _) -> metric.metricKey }
+        val hasSource = rates.isNotEmpty() ||
+            amounts.any { it.metric in metrics && it.time >= range.first && it.time < range.second }
         val sums = metrics.mapNotNull { metric ->
             amounts.filter { it.metric === metric && it.time >= time.first && it.time < time.second }
                 .takeIf { it.isNotEmpty() }
@@ -125,7 +133,7 @@ class FakeHealthTotals(private val zone: ZoneId) {
             sums.filter { it.second.first() is Long }.associate { (key, v) -> key to v.sumOf { it.toLong() } } + rates,
             sums.filter { it.second.first() is Double }.associate { (key, v) -> key to v.sumOf { it.toDouble() } }
                 .let { found -> estimate(metrics, found) + found },
-            if (sums.isEmpty() && rates.isEmpty()) emptySet() else setOf(DataOrigin("test")),
+            if (hasSource) setOf(DataOrigin("test")) else emptySet(),
         ) as AggregationResult
     }
 
