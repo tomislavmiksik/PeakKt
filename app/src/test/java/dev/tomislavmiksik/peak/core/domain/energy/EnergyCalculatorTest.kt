@@ -42,6 +42,15 @@ class EnergyCalculatorTest {
     }
 
     @Test
+    fun `Other takes the middle, 83 kcal from men and women`() {
+        val (men, women, other) = listOf(Sex.MALE, Sex.FEMALE, Sex.OTHER)
+            .map { EnergyCalculator.mifflinStJeor(sample().copy(sex = it)) }
+        assertEquals(1900.5, other, 1e-9)
+        assertEquals(83.0, men - other, 1e-9)
+        assertEquals(83.0, other - women, 1e-9)
+    }
+
+    @Test
     fun `Cunningham from fat-free mass`() {
         // 94.1 kg at 21.8 % fat: 73.586 kg fat-free; 500 + 22 × 73.586
         assertEquals(2118.896, EnergyCalculator.cunningham(94.1, 21.8), 1e-3)
@@ -64,6 +73,18 @@ class EnergyCalculatorTest {
         assertEquals(
             RestingFormula.CUNNINGHAM,
             target(sample(ActivityLevel.PHYSICAL_WORK, bodyFat = 21.8), WeightGoal.MAINTAIN).formula,
+        )
+    }
+
+    @Test
+    fun `Other names the middle value only when the equation uses sex`() {
+        val other = sample().copy(sex = Sex.OTHER)
+        val result = target(other, WeightGoal.LOSE, GoalPace.KG_0_5)
+        assertEquals(RestingFormula.MIFFLIN_ST_JEOR_MIDDLE, result.formula)
+        assertEquals(listOf(1900, 2610, 2060), result.rows.map { it.kcal })
+        assertEquals(
+            target(sample(bodyFat = 21.8), WeightGoal.MAINTAIN),
+            target(other.copy(bodyFatPercent = 21.8), WeightGoal.MAINTAIN),
         )
     }
 

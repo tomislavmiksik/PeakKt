@@ -81,7 +81,8 @@ data class AboutYouInputs(
             val sex = when (sex) {
                 Gender.MALE -> Sex.MALE
                 Gender.FEMALE -> Sex.FEMALE
-                Gender.OTHER, null -> return null
+                Gender.OTHER -> Sex.OTHER
+                null -> return null
             }
             val bodyFat = if (bodyFat.isBlank()) null else AboutYouValidation.bodyFat(bodyFat) ?: return null
             return BodyProfile(

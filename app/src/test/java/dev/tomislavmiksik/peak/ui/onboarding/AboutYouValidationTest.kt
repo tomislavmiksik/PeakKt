@@ -1,6 +1,7 @@
 package dev.tomislavmiksik.peak.ui.onboarding
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
+import dev.tomislavmiksik.peak.core.domain.energy.Sex
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,11 @@ class AboutYouValidationTest {
         assertNull(sample.copy(height = "").profile)
         assertNull(sample.copy(bodyFat = "80").profile)
         assertEquals(21.8, sample.copy(bodyFat = "21.8").profile!!.bodyFatPercent!!, 0.0)
+    }
+
+    @Test
+    fun `every sex, Other too, gives a profile`() {
+        assertEquals(Sex.entries, Gender.entries.map { sample.copy(sex = it).profile?.sex })
     }
 
     @Test

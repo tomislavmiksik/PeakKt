@@ -552,6 +552,7 @@ private fun WhyContent(
 ) {
     val formula = when (result.formula) {
         RestingFormula.MIFFLIN_ST_JEOR -> R.string.onboarding_why_formula_mifflin
+        RestingFormula.MIFFLIN_ST_JEOR_MIDDLE -> R.string.onboarding_why_formula_mifflin_middle
         RestingFormula.CUNNINGHAM -> R.string.onboarding_why_formula_cunningham
         RestingFormula.MEASURED -> R.string.onboarding_why_formula_measured
     }

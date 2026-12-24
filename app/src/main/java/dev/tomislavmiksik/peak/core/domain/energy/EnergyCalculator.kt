@@ -5,11 +5,14 @@ import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import kotlin.math.floor
 
-/** Sex as the equations use it. */
-enum class Sex { MALE, FEMALE }
+/**
+ * Sex as Mifflin–St Jeor uses it: the kcal it adds. The equation has a value for men and one for women;
+ * [OTHER] takes the middle, so it is 83 kcal from either (TOM-163).
+ */
+enum class Sex(val mifflinKcal: Int) { MALE(5), FEMALE(-161), OTHER(-78) }
 
-/** The equation the energy at rest came from. */
-enum class RestingFormula { MEASURED, CUNNINGHAM, MIFFLIN_ST_JEOR }
+/** The equation the energy at rest came from; [MIFFLIN_ST_JEOR_MIDDLE] is its value for [Sex.OTHER]. */
+enum class RestingFormula { MEASURED, CUNNINGHAM, MIFFLIN_ST_JEOR, MIFFLIN_ST_JEOR_MIDDLE }
 
 /**
  * Who the person is, from About you (TOM-122). [bodyFatPercent] and [measuredRestingKcal] are
@@ -159,14 +162,13 @@ object EnergyCalculator {
             profile.measuredRestingKcal != null -> RestingFormula.MEASURED to profile.measuredRestingKcal.toDouble()
             profile.bodyFatPercent != null ->
                 RestingFormula.CUNNINGHAM to cunningham(profile.weightKg, profile.bodyFatPercent)
+            profile.sex == Sex.OTHER -> RestingFormula.MIFFLIN_ST_JEOR_MIDDLE to mifflinStJeor(profile)
             else -> RestingFormula.MIFFLIN_ST_JEOR to mifflinStJeor(profile)
         }
 
-    /** Mifflin–St Jeor (1990): 10 × kg + 6.25 × cm − 5 × age, + 5 for men, − 161 for women. */
-    fun mifflinStJeor(profile: BodyProfile): Double {
-        val base = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age
-        return base + if (profile.sex == Sex.MALE) 5 else -161
-    }
+    /** Mifflin–St Jeor (1990): 10 × kg + 6.25 × cm − 5 × age, and [Sex.mifflinKcal]. */
+    fun mifflinStJeor(profile: BodyProfile): Double =
+        10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age + profile.sex.mifflinKcal
 
     /** Cunningham (1980): 500 + 22 × fat-free mass (kg). */
     fun cunningham(weightKg: Double, bodyFatPercent: Double): Double =

@@ -346,6 +346,15 @@ class CalculatorViewModelTest {
     }
 
     @Test
+    fun `Recalculate works with Other as the saved sex`() = runTest(dispatcher) {
+        withPerson(person.copy(gender = Gender.OTHER))
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Recalculate))
+
+        assertEquals(Gender.OTHER, viewModel.steps.aboutYou.sex)
+        assertEquals(2060, viewModel.steps.goalResult?.targetKcal)
+    }
+
+    @Test
     fun `Recalculate starts on About you with the saved answers and the latest weight`() = runTest(dispatcher) {
         withPerson()
         val (viewModel, _) = open(fromProfile(CalculatorMode.Recalculate))

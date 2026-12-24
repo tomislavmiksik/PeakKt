@@ -158,6 +158,7 @@
     <string name="onboarding_why_title">Zašto ~%1$s kcal?</string>
     <string name="onboarding_why_formula_mifflin">Peak procjenjuje koliko trošiš u mirovanju iz spola, dobi, visine i težine, formulom Mifflin–St Jeor.</string>
     <string name="onboarding_why_formula_cunningham">Peak procjenjuje koliko trošiš u mirovanju iz bezmasne mase, formulom Cunningham, jer si upisao postotak masnog tkiva.</string>
+    <string name="onboarding_why_formula_mifflin_middle">Formula Mifflin–St Jeor ima jednu vrijednost za muškarce i jednu za žene. Peak uzima sredinu, koja se od svake razlikuje najviše 83 kcal dnevno, i njome iz dobi, visine i težine procjenjuje koliko trošiš u mirovanju.</string>
     <string name="onboarding_why_formula_measured">Peak koristi izmjerenu potrošnju u mirovanju.</string>
     <string name="onboarding_why_maintain">To množi time koliko si aktivan tijekom dana izvan treninga i tu staje, jer želiš ostati na ovoj težini.</string>
     <string name="onboarding_why_lose">To množi time koliko si aktivan tijekom dana izvan treninga, pa oduzima oko %1$d kcal dnevno.</string>

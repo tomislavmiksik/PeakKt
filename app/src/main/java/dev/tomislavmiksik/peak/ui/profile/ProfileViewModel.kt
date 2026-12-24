@@ -206,7 +206,7 @@ class ProfileViewModel @Inject constructor(
             feet = feetInches?.feet?.toString().orEmpty(),
             inches = feetInches?.inches?.toString().orEmpty(),
             birthYear = user.birthDate?.year?.toString().orEmpty(),
-            sex = user.gender?.takeIf { it != Gender.OTHER },
+            sex = user.gender,
             lengthUnit = state.units.length,
             birthYears = ProfileValidation.birthYears(LocalDate.now(clock).year),
         )
