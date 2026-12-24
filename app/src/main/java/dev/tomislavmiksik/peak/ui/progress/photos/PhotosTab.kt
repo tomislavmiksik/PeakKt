@@ -53,8 +53,8 @@ import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.meals.components.MealChip
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.io.File
 import java.time.LocalDate
@@ -116,7 +116,7 @@ internal fun AngleChips(
             .padding(contentPadding),
     ) {
         PhotoAngle.entries.forEach { angle ->
-            MealChip(
+            PillChip(
                 label = stringResource(angle.label),
                 selected = angle == selected,
                 onClick = { onSelect(angle) },

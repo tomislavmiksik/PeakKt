@@ -10,10 +10,14 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.model.BODY_LENGTH_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.base.savePeriod
+import dev.tomislavmiksik.peak.ui.base.savedPeriod
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.MeasurementForm
@@ -37,11 +41,13 @@ class MeasurementHistoryViewModel @Inject constructor(
     private val users: UserRepository,
     private val clock: Clock,
 ) : BaseViewModel<MeasurementHistoryState, MeasurementHistoryEvent, MeasurementHistoryAction>(
-    initialState = MeasurementHistoryState(
-        today = LocalDate.now(clock),
-        chosenType = savedStateHandle.get<String>(TYPE)?.let(MeasurementType::valueOf),
-        range = savedStateHandle.get<String>(RANGE)?.let(HistoryRange::valueOf) ?: HistoryRange.All,
-    ),
+    initialState = LocalDate.now(clock).let {
+        MeasurementHistoryState(
+            today = it,
+            chosenType = savedStateHandle.get<String>(TYPE)?.let(MeasurementType::valueOf),
+            selection = savedStateHandle.savedPeriod(Period.All, it),
+        )
+    },
 ) {
     private var loadJob: Job? = null
 
@@ -56,9 +62,9 @@ class MeasurementHistoryViewModel @Inject constructor(
                 savedStateHandle[TYPE] = action.type.name
                 update { copy(chosenType = action.type) }
             }
-            is MeasurementHistoryAction.SelectRange -> {
-                savedStateHandle[RANGE] = action.range.name
-                update { copy(range = action.range) }
+            is MeasurementHistoryAction.SelectPeriod -> {
+                savedStateHandle.savePeriod(action.selection, state.today)
+                update { copy(selection = action.selection) }
             }
             is MeasurementHistoryAction.Edit -> edit(action.date)
             is MeasurementHistoryAction.EditText -> updateEntry {
@@ -69,14 +75,18 @@ class MeasurementHistoryViewModel @Inject constructor(
             MeasurementHistoryAction.EditSave -> save()
             MeasurementHistoryAction.EditDelete -> delete()
             is MeasurementHistoryAction.Undo -> undo(action.undo)
-            is MeasurementHistoryAction.Internal.Loaded -> update {
-                copy(
-                    isLoading = false,
-                    isError = false,
-                    today = LocalDate.now(clock),
-                    units = action.units,
-                    all = BODY_LENGTH_TYPES.associateWith { WeightTrend.dailyValues(action.measurements, it) },
-                )
+            is MeasurementHistoryAction.Internal.Loaded -> {
+                val today = LocalDate.now(clock)
+                update {
+                    copy(
+                        isLoading = false,
+                        isError = false,
+                        today = today,
+                        selection = selection.followingToday(before = this.today, today),
+                        units = action.units,
+                        all = BODY_LENGTH_TYPES.associateWith { WeightTrend.dailyValues(action.measurements, it) },
+                    )
+                }
             }
             MeasurementHistoryAction.Internal.LoadFailed -> update { copy(isLoading = false, isError = true) }
         }
@@ -165,12 +175,8 @@ class MeasurementHistoryViewModel @Inject constructor(
     private companion object {
         const val TAG = "MeasurementHistory"
         const val TYPE = "measurement-history-type"
-        const val RANGE = "measurement-history-range"
     }
 }
-
-/** How far back Measurement history goes. */
-enum class HistoryRange(val months: Long?) { Quarter(3), Half(6), All(null) }
 
 /** The entry being changed: its day, and the typed value as New measurement's form holds it. */
 data class EditedEntry(val date: LocalDate, val field: MeasurementField, val draft: MeasurementDraft)
@@ -182,7 +188,7 @@ data class MeasurementHistoryState(
     val units: Units = Units(),
     /** The body part the person tapped; null opens on the first with entries. */
     val chosenType: MeasurementType? = null,
-    val range: HistoryRange = HistoryRange.All,
+    val selection: PeriodSelection = PeriodSelection(Period.All, today),
     /** Each body part's entries in cm, oldest first. */
     val all: Map<MeasurementType, Map<LocalDate, Double>> = emptyMap(),
     val entry: EditedEntry? = null,
@@ -192,18 +198,22 @@ data class MeasurementHistoryState(
 
     private val ofType: Map<LocalDate, Double> get() = all[type].orEmpty()
 
-    /** The entries in the chosen range, oldest first. */
+    /** The days with an entry for [type]. */
+    val loggedDays: Set<LocalDate> get() = ofType.keys
+
+    /** The entries in the period, oldest first. */
     val entries: Map<LocalDate, Double>
-        get() = range.months?.let { months -> ofType.filterKeys { it >= today.minusMonths(months) } } ?: ofType
+        get() = selection.range(firstDate).let { range -> ofType.filterKeys { it in range } }
 
     val hasAny: Boolean get() = ofType.isNotEmpty()
 
     /** The very first entry, marked in the list. */
     val firstDate: LocalDate? get() = ofType.keys.firstOrNull()
 
-    val latestCm: Double? get() = ofType.values.lastOrNull()
+    /** As of the period's last day. */
+    val latestCm: Double? get() = ofType.filterKeys { it <= selection.day }.values.lastOrNull()
 
-    /** Latest minus the first in the range; null without two. */
+    /** Latest minus the first in the period; null without two. */
     val changeCm: Double?
         get() = entries.values.takeIf { it.size > 1 }?.let { it.last() - it.first() }
 }
@@ -217,7 +227,7 @@ sealed interface MeasurementHistoryEvent {
 sealed interface MeasurementHistoryAction {
     data object Retry : MeasurementHistoryAction
     data class SelectType(val type: MeasurementType) : MeasurementHistoryAction
-    data class SelectRange(val range: HistoryRange) : MeasurementHistoryAction
+    data class SelectPeriod(val selection: PeriodSelection) : MeasurementHistoryAction
     data class Edit(val date: LocalDate) : MeasurementHistoryAction
     data class EditText(val text: String) : MeasurementHistoryAction
     data object EditCancel : MeasurementHistoryAction

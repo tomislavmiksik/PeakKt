@@ -20,12 +20,28 @@
     <string name="common_calendar_next_month">Next month</string>
     <string name="common_calendar_logged">Logged</string>
     <string name="common_calendar_nothing_logged">Nothing logged</string>
-    <string name="common_calendar_mode_day">Day</string>
-    <string name="common_calendar_mode_range">Range</string>
     <string name="common_calendar_clear">Clear</string>
     <string name="common_calendar_apply">Apply</string>
     <string name="common_calendar_range">%1$s – %2$s</string>
     <string name="common_calendar_range_pick_end">From %1$s: pick the last day</string>
+    <string name="common_period_day">Day</string>
+    <string name="common_period_week">Week</string>
+    <string name="common_period_month">Month</string>
+    <string name="common_period_last_month">1M</string>
+    <string name="common_period_last_quarter">3M</string>
+    <string name="common_period_last_half">6M</string>
+    <string name="common_period_last_year">1Y</string>
+    <string name="common_period_all">All</string>
+    <string name="common_period_custom">Range</string>
+    <string name="common_period_last_month_name">last month</string>
+    <string name="common_period_last_quarter_name">last 3 months</string>
+    <string name="common_period_last_half_name">last 6 months</string>
+    <string name="common_period_last_year_name">last year</string>
+    <string name="common_period_all_name">all time</string>
+    <string name="common_period_earlier">Earlier</string>
+    <string name="common_period_later">Later</string>
+    <string name="common_period_week_days">%1$s · %2$s</string>
+    <string name="common_change_date">Change the date</string>
 
     <!-- Health Connect -->
     <string name="health_permissions_rationale">Peak displays your health data from Health Connect to help you track your fitness progress with rich visualizations.</string>
@@ -352,15 +368,6 @@
     <string name="progress_today">today</string>
     <string name="progress_yesterday">yesterday</string>
     <string name="progress_today_title">Today</string>
-    <string name="progress_range_month">1M</string>
-    <string name="progress_range_quarter">3M</string>
-    <string name="progress_range_year">1Y</string>
-    <string name="progress_range_all">All</string>
-    <string name="progress_range_month_name">last month</string>
-    <string name="progress_range_quarter_name">last 3 months</string>
-    <string name="progress_range_year_name">last year</string>
-    <string name="progress_range_all_name">all time</string>
-    <string name="progress_range_dates">%1$s – %2$s</string>
     <string name="progress_tile_change">Change</string>
     <string name="progress_tile_per_week">Per week</string>
     <string name="progress_legend_weigh_ins">Weigh-ins</string>
@@ -406,7 +413,6 @@
     <string name="progress_snackbar_sync_failed">Couldn’t sync with Health Connect.</string>
     <string name="progress_undo">Undo</string>
     <string name="measurement_title">New measurement</string>
-    <string name="measurement_today">Today</string>
     <string name="measurement_weight">Weight</string>
     <string name="measurement_body_fat">Body fat</string>
     <string name="measurement_optional">Optional</string>
@@ -946,7 +952,6 @@
     <string name="photos_broken">Can’t be opened</string>
     <string name="photos_error_title">Couldn’t load your photos</string>
     <string name="photos_error_body">Peak couldn’t read its list of photos. Try again.</string>
-    <string name="photos_change_date">Change the date</string>
     <string name="photos_delete">Delete photo</string>
     <string name="photos_delete_title">Delete this photo?</string>
     <string name="photos_delete_body">It’s removed from Peak. This can’t be undone.</string>
@@ -977,7 +982,6 @@
     <string name="history_week_show">Show weigh-ins</string>
     <string name="history_week_hide">Hide weigh-ins</string>
     <string name="history_waist_where">At the navel, relaxed</string>
-    <string name="history_range_half">6M</string>
     <string name="history_range_empty">No entries in this range.</string>
     <string name="history_part_empty">No entries for this body part yet.</string>
     <string name="history_entries">Entries</string>
@@ -989,12 +993,6 @@
 
     <!-- Home's detail screens (TOM-155) -->
     <string name="detail_steps">Steps</string>
-    <string name="detail_period_day">Day</string>
-    <string name="detail_period_week">Week</string>
-    <string name="detail_period_month">Month</string>
-    <string name="detail_earlier">Earlier</string>
-    <string name="detail_later">Later</string>
-    <string name="detail_week_range">%1$s · %2$s – %3$s</string>
     <string name="detail_a_day">a day</string>
     <plurals name="detail_average_days">
         <item quantity="one">average of %1$d day with data</item>

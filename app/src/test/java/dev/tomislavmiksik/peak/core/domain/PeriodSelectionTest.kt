@@ -3,10 +3,10 @@ package dev.tomislavmiksik.peak.core.domain
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 /** What the date bar shows and where its arrows go (TOM-165). */
 class PeriodSelectionTest {

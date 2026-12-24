@@ -2,15 +2,14 @@ package dev.tomislavmiksik.peak.ui.progress
 
 import androidx.compose.runtime.Immutable
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitConverter
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 import kotlin.math.floor
-
-/** The weight chart's ranges, counted back from today (TOM-104, change 0023). */
-enum class ChartRange { MONTH, QUARTER, YEAR, ALL }
 
 /** One weigh-in on the chart, in the unit shown: the day's weight and its 7-day average. */
 @Immutable
@@ -22,12 +21,10 @@ enum class GoalPlacement { NONE, ON_CHART, BELOW, ABOVE }
 /** Everything the weight chart draws, in the unit shown (kg or lb). */
 @Immutable
 data class WeightChartModel(
-    val range: ChartRange,
-    /** The range was picked in the calendar; no range chip is selected. */
-    val isCustom: Boolean = false,
+    val period: Period,
     val start: LocalDate,
     val end: LocalDate,
-    /** Weigh-ins in the range, oldest first. Empty: "No weigh-ins in the last …". */
+    /** Weigh-ins in the period, oldest first. Empty: "No weigh-ins in the last …". */
     val points: List<ChartPoint>,
     val yMin: Double,
     val yMax: Double,
@@ -66,22 +63,14 @@ data class WeightChartModel(
     companion object {
         fun build(
             daily: Map<LocalDate, Double>,
-            today: LocalDate,
-            range: ChartRange,
+            selection: PeriodSelection,
             unit: WeightUnit,
             goalKg: Double?,
-            /** A range picked in the calendar: it starts here and ends on [today]. */
-            customStart: LocalDate? = null,
         ): WeightChartModel {
             val sorted = daily.toSortedMap()
-            val start = customStart ?: when (range) {
-                ChartRange.MONTH -> today.minusMonths(1)
-                ChartRange.QUARTER -> today.minusMonths(QUARTER_MONTHS)
-                ChartRange.YEAR -> today.minusYears(1)
-                ChartRange.ALL -> sorted.keys.firstOrNull()?.coerceAtMost(today) ?: today
-            }
+            val (start, end) = selection.range(sorted.keys.firstOrNull())
             fun shown(kg: Double) = UnitConverter.weightFromKg(kg, unit)
-            val points = sorted.filterKeys { it in start..today }.map { (day, kg) ->
+            val points = sorted.filterKeys { it in start..end }.map { (day, kg) ->
                 ChartPoint(day, shown(kg), shown(WeightTrend.weekAverage(sorted, day) ?: kg))
             }
             val goal = goalKg?.let(::shown)
@@ -91,12 +80,11 @@ data class WeightChartModel(
             val last = points.lastOrNull()
             val days = if (first != null && last != null) ChronoUnit.DAYS.between(first.date, last.date) else 0L
             val change = if (first != null && last != null && days >= DAYS_IN_WEEK) last.trend - first.trend else null
-            val (xTicks, style) = xAxis(start, today)
+            val (xTicks, style) = xAxis(start, end)
             return WeightChartModel(
-                range = range,
-                isCustom = customStart != null,
+                period = selection.period,
                 start = start,
-                end = today,
+                end = end,
                 points = points,
                 yMin = yTicks.first(),
                 yMax = yTicks.last(),

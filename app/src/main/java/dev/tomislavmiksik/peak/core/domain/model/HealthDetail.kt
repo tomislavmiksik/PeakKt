@@ -1,11 +1,9 @@
 package dev.tomislavmiksik.peak.core.domain.model
 
-import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -15,25 +13,6 @@ import kotlin.math.sin
 
 /** The Health Connect numbers on Home that open a detail screen (TOM-155). */
 enum class HealthMetric { Steps, Sleep, HeartRate, Energy }
-
-/** What a detail screen shows at once. Weeks run Monday to Sunday, months are calendar months. */
-enum class DetailPeriod {
-    Day, Week, Month;
-
-    /** The first and last day of the period [day] is in. */
-    fun range(day: LocalDate): DayRange = when (this) {
-        Day -> DayRange(day, day)
-        Week -> day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).let { DayRange(it, it.plusDays(6)) }
-        Month -> DayRange(day.withDayOfMonth(1), day.with(TemporalAdjusters.lastDayOfMonth()))
-    }
-
-    /** [day] moved by [count] periods: a month from January 31 ends up on February 28. */
-    fun shift(day: LocalDate, count: Long): LocalDate = when (this) {
-        Day -> day.plusDays(count)
-        Week -> day.plusWeeks(count)
-        Month -> day.plusMonths(count)
-    }
-}
 
 /** Whether Peak may read a metric right now. */
 sealed interface DetailAccess {

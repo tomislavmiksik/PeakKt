@@ -11,8 +11,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.LONG_SLEEP
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.Sleep
 import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
@@ -174,7 +175,7 @@ private val previewNap = previewSleep(previewDetailToday.atTime(17, 40), minutes
 
 internal val previewSleepDay = SleepDayReport(previewNight, listOf(previewNap))
 
-internal val previewSleepWeek = DetailPeriod.Week.range(previewDetailToday).let { week ->
+internal val previewSleepWeek = PeriodSelection(Period.Week, previewDetailToday).range().let { week ->
     SleepRangeReport(
         range = week,
         days = week.days.filter { it <= previewDetailToday }.associateWith { day ->

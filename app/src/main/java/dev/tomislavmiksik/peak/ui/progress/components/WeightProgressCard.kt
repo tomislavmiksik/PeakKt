@@ -6,14 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,18 +23,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.tabular
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.WeightChartModel
 import dev.tomislavmiksik.peak.ui.progress.WeightSummary
 import dev.tomislavmiksik.peak.ui.progress.percentText
@@ -51,7 +47,7 @@ import java.time.LocalDate
 
 /**
  * The weight card on Progress (TOM-104, change 0023): the 7-day average with the latest
- * weigh-in, range chips, the chart, and tinted tiles for Change, Per week, To goal and Body fat.
+ * weigh-in, the chart over the date bar's period, and tinted tiles for Change, Per week, To goal and Body fat.
  * Without weigh-ins it asks for one.
  */
 @Composable
@@ -61,12 +57,11 @@ fun WeightProgressCard(
     unit: WeightUnit,
     today: LocalDate,
     fromHealthConnect: Boolean,
-    onSelectRange: (ChartRange) -> Unit,
     onLogWeight: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
 ) {
-    // A new range or day starts without a read-out.
+    // A new period starts without a read-out.
     var selected by rememberSaveable(chart?.start, chart?.end) { mutableStateOf<LocalDate?>(null) }
     HomeCard(
         // A tap on the card outside the chart clears the chart's read-out.
@@ -104,7 +99,6 @@ fun WeightProgressCard(
             ) { Text(stringResource(R.string.progress_log_weight)) }
         } else {
             WeightHeadline(weight, unit, today)
-            RangeChips(chart.range.takeUnless { chart.isCustom }, onSelectRange)
             WeightChart(chart, unit, today, selected, onSelect = { selected = it })
             WeightTiles(weight, chart, unit)
             TextButton(
@@ -143,50 +137,6 @@ private fun WeightHeadline(weight: WeightSummary, unit: WeightUnit, today: Local
         )
     }
 }
-
-@Composable
-internal fun RangeChips(range: ChartRange?, onSelect: (ChartRange) -> Unit) {
-    val tint = PeakTheme.extendedColors.data.weight
-    val ranges = ChartRange.entries
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        ranges.forEachIndexed { index, item ->
-            val name = rangeName(item)
-            SegmentedButton(
-                selected = item == range,
-                onClick = { onSelect(item) },
-                shape = SegmentedButtonDefaults.itemShape(index, ranges.size),
-                icon = {},
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = tint.soft,
-                    activeContentColor = tint.onSoft,
-                    activeBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
-                modifier = Modifier
-                    .semantics { contentDescription = name }
-                    .testTag("progress-range-${item.tag}"),
-            ) { Text(stringResource(item.label)) }
-        }
-    }
-}
-
-private val ChartRange.tag: String
-    get() = when (this) {
-        ChartRange.MONTH -> "1m"
-        ChartRange.QUARTER -> "3m"
-        ChartRange.YEAR -> "1y"
-        ChartRange.ALL -> "all"
-    }
-
-private val ChartRange.label: Int
-    get() = when (this) {
-        ChartRange.MONTH -> R.string.progress_range_month
-        ChartRange.QUARTER -> R.string.progress_range_quarter
-        ChartRange.YEAR -> R.string.progress_range_year
-        ChartRange.ALL -> R.string.progress_range_all
-    }
 
 /**
  * Two tiles a row: Change and Per week in the weight tint, To goal in the goal's, Body fat in
@@ -260,18 +210,17 @@ private fun previewSummary(daily: Map<LocalDate, Double>, goalKg: Double?, bodyF
 @Composable
 private fun CardPreview(
     daily: Map<LocalDate, Double>,
-    range: ChartRange,
+    period: Period,
     goalKg: Double? = 92.0,
     bodyFat: Double? = 21.8,
     unit: WeightUnit = WeightUnit.KG,
 ) = PeakPreview {
     WeightProgressCard(
         weight = previewSummary(daily, goalKg, bodyFat),
-        chart = WeightChartModel.build(daily, previewToday, range, unit, goalKg),
+        chart = WeightChartModel.build(daily, PeriodSelection(period, previewToday), unit, goalKg),
         unit = unit,
         today = previewToday,
         fromHealthConnect = true,
-        onSelectRange = {},
         onLogWeight = {},
         modifier = Modifier.padding(PeakSpacing.lg),
     )
@@ -280,17 +229,17 @@ private fun CardPreview(
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun WeightProgressCardPreview() = CardPreview(previewDaily, ChartRange.QUARTER)
+private fun WeightProgressCardPreview() = CardPreview(previewDaily, Period.LastQuarter)
 
 @PreviewLightDark
 @Composable
 private fun WeightProgressCardMonthPoundsNoGoalPreview() =
-    CardPreview(previewDaily, ChartRange.MONTH, goalKg = null, bodyFat = null, unit = WeightUnit.LBS)
+    CardPreview(previewDaily, Period.LastMonth, goalKg = null, bodyFat = null, unit = WeightUnit.LBS)
 
 @PreviewLightDark
 @Composable
 private fun WeightProgressCardOneWeighInPreview() =
-    CardPreview(mapOf(previewToday to 94.1), ChartRange.QUARTER, goalKg = 90.0, bodyFat = null)
+    CardPreview(mapOf(previewToday to 94.1), Period.LastQuarter, goalKg = 90.0, bodyFat = null)
 
 @PreviewLightDark
 @PreviewFontScale
@@ -302,7 +251,6 @@ private fun WeightProgressCardEmptyPreview() = PeakPreview {
         unit = WeightUnit.KG,
         today = previewToday,
         fromHealthConnect = true,
-        onSelectRange = {},
         onLogWeight = {},
         modifier = Modifier.padding(PeakSpacing.lg),
     )

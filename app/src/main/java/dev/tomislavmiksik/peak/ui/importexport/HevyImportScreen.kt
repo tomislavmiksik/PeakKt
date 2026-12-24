@@ -281,7 +281,7 @@ internal fun PillButton(
 /** "28 Mar 2024 – 20 Dec 2026". */
 @Composable
 internal fun dateRange(first: LocalDate, last: LocalDate): String = stringResource(
-    R.string.progress_range_dates,
+    R.string.common_calendar_range,
     localizedDate(first, IMPORT_DATE_SKELETON),
     localizedDate(last, IMPORT_DATE_SKELETON),
 )

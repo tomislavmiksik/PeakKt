@@ -21,12 +21,28 @@
     <string name="common_calendar_next_month">Sljedeći mjesec</string>
     <string name="common_calendar_logged">Upisano</string>
     <string name="common_calendar_nothing_logged">Ništa upisano</string>
-    <string name="common_calendar_mode_day">Dan</string>
-    <string name="common_calendar_mode_range">Raspon</string>
     <string name="common_calendar_clear">Očisti</string>
     <string name="common_calendar_apply">Primijeni</string>
     <string name="common_calendar_range">%1$s – %2$s</string>
     <string name="common_calendar_range_pick_end">Od %1$s: odaberi zadnji dan</string>
+    <string name="common_period_day">Dan</string>
+    <string name="common_period_week">Tjedan</string>
+    <string name="common_period_month">Mjesec</string>
+    <string name="common_period_last_month">1M</string>
+    <string name="common_period_last_quarter">3M</string>
+    <string name="common_period_last_half">6M</string>
+    <string name="common_period_last_year">1G</string>
+    <string name="common_period_all">Sve</string>
+    <string name="common_period_custom">Raspon</string>
+    <string name="common_period_last_month_name">zadnjih mjesec dana</string>
+    <string name="common_period_last_quarter_name">zadnja 3 mjeseca</string>
+    <string name="common_period_last_half_name">zadnjih 6 mjeseci</string>
+    <string name="common_period_last_year_name">zadnjih godinu dana</string>
+    <string name="common_period_all_name">od početka</string>
+    <string name="common_period_earlier">Ranije</string>
+    <string name="common_period_later">Kasnije</string>
+    <string name="common_period_week_days">%1$s · %2$s</string>
+    <string name="common_change_date">Promijeni datum</string>
 
     <!-- Health Connect -->
     <string name="health_permissions_rationale">Peak prikazuje tvoje zdravstvene podatke iz Health Connecta kako bi ti pomogao pratiti napredak u kondiciji uz pregledne grafikone.</string>
@@ -237,15 +253,6 @@
     <string name="progress_today">danas</string>
     <string name="progress_yesterday">jučer</string>
     <string name="progress_today_title">Danas</string>
-    <string name="progress_range_month">1M</string>
-    <string name="progress_range_quarter">3M</string>
-    <string name="progress_range_year">1G</string>
-    <string name="progress_range_all">Sve</string>
-    <string name="progress_range_month_name">zadnjih mjesec dana</string>
-    <string name="progress_range_quarter_name">zadnja 3 mjeseca</string>
-    <string name="progress_range_year_name">zadnjih godinu dana</string>
-    <string name="progress_range_all_name">od početka</string>
-    <string name="progress_range_dates">%1$s – %2$s</string>
     <string name="progress_tile_change">Promjena</string>
     <string name="progress_tile_per_week">Tjedno</string>
     <string name="progress_legend_weigh_ins">Vaganja</string>
@@ -291,7 +298,6 @@
     <string name="progress_snackbar_sync_failed">Sinkronizacija s Health Connectom nije uspjela.</string>
     <string name="progress_undo">Poništi</string>
     <string name="measurement_title">Novo mjerenje</string>
-    <string name="measurement_today">Danas</string>
     <string name="measurement_weight">Težina</string>
     <string name="measurement_body_fat">Masno tkivo</string>
     <string name="measurement_optional">Neobavezno</string>
@@ -942,7 +948,6 @@
     <string name="photos_broken">Ne može se otvoriti</string>
     <string name="photos_error_title">Fotografije se nisu učitale</string>
     <string name="photos_error_body">Peak nije mogao pročitati popis fotografija. Pokušaj ponovno.</string>
-    <string name="photos_change_date">Promijeni datum</string>
     <string name="photos_delete">Izbriši fotografiju</string>
     <string name="photos_delete_title">Izbrisati ovu fotografiju?</string>
     <string name="photos_delete_body">Uklanja se iz Peaka. Ovo se ne može poništiti.</string>
@@ -974,7 +979,6 @@
     <string name="history_week_show">Prikaži vaganja</string>
     <string name="history_week_hide">Sakrij vaganja</string>
     <string name="history_waist_where">U visini pupka, opušteno</string>
-    <string name="history_range_half">6M</string>
     <string name="history_range_empty">Nema unosa u ovom razdoblju.</string>
     <string name="history_part_empty">Još nema unosa za ovaj dio tijela.</string>
     <string name="history_entries">Unosi</string>
@@ -986,12 +990,6 @@
 
     <!-- Home's detail screens (TOM-155) -->
     <string name="detail_steps">Koraci</string>
-    <string name="detail_period_day">Dan</string>
-    <string name="detail_period_week">Tjedan</string>
-    <string name="detail_period_month">Mjesec</string>
-    <string name="detail_earlier">Ranije</string>
-    <string name="detail_later">Kasnije</string>
-    <string name="detail_week_range">%1$s · %2$s – %3$s</string>
     <string name="detail_a_day">na dan</string>
     <plurals name="detail_average_days">
         <item quantity="one">prosjek %1$d dana s podacima</item>

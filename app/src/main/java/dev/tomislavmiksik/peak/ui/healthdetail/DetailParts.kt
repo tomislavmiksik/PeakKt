@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,21 +29,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.core.domain.model.DayRange
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
 import dev.tomislavmiksik.peak.ui.base.components.heightOfText
@@ -57,71 +51,6 @@ import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
-import java.time.temporal.IsoFields
-
-/** The period's name between arrows to the earlier and the later one, like Progress's date switcher. */
-@Composable
-internal fun PeriodSwitcher(
-    period: DetailPeriod,
-    range: DayRange,
-    today: LocalDate,
-    onEarlier: () -> Unit,
-    onLater: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-    ) {
-        IconButton(onClick = onEarlier, modifier = Modifier.testTag("detail-previous")) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.detail_earlier),
-            )
-        }
-        Text(
-            text = periodName(period, range, today),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { liveRegion = LiveRegionMode.Polite }
-                .testTag("detail-range"),
-        )
-        IconButton(
-            onClick = onLater,
-            enabled = range.end < today,
-            modifier = Modifier.testTag("detail-next"),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.detail_later),
-            )
-        }
-    }
-}
-
-/** "Today", "Tue, Dec 15"; "Week 51 · Dec 14 – Dec 20"; "December 2026". */
-@Composable
-internal fun periodName(period: DetailPeriod, range: DayRange, today: LocalDate): String = when (period) {
-    DetailPeriod.Day -> when (range.start) {
-        today -> stringResource(R.string.common_today)
-        today.minusDays(1) -> stringResource(R.string.common_yesterday)
-        else -> localizedDate(range.start, if (range.start.year == today.year) "EEEMMMd" else "EEEMMMdy")
-    }
-
-    DetailPeriod.Week -> stringResource(
-        R.string.detail_week_range,
-        stringResource(R.string.history_week, range.start.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)),
-        localizedDate(range.start, "MMMd"),
-        localizedDate(range.end, if (range.end.year == today.year) "MMMd" else "yMMMd"),
-    )
-
-    DetailPeriod.Month -> localizedDate(range.start, "LLLLy")
-}
 
 /** The big number with its unit, and what it is over. */
 @Composable
@@ -316,14 +245,14 @@ internal fun HistoryNote(onAllow: () -> Unit, modifier: Modifier = Modifier) {
 
 /** The period has no data, which isn't the same as zero. */
 @Composable
-internal fun DetailEmptyCard(period: DetailPeriod, modifier: Modifier = Modifier) {
+internal fun DetailEmptyCard(period: Period, modifier: Modifier = Modifier) {
     HomeCard(modifier) {
         Text(
             text = stringResource(
                 when (period) {
-                    DetailPeriod.Day -> R.string.detail_empty_day
-                    DetailPeriod.Week -> R.string.detail_empty_week
-                    DetailPeriod.Month -> R.string.detail_empty_month
+                    Period.Day -> R.string.detail_empty_day
+                    Period.Week -> R.string.detail_empty_week
+                    else -> R.string.detail_empty_month
                 },
             ),
             style = MaterialTheme.typography.bodyLarge,
@@ -360,19 +289,6 @@ private const val SKELETON_CHART_RATIO = 1.5f
 
 //region Previews
 private val previewToday = LocalDate.of(2026, 12, 24)
-
-@PreviewLightDark
-@PreviewFontScale
-@Composable
-private fun PeriodSwitcherPreview() = PeakPreview {
-    Column(Modifier.padding(PeakSpacing.lg), verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-        DetailPeriod.entries.forEach { period ->
-            PeriodSwitcher(period, period.range(previewToday), previewToday, onEarlier = {}, onLater = {})
-        }
-        val past = previewToday.minusDays(9)
-        PeriodSwitcher(DetailPeriod.Day, DetailPeriod.Day.range(past), previewToday, onEarlier = {}, onLater = {})
-    }
-}
 
 @PreviewLightDark
 @PreviewFontScale
@@ -420,7 +336,7 @@ private fun DetailNotesPreview() = PeakPreview {
     Column(Modifier.padding(PeakSpacing.lg), verticalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
         DetailNote(stringResource(R.string.detail_steps_note))
         HistoryNote(onAllow = {})
-        DetailEmptyCard(DetailPeriod.Week)
+        DetailEmptyCard(Period.Week)
     }
 }
 

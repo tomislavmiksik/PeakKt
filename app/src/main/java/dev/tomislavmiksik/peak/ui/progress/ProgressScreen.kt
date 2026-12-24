@@ -29,10 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,16 +48,18 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.BlockChange
 import dev.tomislavmiksik.peak.core.domain.WeightAdvice
+import dev.tomislavmiksik.peak.core.domain.model.DayRange
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
-import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
-import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
@@ -229,7 +229,6 @@ private fun ProgressContent(
     }
     val tab = ProgressTab.entries[pagerState.currentPage]
     val loaded = !state.isLoading && !state.isError && !state.isFirstDay
-    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -268,12 +267,13 @@ private fun ProgressContent(
                 when (ProgressTab.entries[page]) {
                     ProgressTab.Measurements -> Column(Modifier.fillMaxSize()) {
                         if (loaded) {
-                            DateSwitcher(
-                                date = state.date,
+                            PeriodPicker(
+                                selection = state.selection,
                                 today = state.today,
-                                onDateChange = { onAction(ProgressAction.SelectDate(it)) },
-                                onOpenCalendar = { calendarOpen = true },
+                                onSelect = { onAction(ProgressAction.SelectPeriod(it)) },
                                 tag = "progress",
+                                choices = PROGRESS_PERIODS,
+                                loggedDays = state.loggedDays,
                                 modifier = Modifier
                                     .padding(horizontal = PeakSpacing.lg)
                                     .padding(top = PeakSpacing.sm, bottom = PeakSpacing.xs),
@@ -294,24 +294,13 @@ private fun ProgressContent(
         }
     }
     PhotoSheets(photos, onPhotosAction)
-    state.draft?.let { NewMeasurementSheet(it, healthConnect = state.isConnected, onAction = onAction) }
-    if (calendarOpen && loaded) {
-        MonthCalendarDialog(
-            selected = state.date,
-            today = state.today,
-            loggedDays = state.loggedDays,
-            onSelect = {
-                calendarOpen = false
-                onAction(ProgressAction.SelectDate(it))
-            },
-            onDismiss = { calendarOpen = false },
-            onSelectRange = { start, end ->
-                calendarOpen = false
-                onAction(ProgressAction.SelectCustomRange(start, end))
-            },
-        )
+    state.draft?.let {
+        NewMeasurementSheet(it, state.today, state.loggedDays, healthConnect = state.isConnected, onAction = onAction)
     }
 }
+
+private val PROGRESS_PERIODS =
+    listOf(Period.LastMonth, Period.LastQuarter, Period.LastYear, Period.All, Period.Custom)
 
 /** Measurements and Photos under the title; the line follows the page [pagerState] shows. */
 @Composable
@@ -416,7 +405,6 @@ private fun ProgressList(
                 unit = state.units.weight,
                 today = state.today,
                 fromHealthConnect = state.isConnected,
-                onSelectRange = { onAction(ProgressAction.SelectRange(it)) },
                 onLogWeight = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
                 modifier = horizontal,
                 onOpenHistory = { onOpenHistory(ProgressHistory.Weight) },
@@ -469,16 +457,20 @@ private val previewMeasurements = (0L..92L).filter { it % 7 != 3L && it % 11 != 
 private val previewLoaded = ProgressState(
     today = previewToday,
     isLoading = false,
-    data = buildProgress(previewMeasurements, previewToday, goalKg = 92.0),
+    data = buildProgress(
+        previewMeasurements,
+        PeriodSelection(Period.LastQuarter, previewToday).range(),
+        goalKg = 92.0,
+    ),
     isConnected = true,
     loggedDays = previewMeasurements.mapTo(HashSet()) { it.date },
 ).withChart()
 
-/** Ten days back: everything as of that day. */
-private val previewEarlierDay = previewToday.minusDays(10).let { day ->
+/** A month that ended ten days ago: everything as of that day. */
+private val previewEarlier = PeriodSelection(Period.LastMonth, previewToday.minusDays(10)).let {
     previewLoaded.copy(
-        date = day,
-        data = buildProgress(previewMeasurements.filter { it.date <= day }, day, goalKg = 92.0),
+        selection = it,
+        data = buildProgress(previewMeasurements, it.range(), goalKg = 92.0),
     ).withChart()
 }
 
@@ -495,7 +487,7 @@ private fun ProgressFirstDayPreview() = PeakPreview {
         ProgressState(
             today = previewToday,
             isLoading = false,
-            data = buildProgress(emptyList(), previewToday, null),
+            data = buildProgress(emptyList(), DayRange(previewToday, previewToday), null),
         ),
         onAction = {},
     )
@@ -509,7 +501,7 @@ private fun ProgressAdvicePreview() = PeakPreview {
 
 @PreviewLightDark
 @Composable
-private fun ProgressEarlierDayPreview() = PeakPreview { ProgressContent(previewEarlierDay, onAction = {}) }
+private fun ProgressEarlierPeriodPreview() = PeakPreview { ProgressContent(previewEarlier, onAction = {}) }
 
 @PreviewLightDark
 @Composable

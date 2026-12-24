@@ -21,7 +21,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +61,7 @@ import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.meals.MealEditor
 import dev.tomislavmiksik.peak.ui.meals.SavedMealsAction
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -232,13 +232,13 @@ private fun DayTypeChips(editor: MealEditor, onAction: (SavedMealsAction) -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            MealChip(
+            PillChip(
                 label = stringResource(R.string.nutrition_day_training),
                 selected = editor.onTraining,
                 onClick = { onAction(SavedMealsAction.Editor.ToggleTraining) },
                 tag = "meal-editor-training",
             )
-            MealChip(
+            PillChip(
                 label = stringResource(R.string.nutrition_day_rest),
                 selected = editor.onRest,
                 onClick = { onAction(SavedMealsAction.Editor.ToggleRest) },
@@ -246,20 +246,6 @@ private fun DayTypeChips(editor: MealEditor, onAction: (SavedMealsAction) -> Uni
             )
         }
     }
-}
-
-/** A round chip, as Add food's source chips. */
-@Composable
-internal fun MealChip(label: String, selected: Boolean, onClick: () -> Unit, tag: String) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, modifier = Modifier.padding(horizontal = PeakSpacing.sm)) },
-        shape = CircleShape,
-        modifier = Modifier
-            .heightIn(min = PeakSpacing.touchTarget)
-            .testTag(tag),
-    )
 }
 
 @Composable

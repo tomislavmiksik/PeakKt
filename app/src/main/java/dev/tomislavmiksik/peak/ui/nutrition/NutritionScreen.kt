@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -69,11 +67,12 @@ import dev.tomislavmiksik.peak.core.domain.GramFormat
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
-import dev.tomislavmiksik.peak.ui.base.components.DateSwitcher
-import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
@@ -231,7 +230,6 @@ private fun NutritionContent(
     val content = state.content
     val addFood = stringResource(R.string.nutrition_add_food)
     val listState = rememberLazyListState()
-    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     val fabExpanded by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
@@ -304,12 +302,12 @@ private fun NutritionContent(
         Column(Modifier.padding(padding)) {
             // The title and the day stay in sight while the cards scroll, as on Progress (TOM-152).
             ScreenHeader(title = stringResource(R.string.nutrition_title))
-            DateSwitcher(
-                date = state.date,
+            PeriodPicker(
+                selection = PeriodSelection(Period.Day, state.date),
                 today = state.today,
-                onDateChange = { onAction(NutritionAction.SelectDate(it)) },
-                onOpenCalendar = { calendarOpen = true },
+                onSelect = { onAction(NutritionAction.SelectDate(it.day)) },
                 tag = "nutrition",
+                loggedDays = state.loggedDays,
                 modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
             )
             NutritionList(state, onAction, listState, clearance, onListBottom = { listBottom = it })
@@ -317,18 +315,6 @@ private fun NutritionContent(
     }
     if (state.isPickingDayType) {
         DayTypePickerSheet(state = state, onAction = onAction)
-    }
-    if (calendarOpen) {
-        MonthCalendarDialog(
-            selected = state.date,
-            today = state.today,
-            loggedDays = state.loggedDays,
-            onSelect = {
-                calendarOpen = false
-                onAction(NutritionAction.SelectDate(it))
-            },
-            onDismiss = { calendarOpen = false },
-        )
     }
 }
 

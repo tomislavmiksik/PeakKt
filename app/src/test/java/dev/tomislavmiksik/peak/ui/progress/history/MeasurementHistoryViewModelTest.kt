@@ -3,6 +3,8 @@ package dev.tomislavmiksik.peak.ui.progress.history
 import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
@@ -56,8 +58,8 @@ class MeasurementHistoryViewModelTest {
         value = value,
     )
 
-    private fun TestScope.createViewModel(): MeasurementHistoryViewModel {
-        val viewModel = MeasurementHistoryViewModel(SavedStateHandle(), measurements, FakeUserRepository(), clock)
+    private fun TestScope.createViewModel(saved: SavedStateHandle = SavedStateHandle()): MeasurementHistoryViewModel {
+        val viewModel = MeasurementHistoryViewModel(saved, measurements, FakeUserRepository(), clock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
         return viewModel
@@ -80,13 +82,26 @@ class MeasurementHistoryViewModelTest {
     @Test
     fun `a range leaves out older entries but keeps the latest value`() = runTest(dispatcher) {
         val viewModel = createViewModel()
-        send(viewModel, MeasurementHistoryAction.SelectRange(HistoryRange.Half))
+        send(viewModel, MeasurementHistoryAction.SelectPeriod(PeriodSelection(Period.LastHalf, today)))
         assertEquals(2, viewModel.stateFlow.value.entries.size)
         assertEquals(-2.0, viewModel.stateFlow.value.changeCm!!, 0.001)
-        send(viewModel, MeasurementHistoryAction.SelectRange(HistoryRange.Quarter))
+        send(viewModel, MeasurementHistoryAction.SelectPeriod(PeriodSelection(Period.LastQuarter, today)))
         assertNull(viewModel.stateFlow.value.changeCm)
         assertEquals(108.0, viewModel.stateFlow.value.latestCm!!, 0.001)
     }
+
+    @Test
+    fun `an earlier last day is as of that day, and survives the app being closed in the background`() =
+        runTest(dispatcher) {
+            val saved = SavedStateHandle()
+            val earlier = PeriodSelection(Period.All, today.minusDays(1))
+            send(createViewModel(saved), MeasurementHistoryAction.SelectPeriod(earlier))
+
+            val state = createViewModel(saved).stateFlow.value
+            assertEquals(earlier, state.selection)
+            assertEquals(110.0, state.latestCm!!, 0.001)
+            assertEquals(2, state.entries.size)
+        }
 
     @Test
     fun `changing an entry saves only that body part on that day`() = runTest(dispatcher) {

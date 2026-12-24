@@ -11,6 +11,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BodyAccess
 import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.model.HEVY_SOURCE
 import dev.tomislavmiksik.peak.core.domain.model.PEAK_FILE_SOURCE
@@ -18,7 +19,6 @@ import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
 import dev.tomislavmiksik.peak.testing.FakeNutritionRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.ProgressRangeRequests
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -218,7 +218,7 @@ class HevyImportViewModelTest {
         viewModel.trySendAction(HevyImportAction.SeeOnProgress)
         advanceUntilIdle()
 
-        assertEquals(ChartRange.ALL, ranges.range.value)
+        assertEquals(Period.All, ranges.range.value)
     }
 
     // From a Peak export (TOM-151)

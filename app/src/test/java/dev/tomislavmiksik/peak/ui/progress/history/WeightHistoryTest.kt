@@ -1,7 +1,8 @@
 package dev.tomislavmiksik.peak.ui.progress.history
 
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -15,10 +16,11 @@ class WeightHistoryTest {
 
     private fun build(
         daily: Map<LocalDate, Double>,
-        range: ChartRange = ChartRange.ALL,
+        period: Period = Period.All,
+        day: LocalDate = today,
         goalKg: Double? = null,
         unit: WeightUnit = WeightUnit.KG,
-    ) = WeightHistory.build(daily.toSortedMap(), today, range, unit, goalKg)
+    ) = WeightHistory.build(daily.toSortedMap(), PeriodSelection(period, day), unit, goalKg)
 
     /** One weigh-in every day of [weeks] seven-day blocks ending today, [perWeek] apart, ending at 94 kg. */
     private fun steady(weeks: Int, perWeek: Double) = (0 until weeks * 7L)
@@ -51,13 +53,13 @@ class WeightHistoryTest {
     @Test
     fun `the first days of January belong to the last week of the year before`() {
         val newYear = LocalDate.of(2027, 1, 1)
-        val history = WeightHistory.build(mapOf(newYear to 94.0), newYear, ChartRange.ALL, WeightUnit.KG, null)!!
+        val history = build(mapOf(newYear to 94.0), day = newYear)!!
         assertEquals(2026 to 53, history.weeks.single().let { it.year to it.number })
     }
 
     @Test
     fun `a range shows whole weeks and keeps the change from the one before it`() {
-        val history = build(steady(10, -0.5), ChartRange.MONTH)!!
+        val history = build(steady(10, -0.5), Period.LastMonth)!!
         // 19 Nov to 19 Dec: weeks 47 to 51, the first one from its Monday on.
         assertEquals(listOf(51, 50, 49, 48, 47), history.weeks.map { it.number })
         assertEquals(LocalDate.of(2026, 11, 16), history.weeks.last().monday)
@@ -66,8 +68,17 @@ class WeightHistoryTest {
     }
 
     @Test
+    fun `an earlier last day leaves out what came after it`() {
+        val daily = mapOf(today.minusDays(9) to 95.0, today to 94.0)
+        val history = build(daily, day = today.minusDays(3))!!
+        assertEquals(95.0, history.average, 0.001)
+        assertEquals(1, history.weeks.size)
+        assertNull(build(daily, day = today.minusDays(10)))
+    }
+
+    @Test
     fun `pace and goal date follow the trend towards the goal`() {
-        val history = build(steady(9, -0.5), ChartRange.QUARTER, goalKg = 90.0)!!
+        val history = build(steady(9, -0.5), Period.LastQuarter, goalKg = 90.0)!!
         assertEquals(94.0, history.average, 0.001)
         assertEquals(4.0, history.toGoal!!, 0.001)
         // The oldest seven days average 98.0 kg at most, and the pace is about half a kilo a week.

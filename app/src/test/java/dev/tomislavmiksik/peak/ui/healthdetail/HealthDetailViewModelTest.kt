@@ -3,12 +3,12 @@ package dev.tomislavmiksik.peak.ui.healthdetail
 import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import dev.tomislavmiksik.peak.core.domain.model.DetailAccess
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.EnergyDayReport
 import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
 import dev.tomislavmiksik.peak.core.domain.model.HeartDayReport
 import dev.tomislavmiksik.peak.core.domain.model.HeartRangeReport
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
@@ -33,6 +33,8 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -68,6 +70,12 @@ class HealthDetailViewModelTest {
         advanceUntilIdle()
     }
 
+    private fun pick(viewModel: HealthDetailViewModel, period: Period) =
+        HealthDetailAction.SelectPeriod(viewModel.state.selection.copy(period = period))
+
+    private fun earlier(viewModel: HealthDetailViewModel) =
+        HealthDetailAction.SelectPeriod(viewModel.state.selection.earlier()!!)
+
     private val HealthDetailViewModel.state get() = stateFlow.value
     private val HealthDetailViewModel.loaded get() = state.content as DetailContent.Loaded
 
@@ -75,28 +83,26 @@ class HealthDetailViewModelTest {
     fun `it opens on today with today's steps`() = runTest(dispatcher) {
         health.days[today] = StepsTotal(4_200, 3_000.0)
         val viewModel = open()
-        assertEquals(DetailPeriod.Day, viewModel.state.period)
+        assertEquals(Period.Day, viewModel.state.period)
         assertEquals(StepsTotal(4_200, 3_000.0), (viewModel.loaded.report as StepsDayReport).total)
-        assertFalse(viewModel.state.canGoLater)
+        assertNull(viewModel.state.selection.later(today))
     }
 
     @Test
     fun `a day tapped in a week opens on that day`() = runTest(dispatcher) {
         val viewModel = open(handle("day" to "2026-12-15"))
         assertEquals(LocalDate.of(2026, 12, 15), viewModel.state.day)
-        assertTrue(viewModel.state.canGoLater)
+        assertNotNull(viewModel.state.selection.later(today))
     }
 
     @Test
-    fun `the arrows move by the period, and never past the current one`() = runTest(dispatcher) {
+    fun `the arrows move by the period, and stop at the current one`() = runTest(dispatcher) {
         val viewModel = open()
-        send(viewModel, HealthDetailAction.SelectPeriod(DetailPeriod.Week))
-        send(viewModel, HealthDetailAction.Earlier)
+        send(viewModel, pick(viewModel, Period.Week))
+        send(viewModel, earlier(viewModel))
         assertEquals(DayRange(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 20)), viewModel.state.range)
-        send(viewModel, HealthDetailAction.SelectPeriod(DetailPeriod.Month))
-        assertFalse(viewModel.state.canGoLater)
-        send(viewModel, HealthDetailAction.Later)
-        assertEquals(today, viewModel.state.day)
+        send(viewModel, pick(viewModel, Period.Month))
+        assertNull(viewModel.state.selection.later(today))
     }
 
     @Test
@@ -105,9 +111,9 @@ class HealthDetailViewModelTest {
         val slow = CompletableDeferred<Unit>()
         // Doesn't stop when cancelled, as a call into another process may not.
         health.beforeRange = { if (it.days.size == 7) withContext(NonCancellable) { slow.await() } }
-        send(viewModel, HealthDetailAction.SelectPeriod(DetailPeriod.Week))
+        send(viewModel, pick(viewModel, Period.Week))
         assertEquals(DetailContent.Loading, viewModel.state.content)
-        send(viewModel, HealthDetailAction.SelectPeriod(DetailPeriod.Month))
+        send(viewModel, pick(viewModel, Period.Month))
         assertEquals(31, (viewModel.loaded.report as StepsRangeReport).range.days.size)
 
         slow.complete(Unit)
@@ -197,7 +203,7 @@ class HealthDetailViewModelTest {
         val saved = SavedStateHandle(mapOf("metric" to HealthMetric.Sleep.name))
         val viewModel = open(saved)
         assertEquals(today.minusDays(1), viewModel.state.day)
-        assertTrue(viewModel.state.canGoLater)
+        assertNotNull(viewModel.state.selection.later(today))
 
         // Tonight's sleep arrives while the screen is still as it opened.
         health.home = today
@@ -205,7 +211,7 @@ class HealthDetailViewModelTest {
         assertEquals(today, viewModel.state.day)
 
         // A day the person chose stays.
-        send(viewModel, HealthDetailAction.Earlier)
+        send(viewModel, earlier(viewModel))
         send(viewModel, HealthDetailAction.Resume)
         assertEquals(today.minusDays(1), viewModel.state.day)
     }
@@ -214,10 +220,10 @@ class HealthDetailViewModelTest {
     fun `the period and the day survive the app being closed in the background`() = runTest(dispatcher) {
         val saved = handle()
         val viewModel = open(saved)
-        send(viewModel, HealthDetailAction.SelectPeriod(DetailPeriod.Week))
-        send(viewModel, HealthDetailAction.Earlier)
+        send(viewModel, pick(viewModel, Period.Week))
+        send(viewModel, earlier(viewModel))
         val again = open(saved)
-        assertEquals(DetailPeriod.Week, again.state.period)
+        assertEquals(Period.Week, again.state.period)
         assertEquals(LocalDate.of(2026, 12, 17), again.state.day)
     }
 }

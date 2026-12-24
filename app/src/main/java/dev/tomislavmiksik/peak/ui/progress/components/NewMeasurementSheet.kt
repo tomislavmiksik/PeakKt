@@ -2,6 +2,8 @@ package dev.tomislavmiksik.peak.ui.progress.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -50,8 +52,8 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.ui.base.components.DayPicker
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.ProgressAction
@@ -64,23 +66,31 @@ import java.time.LocalDate
 /** The New measurement sheet over Progress (TOM-104). Back or a tap outside cancels. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewMeasurementSheet(draft: MeasurementDraft, healthConnect: Boolean, onAction: (ProgressAction) -> Unit) {
+fun NewMeasurementSheet(
+    draft: MeasurementDraft,
+    today: LocalDate,
+    loggedDays: Set<LocalDate>,
+    healthConnect: Boolean,
+    onAction: (ProgressAction) -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = { if (!draft.isSaving) onAction(ProgressAction.SheetCancel) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        NewMeasurementContent(draft, healthConnect, onAction, requestFocus = true)
+        NewMeasurementContent(draft, today, healthConnect, onAction, loggedDays = loggedDays, requestFocus = true)
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun NewMeasurementContent(
     draft: MeasurementDraft,
+    today: LocalDate,
     healthConnect: Boolean,
     onAction: (ProgressAction) -> Unit,
     modifier: Modifier = Modifier,
+    loggedDays: Set<LocalDate> = emptySet(),
     requestFocus: Boolean = false,
 ) {
     val focus = remember { FocusRequester() }
@@ -103,17 +113,24 @@ fun NewMeasurementContent(
             .testTag("measurement-sheet"),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
+        // The day goes under the title when both don't fit on a line.
+        FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(
                 text = stringResource(R.string.measurement_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                text = sheetDay(draft),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("measurement-date"),
+            DayPicker(
+                day = draft.date ?: today,
+                today = today,
+                onSelect = { onAction(ProgressAction.SheetDay(it)) },
+                tag = "measurement-date",
+                loggedDays = loggedDays,
+                enabled = !draft.isSaving,
             )
         }
         WeightStepper(
@@ -284,18 +301,6 @@ private val LENGTH_FIELDS = listOf(
     Triple(MeasurementField.Thigh, R.string.measurement_thigh, "measurement-thigh"),
 )
 
-/** "Today", "Yesterday", or the day it saves to, as Peak's language writes it (change 0023). */
-@Composable
-private fun sheetDay(draft: MeasurementDraft): String {
-    val date = draft.date
-    val today = draft.today
-    return when {
-        date == null || today == null || date == today -> stringResource(R.string.measurement_today)
-        date == today.minusDays(1) -> stringResource(R.string.common_yesterday)
-        else -> localizedDate(date, if (date.year == today.year) "EEEEMMMMd" else "yEEEEMMMMd")
-    }
-}
-
 //region Previews
 private val previewDraft = MeasurementDraft(
     units = Units(),
@@ -309,7 +314,7 @@ private val previewDraft = MeasurementDraft(
 @PreviewFontScale
 @Composable
 private fun NewMeasurementPreview() = PeakPreview {
-    NewMeasurementContent(previewDraft, healthConnect = true, onAction = {})
+    NewMeasurementContent(previewDraft, previewToday, healthConnect = true, onAction = {})
 }
 
 @PreviewLightDark
@@ -317,6 +322,7 @@ private fun NewMeasurementPreview() = PeakPreview {
 private fun NewMeasurementPoundsInchesPreview() = PeakPreview {
     NewMeasurementContent(
         previewDraft.copy(units = Units(weight = WeightUnit.LBS, length = LengthUnit.IN), texts = emptyMap()),
+        today = previewToday,
         healthConnect = false,
         onAction = {},
     )
@@ -327,6 +333,7 @@ private fun NewMeasurementPoundsInchesPreview() = PeakPreview {
 private fun NewMeasurementInvalidPreview() = PeakPreview {
     NewMeasurementContent(
         previewDraft.copy(texts = mapOf(MeasurementField.Weight to "12", MeasurementField.BodyFat to "80")),
+        today = previewToday,
         healthConnect = true,
         onAction = {},
     )
@@ -336,7 +343,8 @@ private fun NewMeasurementInvalidPreview() = PeakPreview {
 @Composable
 private fun NewMeasurementEarlierDayPreview() = PeakPreview {
     NewMeasurementContent(
-        previewDraft.copy(date = LocalDate.of(2026, 12, 10), today = LocalDate.of(2026, 12, 19)),
+        previewDraft.copy(date = LocalDate.of(2026, 12, 10)),
+        today = previewToday,
         healthConnect = true,
         onAction = {},
     )
@@ -345,6 +353,6 @@ private fun NewMeasurementEarlierDayPreview() = PeakPreview {
 @PreviewLightDark
 @Composable
 private fun NewMeasurementSavingPreview() = PeakPreview {
-    NewMeasurementContent(previewDraft.copy(isSaving = true), healthConnect = true, onAction = {})
+    NewMeasurementContent(previewDraft.copy(isSaving = true), previewToday, healthConnect = true, onAction = {})
 }
 //endregion

@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -43,12 +42,16 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.DayRange
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.daysText
+import dev.tomislavmiksik.peak.ui.base.components.periodName
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.base.localizedDateFormat
 import dev.tomislavmiksik.peak.ui.progress.ChartPoint
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.DateLabelStyle
 import dev.tomislavmiksik.peak.ui.progress.GoalPlacement
 import dev.tomislavmiksik.peak.ui.progress.ProgressFormat
@@ -75,14 +78,11 @@ fun WeightChart(
 ) {
     val point = model.points.firstOrNull { it.date == selected }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+        // Empty until a day is read out: the line keeps its place, so the chart stays under the finger.
         Text(
-            text = if (point != null) selectionText(point, unit, today) else rangeText(model),
+            text = point?.let { selectionText(it, unit, today) }.orEmpty(),
             style = MaterialTheme.typography.labelLarge,
-            color = if (point != null) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("progress-chart-selection"),
         )
         if (model.isEmpty) {
@@ -93,14 +93,14 @@ fun WeightChart(
                     .aspectRatio(CHART_ASPECT_RATIO),
             ) {
                 Text(
-                    text = emptyText(model),
+                    text = emptyText(model, today),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("progress-chart-empty"),
                 )
             }
         } else {
-            ChartCanvas(model, unit, point, onSelect, summaryText(model, unit))
+            ChartCanvas(model, unit, point, onSelect, summaryText(model, unit, today))
         }
         if (model.isThin) {
             Text(
@@ -445,41 +445,29 @@ private fun selectionText(point: ChartPoint, unit: WeightUnit, today: LocalDate)
 }
 
 @Composable
-private fun rangeText(model: WeightChartModel): String {
-    val sameYear = model.start.year == model.end.year
-    val from = localizedDate(model.start, if (sameYear) "MMMd" else "yMMMd")
-    val to = localizedDate(model.end, "yMMMd")
-    return stringResource(R.string.progress_range_dates, from, to)
-}
-
-@Composable
-private fun emptyText(model: WeightChartModel): String = stringResource(
+private fun emptyText(model: WeightChartModel, today: LocalDate): String = stringResource(
     when {
-        model.isCustom -> R.string.progress_chart_empty_custom
-        model.range == ChartRange.MONTH -> R.string.progress_chart_empty_month
-        model.range == ChartRange.QUARTER -> R.string.progress_chart_empty_quarter
+        model.readsAsDates(today) -> R.string.progress_chart_empty_custom
+        model.period == Period.LastMonth -> R.string.progress_chart_empty_month
+        model.period == Period.LastQuarter -> R.string.progress_chart_empty_quarter
         else -> R.string.progress_chart_empty_year
     },
 )
 
-@Composable
-internal fun rangeName(range: ChartRange): String = stringResource(
-    when (range) {
-        ChartRange.MONTH -> R.string.progress_range_month_name
-        ChartRange.QUARTER -> R.string.progress_range_quarter_name
-        ChartRange.YEAR -> R.string.progress_range_year_name
-        ChartRange.ALL -> R.string.progress_range_all_name
-    },
-)
+/** "The last 3 months" only while they end today; two picked days and an earlier period go by their dates. */
+private fun WeightChartModel.readsAsDates(today: LocalDate) = period == Period.Custom || end != today
 
 /** What TalkBack reads for the chart: first and last weigh-in, lowest, highest and the goal. */
 @Composable
-private fun summaryText(model: WeightChartModel, unit: WeightUnit): String {
+private fun summaryText(model: WeightChartModel, unit: WeightUnit, today: LocalDate): String {
     val format = localizedDateFormat("MMMd")
     val first = model.points.first()
     val last = model.points.last()
-    // A range picked in the calendar is read as its dates.
-    val range = if (model.isCustom) rangeText(model) else rangeName(model.range)
+    val range = if (model.readsAsDates(today)) {
+        daysText(DayRange(model.start, model.end), today)
+    } else {
+        periodName(model.period)
+    }
     if (model.isThin) {
         return stringResource(
             R.string.progress_chart_summary_one,
@@ -522,6 +510,9 @@ internal val previewDaily: Map<LocalDate, Double> = (0L..92L)
     }
     .toSortedMap()
 
+private fun previewChart(period: Period, goalKg: Double) =
+    WeightChartModel.build(previewDaily, PeriodSelection(period, previewToday), WeightUnit.KG, goalKg)
+
 @Composable
 private fun ChartPreview(model: WeightChartModel, selected: LocalDate? = null) = PeakPreview {
     WeightChart(model, WeightUnit.KG, previewToday, selected, onSelect = {}, Modifier.padding(PeakSpacing.lg))
@@ -531,20 +522,20 @@ private fun ChartPreview(model: WeightChartModel, selected: LocalDate? = null) =
 @PreviewFontScale
 @Composable
 private fun WeightChartQuarterPreview() = ChartPreview(
-    WeightChartModel.build(previewDaily, previewToday, ChartRange.QUARTER, WeightUnit.KG, goalKg = 92.0),
+    previewChart(Period.LastQuarter, goalKg = 92.0),
 )
 
 @PreviewLightDark
 @Composable
 private fun WeightChartMonthSelectedPreview() = ChartPreview(
-    WeightChartModel.build(previewDaily, previewToday, ChartRange.MONTH, WeightUnit.KG, goalKg = 92.0),
+    previewChart(Period.LastMonth, goalKg = 92.0),
     selected = previewToday.minusDays(8),
 )
 
 @PreviewLightDark
 @Composable
 private fun WeightChartFarGoalPreview() = ChartPreview(
-    WeightChartModel.build(previewDaily, previewToday, ChartRange.MONTH, WeightUnit.KG, goalKg = 80.0),
+    previewChart(Period.LastMonth, goalKg = 80.0),
 )
 
 @PreviewLightDark
@@ -552,8 +543,7 @@ private fun WeightChartFarGoalPreview() = ChartPreview(
 private fun WeightChartOnePreview() = ChartPreview(
     WeightChartModel.build(
         mapOf(previewToday to 94.1),
-        previewToday,
-        ChartRange.QUARTER,
+        PeriodSelection(Period.LastQuarter, previewToday),
         WeightUnit.KG,
         goalKg = null,
     ),
@@ -564,8 +554,7 @@ private fun WeightChartOnePreview() = ChartPreview(
 private fun WeightChartEmptyRangePreview() = ChartPreview(
     WeightChartModel.build(
         mapOf(LocalDate.of(2026, 8, 1) to 98.0, LocalDate.of(2026, 8, 20) to 97.2),
-        previewToday,
-        ChartRange.MONTH,
+        PeriodSelection(Period.LastMonth, previewToday),
         WeightUnit.KG,
         goalKg = 90.0,
     ),
@@ -575,11 +564,9 @@ private fun WeightChartEmptyRangePreview() = ChartPreview(
 private fun WeightChartCustomRangePreview() = ChartPreview(
     WeightChartModel.build(
         previewDaily,
-        previewToday,
-        ChartRange.QUARTER,
+        PeriodSelection(Period.Custom, previewToday, customStart = previewToday.minusDays(20)),
         WeightUnit.KG,
         goalKg = 92.0,
-        customStart = previewToday.minusDays(20),
     ),
 )
 //endregion

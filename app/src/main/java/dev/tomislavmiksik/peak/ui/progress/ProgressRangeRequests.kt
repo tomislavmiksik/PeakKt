@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.progress
 
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,10 +13,10 @@ import javax.inject.Singleton
  */
 @Singleton
 class ProgressRangeRequests @Inject constructor() {
-    private val pending = MutableStateFlow<ChartRange?>(null)
-    val range: StateFlow<ChartRange?> = pending.asStateFlow()
+    private val pending = MutableStateFlow<Period?>(null)
+    val range: StateFlow<Period?> = pending.asStateFlow()
 
-    fun request(range: ChartRange) {
+    fun request(range: Period) {
         pending.value = range
     }
 
