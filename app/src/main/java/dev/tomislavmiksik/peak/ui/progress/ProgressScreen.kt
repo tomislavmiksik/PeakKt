@@ -10,15 +10,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,7 +60,6 @@ import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakPullRefresh
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
-import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
@@ -92,7 +97,7 @@ fun ProgressScreen(
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
     val photosState by photosViewModel.stateFlow.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(ProgressTab.Measurements) }
+    val pagerState = rememberProgressPagerState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -104,13 +109,13 @@ fun ProgressScreen(
 
     // Opened from Home's weight card: the weight card, not the photos left open last time.
     LaunchedEffect(scrollToTop) {
-        if (scrollToTop) tab = ProgressTab.Measurements
+        if (scrollToTop) pagerState.requestScrollToPage(ProgressTab.Measurements.ordinal)
     }
 
     // Log weight on Weight history: New measurement on today.
     LaunchedEffect(logWeight) {
         if (logWeight) {
-            tab = ProgressTab.Measurements
+            pagerState.requestScrollToPage(ProgressTab.Measurements.ordinal)
             viewModel.trySendAction(ProgressAction.LogWeightToday)
             onLogWeightOpened()
         }
@@ -118,7 +123,7 @@ fun ProgressScreen(
 
     EventsEffect(viewModel) { event ->
         if (event == ProgressEvent.ShowMeasurements) {
-            tab = ProgressTab.Measurements
+            pagerState.requestScrollToPage(ProgressTab.Measurements.ordinal)
             return@EventsEffect
         }
         scope.launch {
@@ -177,8 +182,7 @@ fun ProgressScreen(
         snackbarHostState = snackbarHostState,
         scrollToTop = scrollToTop,
         onScrolledToTop = onScrolledToTop,
-        tab = tab,
-        onSelectTab = { tab = it },
+        pagerState = pagerState,
         photos = photosState,
         onPhotosAction = photosViewModel::trySendAction,
         onComparePhotos = onComparePhotos,
@@ -189,8 +193,15 @@ fun ProgressScreen(
 /** The history screens Progress's cards open. */
 enum class ProgressHistory { Weight, Measurements }
 
-/** The two halves of Progress. */
-enum class ProgressTab { Measurements, Photos }
+/** Progress's two pages, in the order of its tabs. */
+private enum class ProgressTab(val label: Int) {
+    Measurements(R.string.progress_measurements_title),
+    Photos(R.string.photos_tab),
+}
+
+@Composable
+private fun rememberProgressPagerState(initial: ProgressTab = ProgressTab.Measurements) =
+    rememberPagerState(initialPage = initial.ordinal) { ProgressTab.entries.size }
 
 @Composable
 private fun ProgressContent(
@@ -201,8 +212,7 @@ private fun ProgressContent(
     scrollToTop: Boolean = false,
     onScrolledToTop: () -> Unit = {},
     onAdjustBlocks: (BlockChange) -> Unit = {},
-    tab: ProgressTab = ProgressTab.Measurements,
-    onSelectTab: (ProgressTab) -> Unit = {},
+    pagerState: PagerState = rememberProgressPagerState(),
     photos: ProgressPhotosState = ProgressPhotosState(state.today),
     onPhotosAction: (ProgressPhotosAction) -> Unit = {},
     onComparePhotos: (PhotoAngle) -> Unit = {},
@@ -217,8 +227,8 @@ private fun ProgressContent(
             onScrolledToTop()
         }
     }
-    val showsPhotos = tab == ProgressTab.Photos
-    val loaded = !showsPhotos && !state.isLoading && !state.isError && !state.isFirstDay
+    val tab = ProgressTab.entries[pagerState.currentPage]
+    val loaded = !state.isLoading && !state.isError && !state.isFirstDay
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
@@ -228,7 +238,7 @@ private fun ProgressContent(
         snackbarHost = { PeakSnackbarHost(snackbarHostState) },
         floatingActionButton = {
             when {
-                loaded -> ProgressFab(
+                tab == ProgressTab.Measurements && loaded -> ProgressFab(
                     label = stringResource(R.string.progress_new_measurement),
                     icon = Icons.Default.Add,
                     atTop = {
@@ -238,7 +248,7 @@ private fun ProgressContent(
                     onClick = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
                 )
 
-                showsPhotos && photos.hasGrid -> ProgressFab(
+                tab == ProgressTab.Photos && photos.hasGrid -> ProgressFab(
                     label = stringResource(R.string.photos_add),
                     icon = Icons.Outlined.PhotoCamera,
                     atTop = {
@@ -252,35 +262,35 @@ private fun ProgressContent(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             ScreenHeader(title = stringResource(R.string.progress_title))
-            PeakTabs(
-                first = stringResource(R.string.progress_measurements_title),
-                second = stringResource(R.string.photos_tab),
-                selectedIndex = tab.ordinal,
-                onSelect = { onSelectTab(ProgressTab.entries[it]) },
-                testTagPrefix = "progress-tab",
-                modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
-            )
-            if (showsPhotos) {
-                PhotosTab(
-                    state = photos,
-                    onAction = onPhotosAction,
-                    modifier = Modifier.fillMaxSize(),
-                    gridState = gridState,
-                    onCompare = { onComparePhotos(photos.angle) },
-                )
-                return@Column
+            ProgressTabRow(tab, pagerState)
+            // The weight chart takes its own sideways drags; any other one turns the page.
+            HorizontalPager(pagerState, Modifier.fillMaxSize()) { page ->
+                when (ProgressTab.entries[page]) {
+                    ProgressTab.Measurements -> Column(Modifier.fillMaxSize()) {
+                        if (loaded) {
+                            DateSwitcher(
+                                date = state.date,
+                                today = state.today,
+                                onDateChange = { onAction(ProgressAction.SelectDate(it)) },
+                                onOpenCalendar = { calendarOpen = true },
+                                tag = "progress",
+                                modifier = Modifier
+                                    .padding(horizontal = PeakSpacing.lg)
+                                    .padding(top = PeakSpacing.sm, bottom = PeakSpacing.xs),
+                            )
+                        }
+                        MeasurementsTab(state, onAction, onAdjustBlocks, onOpenHistory, listState)
+                    }
+
+                    ProgressTab.Photos -> PhotosTab(
+                        state = photos,
+                        onAction = onPhotosAction,
+                        modifier = Modifier.fillMaxSize(),
+                        gridState = gridState,
+                        onCompare = { onComparePhotos(photos.angle) },
+                    )
+                }
             }
-            if (loaded) {
-                DateSwitcher(
-                    date = state.date,
-                    today = state.today,
-                    onDateChange = { onAction(ProgressAction.SelectDate(it)) },
-                    onOpenCalendar = { calendarOpen = true },
-                    tag = "progress",
-                    modifier = Modifier.padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
-                )
-            }
-            MeasurementsTab(state, onAction, onAdjustBlocks, onOpenHistory, listState)
         }
     }
     PhotoSheets(photos, onPhotosAction)
@@ -300,6 +310,26 @@ private fun ProgressContent(
                 onAction(ProgressAction.SelectCustomRange(start, end))
             },
         )
+    }
+}
+
+/** Measurements and Photos under the title; the line follows the page [pagerState] shows. */
+@Composable
+private fun ProgressTabRow(selected: ProgressTab, pagerState: PagerState) {
+    val scope = rememberCoroutineScope()
+    PrimaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        ProgressTab.entries.forEach { tab ->
+            Tab(
+                selected = tab == selected,
+                onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                text = { Text(stringResource(tab.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("progress-tab-${tab.ordinal}"),
+            )
+        }
     }
 }
 
@@ -494,7 +524,7 @@ private fun ProgressPhotosPreview() = PeakPreview {
     ProgressContent(
         previewLoaded,
         onAction = {},
-        tab = ProgressTab.Photos,
+        pagerState = rememberProgressPagerState(ProgressTab.Photos),
         photos = ProgressPhotosState(
             today = previewToday,
             content = PhotosContent.Loaded(listOf(previewPhoto(2, 13), previewPhoto(1, 34))),
