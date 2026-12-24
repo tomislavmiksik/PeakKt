@@ -257,6 +257,19 @@ class HomeViewModelTest {
         assertEquals(ClimbUiState.Unavailable, state.climb)
     }
 
+    @Test
+    fun `the sleep tile says when its sleep ended yesterday, also once midnight has passed`() = runTest(dispatcher) {
+        val lastNight = HealthSnapshot(sleepDurationMinutes = 450).apply { sleepDate = LocalDate.now(clock) }
+        healthConnect.snapshot = { lastNight }
+        val (viewModel, _) = connectedViewModel()
+        assertEquals(false, viewModel.stateFlow.value.tiles?.sleepIsYesterdays)
+
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        viewModel.trySendAction(HomeAction.CheckConnection)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.stateFlow.value.tiles?.sleepIsYesterdays)
+    }
+
     private fun weighIn(date: LocalDate, kg: Float) = Measurement(
         date = date,
         timestamp = clock.now,
