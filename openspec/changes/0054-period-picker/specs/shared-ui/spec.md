@@ -44,6 +44,25 @@ last day, and close the dialog.
 - **AND WHEN** they tap yesterday, the dialog closes and the period ends on yesterday
 - **VERIFY** flow `.maestro/progress/calendar-pick-day.yaml`
 
+### Requirement: Two-segment switch
+
+Screens that switch between two or three views or values SHALL use one segment switch (for example Side by side and
+Slider, or a sex of three) showing which segment is selected. A period isn't one of them: it is in the date's dialog.
+
+#### Scenario: Selecting the other segment
+
+- **GIVEN** a two-segment switch with "Week" selected
+- **WHEN** the user taps "Month"
+- **THEN** "Month" shows as selected and "Week" doesn't, and TalkBack reads them as tabs
+- **VERIFY** manual (review the Tabs previews)
+
+#### Scenario: Three segments
+
+- **GIVEN** About you with its three choices for sex
+- **WHEN** the user taps "Other"
+- **THEN** "Other" shows as selected, and the other two don't
+- **VERIFY** flow `.maestro/onboarding/sex-other.yaml`
+
 ## ADDED Requirements
 
 ### Requirement: The date bar's words
