@@ -40,8 +40,8 @@ interface HealthDetailRepository {
     suspend fun energyIn(range: DayRange): EnergyRangeReport
 
     /**
-     * The day of the number Home's tile shows. Sleep and heart rate there are the latest of the last 24
-     * hours, so before tonight's data arrives it can be yesterday's.
+     * The day of the number Home's tile shows. Before today has a main sleep or a heart rate, that can be
+     * yesterday's.
      */
     suspend fun dayOnHome(metric: HealthMetric): LocalDate
 }

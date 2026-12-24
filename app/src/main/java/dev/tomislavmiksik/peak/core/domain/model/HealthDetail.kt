@@ -3,8 +3,8 @@ package dev.tomislavmiksik.peak.core.domain.model
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -89,41 +89,46 @@ data class StepsRangeReport(val range: DayRange, val days: Map<LocalDate, StepsT
 enum class SleepStage { Deep, Light, Rem, Awake }
 
 /**
- * A sleep session. It belongs to the day it ended on, and is as long as from its start to its end, time
- * awake included, as on Home.
+ * One sleep, a night or a nap, joined from the sessions it was recorded in (see
+ * [SleepRule][dev.tomislavmiksik.peak.core.domain.SleepRule]). It belongs to the day it ended on.
  */
-data class SleepNight(
-    val start: LocalDateTime,
-    val end: LocalDateTime,
-    /** Time between the two moments, which isn't the clocks' difference when the clocks change. */
-    val length: Duration,
+data class Sleep(
+    val start: ZonedDateTime,
+    val end: ZonedDateTime,
+    /** Time awake in between, as far as it was recorded. */
+    val awake: Duration = Duration.ZERO,
     /** Empty when the app that recorded it doesn't tell stages apart. */
     val stages: Map<SleepStage, Duration> = emptyMap(),
+    /** The app that recorded it. */
+    val source: String = "",
 ) {
-    val minutes: Long get() = length.toMinutes()
+    /** From [start] to [end], time awake included. */
+    val length: Duration get() = Duration.between(start, end)
 
-    /** Without the time awake; null without stages. */
-    val asleep: Duration?
-        get() = stages.takeIf { it.isNotEmpty() }
-            ?.let { (length - (it[SleepStage.Awake] ?: Duration.ZERO)).coerceAtLeast(Duration.ZERO) }
+    val asleep: Duration get() = (length - awake).coerceAtLeast(Duration.ZERO)
+
+    /** The time asleep, which is the number Peak shows, also on Home. */
+    val minutes: Long get() = asleep.toMinutes()
 }
 
-/** The sleep that ended on a day: the last one, when there are several, as on Home. */
-data class SleepDayReport(val night: SleepNight?) : DetailReport {
-    override val isEmpty: Boolean get() = night == null
+/** A day's main sleep, [night], also when it was in the daytime; null when the day has only [naps]. */
+data class SleepDayReport(val night: Sleep?, val naps: List<Sleep> = emptyList()) : DetailReport {
+    override val isEmpty: Boolean get() = night == null && naps.isEmpty()
 }
 
-data class SleepRangeReport(val range: DayRange, val nights: Map<LocalDate, SleepNight>) : DetailReport {
-    override val isEmpty: Boolean get() = nights.isEmpty()
+/** The days of a week or month with sleep. Naps count in none of the numbers. */
+data class SleepRangeReport(val range: DayRange, val days: Map<LocalDate, SleepDayReport>) : DetailReport {
+    override val isEmpty: Boolean get() = days.isEmpty()
+    val nights: List<Sleep> get() = days.values.mapNotNull { it.night }
     val averageMinutes: Long
-        get() = if (nights.isEmpty()) 0 else nights.values.map { it.minutes }.average().roundToLong()
-    val averageBedtime: LocalTime? get() = averageTime(nights.values.map { it.start.toLocalTime() })
-    val averageWake: LocalTime? get() = averageTime(nights.values.map { it.end.toLocalTime() })
-    val longNights: Int get() = nights.values.count { it.isLong }
+        get() = if (nights.isEmpty()) 0 else nights.map { it.minutes }.average().roundToLong()
+    val averageBedtime: LocalTime? get() = averageTime(nights.map { it.start.toLocalTime() })
+    val averageWake: LocalTime? get() = averageTime(nights.map { it.end.toLocalTime() })
+    val longNights: Int get() = nights.count { it.isLong }
 }
 
-/** At least 7 hours. */
-val SleepNight.isLong: Boolean get() = length >= LONG_SLEEP
+/** At least 7 hours asleep. */
+val Sleep.isLong: Boolean get() = asleep >= LONG_SLEEP
 
 val LONG_SLEEP: Duration = Duration.ofHours(7)
 

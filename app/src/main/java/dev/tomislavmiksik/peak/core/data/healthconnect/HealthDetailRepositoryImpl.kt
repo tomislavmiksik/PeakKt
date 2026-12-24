@@ -30,9 +30,7 @@ import dev.tomislavmiksik.peak.core.domain.model.HeartRates
 import dev.tomislavmiksik.peak.core.domain.model.HeartReading
 import dev.tomislavmiksik.peak.core.domain.model.HourValue
 import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
-import dev.tomislavmiksik.peak.core.domain.model.SleepNight
 import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
-import dev.tomislavmiksik.peak.core.domain.model.SleepStage
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.core.domain.repository.HealthDetailRepository
@@ -101,40 +99,10 @@ class HealthDetailRepositoryImpl @Inject constructor(
 
     //region Sleep
     override suspend fun sleepOn(day: LocalDate): SleepDayReport =
-        SleepDayReport(nights(DayRange(day, day))[day])
+        client.sleepDays(DayRange(day, day), clock.zone)[day] ?: SleepDayReport(night = null)
 
-    override suspend fun sleepIn(range: DayRange): SleepRangeReport = SleepRangeReport(range, nights(range))
-
-    /** The last sleep that ended on each day, which is also what Home shows once the day has one. */
-    private suspend fun nights(range: DayRange): Map<LocalDate, SleepNight> {
-        // Health Connect finds sessions by their start, and a night starts the day before.
-        val filter = TimeRangeFilter.between(startOf(range.start.minusDays(1)), endOf(range.end))
-        val sessions = mutableListOf<SleepSessionRecord>()
-        var pageToken: String? = null
-        do {
-            val page = client.readRecords(
-                ReadRecordsRequest(SleepSessionRecord::class, filter, pageToken = pageToken),
-            )
-            sessions += page.records
-            pageToken = page.pageToken
-        } while (pageToken != null)
-        return sessions.groupBy { it.endTime.atZone(clock.zone).toLocalDate() }
-            .filterKeys { it in range }
-            .mapValues { (_, ended) -> ended.maxBy { it.endTime }.toNight() }
-    }
-
-    private fun SleepSessionRecord.toNight() = SleepNight(
-        start = startTime.atZone(clock.zone).toLocalDateTime(),
-        end = endTime.atZone(clock.zone).toLocalDateTime(),
-        length = Duration.between(startTime, endTime),
-        stages = stages.mapNotNull { stage ->
-            SLEEP_STAGES[stage.stage]?.let { it to Duration.between(stage.startTime, stage.endTime) }
-        }.groupBy({ it.first }, { it.second })
-            .mapValues { (_, lengths) -> lengths.fold(Duration.ZERO, Duration::plus) }
-            // Only "awake" says when the person got up, not how they slept.
-            .takeIf { found -> found.keys.any { it != SleepStage.Awake } }
-            .orEmpty(),
-    )
+    override suspend fun sleepIn(range: DayRange): SleepRangeReport =
+        SleepRangeReport(range, client.sleepDays(range, clock.zone))
     //endregion
 
     //region Heart rate
@@ -215,13 +183,13 @@ class HealthDetailRepositoryImpl @Inject constructor(
     //endregion
 
     override suspend fun dayOnHome(metric: HealthMetric): LocalDate {
-        val now = clock.instant()
+        val today = LocalDate.now(clock)
         val latest = when (metric) {
-            HealthMetric.Sleep -> client.latestSleep(now)?.endTime
-            HealthMetric.HeartRate -> client.latestHeartRate(now)?.time
+            HealthMetric.Sleep -> client.latestMainSleep(today, clock.zone)?.end
+            HealthMetric.HeartRate -> client.latestHeartRate(clock.instant())?.time?.atZone(clock.zone)
             HealthMetric.Steps, HealthMetric.Energy -> null
         }
-        return latest?.atZone(clock.zone)?.toLocalDate() ?: LocalDate.now(clock)
+        return latest?.toLocalDate() ?: today
     }
 
     //region Slices
@@ -280,13 +248,5 @@ class HealthDetailRepositoryImpl @Inject constructor(
 
     private companion object {
         val HEART_METRICS = setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX)
-        val SLEEP_STAGES = mapOf(
-            SleepSessionRecord.STAGE_TYPE_DEEP to SleepStage.Deep,
-            SleepSessionRecord.STAGE_TYPE_LIGHT to SleepStage.Light,
-            SleepSessionRecord.STAGE_TYPE_REM to SleepStage.Rem,
-            SleepSessionRecord.STAGE_TYPE_AWAKE to SleepStage.Awake,
-            SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED to SleepStage.Awake,
-            SleepSessionRecord.STAGE_TYPE_OUT_OF_BED to SleepStage.Awake,
-        )
     }
 }

@@ -36,7 +36,6 @@ import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.Period
 import java.time.ZoneId
 import kotlin.reflect.KClass
@@ -125,7 +124,11 @@ class HealthConnectRepositoryImpl @Inject constructor(
         } else {
             emptyList()
         }
-        val sleep = if (granted.canRead<SleepSessionRecord>()) getLatestSleep(now) else null
+        val sleep = if (granted.canRead<SleepSessionRecord>()) {
+            client.latestMainSleep(LocalDate.now(), zone)
+        } else {
+            null
+        }
         val heartRate = if (granted.canRead<HeartRateRecord>()) client.latestHeartRate(now)?.beatsPerMinute else null
 
         return HealthSnapshot(
@@ -139,9 +142,9 @@ class HealthConnectRepositoryImpl @Inject constructor(
             exerciseDurationMinutes = workouts.sumOf {
                 Duration.between(it.startTime, it.endTime).toMinutes()
             },
-            sleepDurationMinutes = sleep?.durationMinutes ?: 0,
-            sleepStartTime = sleep?.startTime,
-            sleepEndTime = sleep?.endTime,
+            sleepDurationMinutes = sleep?.minutes ?: 0,
+            sleepStartTime = sleep?.start?.format(timeFormatter),
+            sleepEndTime = sleep?.end?.format(timeFormatter),
             heartRate = heartRate ?: 0,
         )
     }
@@ -338,25 +341,6 @@ class HealthConnectRepositoryImpl @Inject constructor(
         Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED -> SessionRecording.Automatic
         Metadata.RECORDING_METHOD_MANUAL_ENTRY -> SessionRecording.Manual
         else -> SessionRecording.Unknown
-    }
-    //endregion
-
-    //region Sleep
-    private data class SleepData(
-        val durationMinutes: Long,
-        val startTime: String,
-        val endTime: String,
-    )
-
-    private suspend fun getLatestSleep(now: Instant): SleepData? {
-        val latestSleep = client.latestSleep(now)
-
-        return latestSleep?.let {
-            val duration = Duration.between(it.startTime, it.endTime).toMinutes()
-            val start = LocalTime.ofInstant(it.startTime, zone).format(timeFormatter)
-            val end = LocalTime.ofInstant(it.endTime, zone).format(timeFormatter)
-            SleepData(duration, start, end)
-        }
     }
     //endregion
 
