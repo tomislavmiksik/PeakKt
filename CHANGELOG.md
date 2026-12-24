@@ -100,6 +100,8 @@ numbers by hand.
 
 ### Changed
 
+- When last night's sleep wasn't recorded, Home's Sleep tile says that the sleep it shows is yesterday's. With
+  large text, the small line on Home's tiles is no longer cut off (TOM-169)
 - Measurements and Photos on Progress are tabs under the title: tap one, or swipe left and right between them
   (TOM-164)
 - A nap no longer replaces your night: Home shows your main sleep, and the Sleep screen lists naps on their
