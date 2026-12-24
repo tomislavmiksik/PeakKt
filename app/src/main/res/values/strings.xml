@@ -617,11 +617,9 @@
     <string name="nutrition_no_target_title">Set your block targets</string>
     <string name="nutrition_no_target_body">Finish the block calculator in onboarding to start counting.</string>
     <string name="placeholder_body">This screen isn’t designed yet.</string>
-    <string name="placeholder_steps">Steps</string>
     <string name="placeholder_sleep">Sleep</string>
     <string name="placeholder_heart_rate">Heart rate</string>
     <string name="placeholder_energy">Energy</string>
-    <string name="placeholder_weight">Weight</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">My regimen</string>
@@ -993,4 +991,46 @@
     <string name="history_edit_title">%1$s, %2$s</string>
     <string name="history_entry_deleted">Measurement deleted</string>
     <string name="history_measure_note">Measure every 2 weeks, in the morning, at the same spot. Tap an entry to change or delete it.</string>
+
+    <!-- Home's detail screens (TOM-155) -->
+    <string name="detail_steps">Steps</string>
+    <string name="detail_period_day">Day</string>
+    <string name="detail_period_week">Week</string>
+    <string name="detail_period_month">Month</string>
+    <string name="detail_earlier">Earlier</string>
+    <string name="detail_later">Later</string>
+    <string name="detail_week_range">%1$s · %2$s – %3$s</string>
+    <string name="detail_a_day">a day</string>
+    <plurals name="detail_average_days">
+        <item quantity="one">average of %1$d day with data</item>
+        <item quantity="other">average of %1$d days with data</item>
+    </plurals>
+    <string name="detail_average_with_today">%1$s; today isn’t over</string>
+    <string name="detail_today_so_far">today so far</string>
+    <string name="detail_so_far">so far</string>
+    <string name="detail_info_so_far">%1$s · so far</string>
+    <string name="detail_total">Total</string>
+    <string name="detail_best_day">Best day</string>
+    <string name="detail_goal_days">Goal days</string>
+    <string name="detail_of">%1$d of %2$d</string>
+    <string name="detail_distance">Distance</string>
+    <string name="detail_of_goal">Of goal</string>
+    <string name="detail_busiest_hour">Busiest hour</string>
+    <string name="detail_days">Days</string>
+    <string name="detail_goal">Goal</string>
+    <string name="detail_steps_unit">steps</string>
+    <string name="detail_steps_chart_none">Steps by hour: none</string>
+    <string name="detail_steps_chart_hours">Steps by hour. The most in the hour from %1$s: %2$s.</string>
+    <string name="detail_steps_chart_days">Steps per day. %1$d of %2$d days with data reached %3$s.</string>
+    <string name="detail_steps_note">Steps and distance come from Health Connect.</string>
+    <string name="detail_steps_note_days">Steps and distance come from Health Connect. Tap a day to see its hours.</string>
+    <string name="detail_empty_day">No data for this day.</string>
+    <string name="detail_empty_week">No data for this week.</string>
+    <string name="detail_empty_month">No data for this month.</string>
+    <string name="detail_history_note">Some of these days may be missing. Until you allow past data, Peak only sees Health Connect’s data from 30 days before you connected it.</string>
+    <string name="detail_history_allow">Allow past data</string>
+    <string name="detail_no_access_title">Peak can’t read this yet</string>
+    <string name="detail_no_access_body">Allow it in Health Connect and it shows up here. Nothing leaves your phone.</string>
+    <string name="detail_allow">Allow access</string>
+    <string name="detail_failed_body">Peak couldn’t read this just now. Check that Health Connect is working, then try again.</string>
 </resources>

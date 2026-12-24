@@ -42,8 +42,10 @@ default JDK (24) breaks detekt.
   puts the app back on onboarding. Health Connect permissions survive `clearState`, but
   `launchApp` grants every permission the app declares by default, Health Connect's
   included, so flows start connected. A flow that needs them denied (to reach Health
-  Connect's permission screen) launches with `permissions: { all: deny }`. How to seed
-  Health Connect records for flows that check Home is still open.
+  Connect's permission screen) launches with `permissions: { all: deny }`. Flows put
+  steps, sleep, heart rate and calories into Health Connect with a test-only app: install it once
+  with `tools/health-seeder/install.sh` (`ANDROID_SERIAL` picks the emulator), then use
+  `_peak/seed-health.yaml`. Peak's own permissions stay as they are. (TOM-155.)
 - Build: `prodRelease`, app ID `dev.coralforge.peak` (not debuggable; R8 off as in release).
 - The `import-export` flows pick CSV files from the phone's Downloads. Before a run, push the
   made-up fixtures with `.maestro/import-export/push-fixtures.sh` (`ANDROID_SERIAL` picks the

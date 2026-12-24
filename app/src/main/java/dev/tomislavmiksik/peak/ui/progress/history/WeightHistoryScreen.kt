@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +52,7 @@ import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.StatTile
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.tabular
@@ -62,7 +62,6 @@ import dev.tomislavmiksik.peak.ui.progress.components.RangeChips
 import dev.tomislavmiksik.peak.ui.progress.components.WeightChart
 import dev.tomislavmiksik.peak.ui.progress.shownWeightText
 import dev.tomislavmiksik.peak.ui.progress.signedShownWeightText
-import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
@@ -217,7 +216,7 @@ private fun Tiles(history: WeightHistory, unit: WeightUnit) {
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         modifier = Modifier.height(IntrinsicSize.Min),
     ) {
-        Tile(
+        StatTile(
             label = stringResource(R.string.history_pace),
             value = history.pacePercent?.let {
                 stringResource(R.string.history_pace_value, ProgressFormat.signed(it))
@@ -226,39 +225,19 @@ private fun Tiles(history: WeightHistory, unit: WeightUnit) {
             tag = "weight-history-pace",
             modifier = Modifier.weight(1f),
         )
-        Tile(
+        StatTile(
             label = stringResource(R.string.progress_chip_to_goal),
             value = history.toGoal?.let { shownWeightText(it, unit) } ?: none,
             tint = data.goal,
             tag = "weight-history-to-goal",
             modifier = Modifier.weight(1f),
         )
-        Tile(
+        StatTile(
             label = stringResource(R.string.history_goal_date),
             value = history.goalDate?.let { localizedDate(it, "yMMM") } ?: none,
             tint = data.goal,
             tag = "weight-history-goal-date",
             modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun Tile(label: String, value: String, tint: ColorFamily, tag: String, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(MaterialTheme.shapes.large)
-            .background(tint.soft)
-            .padding(PeakSpacing.md),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint.onSoft)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.tabular(),
-            color = tint.onSoft,
-            modifier = Modifier.testTag(tag),
         )
     }
 }

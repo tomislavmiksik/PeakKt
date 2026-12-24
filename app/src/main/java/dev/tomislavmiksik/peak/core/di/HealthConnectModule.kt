@@ -5,7 +5,9 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.healthconnect.HealthConnectRepositoryImpl
+import dev.tomislavmiksik.peak.core.data.healthconnect.HealthDetailRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
+import dev.tomislavmiksik.peak.core.domain.repository.HealthDetailRepository
 import javax.inject.Singleton
 
 @Module
@@ -17,4 +19,10 @@ abstract class HealthConnectModule {
     abstract fun bindHealthConnectRepository(
         impl: HealthConnectRepositoryImpl
     ): HealthConnectRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthDetailRepository(
+        impl: HealthDetailRepositoryImpl
+    ): HealthDetailRepository
 }

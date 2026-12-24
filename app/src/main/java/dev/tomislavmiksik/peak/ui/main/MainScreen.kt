@@ -30,6 +30,8 @@ import dev.tomislavmiksik.peak.ui.calculator.CalculatorScreen
 import dev.tomislavmiksik.peak.ui.food.AddFoodScreen
 import dev.tomislavmiksik.peak.ui.importexport.HevyImportScreen
 import dev.tomislavmiksik.peak.ui.importexport.ImportExportScreen
+import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
+import dev.tomislavmiksik.peak.ui.healthdetail.HealthDetailScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.HomeScreen
 import dev.tomislavmiksik.peak.ui.meals.SavedMealsScreen
@@ -93,7 +95,7 @@ fun MainScreen(
                         val onTabRoot = currentDestination?.hasRoute(destination.route::class) == true
                         when {
                             onTabRoot -> Unit
-                            // Profile and the detail placeholders sit on top of Home and count as the
+                            // Profile and the detail screens sit on top of Home and count as the
                             // Home tab, so going "to Home" from them means popping back to it.
                             selectedTab == BottomNavDestination.Home &&
                                 destination == BottomNavDestination.Home ->
@@ -129,6 +131,8 @@ fun MainScreen(
                             }
                             HomeDestination.Profile -> navController.navigate(ProfileRoute)
                             HomeDestination.AddFood -> navController.navigate(AddFoodRoute(fromNutrition = false))
+                            HomeDestination.Steps ->
+                                navController.navigate(HealthDetailRoute(HealthMetric.Steps.name))
                             else -> navController.navigate(PlaceholderRoute(destination.placeholder()))
                         }
                     },
@@ -223,6 +227,14 @@ fun MainScreen(
                 // Whatever opened it is right under it.
                 CalculatorScreen(onClose = { navController.popBackStack<CalculatorRoute>(inclusive = true) })
             }
+            composable<HealthDetailRoute> {
+                HealthDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenDay = { metric, day ->
+                        navController.navigate(HealthDetailRoute(metric.name, day.toString()))
+                    },
+                )
+            }
             composable<PlaceholderRoute> { entry ->
                 PlaceholderScreen(
                     kind = entry.toRoute<PlaceholderRoute>().kind,
@@ -249,12 +261,11 @@ private fun NavController.leaveImportFor(destination: BottomNavDestination) {
 }
 
 private fun HomeDestination.placeholder(): PlaceholderKind = when (this) {
-    HomeDestination.Steps -> PlaceholderKind.Steps
     HomeDestination.Sleep -> PlaceholderKind.Sleep
     HomeDestination.HeartRate -> PlaceholderKind.HeartRate
     HomeDestination.Energy -> PlaceholderKind.Energy
     HomeDestination.Activity, HomeDestination.Nutrition, HomeDestination.Profile, HomeDestination.Weight,
-    HomeDestination.AddFood ->
+    HomeDestination.AddFood, HomeDestination.Steps ->
         error("$this has a real screen and isn't routed to a placeholder")
 }
 

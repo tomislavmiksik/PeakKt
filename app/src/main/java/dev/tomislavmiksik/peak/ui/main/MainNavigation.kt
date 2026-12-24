@@ -31,6 +31,13 @@ data object ProfileRoute
 @Serializable
 data class PlaceholderRoute(val kind: PlaceholderKind)
 
+/**
+ * A detail screen behind one of Home's Health Connect numbers (TOM-155): [metric] is a `HealthMetric` name,
+ * [day] the day it opens on (ISO), or null for today.
+ */
+@Serializable
+data class HealthDetailRoute(val metric: String, val day: String? = null)
+
 @Serializable
 data object MyRegimenRoute
 

@@ -13,6 +13,8 @@ numbers by hand.
 
 ### Added
 
+- Steps has its own screen: tap Today's climb on Home for the steps of a day hour by hour, or of a week or a
+  month day by day, with the distance, your average and the days you reached your goal (TOM-155)
 - Weight history and Measurement history, from Progress's cards: how each week went, your average pace
   and when you'd reach your goal at it, and every body measurement, which you can change or delete
   (TOM-113)
