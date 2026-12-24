@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Tapping a tab opens its page (progress, change 0051)
+# Given: Progress with About you's weigh-in of 94.1 kg today and no photos
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertVisible: { id: progress-date }
+- takeScreenshot: tabs-tap-measurements
+
+# When: Photos
+- tapOn: { id: progress-tab-1 }
+# Then: Photos is selected with its page; the date bar and New measurement are gone
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
+- assertNotVisible: { id: progress-date }
+- assertNotVisible: { id: progress-new-measurement }
+- takeScreenshot: tabs-tap-photos
+
+# And when: Measurements -> all of it is back
+- tapOn: { id: progress-tab-0 }
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertVisible: { id: progress-date }
+- assertVisible: { id: progress-new-measurement }
+- assertNotVisible: { id: empty-state-title }

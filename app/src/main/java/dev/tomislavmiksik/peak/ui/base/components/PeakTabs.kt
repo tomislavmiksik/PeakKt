@@ -35,8 +35,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
 /**
- * Two-segment switch (Week/Month, Measurements/Photos). [selectedIndex] is 0 for [first] and 1
- * for [second]. Segments get the test IDs `<testTagPrefix>-0` and `<testTagPrefix>-1`.
+ * Two-segment switch for a value or a mode (Side by side/Slider); a screen's pages are Material tabs,
+ * as on Progress. [selectedIndex] is 0 for [first] and 1 for [second]. Segments get the test IDs
+ * `<testTagPrefix>-0` and `<testTagPrefix>-1`.
  */
 @Composable
 fun PeakTabs(
@@ -146,8 +147,8 @@ private fun PeakTabsFirstSelectedPreview() = PeakPreview {
 @Composable
 private fun PeakTabsSecondSelectedPreview() = PeakPreview {
     PeakTabs(
-        first = "Measurements",
-        second = "Photos",
+        first = "Side by side",
+        second = "Slider",
         selectedIndex = 1,
         onSelect = {},
         modifier = Modifier.padding(PeakSpacing.lg),

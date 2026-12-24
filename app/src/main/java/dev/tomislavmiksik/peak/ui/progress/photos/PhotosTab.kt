@@ -98,11 +98,13 @@ fun PhotosTab(
 /** Front, Side and Back: which photos show, and what a new one is saved as. */
 @Composable
 internal fun AngleChips(selected: PhotoAngle, onSelect: (PhotoAngle) -> Unit, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
     Row(
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            // Chips that all fit leave a sideways flick to Progress's pages.
+            .horizontalScroll(scroll, enabled = scroll.canScrollForward || scroll.canScrollBackward)
             .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
     ) {
         PhotoAngle.entries.forEach { angle ->

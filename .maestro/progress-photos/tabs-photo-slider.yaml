@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: The photo slider and Photos' angles don't fight with the swipe (progress, change 0051)
+# Given: two Front photos (push-photos.sh), and Compare open on Slider
+- runFlow: ../_peak/open-compare.yaml
+- tapOn: { id: compare-mode-1 }
+- extendedWaitUntil:
+    visible: { id: compare-slider, text: ".* on the left 50%, .*" }
+    timeout: 5000
+
+# When: the slider is dragged left, then Back
+- swipe:
+    from: { id: compare-slider }
+    direction: LEFT
+- assertVisible: { id: compare-slider, text: ".* on the left ([0-9]|[1-3][0-9]|40)%, .*" }
+- back
+# Then: Progress on Photos, with both photos
+- extendedWaitUntil:
+    visible: { id: photos-compare }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.latestDay}" }
+- assertVisible: { id: photos-add }
+- takeScreenshot: tabs-photo-slider-back
+
+# And when: Side is chosen, and a swipe right starts on the angles -> Measurements
+- tapOn: { id: photos-angle-side }
+- assertVisible: { id: photos-angle-empty }
+# (a short, quick flick: under half the screen, so only its speed turns the page)
+- swipe:
+    from: { id: photos-angle-back }
+    direction: RIGHT
+    duration: 100
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertNotVisible: { id: photos-add }
+# And: Photos still has Side
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-angle-empty }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
