@@ -1,0 +1,84 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: Moving a photo to another side (progress-photos, change 0053)
+# Given: two Front photos, from 56 days ago and yesterday
+- runFlow: ../_peak/open-compare.yaml
+- tapOn: { id: compare-back }
+- extendedWaitUntil:
+    visible: { id: photos-compare }
+    timeout: 5000
+
+# When: the one from 56 days ago is opened (Front is picked), and Side tapped
+- tapOn: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-date-value, text: "${output.firstDay}, .*" }
+    timeout: 5000
+- assertVisible: { id: photo-sheet-angle-front, checked: true }
+- assertVisible: { id: photo-sheet-picture, text: "Front photo, .*" }
+- takeScreenshot: photos-move-side-front
+- tapOn: { id: photo-sheet-angle-side }
+# Then: it is a Side photo
+- extendedWaitUntil:
+    visible: { id: photo-sheet-angle-side, checked: true }
+    timeout: 5000
+- assertVisible: { id: photo-sheet-angle-front, checked: false }
+- assertVisible: { id: photo-sheet-picture, text: "Side photo, .*" }
+
+# And when: closed -> the tab shows Side with that photo
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- assertVisible: { id: photos-angle-side, checked: true }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Side photo, .*" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.latestDay}" }
+- assertNotVisible: { id: photos-compare }
+- takeScreenshot: photos-move-side-moved
+# And: Front has only yesterday's, without Compare
+- tapOn: { id: photos-angle-front }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.latestDay}" }
+    timeout: 5000
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+- assertNotVisible: { id: photos-compare }
+
+# And when: yesterday's is moved to Side too
+- tapOn: { id: "photos-tile-[0-9]+" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-angle-front, checked: true }
+    timeout: 5000
+- tapOn: { id: photo-sheet-angle-side }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-angle-side, checked: true }
+    timeout: 5000
+- back
+# Then: Compare opens both as Side photos
+- extendedWaitUntil:
+    visible: { id: photos-compare }
+    timeout: 5000
+- tapOn: { id: photos-compare }
+- extendedWaitUntil:
+    visible: { id: compare-left, text: "Side photo, ${output.firstFull}.*" }
+    timeout: 10000
+- assertVisible: { id: compare-right, text: "Side photo, ${output.latestFull}.*" }
+- assertVisible: { id: photos-angle-side, checked: true }
+- takeScreenshot: photos-move-side-compare
+
+# And: both are still under Side after Peak restarts
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: { id: nav-progress }
+    timeout: 15000
+- tapOn: { id: nav-progress }
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-angle-side }
+    timeout: 10000
+- tapOn: { id: photos-angle-side }
+- extendedWaitUntil:
+    visible: { id: "photos-tile-[0-9]+-date", text: "${output.firstDay}" }
+    timeout: 5000
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.latestDay}" }
