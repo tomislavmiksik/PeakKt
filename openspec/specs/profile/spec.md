@@ -45,7 +45,7 @@ Back SHALL return to the screen it was opened from.
 ### Requirement: Edit profile
 
 The edit button on the header card SHALL open the Edit profile sheet with name, height, birth
-year and sex. Save SHALL store them in Peak and update the header card and Home's greeting;
+year and sex (Male, Female or Other). Save SHALL store them in Peak and update the header card and Home's greeting;
 Cancel SHALL change nothing. Height SHALL be typed in centimetres, or in feet and inches when
 height is in ft and in, and stored in centimetres.
 
@@ -80,6 +80,25 @@ height is in ft and in, and stored in centimetres.
   shows under birth year and Save stays disabled
 - **AND** with birth year "1990" both errors are gone and Save is enabled
 - **VERIFY** flow `.maestro/profile/edit-profile-invalid.yaml`
+
+#### Scenario: Other is saved, and Goal and pace and Recalculate use it
+
+- **GIVEN** onboarding finished with the sample person (Male, 25, 186 cm, 94.1 kg, On my feet) and Maintain
+  "~2,730 kcal"
+- **WHEN** the person opens Edit profile, picks Other and taps Save
+- **THEN** Edit profile shows Other picked when it opens again
+- **AND** Goal and pace shows Maintain "~2,610", and its "Why this number?" says Peak uses the middle
+- **AND** Recalculate opens About you with Other picked, and after Lose weight at 0.5 kg and Save, Profile
+  shows "~2,060 kcal"
+- **VERIFY** flow `.maestro/profile/edit-sex-other.yaml`
+
+#### Scenario: The choices and the explanation in Croatian
+
+- **GIVEN** Peak in Croatian, with Maintain picked
+- **WHEN** the person opens Edit profile
+- **THEN** the choices read "Muško", "Žensko" and "Drugo"
+- **AND** after picking Drugo and saving, "Zašto ovaj broj?" on Goal and pace says "Peak uzima sredinu"
+- **VERIFY** flow `.maestro/profile/edit-sex-croatian.yaml`
 
 ### Requirement: Goals
 

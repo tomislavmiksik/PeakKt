@@ -222,8 +222,8 @@ to exit" and keep the app open; a second Back within 2 seconds SHALL leave the a
 
 ### Requirement: About you
 
-Step 2 of 4, About you, SHALL ask for sex, age, height, weight, how active the day is outside
-training (Mostly sitting, On my feet or Physical work) and, optionally, body fat. Weight and
+Step 2 of 4, About you, SHALL ask for sex (Male, Female or Other), age, height, weight, how
+active the day is outside training (Mostly sitting, On my feet or Physical work) and, optionally, body fat. Weight and
 body fat SHALL be pre-filled from Health Connect when it has them; without access a neutral
 note SHALL ask to type them in. Next SHALL stay disabled until the required answers are
 valid, with a message on each field out of range.
@@ -265,13 +265,23 @@ valid, with a message on each field out of range.
 - **AND** with body fat cleared, Next is enabled (body fat is optional)
 - **VERIFY** flow `.maestro/onboarding/about-you-invalid.yaml`
 
+#### Scenario: Other leads through onboarding and is saved
+
+- **GIVEN** a fresh install, on About you
+- **WHEN** the person picks Other, types age "25", height "186" and weight "94.1", picks On my feet, taps
+  Next, picks Lose weight, and finishes onboarding
+- **THEN** Edit profile shows Other picked, with Male and Female not picked
+- **AND** the same after the app restarts
+- **VERIFY** flow `.maestro/onboarding/sex-other.yaml`
+
 ### Requirement: Your goal
 
 Step 3 of 4, Your goal, SHALL show Lose weight, Maintain and Gain weight with nothing picked
 and Continue disabled. Picking one SHALL expand it with its daily kcal, what that means, the
 paces 0.25 to 1 kg a week for Lose and Gain, and "Why this number?"; the others SHALL collapse
 to one line with their kcal. The sheet SHALL name the formula and show the steps at rest, ×
-activity and ± pace, ending at the formula's estimate.
+activity and ± pace, ending at the formula's estimate. For
+Other without body fat it SHALL also explain the middle value.
 
 #### Scenario: The sample person's targets for each goal and pace
 
@@ -301,13 +311,26 @@ activity and ± pace, ending at the formula's estimate.
   "At rest" "2,120 kcal" and Maintain "~2,910"
 - **VERIFY** flow `.maestro/onboarding/goal-why.yaml`
 
+#### Scenario: For Other the sheet explains the middle value
+
+- **GIVEN** Your goal for a person with Other, 25 years, 186 cm, 94.1 kg and On my feet, Lose weight at 0.5 kg
+  a week
+- **WHEN** the person taps "Why this number?"
+- **THEN** the sheet "Why ~2,060 kcal?" says the Mifflin–St Jeor formula has one value for men and one for
+  women, and that Peak uses the middle, at most 83 kcal a day from either
+- **AND** it shows "At rest" "1,900 kcal", "× 1.375 · On my feet" "2,610 kcal" and "− 550 · 0.5 kg a week"
+  "2,060 kcal"
+- **AND** with body fat "21.8" the sheet names lean mass (Cunningham) with "At rest" "2,120 kcal", and says
+  nothing about men, women or a middle value
+- **VERIFY** flow `.maestro/onboarding/sex-other.yaml`
+
 ### Requirement: Goal calories
 
 The goal's kcal SHALL be the engine's: energy at rest (measured, else Cunningham with body
 fat, else Mifflin–St Jeor) times the activity factor (1.2, 1.375, 1.5), plus 275 kcal a day
 per 0.25 kg a week of loss or gain, rounded to 10 kcal. A goal below 1,200 kcal SHALL be
 raised to 1,200 with a neutral notice, never in the error colour; the energy at rest is no
-floor.
+floor. For Other, Mifflin–St Jeor SHALL use −78, the middle of its values for men (+5) and women (−161).
 
 #### Scenario: A goal below the floor is raised to it, with a calm notice
 
@@ -333,6 +356,13 @@ floor.
   kcal (Tomislav's case, unit test)
 - **VERIFY** flow `.maestro/onboarding/goal-sitting.yaml`; unit test `EnergyCalculatorTest`
   for Tomislav's case
+
+#### Scenario: Other gets targets between those for Male and Female
+
+- **GIVEN** About you with Other, 25 years, 186 cm, 94.1 kg and On my feet
+- **WHEN** the person taps Next
+- **THEN** Lose weight at 0.5 kg shows "~2,060", Maintain "~2,610" and Gain weight at 0.25 kg "~2,890"
+- **VERIFY** flow `.maestro/onboarding/sex-other.yaml`
 
 ### Requirement: Calculator starts from the goal
 
