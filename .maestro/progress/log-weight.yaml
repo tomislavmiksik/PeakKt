@@ -38,10 +38,13 @@ tags: [progress]
     timeout: 10000
 - tapOn: { id: measurement-weight }
 - inputText: "94.2"
-- hideKeyboard
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too (see _peak/log-weight.yaml).
+- scrollUntilVisible:
+    element: { id: measurement-body-fat }
 - tapOn: { id: measurement-body-fat }
 - inputText: "21.8"
-- hideKeyboard
+- scrollUntilVisible:
+    element: { id: measurement-save }
 - takeScreenshot: progress-sheet-filled
 - tapOn: { id: measurement-save }
 
