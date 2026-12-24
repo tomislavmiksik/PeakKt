@@ -22,6 +22,9 @@ interface ProgressPhotoRepository {
 
     suspend fun setDate(id: Long, date: LocalDate)
 
+    /** Moves the photo to another side (TOM-170). */
+    suspend fun setAngle(id: Long, angle: PhotoAngle)
+
     /** An empty file the camera app may write to, as a `content://` URI for [add]. */
     suspend fun newCapture(): String
 

@@ -30,6 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,11 +83,8 @@ fun PhotosTab(
         state.isEmpty -> EmptyState(
             title = stringResource(R.string.photos_empty_title),
             body = stringResource(R.string.photos_empty_body),
-            primaryAction = EmptyStateAction(stringResource(R.string.photos_take_first)) {
-                onAction(ProgressPhotosAction.TakePhoto)
-            },
-            secondaryAction = EmptyStateAction(stringResource(R.string.photos_choose)) {
-                onAction(ProgressPhotosAction.ChooseFromGallery)
+            primaryAction = EmptyStateAction(stringResource(R.string.photos_add)) {
+                onAction(ProgressPhotosAction.AddClick)
             },
             modifier = modifier,
         )
@@ -95,9 +97,15 @@ fun PhotosTab(
     }
 }
 
-/** Front, Side and Back: which photos show, and what a new one is saved as. */
+/** Front, Side and Back: which photos show, or which side one photo is of. */
 @Composable
-internal fun AngleChips(selected: PhotoAngle, onSelect: (PhotoAngle) -> Unit, modifier: Modifier = Modifier) {
+internal fun AngleChips(
+    selected: PhotoAngle,
+    onSelect: (PhotoAngle) -> Unit,
+    modifier: Modifier = Modifier,
+    tag: String = "photos-angle",
+    contentPadding: PaddingValues = PaddingValues(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
+) {
     val scroll = rememberScrollState()
     Row(
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
@@ -105,14 +113,14 @@ internal fun AngleChips(selected: PhotoAngle, onSelect: (PhotoAngle) -> Unit, mo
             .fillMaxWidth()
             // Chips that all fit leave a sideways flick to Progress's pages.
             .horizontalScroll(scroll, enabled = scroll.canScrollForward || scroll.canScrollBackward)
-            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
+            .padding(contentPadding),
     ) {
         PhotoAngle.entries.forEach { angle ->
             MealChip(
                 label = stringResource(angle.label),
                 selected = angle == selected,
                 onClick = { onSelect(angle) },
-                tag = "photos-angle-${angle.name.lowercase()}",
+                tag = "$tag-${angle.name.lowercase()}",
             )
         }
     }
@@ -139,6 +147,7 @@ private fun PhotoGrid(
     onAction: (ProgressPhotosAction) -> Unit,
     gridState: LazyGridState,
 ) {
+    ScrollToMarked(state, gridState)
     val byMonth = state.shown.groupBy { YearMonth.from(it.date) }
     val thisMonth = YearMonth.from(state.today)
     LazyVerticalGrid(
@@ -163,7 +172,7 @@ private fun PhotoGrid(
             monthHeader(month, thisMonth)
             if (state.isSaving && month == thisMonth) item(key = "saving") { SavingTile() }
             items(photos, key = { it.id }) { photo ->
-                PhotoTile(photo, isNew = photo.id == state.addedId) { onAction(ProgressPhotosAction.Open(photo.id)) }
+                PhotoTile(photo, isNew = photo.id == state.markedId) { onAction(ProgressPhotosAction.Open(photo.id)) }
             }
         }
         if (byMonth.isEmpty() && !state.isSaving) {
@@ -177,6 +186,21 @@ private fun PhotoGrid(
                         .testTag("photos-angle-empty"),
                 )
             }
+        }
+    }
+}
+
+/** Brings the photo just added or moved into view, once: it may be months down the grid. */
+@Composable
+private fun ScrollToMarked(state: ProgressPhotosState, gridState: LazyGridState) {
+    val item = state.markedItem
+    val mark = "${state.markedId} ${state.angle}"
+    var scrolledTo by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(mark, item) {
+        if (item != null && mark != scrolledTo) {
+            scrolledTo = mark
+            // A little below the top, so the month above it shows too.
+            gridState.scrollToItem(item, -gridState.layoutInfo.viewportSize.height / 3)
         }
     }
 }
@@ -280,7 +304,7 @@ private val previewState = ProgressPhotosState(
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun PhotosTabPreview() = PeakPreview { PhotosTab(previewState.copy(addedId = 4), onAction = {}) }
+private fun PhotosTabPreview() = PeakPreview { PhotosTab(previewState.copy(markedId = 4), onAction = {}) }
 
 @PreviewLightDark
 @Composable

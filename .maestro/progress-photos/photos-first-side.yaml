@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: The first photo is a Side photo from the gallery (progress-photos, change 0053)
+# Given: no photos, and the made-up picture taken 56 days ago in the gallery (push-photos.sh)
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Add photo, Side, Choose from gallery and that picture
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-front, checked: true }
+    timeout: 5000
+- tapOn: { id: photos-add-angle-side }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-side, checked: true }
+    timeout: 5000
+- assertVisible: { id: photos-add-angle-front, checked: false }
+- takeScreenshot: photos-first-side-sheet
+- tapOn: { id: photos-choose }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+# Then: the tab shows Side with the photo
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 15000
+- assertVisible: { id: photos-angle-side, checked: true }
+- assertVisible: { id: photos-angle-front, checked: false }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Side photo, .*" }
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+- takeScreenshot: photos-first-side-added
+
+# And when: Add photo again -> Side is picked
+- tapOn: { id: photos-add }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-side, checked: true }
+    timeout: 5000
+# And when: Back is picked there and the sheet closed -> the tab still shows Side
+- tapOn: { id: photos-add-angle-back }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-back, checked: true }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: photos-add-title }
+    timeout: 5000
+- assertVisible: { id: photos-angle-side, checked: true }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Side photo, .*" }

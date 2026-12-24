@@ -152,6 +152,8 @@ numbers by hand.
 
 ### Fixed
 
+- Progress photos: you pick front, side or back when you add a photo, also for the first one, which was always
+  saved as Front. Open a photo to move it to another side (TOM-170)
 - After an import, tapping Home once you've opened See it on Progress shows Home, not the import's
   summary again (TOM-159)
 - Nothing changes in the app: the automatic check of Profile's "Coming soon" rows no longer fails

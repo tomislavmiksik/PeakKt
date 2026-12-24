@@ -4,8 +4,7 @@ tags: [progress-photos]
 # Scenario: Each angle has its own photos (progress-photos, change 0044)
 # Given: one Front photo
 - runFlow: ../_peak/start-on-photos.yaml
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
 - extendedWaitUntil:
     visible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
     timeout: 15000

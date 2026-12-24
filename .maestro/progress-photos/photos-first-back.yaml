@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: The first photo is a Back photo from the camera (progress-photos, change 0053)
+# The camera is the emulator's own app (com.android.camera2) with its drawn scene.
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Add photo, Back, Take photo, and accepting it
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-back }
+    timeout: 5000
+- tapOn: { id: photos-add-angle-back }
+- extendedWaitUntil:
+    visible: { id: photos-add-angle-back, checked: true }
+    timeout: 5000
+- tapOn: { id: photos-take }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/shutter_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/shutter_button" }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/done_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/done_button" }
+# Then: the tab shows Back with the photo
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 20000
+- assertVisible: { id: photos-angle-back, checked: true }
+- assertVisible: { id: "photos-tile-[0-9]+", text: "Back photo, .*" }
+- takeScreenshot: photos-first-back-added
+# And: Front has none
+- tapOn: { id: photos-angle-front }
+- extendedWaitUntil:
+    visible: { id: photos-angle-empty, text: "No photos from this angle yet." }
+    timeout: 5000
+- assertNotVisible: { id: "photos-tile-[0-9]+" }

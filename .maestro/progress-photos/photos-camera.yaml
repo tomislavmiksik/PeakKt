@@ -6,8 +6,12 @@ tags: [progress-photos]
 # permission: start-on-progress-offline.yaml denies them all.
 - runFlow: ../_peak/start-on-photos.yaml
 
-# When: Take first photo, and leaving the camera without one
+# When: Add photo and Take photo, and leaving the camera without one
 - tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-take }
+    timeout: 5000
+- tapOn: { id: photos-take }
 - extendedWaitUntil:
     visible: { id: "com.android.camera2:id/shutter_button" }
     timeout: 20000
@@ -20,6 +24,10 @@ tags: [progress-photos]
 
 # And when: taking one and accepting it
 - tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-take }
+    timeout: 5000
+- tapOn: { id: photos-take }
 - extendedWaitUntil:
     visible: { id: "com.android.camera2:id/shutter_button" }
     timeout: 20000

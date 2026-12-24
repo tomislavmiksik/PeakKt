@@ -18,11 +18,12 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 /**
- * Progress's Photos tab (TOM-113). The angle and the file the camera writes to are saved state: Android
- * often ends an app while its camera is open, and the photo is still saved when it comes back.
+ * Progress's Photos tab (TOM-113). The angles and the file the camera writes to are saved state: Android
+ * often ends an app while the camera or the gallery is open, and the photo is still saved when it comes back.
  * Logs name only an exception's class, because a file error's message can hold the picture's path.
  */
 @HiltViewModel
@@ -33,12 +34,13 @@ class ProgressPhotosViewModel @Inject constructor(
 ) : BaseViewModel<ProgressPhotosState, ProgressPhotosEvent, ProgressPhotosAction>(
     initialState = ProgressPhotosState(
         today = LocalDate.now(clock),
-        angle = savedStateHandle.get<String>(ANGLE)?.let(PhotoAngle::valueOf) ?: PhotoAngle.Front,
+        angle = savedStateHandle.angle(ANGLE),
+        newAngle = savedStateHandle.angle(NEW_ANGLE),
     ),
 ) {
     private var loadJob: Job? = null
 
-    /** The file the open camera writes to, and the angle it was opened for. */
+    /** The file the open camera writes to. */
     private var capture: String?
         get() = savedStateHandle[CAPTURE]
         set(value) = savedStateHandle.set(CAPTURE, value)
@@ -55,11 +57,12 @@ class ProgressPhotosViewModel @Inject constructor(
     override fun handleAction(action: ProgressPhotosAction) {
         when (action) {
             ProgressPhotosAction.Retry -> load()
-            is ProgressPhotosAction.SelectAngle -> {
-                savedStateHandle[ANGLE] = action.angle.name
-                update { copy(angle = action.angle) }
+            is ProgressPhotosAction.SelectAngle -> showAngle(action.angle)
+            ProgressPhotosAction.AddClick -> {
+                chooseNewAngle(state.angle)
+                update { copy(isChoosingSource = !isSaving) }
             }
-            ProgressPhotosAction.AddClick -> update { copy(isChoosingSource = !isSaving) }
+            is ProgressPhotosAction.SelectNewAngle -> chooseNewAngle(action.angle)
             ProgressPhotosAction.AddDismiss -> update { copy(isChoosingSource = false) }
             ProgressPhotosAction.TakePhoto -> openCamera()
             ProgressPhotosAction.ChooseFromGallery -> {
@@ -72,13 +75,14 @@ class ProgressPhotosViewModel @Inject constructor(
                 clearCaptures()
                 sendEvent(ProgressPhotosEvent.ShowNoCamera)
             }
-            is ProgressPhotosAction.GalleryClosed -> action.uri?.let { add(NewPhoto(it, state.angle)) }
+            is ProgressPhotosAction.GalleryClosed -> action.uri?.let { add(NewPhoto(it, state.newAngle)) }
             ProgressPhotosAction.RetryAdd -> failed?.let(::add)
             ProgressPhotosAction.GiveUpAdd -> if (!state.isSaving) giveUp()
             is ProgressPhotosAction.UndoAdd -> delete(action.id)
             is ProgressPhotosAction.Open -> update { copy(openId = action.id) }
             ProgressPhotosAction.Close -> update { copy(openId = null) }
             is ProgressPhotosAction.SetDate -> setDate(action.id, action.date)
+            is ProgressPhotosAction.SetAngle -> if (action.angle != state.open?.angle) setAngle(action.id, action.angle)
             is ProgressPhotosAction.Delete -> {
                 update { copy(openId = null) }
                 delete(action.id)
@@ -95,12 +99,15 @@ class ProgressPhotosViewModel @Inject constructor(
             ProgressPhotosAction.Internal.LoadFailed -> update { copy(content = PhotosContent.Error) }
             is ProgressPhotosAction.Internal.CameraReady -> {
                 capture = action.uri
-                savedStateHandle[CAPTURE_ANGLE] = state.angle.name
                 sendEvent(ProgressPhotosEvent.OpenCamera(action.uri))
             }
             is ProgressPhotosAction.Internal.Added -> {
-                update { copy(isSaving = false, addedId = action.id) }
+                update { copy(isSaving = false, markedId = action.id) }
                 sendEvent(ProgressPhotosEvent.ShowAdded(action.id))
+            }
+            is ProgressPhotosAction.Internal.Moved -> {
+                showAngle(action.angle)
+                update { copy(markedId = action.id) }
             }
             is ProgressPhotosAction.Internal.AddFailed -> {
                 update { copy(isSaving = false) }
@@ -113,6 +120,16 @@ class ProgressPhotosViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun showAngle(angle: PhotoAngle) {
+        savedStateHandle[ANGLE] = angle.name
+        update { copy(angle = angle) }
+    }
+
+    private fun chooseNewAngle(angle: PhotoAngle) {
+        savedStateHandle[NEW_ANGLE] = angle.name
+        update { copy(newAngle = angle) }
     }
 
     /** A failed read is an error with Retry, never "Progress photos" with nothing in it. */
@@ -139,14 +156,14 @@ class ProgressPhotosViewModel @Inject constructor(
 
     private fun onCameraClosed(hasPhoto: Boolean) {
         val uri = capture
-        val angle = savedStateHandle.get<String>(CAPTURE_ANGLE)?.let(PhotoAngle::valueOf) ?: state.angle
         capture = null
-        if (hasPhoto && uri != null) add(NewPhoto(uri, angle)) else clearCaptures()
+        if (hasPhoto && uri != null) add(NewPhoto(uri, state.newAngle)) else clearCaptures()
     }
 
     private fun add(photo: NewPhoto) {
         if (state.isSaving) return
         failed = null
+        showAngle(photo.angle)
         update { copy(isSaving = true) }
         viewModelScope.launch {
             val result = try {
@@ -177,6 +194,15 @@ class ProgressPhotosViewModel @Inject constructor(
         what = "Changing a photo's date",
         onFailed = { sendEvent(ProgressPhotosEvent.ShowSaveFailed) },
     ) { photos.setDate(id, date) }
+
+    /** The tab follows the photo to its new side, so the person sees where it went. */
+    private fun setAngle(id: Long, angle: PhotoAngle) = write(
+        what = "Changing a photo's side",
+        onFailed = { sendEvent(ProgressPhotosEvent.ShowSaveFailed) },
+    ) {
+        photos.setAngle(id, angle)
+        sendAction(ProgressPhotosAction.Internal.Moved(id, angle))
+    }
 
     /** Not while a camera is open: it still needs its file. */
     private fun clearCaptures() {
@@ -210,7 +236,10 @@ class ProgressPhotosViewModel @Inject constructor(
         private const val TAG = "ProgressPhotos"
         internal const val ANGLE = "photos-angle"
         internal const val CAPTURE = "photos-capture"
-        internal const val CAPTURE_ANGLE = "photos-capture-angle"
+        internal const val NEW_ANGLE = "photos-new-angle"
+
+        private fun SavedStateHandle.angle(key: String): PhotoAngle =
+            get<String>(key)?.let(PhotoAngle::valueOf) ?: PhotoAngle.Front
     }
 }
 
@@ -221,12 +250,14 @@ data class ProgressPhotosState(
     val today: LocalDate,
     val angle: PhotoAngle = PhotoAngle.Front,
     val content: PhotosContent = PhotosContent.Loading,
-    /** The Take photo or Choose from gallery sheet is open. */
+    /** The side the photo being added is for: Add photo shows it, the camera and the gallery use it. */
+    val newAngle: PhotoAngle = angle,
+    /** The Add photo sheet is open. */
     val isChoosingSource: Boolean = false,
     /** A picture is being copied: the grid's first tile says so. */
     val isSaving: Boolean = false,
-    /** The photo added last, outlined in the grid. */
-    val addedId: Long? = null,
+    /** The photo added or moved last, outlined in the grid. */
+    val markedId: Long? = null,
     /** The photo shown large. */
     val openId: Long? = null,
 ) {
@@ -234,6 +265,11 @@ data class ProgressPhotosState(
 
     /** The chosen angle's photos, newest first. */
     val shown: List<StoredPhoto> get() = all.filter { it.angle == angle }
+
+    /** The marked photo's place in the grid, with a header for each month; null when another angle shows. */
+    val markedItem: Int? get() = shown.indexOfFirst { it.id == markedId }.takeIf { it >= 0 }?.let { index ->
+        index + shown.take(index + 1).distinctBy { YearMonth.from(it.date) }.size
+    }
 
     /** Two photos of the angle are on this phone. */
     val canCompare: Boolean get() = shown.count { it.file != null } > 1
@@ -269,6 +305,7 @@ sealed interface ProgressPhotosAction {
     data class SelectAngle(val angle: PhotoAngle) : ProgressPhotosAction
     data object AddClick : ProgressPhotosAction
     data object AddDismiss : ProgressPhotosAction
+    data class SelectNewAngle(val angle: PhotoAngle) : ProgressPhotosAction
     data object TakePhoto : ProgressPhotosAction
     data object ChooseFromGallery : ProgressPhotosAction
     data class CameraClosed(val hasPhoto: Boolean) : ProgressPhotosAction
@@ -284,6 +321,7 @@ sealed interface ProgressPhotosAction {
     data class Open(val id: Long) : ProgressPhotosAction
     data object Close : ProgressPhotosAction
     data class SetDate(val id: Long, val date: LocalDate) : ProgressPhotosAction
+    data class SetAngle(val id: Long, val angle: PhotoAngle) : ProgressPhotosAction
     data class Delete(val id: Long) : ProgressPhotosAction
 
     sealed interface Internal : ProgressPhotosAction {
@@ -291,6 +329,7 @@ sealed interface ProgressPhotosAction {
         data object LoadFailed : Internal
         data class CameraReady(val uri: String) : Internal
         data class Added(val id: Long) : Internal
+        data class Moved(val id: Long, val angle: PhotoAngle) : Internal
         data class AddFailed(val photo: NewPhoto, val isUnreadable: Boolean) : Internal
     }
 }

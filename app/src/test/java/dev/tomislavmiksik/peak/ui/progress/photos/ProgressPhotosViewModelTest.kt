@@ -1,7 +1,9 @@
 package dev.tomislavmiksik.peak.ui.progress.photos
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
+import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.core.domain.model.UnreadablePhotoException
 import dev.tomislavmiksik.peak.testing.FakeProgressPhotoRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
@@ -22,8 +24,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.time.Instant
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressPhotosViewModelTest {
@@ -51,6 +55,12 @@ class ProgressPhotosViewModelTest {
         advanceUntilIdle()
     }
 
+    /** What a new process gets back. */
+    private fun SavedStateHandle.restored() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+
+    private fun photo(id: Long, date: String) =
+        StoredPhoto(id, LocalDate.parse(date), PhotoAngle.Front, File("p$id.jpg"))
+
     @Test
     fun `a failed read is an error with Retry, not an empty tab`() = runTest(dispatcher) {
         photos.failLoad = true
@@ -64,19 +74,38 @@ class ProgressPhotosViewModelTest {
     }
 
     @Test
-    fun `a gallery photo goes to the chosen angle, and Undo removes it`() = runTest(dispatcher) {
+    fun `a gallery photo goes to the side picked in Add photo, and Undo removes it`() = runTest(dispatcher) {
         val viewModel = createViewModel()
         send(
             viewModel,
-            ProgressPhotosAction.SelectAngle(PhotoAngle.Back),
-            ProgressPhotosAction.GalleryClosed("content://a"),
+            ProgressPhotosAction.AddClick,
+            ProgressPhotosAction.SelectNewAngle(PhotoAngle.Back),
+            ProgressPhotosAction.ChooseFromGallery,
         )
+        assertEquals("not before there is a photo", PhotoAngle.Front, viewModel.stateFlow.value.angle)
+        send(viewModel, ProgressPhotosAction.GalleryClosed("content://a"))
         assertEquals(listOf("content://a" to PhotoAngle.Back), photos.added)
+        assertEquals(PhotoAngle.Back, viewModel.stateFlow.value.angle)
         assertEquals(1, viewModel.stateFlow.value.shown.size)
         assertEquals(ProgressPhotosEvent.ShowAdded(1), events.last())
 
         send(viewModel, ProgressPhotosAction.UndoAdd(1))
         assertTrue(viewModel.stateFlow.value.isEmpty)
+    }
+
+    @Test
+    fun `Add photo starts on the tab's side, whatever was picked and let go before`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        send(
+            viewModel,
+            ProgressPhotosAction.SelectAngle(PhotoAngle.Side),
+            ProgressPhotosAction.AddClick,
+        )
+        assertEquals(PhotoAngle.Side, viewModel.stateFlow.value.newAngle)
+        send(viewModel, ProgressPhotosAction.SelectNewAngle(PhotoAngle.Back), ProgressPhotosAction.AddDismiss)
+        assertEquals(PhotoAngle.Side, viewModel.stateFlow.value.angle)
+        send(viewModel, ProgressPhotosAction.AddClick)
+        assertEquals(PhotoAngle.Side, viewModel.stateFlow.value.newAngle)
     }
 
     @Test
@@ -92,22 +121,41 @@ class ProgressPhotosViewModelTest {
     }
 
     @Test
-    fun `the camera's photo is saved after Android ended the app, under its angle`() = runTest(dispatcher) {
+    fun `the camera's photo is saved after Android ended the app, under its side`() = runTest(dispatcher) {
         val saved = SavedStateHandle()
         val before = createViewModel(saved)
-        send(before, ProgressPhotosAction.SelectAngle(PhotoAngle.Side), ProgressPhotosAction.TakePhoto)
+        send(
+            before,
+            ProgressPhotosAction.AddClick,
+            ProgressPhotosAction.SelectNewAngle(PhotoAngle.Side),
+            ProgressPhotosAction.TakePhoto,
+        )
         assertEquals(ProgressPhotosEvent.OpenCamera("content://capture"), events.last())
         val clears = photos.clears
 
         // A new process gets a new ViewModel with what was saved, and then the camera's result.
-        val restored = SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })
-        val after = createViewModel(restored)
+        val after = createViewModel(saved.restored())
         assertEquals("the open camera's file is kept", clears, photos.clears)
-        assertEquals(PhotoAngle.Side, after.stateFlow.value.angle)
 
         send(after, ProgressPhotosAction.CameraClosed(hasPhoto = true))
         assertEquals(listOf("content://capture" to PhotoAngle.Side), photos.added)
+        assertEquals(PhotoAngle.Side, after.stateFlow.value.angle)
         assertEquals("then it is cleared", clears + 1, photos.clears)
+    }
+
+    @Test
+    fun `the gallery's photo is saved after Android ended the app, under its side`() = runTest(dispatcher) {
+        val saved = SavedStateHandle()
+        send(
+            createViewModel(saved),
+            ProgressPhotosAction.AddClick,
+            ProgressPhotosAction.SelectNewAngle(PhotoAngle.Back),
+            ProgressPhotosAction.ChooseFromGallery,
+        )
+        val after = createViewModel(saved.restored())
+        send(after, ProgressPhotosAction.GalleryClosed("content://a"))
+        assertEquals(listOf("content://a" to PhotoAngle.Back), photos.added)
+        assertEquals(PhotoAngle.Back, after.stateFlow.value.angle)
     }
 
     @Test
@@ -163,6 +211,35 @@ class ProgressPhotosViewModelTest {
         photos.addGate?.complete(Unit)
         advanceUntilIdle()
         assertFalse(viewModel.stateFlow.value.isSaving)
+    }
+
+    @Test
+    fun `the tab follows a photo to its new side and marks it, and Compare counts it there`() = runTest(dispatcher) {
+        photos.stored.value = listOf(photo(3, "2026-12-18"), photo(2, "2026-12-01"), photo(1, "2026-10-24"))
+        val viewModel = createViewModel()
+        send(viewModel, ProgressPhotosAction.Open(1), ProgressPhotosAction.SetAngle(1, PhotoAngle.Side))
+
+        val moved = viewModel.stateFlow.value
+        assertEquals(PhotoAngle.Side, moved.angle)
+        assertEquals("still open, on its new side", PhotoAngle.Side, moved.open?.angle)
+        assertEquals(listOf(1L), moved.shown.map { it.id })
+        assertEquals("under its month", 1, moved.markedItem)
+        assertFalse(moved.canCompare)
+
+        send(viewModel, ProgressPhotosAction.SetAngle(1, PhotoAngle.Front))
+        assertEquals("after two months' headers and two photos", 4, viewModel.stateFlow.value.markedItem)
+        assertTrue(viewModel.stateFlow.value.canCompare)
+    }
+
+    @Test
+    fun `a photo that can't be moved stays where it is and says so`() = runTest(dispatcher) {
+        photos.stored.value = listOf(photo(1, "2026-12-18"))
+        photos.angleError = SQLiteException("disk full")
+        val viewModel = createViewModel()
+        send(viewModel, ProgressPhotosAction.Open(1), ProgressPhotosAction.SetAngle(1, PhotoAngle.Side))
+        assertEquals(ProgressPhotosEvent.ShowSaveFailed, events.last())
+        assertEquals(PhotoAngle.Front, viewModel.stateFlow.value.angle)
+        assertEquals(PhotoAngle.Front, viewModel.stateFlow.value.open?.angle)
     }
 
     @Test

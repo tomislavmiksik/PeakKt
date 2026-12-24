@@ -105,6 +105,17 @@ class ProgressPhotoRepositoryImplTest {
     }
 
     @Test
+    fun `a photo can be moved to another side, keeping its day and its file`() = runTest {
+        files.takenOn = today.minusDays(56)
+        val id = repository.add("content://a", PhotoAngle.Front)
+        val before = repository.photos.first().single()
+        repository.setAngle(id, PhotoAngle.Side)
+
+        assertEquals(before.copy(angle = PhotoAngle.Side), repository.photos.first().single())
+        assertEquals(1, files.names.size)
+    }
+
+    @Test
     fun `the day comes from the camera's time, when it was set`() {
         assertEquals(LocalDate.of(2026, 12, 6), photoDay("2026:12:06 08:30:00"))
         assertNull(photoDay(null))

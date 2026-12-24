@@ -6,8 +6,7 @@ tags: [progress-photos]
 - runFlow: ../_peak/start-on-photos.yaml
 
 # When: the person picks it
-- tapOn: { id: empty-state-secondary }
-- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "7:05" } }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "7:05" } }
 # Then: Peak says so, and keeps nothing
 - extendedWaitUntil:
     visible: { id: snackbar-message, text: "Couldn’t open that photo. Try another one." }
