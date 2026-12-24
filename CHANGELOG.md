@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Sleep, Heart rate and Energy have their own screens: tap them on Home for a day, a week or a month. See
+  last night's stages, your latest heart rate with the day's lowest and highest, and the calories you burned
+  at rest and active (TOM-155)
 - Steps has its own screen: tap Today's climb on Home for the steps of a day hour by hour, or of a week or a
   month day by day, with the distance, your average and the days you reached your goal (TOM-155)
 - Weight history and Measurement history, from Progress's cards: how each week went, your average pace

@@ -22,7 +22,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
+import dev.tomislavmiksik.peak.core.domain.model.EnergyDayReport
+import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
+import dev.tomislavmiksik.peak.core.domain.model.HeartDayReport
+import dev.tomislavmiksik.peak.core.domain.model.HeartRangeReport
+import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
+import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
@@ -180,6 +186,45 @@ private fun LazyListScope.report(
             item(key = "days") { DetailDays(stepsRows(report, state.stepGoal, unit, state.today), onOpenDay) }
             item(key = "note") { DetailNote(stringResource(R.string.detail_steps_note_days)) }
         }
+
+        is SleepDayReport -> {
+            report.night?.let { night -> item(key = "card") { SleepDayCard(night) } }
+            item(key = "note") { DetailNote(stringResource(R.string.detail_sleep_note)) }
+        }
+
+        is SleepRangeReport -> {
+            item(key = "card") { SleepRangeCard(report) }
+            item(key = "days") { DetailDays(sleepRows(report), onOpenDay) }
+            item(key = "note") { DetailNote(stringResource(R.string.detail_sleep_note_days)) }
+        }
+
+        is HeartDayReport -> {
+            item(key = "card") { HeartDayCard(report) }
+            item(key = "note") { DetailNote(stringResource(R.string.detail_heart_note)) }
+        }
+
+        is HeartRangeReport -> {
+            item(key = "card") { HeartRangeCard(report, state.today) }
+            item(key = "days") { DetailDays(heartRows(report, state.today), onOpenDay) }
+            item(key = "note") { DetailNote(stringResource(R.string.detail_heart_note_days)) }
+        }
+
+        is EnergyDayReport -> {
+            item(key = "card") { EnergyDayCard(report, isToday = state.day == state.today) }
+            item(key = "note") {
+                DetailNote(
+                    stringResource(
+                        if (report.isEstimate) R.string.detail_energy_note_estimate else R.string.detail_energy_note,
+                    ),
+                )
+            }
+        }
+
+        is EnergyRangeReport -> {
+            item(key = "card") { EnergyRangeCard(report, state.today) }
+            item(key = "days") { DetailDays(energyRows(report, state.today), onOpenDay) }
+            item(key = "note") { DetailNote(stringResource(R.string.detail_energy_note)) }
+        }
     }
 }
 
@@ -187,27 +232,34 @@ private fun LazyListScope.report(
 private val HealthMetric.title: Int
     get() = when (this) {
         HealthMetric.Steps -> R.string.detail_steps
+        HealthMetric.Sleep -> R.string.detail_sleep
+        HealthMetric.HeartRate -> R.string.detail_heart
+        HealthMetric.Energy -> R.string.detail_energy
     }
 
 //region Previews
 @Composable
-private fun DetailPreview(content: DetailContent, period: DetailPeriod = DetailPeriod.Day, asked: Boolean = false) =
-    PeakPreview {
-        HealthDetailContent(
-            state = HealthDetailState(
-                metric = HealthMetric.Steps,
-                period = period,
-                day = previewDetailToday,
-                today = previewDetailToday,
-                content = content,
-                hasAsked = asked,
-            ),
-            onAction = {},
-            onBack = {},
-            onOpenDay = {},
-            onInstall = {},
-        )
-    }
+private fun DetailPreview(
+    content: DetailContent,
+    period: DetailPeriod = DetailPeriod.Day,
+    asked: Boolean = false,
+    metric: HealthMetric = HealthMetric.Steps,
+) = PeakPreview {
+    HealthDetailContent(
+        state = HealthDetailState(
+            metric = metric,
+            period = period,
+            day = previewDetailToday,
+            today = previewDetailToday,
+            content = content,
+            hasAsked = asked,
+        ),
+        onAction = {},
+        onBack = {},
+        onOpenDay = {},
+        onInstall = {},
+    )
+}
 
 @PreviewLightDark
 @PreviewFontScale
@@ -224,6 +276,21 @@ private fun StepsDetailWeekPreview() =
 @Composable
 private fun StepsDetailMonthPreview() =
     DetailPreview(DetailContent.Loaded(previewStepsRange(DetailPeriod.Month)), DetailPeriod.Month)
+
+@PreviewLightDark
+@Composable
+private fun SleepDetailWeekPreview() =
+    DetailPreview(DetailContent.Loaded(previewSleepWeek), DetailPeriod.Week, metric = HealthMetric.Sleep)
+
+@PreviewLightDark
+@Composable
+private fun HeartDetailDayPreview() =
+    DetailPreview(DetailContent.Loaded(previewHeartDay), metric = HealthMetric.HeartRate)
+
+@PreviewLightDark
+@Composable
+private fun EnergyDetailWeekPreview() =
+    DetailPreview(DetailContent.Loaded(previewEnergyWeek), DetailPeriod.Week, metric = HealthMetric.Energy)
 
 @PreviewLightDark
 @Composable

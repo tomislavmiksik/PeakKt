@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A week of heart rate (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runScript: days.js
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "heart w1 09:00 60, heart w1 18:00 100, heart w3 09:00 50, heart w3 18:00 70"
+      COUNT: "4"
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Heart rate"
+- tapOn: { id: detail-period-1 }
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "70 bpm" }
+    timeout: 10000
+- assertVisible: { id: detail-caption, text: "average of 2 days with data" }
+- assertVisible: { id: detail-tile-0, text: "50 bpm" }
+- assertVisible: { id: detail-tile-1, text: "100 bpm" }
+- assertVisible: { id: detail-tile-2, text: "2 of 7" }
+- takeScreenshot: heart-week-card
+- scrollUntilVisible:
+    element: { id: "detail-day-${output.w1}" }
+    centerElement: true
+- assertVisible: { id: "detail-day-${output.w1}-value", text: "80 bpm" }
+- assertVisible: { id: "detail-day-${output.w1}-info", text: "60 – 100 bpm" }
+- assertVisible: { id: "detail-day-${output.w3}-value", text: "60 bpm" }
+- assertNotVisible: { id: "detail-day-${output.w2}" }

@@ -4,7 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import dev.tomislavmiksik.peak.core.domain.model.DetailAccess
 import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
+import dev.tomislavmiksik.peak.core.domain.model.EnergyDayReport
+import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
+import dev.tomislavmiksik.peak.core.domain.model.HeartDayReport
+import dev.tomislavmiksik.peak.core.domain.model.HeartRangeReport
+import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
+import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsTotal
@@ -178,10 +184,30 @@ class HealthDetailViewModelTest {
         val viewModel = open()
         val pastDay = open(handle("day" to "2026-12-20"))
         clock.now = Instant.parse("2026-12-25T07:00:00Z")
+        health.home = LocalDate.of(2026, 12, 25)
         send(viewModel, HealthDetailAction.Resume)
         send(pastDay, HealthDetailAction.Resume)
         assertEquals(LocalDate.of(2026, 12, 25), viewModel.state.day)
         assertEquals(LocalDate.of(2026, 12, 20), pastDay.state.day)
+    }
+
+    @Test
+    fun `sleep opens on the night Home shows, yesterday's before today has one`() = runTest(dispatcher) {
+        health.home = today.minusDays(1)
+        val saved = SavedStateHandle(mapOf("metric" to HealthMetric.Sleep.name))
+        val viewModel = open(saved)
+        assertEquals(today.minusDays(1), viewModel.state.day)
+        assertTrue(viewModel.state.canGoLater)
+
+        // Tonight's sleep arrives while the screen is still as it opened.
+        health.home = today
+        send(viewModel, HealthDetailAction.Resume)
+        assertEquals(today, viewModel.state.day)
+
+        // A day the person chose stays.
+        send(viewModel, HealthDetailAction.Earlier)
+        send(viewModel, HealthDetailAction.Resume)
+        assertEquals(today.minusDays(1), viewModel.state.day)
     }
 
     @Test
@@ -201,6 +227,16 @@ private class FakeHealthDetailRepository : HealthDetailRepository {
     var failure: Exception? = null
     val days = mutableMapOf<LocalDate, StepsTotal>()
     var beforeRange: suspend (DayRange) -> Unit = {}
+
+    var home: LocalDate? = null
+
+    override suspend fun dayOnHome(metric: HealthMetric) = home ?: LocalDate.of(2026, 12, 24)
+    override suspend fun sleepOn(day: LocalDate) = SleepDayReport(night = null)
+    override suspend fun sleepIn(range: DayRange) = SleepRangeReport(range, emptyMap())
+    override suspend fun heartRateOn(day: LocalDate) = HeartDayReport(rates = null, latest = null, hours = emptyList())
+    override suspend fun heartRateIn(range: DayRange) = HeartRangeReport(range, emptyMap())
+    override suspend fun energyOn(day: LocalDate) = EnergyDayReport(total = null)
+    override suspend fun energyIn(range: DayRange) = EnergyRangeReport(range, emptyMap())
 
     override suspend fun access(metric: HealthMetric) = access
     override fun permissions(metric: HealthMetric) = setOf("steps")

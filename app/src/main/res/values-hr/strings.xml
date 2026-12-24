@@ -422,7 +422,6 @@
     <string name="home_snackbar_failed">Sinkronizacija nije uspjela.</string>
     <string name="home_snackbar_failed_with_age">Sinkronizacija nije uspjela. Prikazani su podaci od %1$s.</string>
 
-    <!-- Placeholder screens (TOM-119) -->
     <string name="nutrition_title">Prehrana</string>
     <string name="nutrition_day_training">Dan treninga</string>
     <string name="nutrition_day_rest">Dan odmora</string>
@@ -475,10 +474,6 @@
     <string name="nutrition_error_day">Blokove ovog dana nije moguće učitati.</string>
     <string name="nutrition_no_target_title">Postavi ciljeve blokova</string>
     <string name="nutrition_no_target_body">Dovrši kalkulator blokova u uvodnom dijelu da bi počeo brojati.</string>
-    <string name="placeholder_body">Ovaj zaslon još nije dizajniran.</string>
-    <string name="placeholder_sleep">San</string>
-    <string name="placeholder_heart_rate">Puls</string>
-    <string name="placeholder_energy">Energija</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">Moj režim</string>
@@ -1031,4 +1026,53 @@
     <string name="detail_no_access_body">Dopusti to u Health Connectu i pojavit će se ovdje. Ništa ne napušta tvoj mobitel.</string>
     <string name="detail_allow">Dopusti pristup</string>
     <string name="detail_failed_body">Peak ovo trenutno ne može pročitati. Provjeri radi li Health Connect pa pokušaj ponovno.</string>
+    <string name="detail_average">Prosjek</string>
+    <string name="detail_lowest">Najniže</string>
+    <string name="detail_highest">Najviše</string>
+    <string name="detail_days_with_data">Dani s podacima</string>
+    <string name="detail_part">%1$s · %2$s</string>
+    <string name="detail_sleep">San</string>
+    <string name="detail_sleep_night">%1$s → %2$s</string>
+    <string name="detail_sleep_min_a_night">min po noći</string>
+    <plurals name="detail_average_nights">
+        <item quantity="one">prosjek %1$d noći s podacima</item>
+        <item quantity="few">prosjek %1$d noći s podacima</item>
+        <item quantity="other">prosjek %1$d noći s podacima</item>
+    </plurals>
+    <string name="detail_sleep_bedtime">U krevet</string>
+    <string name="detail_sleep_wake">Buđenje</string>
+    <string name="detail_sleep_asleep">Spavanje</string>
+    <string name="detail_sleep_average_bedtime">Prosj. u krevet</string>
+    <string name="detail_sleep_average_wake">Prosj. buđenje</string>
+    <string name="detail_sleep_long_nights">Noći 7 h+</string>
+    <string name="detail_sleep_seven_hours">7 h</string>
+    <string name="detail_sleep_deep">Duboki</string>
+    <string name="detail_sleep_light">Lagani</string>
+    <string name="detail_sleep_rem">REM</string>
+    <string name="detail_sleep_awake">Budno</string>
+    <string name="detail_sleep_stages">Faze sna</string>
+    <string name="detail_sleep_chart">San po noćima. %1$d od %2$d noći s podacima trajalo je 7 sati ili dulje.</string>
+    <string name="detail_sleep_note">San dolazi iz Health Connecta i pripada danu buđenja. Faze se vide samo ako ih bilježi aplikacija koja ga je zabilježila.</string>
+    <string name="detail_sleep_note_days">San dolazi iz Health Connecta i pripada danu buđenja. Dodirni dan za faze sna.</string>
+    <string name="detail_heart">Puls</string>
+    <string name="detail_heart_bpm">%1$s o/min</string>
+    <string name="detail_heart_latest">zadnje mjerenje, %1$s</string>
+    <string name="detail_heart_band">%1$s – %2$s o/min</string>
+    <string name="detail_heart_chart_hours">Puls po satima, od %1$s do %2$s o/min.</string>
+    <string name="detail_heart_chart_days">Puls po danima, od %1$s do %2$s o/min.</string>
+    <string name="detail_heart_note">Puls dolazi iz Health Connecta. Svaki stupac ide od najnižeg do najvišeg mjerenja u tom satu.</string>
+    <string name="detail_heart_note_days">Puls dolazi iz Health Connecta. Svaki stupac ide od najnižeg do najvišeg mjerenja tog dana. Dodirni dan za prikaz po satima.</string>
+    <string name="detail_energy">Energija</string>
+    <string name="detail_energy_kcal">%1$s kcal</string>
+    <string name="detail_energy_kcal_a_day">kcal na dan</string>
+    <string name="detail_energy_at_rest">U mirovanju</string>
+    <string name="detail_energy_active">Aktivno</string>
+    <string name="detail_energy_active_share">Udio aktivnog</string>
+    <string name="detail_energy_active_a_day">Aktivno na dan</string>
+    <string name="detail_energy_highest_day">Najviše u danu</string>
+    <string name="detail_energy_split">%1$s kcal u mirovanju i %2$s kcal aktivno</string>
+    <string name="detail_energy_chart_days">Potrošene kalorije po danima. Prosjek %1$s, najviše %2$s.</string>
+    <string name="detail_energy_estimate">procjena u mirovanju, danas dosad</string>
+    <string name="detail_energy_note">Potrošene kalorije dolaze iz Health Connecta. Peak ih ne dodaje tvojim ciljevima prehrane.</string>
+    <string name="detail_energy_note_estimate">Danas nijedna aplikacija nije zabilježila energiju, pa je ovo procjena Health Connecta koliko tijelo troši u mirovanju.</string>
 </resources>

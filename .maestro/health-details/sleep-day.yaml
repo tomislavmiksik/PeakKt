@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: Last night with its stages (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "sleep today 23:00 00:05 deep:20+light:30+rem:10+awake:5"
+      COUNT: "1"
+- runFlow: ../_peak/start-on-home.yaml
+- extendedWaitUntil:
+    visible: "1 h 05 min"
+    timeout: 15000
+- tapOn: "Sleep"
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "1 h 05 min" }
+    timeout: 10000
+- assertVisible: { id: detail-title, text: "Sleep" }
+- assertVisible: { id: detail-range, text: "Today" }
+- assertVisible: { id: detail-caption, text: "[A-Z][a-z]{2} → [A-Z][a-z]{2}" }
+- assertVisible: { id: detail-part-0, text: "Deep · 20 min" }
+- assertVisible: { id: detail-part-1, text: "Light · 30 min" }
+- assertVisible: { id: detail-part-2, text: "REM · 10 min" }
+- assertVisible: { id: detail-part-3, text: "Awake · 5 min" }
+- assertVisible: { id: detail-tile-0, text: "23:00|11:00.PM" }
+- assertVisible: { id: detail-tile-1, text: "00:05|12:05.AM" }
+- assertVisible: { id: detail-tile-2, text: "1 h 0 min" }
+- takeScreenshot: sleep-day-stages

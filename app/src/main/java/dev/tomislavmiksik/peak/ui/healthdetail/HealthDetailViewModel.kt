@@ -37,6 +37,7 @@ class HealthDetailViewModel @Inject constructor(
             period = savedStateHandle.get<String>(PERIOD)?.let(DetailPeriod::valueOf) ?: DetailPeriod.Day,
             day = savedStateHandle.get<String>(DAY)?.let(LocalDate::parse) ?: today,
             today = today,
+            isOpening = savedStateHandle.get<String>(DAY) == null && savedStateHandle.get<String>(PERIOD) == null,
         )
     },
 ) {
@@ -75,7 +76,9 @@ class HealthDetailViewModel @Inject constructor(
             is HealthDetailAction.Internal.GoalLoaded -> update { copy(stepGoal = action.goal) }
             is HealthDetailAction.Internal.UnitsLoaded -> update { copy(units = action.units) }
             is HealthDetailAction.Internal.Loaded ->
-                if (action.generation == generation) update { copy(content = action.content) }
+                if (action.generation == generation) {
+                    update { copy(day = action.day, content = action.content) }
+                }
         }
     }
 
@@ -84,24 +87,29 @@ class HealthDetailViewModel @Inject constructor(
         val today = LocalDate.now(clock)
         val wasToday = state.day == state.today
         update { copy(today = today) }
-        if (wasToday && state.day != today) show(state.period, today) else load()
+        if (wasToday && state.day != today && !state.isOpening) show(state.period, today) else load()
     }
 
     /** The old numbers go at once, so they never stand under the new period's name. */
     private fun show(period: DetailPeriod, day: LocalDate) {
         savedStateHandle[PERIOD] = period.name
         savedStateHandle[DAY] = day.toString().takeIf { day != state.today }
-        update { copy(period = period, day = day, content = DetailContent.Loading) }
+        update { copy(period = period, day = day, content = DetailContent.Loading, isOpening = false) }
         load()
     }
 
     private fun load() {
         loadJob?.cancel()
         val current = ++generation
-        val shown = state
+        val requested = state
         loadJob = viewModelScope.launch {
+            var shown = requested
             val content = try {
-                read(shown)
+                val access = health.access(shown.metric)
+                if (shown.isOpening && access is DetailAccess.Granted) {
+                    shown = shown.copy(day = health.dayOnHome(shown.metric))
+                }
+                read(shown, access)
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -109,12 +117,12 @@ class HealthDetailViewModel @Inject constructor(
                 Log.w(TAG, "Reading ${shown.metric} failed", e)
                 DetailContent.Failed
             }
-            sendAction(HealthDetailAction.Internal.Loaded(current, content))
+            sendAction(HealthDetailAction.Internal.Loaded(current, shown.day, content))
         }
     }
 
-    private suspend fun read(shown: HealthDetailState): DetailContent =
-        when (val access = health.access(shown.metric)) {
+    private suspend fun read(shown: HealthDetailState, access: DetailAccess): DetailContent =
+        when (access) {
             DetailAccess.NotInstalled -> DetailContent.NotInstalled
             DetailAccess.NoPermission -> DetailContent.NoAccess
             is DetailAccess.Granted -> DetailContent.Loaded(
@@ -124,9 +132,14 @@ class HealthDetailViewModel @Inject constructor(
             )
         }
 
-    private suspend fun report(shown: HealthDetailState): DetailReport = when (shown.metric) {
-        HealthMetric.Steps ->
-            if (shown.period == DetailPeriod.Day) health.stepsOn(shown.day) else health.stepsIn(shown.range)
+    private suspend fun report(shown: HealthDetailState): DetailReport {
+        val isDay = shown.period == DetailPeriod.Day
+        return when (shown.metric) {
+            HealthMetric.Steps -> if (isDay) health.stepsOn(shown.day) else health.stepsIn(shown.range)
+            HealthMetric.Sleep -> if (isDay) health.sleepOn(shown.day) else health.sleepIn(shown.range)
+            HealthMetric.HeartRate -> if (isDay) health.heartRateOn(shown.day) else health.heartRateIn(shown.range)
+            HealthMetric.Energy -> if (isDay) health.energyOn(shown.day) else health.energyIn(shown.range)
+        }
     }
 
     private inline fun update(transform: HealthDetailState.() -> HealthDetailState) {
@@ -156,6 +169,8 @@ data class HealthDetailState(
     val content: DetailContent = DetailContent.Loading,
     /** The person has answered Health Connect's permission screen from here. */
     val hasAsked: Boolean = false,
+    /** Nothing chosen yet, so the day is that of the number on Home, which can be yesterday's sleep. */
+    val isOpening: Boolean = false,
 ) {
     val range: DayRange get() = period.range(day)
     val canGoLater: Boolean get() = range.end < today
@@ -188,6 +203,6 @@ sealed interface HealthDetailAction {
     sealed interface Internal : HealthDetailAction {
         data class GoalLoaded(val goal: Long) : Internal
         data class UnitsLoaded(val units: Units) : Internal
-        data class Loaded(val generation: Int, val content: DetailContent) : Internal
+        data class Loaded(val generation: Int, val day: LocalDate, val content: DetailContent) : Internal
     }
 }

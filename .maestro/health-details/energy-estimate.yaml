@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: No app recorded energy (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runFlow: ../_peak/seed-health.yaml
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Burned"
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "[0-9,]+ kcal" }
+    timeout: 10000
+- assertVisible: { id: detail-caption, text: "estimate at rest, today so far" }
+- assertVisible: { id: detail-note, text: "No app has recorded energy today, so this is Health Connect.s estimate .*" }
+- assertVisible: { id: detail-tile-0, text: "–" }
+- takeScreenshot: energy-estimate-today
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-empty, text: "No data for this day\\." }
+    timeout: 10000

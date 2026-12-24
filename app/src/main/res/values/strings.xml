@@ -542,7 +542,6 @@
     <string name="home_snackbar_failed">Couldn’t sync.</string>
     <string name="home_snackbar_failed_with_age">Couldn’t sync. Showing data from %1$s.</string>
 
-    <!-- Placeholder screens (TOM-119) -->
     <string name="nutrition_title">Nutrition</string>
     <string name="nutrition_day_training">Training day</string>
     <string name="nutrition_day_rest">Rest day</string>
@@ -616,10 +615,6 @@
     <string name="nutrition_error_day">Couldn\'t load this day\'s blocks.</string>
     <string name="nutrition_no_target_title">Set your block targets</string>
     <string name="nutrition_no_target_body">Finish the block calculator in onboarding to start counting.</string>
-    <string name="placeholder_body">This screen isn’t designed yet.</string>
-    <string name="placeholder_sleep">Sleep</string>
-    <string name="placeholder_heart_rate">Heart rate</string>
-    <string name="placeholder_energy">Energy</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">My regimen</string>
@@ -1033,4 +1028,52 @@
     <string name="detail_no_access_body">Allow it in Health Connect and it shows up here. Nothing leaves your phone.</string>
     <string name="detail_allow">Allow access</string>
     <string name="detail_failed_body">Peak couldn’t read this just now. Check that Health Connect is working, then try again.</string>
+    <string name="detail_average">Average</string>
+    <string name="detail_lowest">Lowest</string>
+    <string name="detail_highest">Highest</string>
+    <string name="detail_days_with_data">Days with data</string>
+    <string name="detail_part">%1$s · %2$s</string>
+    <string name="detail_sleep">Sleep</string>
+    <string name="detail_sleep_night">%1$s → %2$s</string>
+    <string name="detail_sleep_min_a_night">min a night</string>
+    <plurals name="detail_average_nights">
+        <item quantity="one">average of %1$d night with data</item>
+        <item quantity="other">average of %1$d nights with data</item>
+    </plurals>
+    <string name="detail_sleep_bedtime">Bedtime</string>
+    <string name="detail_sleep_wake">Woke up</string>
+    <string name="detail_sleep_asleep">Asleep</string>
+    <string name="detail_sleep_average_bedtime">Avg. bedtime</string>
+    <string name="detail_sleep_average_wake">Avg. wake-up</string>
+    <string name="detail_sleep_long_nights">Nights 7 h+</string>
+    <string name="detail_sleep_seven_hours">7 h</string>
+    <string name="detail_sleep_deep">Deep</string>
+    <string name="detail_sleep_light">Light</string>
+    <string name="detail_sleep_rem">REM</string>
+    <string name="detail_sleep_awake">Awake</string>
+    <string name="detail_sleep_stages">Sleep stages</string>
+    <string name="detail_sleep_chart">Sleep per night. %1$d of %2$d nights with data were 7 hours or longer.</string>
+    <string name="detail_sleep_note">Sleep comes from Health Connect, on the day you woke up. It shows stages only if the app that recorded it does.</string>
+    <string name="detail_sleep_note_days">Sleep comes from Health Connect, on the day you woke up. Tap a day to see its stages.</string>
+    <string name="detail_heart">Heart rate</string>
+    <string name="detail_heart_bpm">%1$s bpm</string>
+    <string name="detail_heart_latest">latest reading, %1$s</string>
+    <string name="detail_heart_band">%1$s – %2$s bpm</string>
+    <string name="detail_heart_chart_hours">Heart rate by hour, from %1$s to %2$s bpm.</string>
+    <string name="detail_heart_chart_days">Heart rate per day, from %1$s to %2$s bpm.</string>
+    <string name="detail_heart_note">Heart rate comes from Health Connect. Each bar goes from the hour’s lowest to its highest reading.</string>
+    <string name="detail_heart_note_days">Heart rate comes from Health Connect. Each bar goes from the day’s lowest to its highest reading. Tap a day to see its hours.</string>
+    <string name="detail_energy">Energy</string>
+    <string name="detail_energy_kcal">%1$s kcal</string>
+    <string name="detail_energy_kcal_a_day">kcal a day</string>
+    <string name="detail_energy_at_rest">At rest</string>
+    <string name="detail_energy_active">Active</string>
+    <string name="detail_energy_active_share">Active share</string>
+    <string name="detail_energy_active_a_day">Active a day</string>
+    <string name="detail_energy_highest_day">Highest day</string>
+    <string name="detail_energy_split">%1$s kcal at rest and %2$s kcal active</string>
+    <string name="detail_energy_chart_days">Calories burned per day. Average %1$s, highest %2$s.</string>
+    <string name="detail_energy_estimate">estimate at rest, today so far</string>
+    <string name="detail_energy_note">Burned calories come from Health Connect. Peak doesn’t add them to your food targets.</string>
+    <string name="detail_energy_note_estimate">No app has recorded energy today, so this is Health Connect’s estimate of what a body burns at rest.</string>
 </resources>

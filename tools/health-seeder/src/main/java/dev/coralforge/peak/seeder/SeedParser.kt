@@ -26,7 +26,8 @@ import java.time.temporal.TemporalAdjusters
  *   before; the stages in minutes from the start are optional)
  *
  * A day is `today`, `yesterday`, `w1` to `w7` for last week's Monday to Sunday, or `m1` to `m28` for a day
- * of last month, so a flow's numbers are the same whatever day it runs.
+ * of last month, so a flow's numbers are the same whatever day it runs. `24:00` is the day's end. Health
+ * Connect refuses times to come, so today's records belong in its first minutes.
  */
 class SeedParser(
     private val today: LocalDate = LocalDate.now(),
@@ -85,7 +86,9 @@ class SeedParser(
         else -> error("Unknown day $word")
     }
 
-    private fun at(day: LocalDate, time: String): Instant = day.atTime(LocalTime.parse(time)).atZone(zone).toInstant()
+    private fun at(day: LocalDate, time: String): Instant =
+        (if (time == "24:00") day.plusDays(1).atStartOfDay() else day.atTime(LocalTime.parse(time)))
+            .atZone(zone).toInstant()
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60L

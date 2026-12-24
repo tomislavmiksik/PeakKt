@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: The tile's sleep opens on its own day (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "sleep yesterday 23:00 23:30"
+      COUNT: "1"
+- runFlow: ../_peak/start-on-home.yaml
+# Given: nothing today yet, so Home still shows yesterday's sleep
+- extendedWaitUntil:
+    visible: "0 h 30 min"
+    timeout: 15000
+- tapOn: "Sleep"
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "0 h 30 min" }
+    timeout: 10000
+- assertVisible: { id: detail-range, text: "Yesterday" }
+- takeScreenshot: sleep-yesterday-opened
+- tapOn: { id: detail-next }
+- extendedWaitUntil:
+    visible: { id: detail-empty, text: "No data for this day\\." }
+    timeout: 10000
+- assertVisible: { id: detail-range, text: "Today" }
