@@ -78,7 +78,7 @@ internal fun EnergyRangeCard(report: EnergyRangeReport, today: LocalDate) {
         )
         DetailChart(
             columns = dayColumns(report.range) { day ->
-                report.days[day]?.let { ChartColumn(it.total, softUpTo = it.atRest) }
+                report.days[day]?.let { ChartColumn(it.total, strong = false, softUpTo = it.atRest) }
             },
             family = PeakTheme.extendedColors.data.activity,
             description = stringResource(
