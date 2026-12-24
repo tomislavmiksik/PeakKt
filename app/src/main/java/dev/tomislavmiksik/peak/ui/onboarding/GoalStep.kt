@@ -787,6 +787,17 @@ private fun GoalWhyPreview() = PeakPreview {
     )
 }
 
+/** Other, without body fat: the formula's middle value (TOM-163). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun GoalWhyMiddlePreview() = PeakPreview {
+    val state = goalState(WeightGoal.LOSE, sampleAboutYou.copy(sex = Gender.OTHER))
+    WhyContent(
+        WeightGoal.LOSE, GoalPace.KG_0_5, requireNotNull(state.goalEstimate), showSource = false, onDismiss = {},
+    )
+}
+
 /** Opened from Profile, with [days] days of 2,000 kcal at a stable weight (TOM-157). */
 @Composable
 private fun WhyFromProfile(days: Int) {

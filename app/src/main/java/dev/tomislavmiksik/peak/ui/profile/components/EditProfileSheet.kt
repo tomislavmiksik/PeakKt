@@ -41,7 +41,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
+import dev.tomislavmiksik.peak.ui.base.components.SexTabs
 import dev.tomislavmiksik.peak.ui.profile.HeightError
 import dev.tomislavmiksik.peak.ui.profile.ProfileAction
 import dev.tomislavmiksik.peak.ui.profile.ProfileEditor
@@ -119,16 +119,9 @@ fun EditProfileContent(
         )
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
             Text(stringResource(R.string.edit_profile_sex), style = MaterialTheme.typography.bodyMedium)
-            PeakTabs(
-                first = stringResource(R.string.edit_profile_male),
-                second = stringResource(R.string.edit_profile_female),
-                selectedIndex = when (editor.sex) {
-                    Gender.MALE -> 0
-                    Gender.FEMALE -> 1
-                    // Nothing chosen yet: no segment is selected.
-                    Gender.OTHER, null -> -1
-                },
-                onSelect = { onAction(ProfileAction.Edit.SexChanged(if (it == 0) Gender.MALE else Gender.FEMALE)) },
+            SexTabs(
+                selected = editor.sex,
+                onSelect = { onAction(ProfileAction.Edit.SexChanged(it)) },
                 testTagPrefix = "edit-profile-sex",
             )
         }

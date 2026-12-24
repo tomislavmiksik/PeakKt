@@ -44,7 +44,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
+import dev.tomislavmiksik.peak.ui.base.components.SexTabs
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
@@ -117,16 +117,9 @@ private fun BodyCard(inputs: AboutYouInputs, onAction: (OnboardingAction) -> Uni
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PeakTabs(
-                first = stringResource(R.string.onboarding_about_male),
-                second = stringResource(R.string.onboarding_about_female),
-                selectedIndex = when (inputs.sex) {
-                    Gender.MALE -> 0
-                    Gender.FEMALE -> 1
-                    // Nothing chosen yet: no segment is selected.
-                    Gender.OTHER, null -> -1
-                },
-                onSelect = { onAction(OnboardingAction.AboutYou.Sex(if (it == 0) Gender.MALE else Gender.FEMALE)) },
+            SexTabs(
+                selected = inputs.sex,
+                onSelect = { onAction(OnboardingAction.AboutYou.Sex(it)) },
                 testTagPrefix = "about-you-sex",
             )
         }
