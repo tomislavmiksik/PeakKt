@@ -83,6 +83,7 @@ class FakeProgressPhotoRepository : ProgressPhotoRepository {
     val stored = MutableStateFlow<List<StoredPhoto>>(emptyList())
     var failLoad = false
     var addError: Exception? = null
+    var angleError: Exception? = null
 
     /** Holds [add] until completed, to look at the screen while it saves. */
     var addGate: CompletableDeferred<Unit>? = null
@@ -111,6 +112,11 @@ class FakeProgressPhotoRepository : ProgressPhotoRepository {
 
     override suspend fun setDate(id: Long, date: LocalDate) {
         stored.value = stored.value.map { if (it.id == id) it.copy(date = date) else it }
+    }
+
+    override suspend fun setAngle(id: Long, angle: PhotoAngle) {
+        angleError?.let { throw it }
+        stored.value = stored.value.map { if (it.id == id) it.copy(angle = angle) else it }
     }
 
     override suspend fun newCapture() = "content://capture"

@@ -163,7 +163,7 @@ private fun PhotoGrid(
             monthHeader(month, thisMonth)
             if (state.isSaving && month == thisMonth) item(key = "saving") { SavingTile() }
             items(photos, key = { it.id }) { photo ->
-                PhotoTile(photo, isNew = photo.id == state.addedId) { onAction(ProgressPhotosAction.Open(photo.id)) }
+                PhotoTile(photo, isNew = photo.id == state.markedId) { onAction(ProgressPhotosAction.Open(photo.id)) }
             }
         }
         if (byMonth.isEmpty() && !state.isSaving) {
@@ -280,7 +280,7 @@ private val previewState = ProgressPhotosState(
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun PhotosTabPreview() = PeakPreview { PhotosTab(previewState.copy(addedId = 4), onAction = {}) }
+private fun PhotosTabPreview() = PeakPreview { PhotosTab(previewState.copy(markedId = 4), onAction = {}) }
 
 @PreviewLightDark
 @Composable

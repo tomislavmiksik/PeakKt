@@ -76,6 +76,11 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
         Unit
     }
 
+    override suspend fun setAngle(id: Long, angle: PhotoAngle) = change {
+        dao.getById(id).first()?.let { dao.update(it.copy(pose = angle.pose)) }
+        Unit
+    }
+
     override suspend fun newCapture(): String = withContext(ioDispatcher) { files.newCapture() }
 
     override suspend fun clearCaptures() = withContext(ioDispatcher) { files.clearCaptures() }
