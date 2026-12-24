@@ -7,8 +7,9 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-# Before: the line above the chart reads the range's dates
-- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
+# Before: the date bar reads the period, and no day is read out
+- assertVisible: { id: progress-date-text, text: ".+ – .+" }
+- assertNotVisible: { id: progress-chart-selection, text: ".+" }
 
 # When: the person taps the chart
 - tapOn: { id: progress-weight-chart }
@@ -16,7 +17,8 @@ tags: [progress]
 - assertVisible: { id: progress-chart-selection, text: "Today · 94.1 kg · average 94.1 kg" }
 - takeScreenshot: progress-chart-read-day
 
-# And when: they tap the weight card's title, outside the chart -> the range's dates again
+# And when: they tap the weight card's title, outside the chart -> no day is read out, and the bar still reads the
+# period
 - tapOn: { id: progress-weight-title }
-- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
-- assertNotVisible: { id: progress-chart-selection, text: "Today · .*" }
+- assertNotVisible: { id: progress-chart-selection, text: ".+" }
+- assertVisible: { id: progress-date-text, text: ".+ – .+" }
