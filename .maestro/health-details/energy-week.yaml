@@ -16,8 +16,8 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: detail-title, text: "Energy" }
     timeout: 10000
-- tapOn: { id: detail-period-1 }
-- tapOn: { id: detail-previous }
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: detail, PERIOD: week } }
+- tapOn: { id: detail-date-previous }
 - extendedWaitUntil:
     visible: { id: detail-value, text: "2,270 kcal a day" }
     timeout: 10000

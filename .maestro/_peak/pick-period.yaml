@@ -1,0 +1,17 @@
+# On a screen with a date bar: opens its dialog, taps the chip ${PERIOD} (day, week, month, 1m, 3m, 6m, 1y or
+# all), checks it is picked and closes the dialog (change 0054). SCREEN is the bar's: progress, history or detail.
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: detail, PERIOD: week } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: { id: "${SCREEN}-date" }
+- extendedWaitUntil:
+    visible: { id: "calendar-period-${PERIOD}" }
+    timeout: 10000
+- tapOn: { id: "calendar-period-${PERIOD}" }
+- assertVisible: { id: "calendar-period-${PERIOD}", checked: true }
+- tapOn: { id: calendar-close }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000

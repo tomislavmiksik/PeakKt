@@ -23,10 +23,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: detail-value, text: "0 h 30 min" }
     timeout: 10000
-- assertVisible: { id: detail-range, text: "Yesterday" }
+- assertVisible: { id: detail-date-text, text: "Yesterday" }
 - takeScreenshot: sleep-yesterday-opened
-- tapOn: { id: detail-next }
+- tapOn: { id: detail-date-next }
 - extendedWaitUntil:
     visible: { id: detail-empty, text: "No data for this day\\." }
     timeout: 10000
-- assertVisible: { id: detail-range, text: "Today" }
+- assertVisible: { id: detail-date-text, text: "Today" }

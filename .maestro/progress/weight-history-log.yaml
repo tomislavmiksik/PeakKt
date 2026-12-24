@@ -18,7 +18,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
-- assertVisible: { id: measurement-date, text: "Today" }
+- assertVisible: { id: measurement-date-value, text: "Today" }
 - runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "93.0" } }
 # Then: Progress has the new average
 - scrollUntilVisible:

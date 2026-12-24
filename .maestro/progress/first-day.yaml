@@ -20,7 +20,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
-- assertVisible: { id: measurement-date, text: "Today" }
+- assertVisible: { id: measurement-date-value, text: "Today" }
 - assertNotVisible: { id: measurement-weight, text: ".+" }
 - assertVisible: { id: measurement-weight-hint, text: "last 94.1 kg" }
 # The weight field takes focus; the keyboard covers the rest of the sheet.

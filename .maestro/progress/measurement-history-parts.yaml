@@ -2,11 +2,13 @@ appId: ${APP_ID}
 tags: [progress]
 ---
 # Scenario: Another body part, and one without entries (progress, change 0046)
-# Given: waist and chest logged today, no arms
+# Scenario: Another period on Measurement history (progress, change 0054)
+# Given: waist and chest logged yesterday and today, no arms
 - runFlow: ../_peak/start-on-progress-offline.yaml
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { DAY: yesterday, WAIST: "99", CHEST: "109", ARMS: "" } }
 - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
 - scrollUntilVisible:
     element: { id: progress-measurements-history }
@@ -15,6 +17,27 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: measurement-part-waist, checked: true }
     timeout: 5000
+
+# When: the date -> 3M, 6M and All, with All picked
+- tapOn: { id: history-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-all, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-3m, checked: false }
+- assertVisible: { id: calendar-period-6m, checked: false }
+- assertNotVisible: { id: calendar-period-1y }
+- takeScreenshot: measurement-history-dialog
+- tapOn: { id: calendar-close }
+# And when: yesterday in the calendar -> as of yesterday, without today's entry
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: history-date } }
+- extendedWaitUntil:
+    visible: { id: measurement-history-latest, text: "99.0 cm" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "measurement-entry-.*-value", text: "99.0 cm" }
+- assertNotVisible: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+- tapOn: { id: history-date }
+- tapOn: { id: calendar-today }
 
 # When: Chest -> its value and entry
 - tapOn: { id: measurement-part-chest }

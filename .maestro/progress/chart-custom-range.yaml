@@ -7,10 +7,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-- tapOn: { id: progress-date-previous }
-- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.6" } }
-- tapOn: { id: progress-date-next }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- runFlow: { file: ../_peak/log-weight.yaml, env: { DAY: yesterday, WEIGHT: "94.6" } }
 - runScript: ../_peak/dates.js
 
 # When: the date -> Range -> yesterday, then today -> Apply
@@ -18,7 +15,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: calendar }
     timeout: 10000
-- tapOn: { id: calendar-mode-range }
+- tapOn: { id: calendar-period-custom }
 - runFlow:
     when:
       true: ${output.yesterdayLastMonth == "true"}
@@ -36,17 +33,23 @@ tags: [progress]
 - takeScreenshot: progress-calendar-range
 - tapOn: { id: calendar-apply }
 
-# Then: the dialog closes, no range chip is selected, and the chart's line reads the two days
+# Then: the dialog closes, and the bar reads the two days
 - extendedWaitUntil:
     notVisible: { id: calendar }
     timeout: 10000
-- assertVisible: { id: progress-range-1m, checked: false }
-- assertVisible: { id: progress-range-3m, checked: false }
-- assertVisible: { id: progress-range-1y, checked: false }
-- assertVisible: { id: progress-range-all, checked: false }
-- assertVisible: { id: progress-chart-selection, text: ".*\\b${output.yesterday}\\b.* – .*\\b${output.today}\\b.*" }
+- assertVisible: { id: progress-date-text, text: ".*\\b${output.yesterday}\\b.* – .*\\b${output.today}\\b.*" }
 - takeScreenshot: progress-custom-range
+# ... and only Range is selected in the dialog
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-custom, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-1m, checked: false }
+- assertVisible: { id: calendar-period-3m, checked: false }
+- assertVisible: { id: calendar-period-1y, checked: false }
+- assertVisible: { id: calendar-period-all, checked: false }
 
 # And when: they tap 3M -> 3M is selected again
-- tapOn: { id: progress-range-3m }
-- assertVisible: { id: progress-range-3m, checked: true }
+- tapOn: { id: calendar-period-3m }
+- assertVisible: { id: calendar-period-3m, checked: true }
+- assertVisible: { id: calendar-period-custom, checked: false }

@@ -15,8 +15,8 @@ tags: [nutrition]
 - extendedWaitUntil:
     visible: { id: calendar }
     timeout: 10000
-# Then: Day mode only, today chosen, the next month and tomorrow not pickable
-- assertNotVisible: { id: calendar-mode-range }
+# Then: no period chips, today chosen, the next month and tomorrow not pickable
+- assertNotVisible: { id: "calendar-period-.*" }
 - assertVisible: { id: calendar-next, enabled: false }
 - assertVisible: { id: "calendar-day-${output.today}", checked: true }
 - runFlow:

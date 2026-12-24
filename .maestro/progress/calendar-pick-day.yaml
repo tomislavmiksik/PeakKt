@@ -24,7 +24,7 @@ tags: [progress]
       - assertVisible: { id: "calendar-day-${output.tomorrow}", enabled: false }
 - takeScreenshot: progress-calendar
 
-# And when: they tap yesterday -> the dialog closes and the date reads "Yesterday"
+# And when: they tap yesterday -> the dialog closes and the period ends on yesterday
 - runFlow:
     when:
       true: ${output.yesterdayLastMonth == "true"}
@@ -34,6 +34,6 @@ tags: [progress]
 - extendedWaitUntil:
     notVisible: { id: calendar }
     timeout: 10000
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
+- assertVisible: { id: progress-date-text, text: ".+ – .*\\b${output.yesterday}\\b.*" }
 # Nothing was logged yesterday: no weigh-in up to that day
 - assertVisible: { id: progress-weight-log }

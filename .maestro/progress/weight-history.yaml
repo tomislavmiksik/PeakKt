@@ -42,6 +42,21 @@ tags: [progress]
     timeout: 5000
 - takeScreenshot: weight-history-week
 
+# Scenario: Another period on Weight history (progress, change 0054)
+# When: All -> both arrows off
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: history, PERIOD: all } }
+- assertVisible: { id: history-date-previous, enabled: false }
+- assertVisible: { id: history-date-next, enabled: false }
+# And when: yesterday in the calendar -> it ends yesterday
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: history-date } }
+- assertVisible: { id: history-date-text, text: ".+ – .*\\b${output.yesterday}\\b.*" }
+- scrollUntilVisible:
+    element: { id: weight-history-average }
+    direction: UP
+# 94.1 on 6 days and 95.5 on the one before
+- assertVisible: { id: weight-history-average, text: "94.3 kg" }
+- takeScreenshot: weight-history-earlier
+
 # And when: Back -> Progress
 - tapOn: { id: history-back }
 - extendedWaitUntil:

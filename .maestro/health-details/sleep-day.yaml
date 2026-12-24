@@ -23,7 +23,7 @@ onFlowComplete:
     visible: { id: detail-value, text: "1 h 00 min" }
     timeout: 10000
 - assertVisible: { id: detail-title, text: "Sleep" }
-- assertVisible: { id: detail-range, text: "Today" }
+- assertVisible: { id: detail-date-text, text: "Today" }
 - assertVisible: { id: detail-caption, text: "[A-Z][a-z]{2} → [A-Z][a-z]{2}" }
 - assertVisible: { id: detail-part-0, text: "Deep · 20 min" }
 - assertVisible: { id: detail-part-1, text: "Light · 30 min" }

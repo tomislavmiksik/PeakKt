@@ -15,8 +15,8 @@ tags: [progress]
     text: "Losing fast: more than 1% a week\\. Consider adding one carb block on training days\\."
 - takeScreenshot: advice-losing-fast
 
-# And when: yesterday, there is no banner
-- tapOn: { id: progress-date-previous }
+# And when: the period ends yesterday, there is no banner
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
 - extendedWaitUntil:
     notVisible: { id: progress-advice-losing-fast }
     timeout: 5000
