@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Stepping through whole periods (shared-ui, change 0054)
+# Given: Progress on 1M, ending today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: progress, PERIOD: 1m } }
+# "Nov 24 – Dec 24": the period before ends on the day this one starts
+- evalScript: ${output.months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; output.shortDay = function(d) { return output.months[d.getMonth()] + ' ' + d.getDate() }; output.monthsAgo = function(n) { var t = new Date(); var last = new Date(t.getFullYear(), t.getMonth() - n + 1, 0).getDate(); return new Date(t.getFullYear(), t.getMonth() - n, Math.min(t.getDate(), last)) }}
+- assertVisible: { id: progress-date-text, text: "${output.shortDay(output.monthsAgo(1))}.* – ${output.shortDay(new Date())}.*" }
+- assertVisible: { id: progress-date-next, enabled: false }
+
+# When: the arrow back -> it ends a month ago, and forward is on
+- tapOn: { id: progress-date-previous }
+- extendedWaitUntil:
+    visible: { id: progress-date-text, text: ".+ – ${output.shortDay(output.monthsAgo(1))}.*" }
+    timeout: 5000
+- assertVisible: { id: progress-date-next, enabled: true }
+# Nothing was logged up to that day
+- assertVisible: { id: progress-weight-log }
+- takeScreenshot: period-arrows-earlier
+
+# And when: the arrow forward -> it ends today, and forward is off
+- tapOn: { id: progress-date-next }
+- extendedWaitUntil:
+    visible: { id: progress-date-text, text: ".+ – ${output.shortDay(new Date())}.*" }
+    timeout: 5000
+- assertVisible: { id: progress-date-next, enabled: false }
+- assertVisible: { id: progress-weight-average, text: "94.1 kg" }
+
+# And: on All both arrows are off
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: progress, PERIOD: all } }
+- assertVisible: { id: progress-date-previous, enabled: false }
+- assertVisible: { id: progress-date-next, enabled: false }
