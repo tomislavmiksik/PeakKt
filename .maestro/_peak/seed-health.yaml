@@ -1,0 +1,34 @@
+# Puts made-up records into Health Connect with the test-only app from tools/health-seeder (install it once
+# with its install.sh), replacing what it wrote before. Without DATA it only deletes them, which every flow
+# that seeds does when it ends, so later flows see an empty Health Connect.
+# DATA is "type day from to value", comma-separated; the days and types are in SeedParser.kt.
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "steps w1 10:00 11:00 12400", COUNT: "1" } }
+#   onFlowComplete:
+#     - runFlow: ../_peak/seed-health.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- launchApp:
+    appId: dev.coralforge.peak.seeder
+    # Only this one: the default would grant Health Connect's behind its back, and Health Connect leaves an
+    # app it didn't ask about out of its step and calorie totals.
+    permissions: { notifications: deny }
+    arguments:
+      data: "${DATA || ''}"
+# The first time, Health Connect asks.
+- extendedWaitUntil:
+    visible: "Seeded [0-9]+ records|Failed: .*|Allow all"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Allow all"
+    commands:
+      - tapOn:
+          id: com.android.healthconnect.controller:id/switch_text
+      - tapOn:
+          id: com.android.healthconnect.controller:id/primary_button_outline
+- extendedWaitUntil:
+    visible: "Seeded ${COUNT || '0'} records"
+    timeout: 20000
+- stopApp: dev.coralforge.peak.seeder

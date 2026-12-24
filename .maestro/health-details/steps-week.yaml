@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A week's average, total, best day and goal days (health-details)
+# Scenario: Three segments (shared-ui)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runScript: days.js
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "steps w1 10:00 11:00 12400, steps w2 10:00 11:00 6100, steps w4 18:00 19:00 10000, steps w6 09:00 10:00 3500"
+      COUNT: "4"
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Today's climb"
+- extendedWaitUntil:
+    visible: { id: detail-period-0, selected: true }
+    timeout: 10000
+
+- tapOn: { id: detail-period-1 }
+- assertVisible: { id: detail-period-1, selected: true }
+- assertVisible: { id: detail-period-0, selected: false }
+- assertVisible: { id: detail-period-2, selected: false }
+- assertVisible: { id: detail-next, enabled: false }
+- tapOn: { id: detail-previous }
+
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "8,000 a day" }
+    timeout: 10000
+- assertVisible: { id: detail-range, text: "Week [0-9]+ · .* – .*" }
+- assertVisible: { id: detail-caption, text: "average of 4 days with data" }
+- assertVisible: { id: detail-tile-0, text: "32,000" }
+- assertVisible: { id: detail-tile-1, text: "12,400" }
+- assertVisible: { id: detail-tile-2, text: "2 of 4" }
+- assertVisible: { id: detail-next, enabled: true }
+- takeScreenshot: steps-week-card
+
+- scrollUntilVisible:
+    element: { id: "detail-day-${output.w1}" }
+    centerElement: true
+- assertVisible: { id: "detail-day-${output.w6}-value", text: "3,500" }
+- assertVisible: { id: "detail-day-${output.w4}-value", text: "10,000" }
+- assertVisible: { id: "detail-day-${output.w4}-goal" }
+- assertVisible: { id: "detail-day-${output.w2}-value", text: "6,100" }
+- assertVisible: { id: "detail-day-${output.w1}-value", text: "12,400" }
+- assertVisible: { id: "detail-day-${output.w1}-goal" }
+- assertVisible: { id: "detail-day-${output.w2}", above: { id: "detail-day-${output.w1}" } }
+- assertNotVisible: { id: "detail-day-${output.w2}-goal" }
+- assertNotVisible: { id: "detail-day-${output.w6}-goal" }
+- assertNotVisible: { id: "detail-day-${output.w3}" }
+- assertNotVisible: { id: "detail-day-${output.w5}" }
+- assertNotVisible: { id: "detail-day-${output.w7}" }
+- takeScreenshot: steps-week-days
+
+# A day opens on Day, and Back returns to the week
+- tapOn: { id: "detail-day-${output.w2}" }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "6,100 steps" }
+    timeout: 10000
+- assertVisible: { id: detail-period-0, selected: true }
+- assertNotVisible: { id: detail-caption }
+- assertVisible: { id: detail-tile-1, text: "61%" }
+- takeScreenshot: steps-week-tuesday
+- tapOn: { id: detail-back }
+- extendedWaitUntil:
+    visible: { id: "detail-day-${output.w2}" }
+    timeout: 10000

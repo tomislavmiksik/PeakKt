@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: Opening Steps from Home shows the same number (health-details)
+# Scenario: A period without data (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "steps today 00:01 00:05 4200, distance today 00:01 00:05 3000"
+      COUNT: "2"
+- runFlow: ../_peak/start-on-home.yaml
+
+# Given: Home shows today's steps
+- extendedWaitUntil:
+    visible: "4,200"
+    timeout: 15000
+- assertVisible: "of 10,000 steps · 3.0 km"
+- assertVisible: "42%"
+
+- tapOn: "Today's climb"
+
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "4,200 steps" }
+    timeout: 10000
+- assertVisible: { id: detail-title, text: "Steps" }
+- assertVisible: { id: detail-range, text: "Today" }
+- assertVisible: { id: detail-period-0, selected: true }
+- assertVisible: { id: detail-caption, text: "today so far" }
+- assertVisible: { id: detail-tile-0, text: "3.0 km" }
+- assertVisible: { id: detail-tile-1, text: "42%" }
+- assertVisible: { id: detail-tile-2, text: "00:00|12:00.AM" }
+- assertVisible: { id: detail-next, enabled: false }
+- assertNotVisible: { id: detail-history-note }
+- takeScreenshot: steps-day-today
+
+# A day without steps isn't zero steps
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-empty, text: "Health Connect has no data for this day\\." }
+    timeout: 10000
+- assertVisible: { id: detail-range, text: "Yesterday" }
+- assertNotVisible: { id: detail-value }
+- assertNotVisible: { id: detail-chart }
+- assertNotVisible: { id: detail-tile-0 }
+- takeScreenshot: steps-day-empty
+- tapOn: { id: detail-next }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "4,200 steps" }
+    timeout: 10000
+
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Home
+- assertVisible: { id: header-title, text: "Hi" }
+- assertNotVisible: { id: detail-title }
