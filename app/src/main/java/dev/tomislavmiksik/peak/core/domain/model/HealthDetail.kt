@@ -35,13 +35,6 @@ enum class DetailPeriod {
     }
 }
 
-data class DayRange(val start: LocalDate, val end: LocalDate) {
-    val days: List<LocalDate>
-        get() = generateSequence(start) { it.plusDays(1) }.takeWhile { it <= end }.toList()
-
-    operator fun contains(day: LocalDate): Boolean = day in start..end
-}
-
 /** Whether Peak may read a metric right now. */
 sealed interface DetailAccess {
     /** Health Connect isn't installed or needs an update. */
