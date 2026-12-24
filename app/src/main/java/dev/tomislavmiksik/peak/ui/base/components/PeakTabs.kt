@@ -46,6 +46,16 @@ fun PeakTabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     testTagPrefix: String = "tabs",
+) = PeakTabs(listOf(first, second), selectedIndex, onSelect, modifier, testTagPrefix)
+
+/** The same switch with a segment for each of [labels] (Day, Week, Month). */
+@Composable
+fun PeakTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    testTagPrefix: String = "tabs",
 ) {
     // The pill slides from one segment to the other: 0f is under the first, 1f under the second.
     val pillPosition by animateFloatAsState(
@@ -62,7 +72,7 @@ fun PeakTabs(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .drawBehind {
                 val inset = pillInset.toPx()
-                val segmentWidth = size.width / 2
+                val segmentWidth = size.width / labels.size
                 val pillHeight = size.height - 2 * inset
                 drawRoundRect(
                     color = pillColor,
@@ -73,7 +83,7 @@ fun PeakTabs(
             }
             .selectableGroup(),
     ) {
-        listOf(first, second).forEachIndexed { index, label ->
+        labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
             val labelColor by animateColorAsState(
                 targetValue = if (selected) {
@@ -138,6 +148,18 @@ private fun PeakTabsSecondSelectedPreview() = PeakPreview {
     PeakTabs(
         first = "Measurements",
         second = "Photos",
+        selectedIndex = 1,
+        onSelect = {},
+        modifier = Modifier.padding(PeakSpacing.lg),
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun PeakTabsThreePreview() = PeakPreview {
+    PeakTabs(
+        labels = listOf("Day", "Week", "Month"),
         selectedIndex = 1,
         onSelect = {},
         modifier = Modifier.padding(PeakSpacing.lg),

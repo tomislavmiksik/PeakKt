@@ -476,11 +476,9 @@
     <string name="nutrition_no_target_title">Postavi ciljeve blokova</string>
     <string name="nutrition_no_target_body">Dovrši kalkulator blokova u uvodnom dijelu da bi počeo brojati.</string>
     <string name="placeholder_body">Ovaj zaslon još nije dizajniran.</string>
-    <string name="placeholder_steps">Koraci</string>
     <string name="placeholder_sleep">San</string>
     <string name="placeholder_heart_rate">Puls</string>
     <string name="placeholder_energy">Energija</string>
-    <string name="placeholder_weight">Težina</string>
 
     <!-- My regimen (TOM-105, TOM-118) -->
     <string name="regimen_title">Moj režim</string>
@@ -990,4 +988,47 @@
     <string name="history_edit_title">%1$s, %2$s</string>
     <string name="history_entry_deleted">Mjerenje izbrisano</string>
     <string name="history_measure_note">Mjeri se svaka 2 tjedna, ujutro, na istom mjestu. Dodirni unos da ga promijeniš ili izbrišeš.</string>
+
+    <!-- Home's detail screens (TOM-155) -->
+    <string name="detail_steps">Koraci</string>
+    <string name="detail_period_day">Dan</string>
+    <string name="detail_period_week">Tjedan</string>
+    <string name="detail_period_month">Mjesec</string>
+    <string name="detail_earlier">Ranije</string>
+    <string name="detail_later">Kasnije</string>
+    <string name="detail_week_range">%1$s · %2$s – %3$s</string>
+    <string name="detail_a_day">na dan</string>
+    <plurals name="detail_average_days">
+        <item quantity="one">prosjek %1$d dana s podacima</item>
+        <item quantity="few">prosjek %1$d dana s podacima</item>
+        <item quantity="other">prosjek %1$d dana s podacima</item>
+    </plurals>
+    <string name="detail_average_with_today">%1$s; današnji još traje</string>
+    <string name="detail_today_so_far">danas dosad</string>
+    <string name="detail_so_far">dosad</string>
+    <string name="detail_info_so_far">%1$s · dosad</string>
+    <string name="detail_total">Ukupno</string>
+    <string name="detail_best_day">Najbolji dan</string>
+    <string name="detail_goal_days">Dani s ciljem</string>
+    <string name="detail_of">%1$d od %2$d</string>
+    <string name="detail_distance">Udaljenost</string>
+    <string name="detail_of_goal">Od cilja</string>
+    <string name="detail_busiest_hour">Najaktivniji sat</string>
+    <string name="detail_days">Dani</string>
+    <string name="detail_goal">Cilj</string>
+    <string name="detail_steps_unit">koraka</string>
+    <string name="detail_steps_chart_none">Koraci po satima: nema ih</string>
+    <string name="detail_steps_chart_hours">Koraci po satima. Najviše u satu od %1$s: %2$s.</string>
+    <string name="detail_steps_chart_days">Koraci po danima. Cilj od %3$s dosegnut je %1$d od %2$d dana s podacima.</string>
+    <string name="detail_steps_note">Koraci i udaljenost dolaze iz Health Connecta.</string>
+    <string name="detail_steps_note_days">Koraci i udaljenost dolaze iz Health Connecta. Dodirni dan za prikaz po satima.</string>
+    <string name="detail_empty_day">Health Connect nema podataka za ovaj dan.</string>
+    <string name="detail_empty_week">Health Connect nema podataka za ovaj tjedan.</string>
+    <string name="detail_empty_month">Health Connect nema podataka za ovaj mjesec.</string>
+    <string name="detail_history_note">Neki od ovih dana možda nedostaju. Dok ne dopustiš prošle podatke, Peak iz Health Connecta vidi samo podatke od 30 dana prije povezivanja.</string>
+    <string name="detail_history_allow">Dopusti prošle podatke</string>
+    <string name="detail_no_access_title">Peak ovo još ne može čitati</string>
+    <string name="detail_no_access_body">Dopusti to u Health Connectu i pojavit će se ovdje. Ništa ne napušta tvoj mobitel.</string>
+    <string name="detail_allow">Dopusti pristup</string>
+    <string name="detail_failed_body">Peak ovo trenutno ne može pročitati. Provjeri radi li Health Connect pa pokušaj ponovno.</string>
 </resources>

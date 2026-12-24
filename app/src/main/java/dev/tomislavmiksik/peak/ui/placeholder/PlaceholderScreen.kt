@@ -47,6 +47,6 @@ fun PlaceholderScreen(
 @PreviewLightDark
 @Composable
 private fun PlaceholderScreenPreview() = PeakPreview {
-    PlaceholderScreen(kind = PlaceholderKind.Steps, onBack = {})
+    PlaceholderScreen(kind = PlaceholderKind.Sleep, onBack = {})
 }
 //endregion

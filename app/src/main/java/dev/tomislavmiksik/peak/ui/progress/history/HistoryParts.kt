@@ -24,14 +24,23 @@ import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
-/** Back, a title and a line under it, for the two history screens (TOM-113). */
+/**
+ * Back, a title and a line under it, for the two history screens (TOM-113) and the detail screens (TOM-155).
+ * [tag] starts the test IDs.
+ */
 @Composable
-internal fun HistoryHeader(title: String, subtitle: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HistoryHeader(
+    title: String,
+    subtitle: String?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    tag: String = "history",
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.padding(start = PeakSpacing.sm, end = PeakSpacing.lg, top = PeakSpacing.sm),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag("history-back")) {
+        IconButton(onClick = onBack, modifier = Modifier.testTag("$tag-back")) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
         }
         Column {
@@ -40,14 +49,14 @@ internal fun HistoryHeader(title: String, subtitle: String?, onBack: () -> Unit,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
                     .semantics { heading() }
-                    .testTag("history-title"),
+                    .testTag("$tag-title"),
             )
             subtitle?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("history-subtitle"),
+                    modifier = Modifier.testTag("$tag-subtitle"),
                 )
             }
         }
