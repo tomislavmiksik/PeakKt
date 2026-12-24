@@ -1,5 +1,6 @@
 # On Progress: opens New measurement and types waist ${WAIST}, chest ${CHEST} and arms ${ARMS}
 # (an empty value leaves the field empty), taps Save and waits for the sheet to close.
+# No hideKeyboard in the sheet, as in log-weight.yaml: now and then its Back closes the sheet too.
 # Usage: - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
 appId: ${APP_ID}
 tags: [helper]
@@ -8,17 +9,14 @@ tags: [helper]
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-waist }
 - tapOn: { id: measurement-waist }
 - inputText: ${WAIST}
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-chest }
 - tapOn: { id: measurement-chest }
 - inputText: ${CHEST}
-- hideKeyboard
 - runFlow:
     when:
       true: ${ARMS != ""}
@@ -27,7 +25,6 @@ tags: [helper]
           element: { id: measurement-arm }
       - tapOn: { id: measurement-arm }
       - inputText: ${ARMS}
-      - hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
 - tapOn: { id: measurement-save }
