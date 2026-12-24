@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Dragging along the weight chart keeps the tab (progress, change 0051)
+# Given: Progress on Measurements with 94.1 kg today; the line above the chart reads the range's dates
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
+
+# When: a drag left along the chart
+- swipe:
+    from: { id: progress-weight-chart }
+    direction: LEFT
+# Then: the chart reads the day, and the tab is the same
+- assertVisible: { id: progress-chart-selection, text: "Today · 94.1 kg · average 94.1 kg" }
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertNotVisible: { id: empty-state-title }
+- takeScreenshot: tabs-chart-drag-left
+
+# And when: the read-out is cleared, and a drag right
+- tapOn: { id: progress-weight-title }
+- assertVisible: { id: progress-chart-selection, text: ".+ – .+" }
+- swipe:
+    from: { id: progress-weight-chart }
+    direction: RIGHT
+- assertVisible: { id: progress-chart-selection, text: "Today · 94.1 kg · average 94.1 kg" }
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertVisible: { id: progress-weight-average, text: "94.1 kg" }

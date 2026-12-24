@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [progress]
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+# Scenario: Each tab keeps its place (progress, change 0051)
+# Given: Measurements scrolled down to the Weight history button
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- assertNotVisible: { id: progress-weight-average }
+
+# When: Photos and back -> the same place
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- tapOn: { id: progress-tab-0 }
+- extendedWaitUntil:
+    visible: { id: progress-weight-history }
+    timeout: 5000
+- assertNotVisible: { id: progress-weight-average }
+- takeScreenshot: tabs-keep-place
+
+# And when: Weight history and back -> the same place
+- tapOn: { id: progress-weight-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Weight" }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: { id: progress-weight-history }
+    timeout: 5000
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertNotVisible: { id: progress-weight-average }
+
+# And when: Photos, and the phone is turned -> Photos is still selected
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
+
+# And: Back leaves Progress for Home, not Photos for Measurements
+- back
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 5000

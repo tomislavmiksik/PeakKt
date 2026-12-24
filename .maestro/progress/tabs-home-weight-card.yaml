@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Home's weight card opens Measurements after Photos (progress, change 0051)
+# Given: Measurements scrolled down to its tiles, then Photos opened
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- assertNotVisible: { id: progress-weight-average }
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+
+# When: Home, then its weight card
+- tapOn: { id: nav-home }
+- scrollUntilVisible:
+    element: { id: home-weight-value }
+    centerElement: true
+- tapOn: { id: home-weight-value }
+# Then: Measurements at the top
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- assertVisible: { id: progress-tab-0, selected: true }
+- assertVisible: { id: progress-tab-1, selected: false }
+- assertVisible: { id: progress-weight-title }
+- assertVisible: { id: nav-progress, selected: true }
+- takeScreenshot: tabs-home-weight-card
+
+# And when: Photos, Home, then Progress in the bottom bar -> Photos is still open
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- tapOn: { id: nav-home }
+- extendedWaitUntil:
+    visible: { id: home-weight-value }
+    timeout: 10000
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 5000
+- assertVisible: { id: progress-tab-1, selected: true }
+- assertVisible: { id: progress-tab-0, selected: false }
