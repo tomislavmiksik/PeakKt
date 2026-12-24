@@ -12,11 +12,11 @@ onFlowComplete:
       COUNT: "1"
 - runFlow: ../_peak/start-on-home.yaml
 - extendedWaitUntil:
-    visible: "1 h 05 min"
+    visible: "1 h 00 min"
     timeout: 15000
 - tapOn: "Sleep"
 - extendedWaitUntil:
-    visible: { id: detail-value, text: "1 h 05 min" }
+    visible: { id: detail-value, text: "1 h 00 min" }
     timeout: 10000
 - assertVisible: { id: detail-title, text: "Sleep" }
 - assertVisible: { id: detail-range, text: "Today" }
@@ -27,5 +27,6 @@ onFlowComplete:
 - assertVisible: { id: detail-part-3, text: "Awake · 5 min" }
 - assertVisible: { id: detail-tile-0, text: "23:00|11:00.PM" }
 - assertVisible: { id: detail-tile-1, text: "00:05|12:05.AM" }
-- assertVisible: { id: detail-tile-2, text: "1 h 0 min" }
+# In bed from 23:00 to 00:05, 5 minutes of them awake
+- assertVisible: { id: detail-tile-2, text: "1 h 5 min" }
 - takeScreenshot: sleep-day-stages

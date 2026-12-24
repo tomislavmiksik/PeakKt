@@ -64,7 +64,7 @@ fun DetailChart(
 ) {
     val measurer = rememberTextMeasurer()
     val style = ChartStyle(
-        full = family.color,
+        full = family.bar,
         soft = family.soft,
         zero = MaterialTheme.colorScheme.surfaceContainerHigh,
         line = MaterialTheme.colorScheme.outline,

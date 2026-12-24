@@ -100,6 +100,11 @@ numbers by hand.
 
 ### Changed
 
+- A nap no longer replaces your night: Home shows your main sleep, and the Sleep screen lists naps on their
+  own and leaves them out of the averages. A night two apps recorded counts once, and a short time awake
+  doesn't split it. Sleep now shows how long you were asleep, not how long you were in bed. Energy's weeks and
+  months say which part of a bar is at rest and which is active, and heart rate's bars are softer in dark
+  theme (TOM-168)
 - Peak's releases on GitHub are all signed with the same key, so a newer one installs over the one
   you have and keeps your data (TOM-127)
 - After you change Training or Rest, Progress waits 14 days before it suggests changing them again,

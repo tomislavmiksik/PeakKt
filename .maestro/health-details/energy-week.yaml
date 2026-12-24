@@ -25,6 +25,8 @@ onFlowComplete:
 - assertVisible: { id: detail-tile-0, text: "560 kcal" }
 - assertVisible: { id: detail-tile-1, text: "2,400 kcal" }
 - assertVisible: { id: detail-tile-2, text: "4,540 kcal" }
+- assertVisible: { id: detail-part-0, text: "At rest" }
+- assertVisible: { id: detail-part-1, text: "Active" }
 - takeScreenshot: energy-week-card
 - scrollUntilVisible:
     element: { id: "detail-day-${output.w1}" }

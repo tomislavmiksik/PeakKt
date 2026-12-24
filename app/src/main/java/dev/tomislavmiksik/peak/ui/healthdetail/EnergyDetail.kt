@@ -41,10 +41,7 @@ internal fun EnergyDayCard(report: EnergyDayReport, isToday: Boolean) {
         )
         if (atRest != null && active != null) {
             DetailStrip(
-                parts = listOf(
-                    StripPart(stringResource(R.string.detail_energy_at_rest), atRest, tint.soft),
-                    StripPart(stringResource(R.string.detail_energy_active), active, tint.color),
-                ),
+                parts = energyParts(atRest, active),
                 description = stringResource(
                     R.string.detail_energy_split,
                     atRest.formatCount(),
@@ -67,6 +64,16 @@ internal fun EnergyDayCard(report: EnergyDayReport, isToday: Boolean) {
     }
 }
 
+/** At rest and active in the colours of the strip and of the chart's bars. */
+@Composable
+private fun energyParts(atRest: Double = 0.0, active: Double = 0.0): List<StripPart> {
+    val tint = PeakTheme.extendedColors.data.activity
+    return listOf(
+        StripPart(stringResource(R.string.detail_energy_at_rest), atRest, tint.soft),
+        StripPart(stringResource(R.string.detail_energy_active), active, tint.color),
+    )
+}
+
 /** A week's or month's calories a day over the days with data. */
 @Composable
 internal fun EnergyRangeCard(report: EnergyRangeReport, today: LocalDate) {
@@ -87,6 +94,10 @@ internal fun EnergyRangeCard(report: EnergyRangeReport, today: LocalDate) {
                 report.highest.formatCount(),
             ),
         )
+        // Without a day that tells them apart, the bars have one colour.
+        if (report.days.values.any { it.atRest != null }) {
+            DetailLegend(energyParts())
+        }
         DetailTiles(
             tiles = listOf(
                 stringResource(R.string.detail_energy_active_a_day) to

@@ -31,14 +31,13 @@ import dev.tomislavmiksik.peak.ui.base.components.squareOfText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
-/** One part of a [DetailStrip]: its share is [amount], its line in the legend [text]. */
+/** One part of a [DetailStrip]: its share is [amount], its line in the [DetailLegend] is [text]. */
 internal data class StripPart(val text: String, val amount: Double, val color: Color)
 
 /**
  * A bar divided by share, such as a night's stages, with each part named under it. TalkBack reads
  * [description], and then each part.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DetailStrip(parts: List<StripPart>, description: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
@@ -60,29 +59,37 @@ internal fun DetailStrip(parts: List<StripPart>, description: String, modifier: 
                 )
             }
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        ) {
-            parts.forEachIndexed { index, part ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-                ) {
-                    Box(
-                        Modifier
-                            .squareOfText(MaterialTheme.typography.labelSmall)
-                            .clip(CircleShape)
-                            .background(part.color)
-                            .clearAndSetSemantics {},
-                    )
-                    Text(
-                        text = part.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("detail-part-$index"),
-                    )
-                }
+        DetailLegend(parts)
+    }
+}
+
+/** What each colour of a strip or a chart stands for. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DetailLegend(parts: List<StripPart>, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+    ) {
+        parts.forEachIndexed { index, part ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+            ) {
+                Box(
+                    Modifier
+                        .squareOfText(MaterialTheme.typography.labelSmall)
+                        .clip(CircleShape)
+                        .background(part.color)
+                        .clearAndSetSemantics {},
+                )
+                Text(
+                    text = part.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("detail-part-$index"),
+                )
             }
         }
     }
@@ -101,6 +108,17 @@ private fun DetailStripPreview() = PeakPreview {
             StripPart("Awake · 16 min", 16.0, sleep.container),
         ),
         description = "",
+        modifier = Modifier.padding(PeakSpacing.lg),
+    )
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun DetailLegendPreview() = PeakPreview {
+    val activity = PeakTheme.extendedColors.data.activity
+    DetailLegend(
+        parts = listOf(StripPart("At rest", 0.0, activity.soft), StripPart("Active", 0.0, activity.color)),
         modifier = Modifier.padding(PeakSpacing.lg),
     )
 }

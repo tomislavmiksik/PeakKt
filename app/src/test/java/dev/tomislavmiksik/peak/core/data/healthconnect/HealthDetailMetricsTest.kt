@@ -82,31 +82,48 @@ class HealthDetailMetricsTest {
 
         val night = checkNotNull(repository.sleepOn(today).night)
 
-        assertEquals(432, night.minutes)
+        assertEquals(416, night.minutes)
+        assertEquals(Duration.ofMinutes(432), night.length)
         assertEquals(LocalTime.of(23, 40), night.start.toLocalTime())
         assertEquals(Duration.ofMinutes(16), night.stages[SleepStage.Awake])
-        assertEquals(Duration.ofMinutes(416), night.asleep)
         assertTrue(repository.sleepOn(today.minusDays(1)).isEmpty)
     }
 
     @Test
-    fun `without stages the time asleep isn't known`() = runTest {
+    fun `without stages a sleep keeps its whole length, less the time recorded awake`() = runTest {
         sleep(today.minusDays(1).atTime(23, 0), today.atTime(6, 0), SleepSessionRecord.STAGE_TYPE_SLEEPING to 400)
         val before = today.minusDays(1)
         sleep(before.minusDays(1).atTime(23, 0), before.atTime(6, 0), SleepSessionRecord.STAGE_TYPE_AWAKE to 5)
-        listOf(today, today.minusDays(1)).forEach {
-            val night = checkNotNull(repository.sleepOn(it).night)
+        listOf(today to 420L, today.minusDays(1) to 415L).forEach { (day, minutes) ->
+            val night = checkNotNull(repository.sleepOn(day).night)
             assertTrue(night.stages.isEmpty())
-            assertNull(night.asleep)
+            assertEquals(minutes, night.minutes)
         }
     }
 
     @Test
-    fun `the last sleep of a day counts, once, as on Home`() = runTest {
+    fun `a nap is listed next to the night, on Day and in the week`() = runTest {
         sleep(today.minusDays(1).atTime(23, 0), today.atTime(6, 0))
-        sleep(today.minusDays(1).atTime(23, 5), today.atTime(6, 5)) // the same night from another app
-        assertEquals(LocalTime.of(6, 5), repository.sleepOn(today).night?.end?.toLocalTime())
-        assertEquals(420, repository.sleepIn(DetailPeriod.Week.range(today)).averageMinutes)
+        sleep(today.minusDays(1).atTime(23, 5), today.atTime(6, 5)) // the same night again
+        sleep(today.atTime(13, 0), today.atTime(13, 40))
+
+        val day = repository.sleepOn(today)
+        val week = repository.sleepIn(DetailPeriod.Week.range(today))
+
+        assertEquals(420L, day.night?.minutes)
+        assertEquals(listOf(40L), day.naps.map { it.minutes })
+        assertEquals(mapOf(today to day), week.days)
+        assertEquals(420, week.averageMinutes)
+    }
+
+    @Test
+    fun `a sleep that goes on after midnight belongs to the next day, in every period`() = runTest {
+        val before = today.minusDays(1)
+        sleep(before.atTime(21, 0), before.atTime(23, 50))
+        sleep(today.atTime(0, 20), today.atTime(6, 0))
+        assertTrue(repository.sleepOn(before).isEmpty)
+        assertEquals(170L + 340, repository.sleepOn(today).night?.minutes)
+        assertEquals(setOf(today), repository.sleepIn(DetailPeriod.Week.range(today)).days.keys)
     }
 
     @Test
@@ -118,7 +135,7 @@ class HealthDetailMetricsTest {
 
         val week = repository.sleepIn(DetailPeriod.Week.range(today))
 
-        assertEquals(setOf(monday, monday.plusDays(1)), week.nights.keys)
+        assertEquals(setOf(monday, monday.plusDays(1)), week.days.keys)
         assertEquals(390, week.averageMinutes)
         assertEquals(1, week.longNights)
         assertEquals(LocalTime.of(23, 30), week.averageBedtime)
@@ -140,7 +157,7 @@ class HealthDetailMetricsTest {
             val start = from.plusDays(it / 3L).atTime(1 + it % 3 * 4, 0)
             sleep(start, start.plusHours(1))
         }
-        assertEquals(367, repository.sleepIn(DayRange(from, today)).nights.size)
+        assertEquals(367, repository.sleepIn(DayRange(from, today)).days.size)
     }
     //endregion
 
@@ -238,7 +255,7 @@ class HealthDetailMetricsTest {
     @Test
     fun `it opens on the day of Home's sleep and heart rate, yesterday's when today has none`() = runTest {
         now = today.atTime(5, 0).instant()
-        sleep(today.minusDays(1).atTime(6, 0), today.minusDays(1).atTime(8, 0))
+        sleep(today.minusDays(1).atTime(1, 0), today.minusDays(1).atTime(8, 0))
         heart(today.minusDays(1).atTime(22, 0), 60)
         assertEquals(today.minusDays(1), repository.dayOnHome(HealthMetric.Sleep))
         assertEquals(today.minusDays(1), repository.dayOnHome(HealthMetric.HeartRate))
@@ -249,8 +266,27 @@ class HealthDetailMetricsTest {
     }
 
     @Test
-    fun `without anything in 24 hours it opens on today`() = runTest {
-        sleep(today.minusDays(3).atTime(1, 0), today.minusDays(3).atTime(8, 0))
+    fun `without sleep today or yesterday it opens on today`() = runTest {
+        sleep(today.minusDays(2).atTime(1, 0), today.minusDays(2).atTime(8, 0))
+        assertEquals(today, repository.dayOnHome(HealthMetric.Sleep))
+    }
+
+    @Test
+    fun `after only a nap today Home keeps yesterday's main sleep, and Sleep opens on it`() = runTest {
+        val yesterday = today.minusDays(1)
+        sleep(yesterday.minusDays(1).atTime(23, 0), yesterday.atTime(7, 0))
+        sleep(today.atTime(14, 0), today.atTime(15, 0))
+
+        assertEquals(480L, health.wrapper.healthConnectClient.latestMainSleep(today, zagreb)?.minutes)
+        assertEquals(yesterday, repository.dayOnHome(HealthMetric.Sleep))
+        val day = repository.sleepOn(today)
+        assertNull(day.night)
+        assertEquals(1, day.naps.size)
+        assertFalse(day.isEmpty)
+        assertEquals(480, repository.sleepIn(DetailPeriod.Week.range(today)).averageMinutes)
+
+        sleep(yesterday.atTime(23, 30), today.atTime(6, 0)) // the night comes in later
+        assertEquals(390L, health.wrapper.healthConnectClient.latestMainSleep(today, zagreb)?.minutes)
         assertEquals(today, repository.dayOnHome(HealthMetric.Sleep))
     }
     //endregion

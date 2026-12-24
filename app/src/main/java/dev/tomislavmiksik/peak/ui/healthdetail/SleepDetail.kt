@@ -13,7 +13,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.LONG_SLEEP
-import dev.tomislavmiksik.peak.core.domain.model.SleepNight
+import dev.tomislavmiksik.peak.core.domain.model.Sleep
+import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepStage
 import dev.tomislavmiksik.peak.core.domain.model.isLong
@@ -25,12 +26,12 @@ import dev.tomislavmiksik.peak.ui.home.components.formatDuration
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.Duration
-import java.time.LocalTime
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 
-/** The sleep that ended on a day: its length, its stages when the app recorded them, and when it was. */
+/** A day's main sleep: the time asleep, its stages when the app recorded them, and when it was. */
 @Composable
-internal fun SleepDayCard(night: SleepNight) {
-    val none = stringResource(R.string.progress_no_value)
+internal fun SleepDayCard(night: Sleep) {
     val bedDay = night.start.toLocalDate()
     val wakeDay = night.end.toLocalDate()
     HomeCard {
@@ -50,17 +51,24 @@ internal fun SleepDayCard(night: SleepNight) {
             tiles = listOf(
                 stringResource(R.string.detail_sleep_bedtime) to clockTime(night.start.toLocalTime()),
                 stringResource(R.string.detail_sleep_wake) to clockTime(night.end.toLocalTime()),
-                stringResource(R.string.detail_sleep_asleep) to
-                    (night.asleep?.let { formatDuration(it.toMinutes()) } ?: none),
+                stringResource(R.string.detail_sleep_in_bed) to formatDuration(night.length.toMinutes()),
             ),
             tint = PeakTheme.extendedColors.data.sleep,
         )
     }
 }
 
+/** The day's other sleeps, each from when to when and how long. */
+@Composable
+internal fun SleepNaps(naps: List<Sleep>) {
+    DetailList(stringResource(R.string.detail_sleep_naps), naps.withIndex().toList()) { (index, nap) ->
+        DetailRow(title = times(nap), value = formatDuration(nap.minutes), tag = "detail-nap-$index")
+    }
+}
+
 /** Deep to awake, from the family's darkest tone to its lightest (the other way round in dark theme). */
 @Composable
-private fun stageParts(night: SleepNight): List<StripPart> {
+private fun stageParts(night: Sleep): List<StripPart> {
     val sleep = PeakTheme.extendedColors.data.sleep
     return SleepStage.entries.map { stage ->
         val length = night.stages[stage] ?: Duration.ZERO
@@ -92,7 +100,7 @@ internal fun SleepRangeCard(report: SleepRangeReport) {
         )
         DetailChart(
             columns = dayColumns(report.range) { day ->
-                report.nights[day]?.let { ChartColumn(it.length.seconds.toDouble(), strong = it.isLong) }
+                report.days[day]?.night?.let { ChartColumn(it.asleep.seconds.toDouble(), strong = it.isLong) }
             },
             family = PeakTheme.extendedColors.data.sleep,
             description = stringResource(R.string.detail_sleep_chart, report.longNights, report.nights.size),
@@ -112,20 +120,34 @@ internal fun SleepRangeCard(report: SleepRangeReport) {
     }
 }
 
-/** Each day's sleep and from when to when it was. */
+/** Each day's main sleep, from when to when it was, and its naps. */
 @Composable
 internal fun sleepRows(report: SleepRangeReport): List<DayRow> =
-    report.nights.entries.sortedByDescending { it.key }.map { (day, night) ->
+    report.days.entries.sortedByDescending { it.key }.map { (day, sleep) ->
+        val night = sleep.night?.let { times(it) }
+        val naps = sleep.naps.size.takeIf { it > 0 }?.let { count ->
+            pluralStringResource(
+                R.plurals.detail_sleep_nap_count, count, count, formatDuration(sleep.naps.sumOf { it.minutes }),
+            )
+        }
         DayRow(
             day = day,
-            value = formatDuration(night.minutes),
-            info = stringResource(
-                R.string.home_tile_sleep_range,
-                clockTime(night.start.toLocalTime()),
-                clockTime(night.end.toLocalTime()),
-            ),
+            value = sleep.night?.let { formatDuration(it.minutes) } ?: stringResource(R.string.progress_no_value),
+            info = if (night != null && naps != null) {
+                stringResource(R.string.detail_part, night, naps)
+            } else {
+                night ?: naps
+            },
         )
     }
+
+/** "23:40 – 06:52" */
+@Composable
+private fun times(sleep: Sleep): String = stringResource(
+    R.string.home_tile_sleep_range,
+    clockTime(sleep.start.toLocalTime()),
+    clockTime(sleep.end.toLocalTime()),
+)
 
 /** "7 h 12", for the big number with "min" after it, as on Home's tile. */
 @Composable
@@ -135,10 +157,11 @@ private fun hoursAndMinutes(minutes: Long): String =
 private const val MINUTES_PER_HOUR = 60
 
 //region Previews
-internal val previewNight = SleepNight(
-    start = previewDetailToday.minusDays(1).atTime(23, 40),
-    end = previewDetailToday.atTime(6, 52),
-    length = Duration.ofMinutes(432),
+private fun previewSleep(end: LocalDateTime, minutes: Long) =
+    end.atZone(ZoneOffset.UTC).let { Sleep(it.minusMinutes(minutes), it) }
+
+private val previewNight = previewSleep(previewDetailToday.atTime(6, 52), minutes = 432).copy(
+    awake = Duration.ofMinutes(16),
     stages = mapOf(
         SleepStage.Deep to Duration.ofMinutes(82),
         SleepStage.Light to Duration.ofMinutes(236),
@@ -147,13 +170,20 @@ internal val previewNight = SleepNight(
     ),
 )
 
+private val previewNap = previewSleep(previewDetailToday.atTime(17, 40), minutes = 40)
+
+internal val previewSleepDay = SleepDayReport(previewNight, listOf(previewNap))
+
 internal val previewSleepWeek = DetailPeriod.Week.range(previewDetailToday).let { week ->
     SleepRangeReport(
         range = week,
-        nights = week.days.filter { it <= previewDetailToday }.associateWith { day ->
-            val minutes = 380L + day.dayOfMonth * 37 % 90
-            val end = day.atTime(LocalTime.of(6, 48))
-            SleepNight(end.minusMinutes(minutes), end, Duration.ofMinutes(minutes))
+        days = week.days.filter { it <= previewDetailToday }.associateWith { day ->
+            val night = previewSleep(day.atTime(6, 48), minutes = 380L + day.dayOfMonth * 37 % 90)
+            when (day) {
+                previewDetailToday -> SleepDayReport(night, listOf(previewNap))
+                previewDetailToday.minusDays(1) -> SleepDayReport(night = null, listOf(previewNap, previewNap))
+                else -> SleepDayReport(night)
+            }
         },
     )
 }
@@ -166,6 +196,13 @@ private fun SleepDayCardPreview() = PeakPreview {
         SleepDayCard(previewNight)
         SleepDayCard(previewNight.copy(stages = emptyMap()))
     }
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SleepNapsPreview() = PeakPreview {
+    Column(Modifier.padding(PeakSpacing.lg)) { SleepNaps(listOf(previewNap, previewNap)) }
 }
 
 @PreviewLightDark

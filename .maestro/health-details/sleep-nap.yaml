@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A night and an afternoon nap (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Yesterday's, because Health Connect refuses times to come: today's afternoon may still be one.
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "sleep yesterday 23:00 06:30, sleep yesterday 17:00 17:40"
+      COUNT: "2"
+- runFlow: ../_peak/start-on-home.yaml
+- extendedWaitUntil:
+    visible: "7 h 30 min"
+    timeout: 15000
+- assertVisible: "23:00 – 06:30"
+- assertNotVisible: "0 h 40 min"
+- takeScreenshot: sleep-nap-home
+- tapOn: "Sleep"
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "7 h 30 min" }
+    timeout: 10000
+- assertVisible: { id: detail-range, text: "Yesterday" }
+- assertVisible: { id: detail-tile-0, text: "23:00|11:00.PM" }
+- assertVisible: { id: detail-tile-1, text: "06:30|6:30.AM" }
+- assertVisible: "Naps"
+- assertVisible: "17:00 – 17:40|5:00.PM – 5:40.PM"
+- assertVisible: { id: detail-nap-0-value, text: "40 min" }
+- assertNotVisible: { id: detail-nap-1 }
+- takeScreenshot: sleep-nap-day

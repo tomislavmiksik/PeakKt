@@ -265,6 +265,7 @@ val onDataRoseDark = Color(0xFF561D28)
 val dataRoseContainerDark = Color(0xFF5C2F37)
 val onDataRoseContainerDark = Color(0xFFFFD9DE)
 val dataRoseTrackDark = Color(0xFF2C1F21)
+val dataRoseBarDark = Color(0xFFBF8790)
 
 val dataLavenderLight = Color(0xFF63598F)
 val onDataLavenderLight = Color(0xFFFFFFFF)

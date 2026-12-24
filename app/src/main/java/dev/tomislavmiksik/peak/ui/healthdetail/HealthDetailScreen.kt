@@ -189,11 +189,19 @@ private fun LazyListScope.report(
 
         is SleepDayReport -> {
             report.night?.let { night -> item(key = "card") { SleepDayCard(night) } }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_sleep_note)) }
+            if (report.naps.isNotEmpty()) item(key = "naps") { SleepNaps(report.naps) }
+            item(key = "note") {
+                DetailNote(
+                    stringResource(
+                        if (report.naps.isEmpty()) R.string.detail_sleep_note else R.string.detail_sleep_note_naps,
+                    ),
+                )
+            }
         }
 
         is SleepRangeReport -> {
-            item(key = "card") { SleepRangeCard(report) }
+            // A week can have naps only.
+            if (report.nights.isNotEmpty()) item(key = "card") { SleepRangeCard(report) }
             item(key = "days") { DetailDays(sleepRows(report), onOpenDay) }
             item(key = "note") { DetailNote(stringResource(R.string.detail_sleep_note_days)) }
         }
@@ -276,6 +284,15 @@ private fun StepsDetailWeekPreview() =
 @Composable
 private fun StepsDetailMonthPreview() =
     DetailPreview(DetailContent.Loaded(previewStepsRange(DetailPeriod.Month)), DetailPeriod.Month)
+
+@PreviewLightDark
+@Composable
+private fun SleepDetailDayPreview() = DetailPreview(DetailContent.Loaded(previewSleepDay), metric = HealthMetric.Sleep)
+
+@PreviewLightDark
+@Composable
+private fun SleepDetailOnlyNapPreview() =
+    DetailPreview(DetailContent.Loaded(previewSleepDay.copy(night = null)), metric = HealthMetric.Sleep)
 
 @PreviewLightDark
 @Composable

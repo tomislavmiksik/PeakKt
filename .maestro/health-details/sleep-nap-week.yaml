@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A week with naps, a night recorded twice and a split night (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runScript: days.js
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "sleep w1 23:00 06:00, sleep w1 23:05 06:05, sleep w2 23:00 02:00, sleep w2 02:30 07:00, sleep w3 14:00 15:00, sleep w4 23:00 07:00, sleep w4 13:00 13:30, sleep w4 18:00 18:40"
+      COUNT: "8"
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Sleep"
+- tapOn: { id: detail-period-1 }
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "7 h 30 min a night" }
+    timeout: 10000
+- assertVisible: { id: detail-caption, text: "average of 3 nights with data" }
+- assertVisible: { id: detail-tile-2, text: "3 of 3" }
+- takeScreenshot: sleep-nap-week-card
+- scrollUntilVisible:
+    element: { id: "detail-day-${output.w1}" }
+    centerElement: true
+- assertVisible: { id: "detail-day-${output.w4}-value", text: "8 h 0 min" }
+- assertVisible: { id: "detail-day-${output.w4}-info", text: "(23:00 – 07:00|11:00.PM – 7:00.AM) · 2 naps, 1 h 10 min" }
+- assertVisible: { id: "detail-day-${output.w3}-value", text: "–" }
+- assertVisible: { id: "detail-day-${output.w3}-info", text: "1 nap, 1 h 0 min" }
+- assertVisible: { id: "detail-day-${output.w2}-value", text: "7 h 30 min" }
+- assertVisible: { id: "detail-day-${output.w2}-info", text: "23:00 – 07:00|11:00.PM – 7:00.AM" }
+- assertVisible: { id: "detail-day-${output.w1}-value", text: "7 h 0 min" }
+- assertVisible: { id: "detail-day-${output.w1}-info", text: "(23:00|23:05) – (06:00|06:05)|11:0[05].PM – 6:0[05].AM" }
+- takeScreenshot: sleep-nap-week-days
+- tapOn: { id: "detail-day-${output.w3}" }
+- extendedWaitUntil:
+    visible: { id: detail-nap-0-value, text: "1 h 0 min" }
+    timeout: 10000
+- assertNotVisible: { id: detail-value }
+- takeScreenshot: sleep-nap-week-only-nap

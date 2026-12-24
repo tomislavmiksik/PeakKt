@@ -1042,7 +1042,12 @@
     </plurals>
     <string name="detail_sleep_bedtime">Bedtime</string>
     <string name="detail_sleep_wake">Woke up</string>
-    <string name="detail_sleep_asleep">Asleep</string>
+    <string name="detail_sleep_in_bed">Time in bed</string>
+    <string name="detail_sleep_naps">Naps</string>
+    <plurals name="detail_sleep_nap_count">
+        <item quantity="one">%1$d nap, %2$s</item>
+        <item quantity="other">%1$d naps, %2$s</item>
+    </plurals>
     <string name="detail_sleep_average_bedtime">Avg. bedtime</string>
     <string name="detail_sleep_average_wake">Avg. wake-up</string>
     <string name="detail_sleep_long_nights">Nights 7 h+</string>
@@ -1054,6 +1059,7 @@
     <string name="detail_sleep_stages">Sleep stages</string>
     <string name="detail_sleep_chart">Sleep per night. %1$d of %2$d nights with data were 7 hours or longer.</string>
     <string name="detail_sleep_note">Sleep comes from Health Connect, on the day you woke up. It shows stages only if the app that recorded it does.</string>
+    <string name="detail_sleep_note_naps">Sleep comes from Health Connect, on the day you woke up. Naps don’t count in the averages. A daytime sleep under 3 hours is always a nap.</string>
     <string name="detail_sleep_note_days">Sleep comes from Health Connect, on the day you woke up. Tap a day to see its stages.</string>
     <string name="detail_heart">Heart rate</string>
     <string name="detail_heart_bpm">%1$s bpm</string>
