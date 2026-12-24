@@ -1,0 +1,45 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A week of energy, and a day split into at rest and active (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runScript: days.js
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "total w1 00:00 24:00 2140, active w1 10:00 11:00 620, total w3 00:00 24:00 2400, active w3 10:00 11:00 500"
+      COUNT: "4"
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Burned"
+- extendedWaitUntil:
+    visible: { id: detail-title, text: "Energy" }
+    timeout: 10000
+- tapOn: { id: detail-period-1 }
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "2,270 kcal a day" }
+    timeout: 10000
+- assertVisible: { id: detail-caption, text: "average of 2 days with data" }
+- assertVisible: { id: detail-tile-0, text: "560 kcal" }
+- assertVisible: { id: detail-tile-1, text: "2,400 kcal" }
+- assertVisible: { id: detail-tile-2, text: "4,540 kcal" }
+- takeScreenshot: energy-week-card
+- scrollUntilVisible:
+    element: { id: "detail-day-${output.w1}" }
+    centerElement: true
+- assertVisible: { id: "detail-day-${output.w3}-value", text: "2,400 kcal" }
+- assertVisible: { id: "detail-day-${output.w1}-info", text: "620 active" }
+# Health Connect has an estimate for the days without data; it isn't shown as theirs
+- assertNotVisible: { id: "detail-day-${output.w2}" }
+- tapOn: { id: "detail-day-${output.w1}" }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "2,140 kcal" }
+    timeout: 10000
+- assertVisible: { id: detail-tile-0, text: "1,520 kcal" }
+- assertVisible: { id: detail-tile-1, text: "620 kcal" }
+- assertVisible: { id: detail-tile-2, text: "29%" }
+- assertVisible: { id: detail-part-0, text: "At rest" }
+- assertVisible: { id: detail-part-1, text: "Active" }
+- takeScreenshot: energy-week-monday

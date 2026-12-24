@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags: [health-details]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A week of nights (health-details)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+- runScript: days.js
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env:
+      DATA: "sleep w1 23:00 06:30, sleep w2 23:30 05:30, sleep w4 22:30 06:30"
+      COUNT: "3"
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: "Sleep"
+- tapOn: { id: detail-period-1 }
+- tapOn: { id: detail-previous }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "7 h 10 min a night" }
+    timeout: 10000
+- assertVisible: { id: detail-caption, text: "average of 3 nights with data" }
+- assertVisible: { id: detail-tile-0, text: "23:00|11:00.PM" }
+- assertVisible: { id: detail-tile-1, text: "06:10|6:10.AM" }
+- assertVisible: { id: detail-tile-2, text: "2 of 3" }
+- takeScreenshot: sleep-week-card
+- scrollUntilVisible:
+    element: { id: "detail-day-${output.w1}" }
+    centerElement: true
+- assertVisible: { id: "detail-day-${output.w4}-value", text: "8 h 0 min" }
+- assertVisible: { id: "detail-day-${output.w2}-value", text: "6 h 0 min" }
+- assertVisible: { id: "detail-day-${output.w1}-info", text: "23:00 – 06:30|11:00.PM – 6:30.AM" }
+- assertNotVisible: { id: "detail-day-${output.w3}" }
+- tapOn: { id: "detail-day-${output.w2}" }
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "6 h 00 min" }
+    timeout: 10000
+# No stages recorded, so none shown and no time asleep
+- assertNotVisible: { id: detail-part-0 }
+- assertVisible: { id: detail-tile-2, text: "–" }
+- takeScreenshot: sleep-week-tuesday
