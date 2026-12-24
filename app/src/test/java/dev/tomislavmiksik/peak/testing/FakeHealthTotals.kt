@@ -98,13 +98,15 @@ class FakeHealthTotals(private val zone: ZoneId) {
     private fun days(request: Any): List<AggregationResultGroupedByPeriod> {
         val filter = request.filter()
         val end = checkNotNull(filter.localEndTime)
-        val range = checkNotNull(filter.localStartTime).atZone(zone).toInstant() to end.atZone(zone).toInstant()
+        val start = checkNotNull(filter.localStartTime)
+        val range = start.atZone(zone).toInstant() to end.atZone(zone).toInstant()
         val slice = request.read("getTimeRangeSlicer") as Period
-        return generateSequence(checkNotNull(filter.localStartTime)) { it + slice }.takeWhile { it < end }.map {
+        return generateSequence(start) { it + slice }.takeWhile { it < end }.map {
             val to = minOf(it + slice, end)
             val instants = it.atZone(zone).toInstant() to to.atZone(zone).toInstant()
             AggregationResultGroupedByPeriod::class.java.constructors.first { c -> c.parameterCount == 4 }
-                .newInstance(result(request.metrics(), instants, range), it, to, false) as AggregationResultGroupedByPeriod
+                .newInstance(result(request.metrics(), instants, range), it, to, false)
+                as AggregationResultGroupedByPeriod
         }.toList()
     }
 
