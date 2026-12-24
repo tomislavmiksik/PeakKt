@@ -17,8 +17,8 @@ import dev.tomislavmiksik.peak.core.domain.model.HourValue
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.clockTime
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.formatCount
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -29,7 +29,7 @@ import java.time.LocalTime
 @Composable
 internal fun HeartDayCard(report: HeartDayReport) {
     val rates = report.rates ?: return
-    HomeCard {
+    PeakCard {
         val latest = report.latest
         DetailHero(
             value = (latest?.bpm ?: rates.average).formatCount(),
@@ -65,7 +65,7 @@ internal fun HeartDayCard(report: HeartDayReport) {
 /** A week's or month's average, and the lowest to the highest of each day. */
 @Composable
 internal fun HeartRangeCard(report: HeartRangeReport, today: LocalDate) {
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = report.average.formatCount(),
             unit = stringResource(R.string.home_tile_bpm),

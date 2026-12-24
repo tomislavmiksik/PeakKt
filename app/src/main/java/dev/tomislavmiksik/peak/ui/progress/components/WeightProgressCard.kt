@@ -1,6 +1,5 @@
 package dev.tomislavmiksik.peak.ui.progress.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,10 +29,11 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.StatTile
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.progress.WeightChartModel
 import dev.tomislavmiksik.peak.ui.progress.WeightSummary
 import dev.tomislavmiksik.peak.ui.progress.percentText
@@ -63,7 +62,7 @@ fun WeightProgressCard(
 ) {
     // A new period starts without a read-out.
     var selected by rememberSaveable(chart?.start, chart?.end) { mutableStateOf<LocalDate?>(null) }
-    HomeCard(
+    PeakCard(
         // A tap on the card outside the chart clears the chart's read-out.
         modifier = modifier.pointerInput(Unit) { detectTapGestures { selected = null } },
     ) {
@@ -163,7 +162,18 @@ private fun WeightTiles(weight: WeightSummary, chart: WeightChartModel, unit: We
     Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-                row.forEach { TileItem(it, Modifier.weight(1f)) }
+                row.forEach {
+                    StatTile(
+                        label = it.label,
+                        value = it.value,
+                        tint = it.tint,
+                        tag = "${it.tag}-value",
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(it.tag),
+                        isLarge = true,
+                    )
+                }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -171,27 +181,6 @@ private fun WeightTiles(weight: WeightSummary, chart: WeightChartModel, unit: We
 }
 
 private class Tile(val label: String, val value: String, val tint: ColorFamily, val tag: String)
-
-/** A label over a value on a soft tint; the value carries `<tag>-value` for the flows. */
-@Composable
-private fun TileItem(tile: Tile, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(tile.tint.soft)
-            .padding(PeakSpacing.md)
-            .testTag(tile.tag),
-    ) {
-        Text(tile.label, style = MaterialTheme.typography.labelMedium, color = tile.tint.onSoft)
-        Text(
-            tile.value,
-            style = MaterialTheme.typography.titleLarge.tabular(),
-            color = tile.tint.onSoft,
-            modifier = Modifier.testTag("${tile.tag}-value"),
-        )
-    }
-}
 
 //region Previews
 private fun previewSummary(daily: Map<LocalDate, Double>, goalKg: Double?, bodyFat: Double?): WeightSummary {

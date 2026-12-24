@@ -1,16 +1,9 @@
 package dev.tomislavmiksik.peak.ui.language
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,12 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,7 +23,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.language.AppLanguage
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import dev.tomislavmiksik.peak.ui.base.components.RadioOption
 
 /**
  * The Language dialog from Profile's Language row (canvas page "Profile", TOM-138): System
@@ -75,11 +66,13 @@ private fun LanguageDialogContent(
         text = {
             Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
                 AppLanguage.entries.forEach { language ->
-                    LanguageOption(
-                        language = language,
+                    RadioOption(
+                        text = languageName(language),
                         selected = language == choice,
-                        resolved = if (language == AppLanguage.System) systemLanguage else null,
                         onClick = { onChoiceChange(language) },
+                        tag = "language-option-${language.testId}",
+                        supportingText = if (language == AppLanguage.System) languageName(systemLanguage) else null,
+                        supportingTag = "language-system-resolved",
                     )
                 }
             }
@@ -95,33 +88,6 @@ private fun LanguageDialogContent(
             }
         },
     )
-}
-
-@Composable
-private fun LanguageOption(language: AppLanguage, selected: Boolean, resolved: AppLanguage?, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = PeakSpacing.touchTarget)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = PeakSpacing.sm)
-            .testTag("language-option-${language.testId}"),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(modifier = Modifier.padding(top = PeakSpacing.xxs)) {
-            Text(text = languageName(language), style = MaterialTheme.typography.bodyLarge)
-            if (resolved != null) {
-                Text(
-                    text = languageName(resolved),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("language-system-resolved"),
-                )
-            }
-        }
-    }
 }
 
 /** A language's name as the dialog and Profile's Language row show it. */

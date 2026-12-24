@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -40,13 +37,15 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.SectionTitle
+import dev.tomislavmiksik.peak.ui.base.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
 import dev.tomislavmiksik.peak.ui.base.components.heightOfText
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -117,14 +116,7 @@ internal fun <T> DetailList(
     row: @Composable (T) -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(top = PeakSpacing.sm)
-                .semantics { heading() },
-        )
+        SectionTitle(title)
         Column(
             Modifier
                 .clip(MaterialTheme.shapes.extraLarge)
@@ -209,34 +201,10 @@ internal fun DetailRow(
     }
 }
 
-/** A neutral note with an information icon; [content] goes under the text. */
-@Composable
-internal fun DetailNote(
-    text: String,
-    modifier: Modifier = Modifier,
-    tag: String = "detail-note",
-    content: @Composable ColumnScope.() -> Unit = {},
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(PeakSpacing.lg),
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(tag))
-            content()
-        }
-    }
-}
-
 /** Without past data, Health Connect may hold more for this period than it gives Peak. */
 @Composable
 internal fun HistoryNote(onAllow: () -> Unit, modifier: Modifier = Modifier) {
-    DetailNote(stringResource(R.string.detail_history_note), modifier, tag = "detail-history-note") {
+    InfoNote(stringResource(R.string.detail_history_note), modifier, tag = "detail-history-note") {
         TextButton(onClick = onAllow, modifier = Modifier.testTag("detail-history-allow")) {
             Text(stringResource(R.string.detail_history_allow))
         }
@@ -246,7 +214,7 @@ internal fun HistoryNote(onAllow: () -> Unit, modifier: Modifier = Modifier) {
 /** The period has no data, which isn't the same as zero. */
 @Composable
 internal fun DetailEmptyCard(period: Period, modifier: Modifier = Modifier) {
-    HomeCard(modifier) {
+    PeakCard(modifier) {
         Text(
             text = stringResource(
                 when (period) {
@@ -265,7 +233,7 @@ internal fun DetailEmptyCard(period: Period, modifier: Modifier = Modifier) {
 @Composable
 internal fun DetailSkeleton(modifier: Modifier = Modifier) {
     val loading = stringResource(R.string.common_loading)
-    HomeCard(
+    PeakCard(
         modifier
             .semantics { contentDescription = loading }
             .testTag("detail-loading"),
@@ -294,7 +262,7 @@ private val previewToday = LocalDate.of(2026, 12, 24)
 @PreviewFontScale
 @Composable
 private fun DetailHeroPreview() = PeakPreview {
-    HomeCard(Modifier.padding(PeakSpacing.lg)) {
+    PeakCard(Modifier.padding(PeakSpacing.lg)) {
         DetailHero("9,840", "a day", averageCaption(setOf(previewToday, previewToday.minusDays(1)), previewToday))
         DetailTiles(
             listOf("Total" to "68,880", "Best day" to "13,204", "Goal days" to "3 of 7"),
@@ -334,7 +302,7 @@ private fun DetailListPreview() = PeakPreview {
 @Composable
 private fun DetailNotesPreview() = PeakPreview {
     Column(Modifier.padding(PeakSpacing.lg), verticalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
-        DetailNote(stringResource(R.string.detail_steps_note))
+        InfoNote(stringResource(R.string.detail_steps_note))
         HistoryNote(onAllow = {})
         DetailEmptyCard(Period.Week)
     }

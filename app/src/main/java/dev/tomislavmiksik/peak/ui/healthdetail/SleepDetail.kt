@@ -20,9 +20,9 @@ import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepStage
 import dev.tomislavmiksik.peak.core.domain.model.isLong
 import dev.tomislavmiksik.peak.ui.base.clockTime
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.formatDuration
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -35,7 +35,7 @@ import java.time.ZoneOffset
 internal fun SleepDayCard(night: Sleep) {
     val bedDay = night.start.toLocalDate()
     val wakeDay = night.end.toLocalDate()
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = hoursAndMinutes(night.minutes),
             unit = stringResource(R.string.home_tile_sleep_unit),
@@ -93,7 +93,7 @@ private fun stageParts(night: Sleep): List<StripPart> {
 @Composable
 internal fun SleepRangeCard(report: SleepRangeReport) {
     val none = stringResource(R.string.progress_no_value)
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = hoursAndMinutes(report.averageMinutes),
             unit = stringResource(R.string.detail_sleep_min_a_night),

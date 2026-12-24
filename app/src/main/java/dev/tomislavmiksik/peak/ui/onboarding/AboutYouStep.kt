@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -43,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SexTabs
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
@@ -77,9 +77,9 @@ internal fun AboutYouStep(state: OnboardingState, onAction: (OnboardingAction) -
         )
         if (state.isAboutYouLoaded && !inputs.hasHealthConnect && state.reopened == null) {
             Spacer(Modifier.height(PeakSpacing.lg))
-            OnboardingNotice(
+            InfoNote(
                 text = stringResource(R.string.onboarding_about_no_hc),
-                testTag = "about-you-no-hc-note",
+                tag = "about-you-no-hc-note",
                 modifier = Modifier.padding(horizontal = PeakSpacing.lg),
             )
         }
@@ -383,35 +383,6 @@ private fun BodyFatCard(inputs: AboutYouInputs, onAction: (OnboardingAction) -> 
                 )
             }
         }
-    }
-}
-
-/**
- * A calm note: neutral surface, an info icon in onSurfaceVariant, text in onSurface (the
- * project's muted-notice rule). Never the error colours.
- */
-@Composable
-internal fun OnboardingNotice(text: String, testTag: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(PeakSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag(testTag),
-        )
     }
 }
 

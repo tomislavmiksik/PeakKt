@@ -2,15 +2,9 @@ package dev.tomislavmiksik.peak.ui.profile.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,12 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -31,6 +23,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.RadioOption
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
 /**
@@ -73,7 +66,13 @@ private fun TrackingOptions(selected: NutritionTracking, onSelect: (NutritionTra
     Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
         Column(modifier = Modifier.selectableGroup()) {
             NutritionTracking.entries.forEach { option ->
-                TrackingOption(option = option, selected = option == selected, onClick = { onSelect(option) })
+                RadioOption(
+                    text = option.label(),
+                    selected = option == selected,
+                    onClick = { onSelect(option) },
+                    tag = "tracking-option-${option.tag}",
+                    supportingText = option.description(),
+                )
             }
         }
         Text(
@@ -81,30 +80,6 @@ private fun TrackingOptions(selected: NutritionTracking, onSelect: (NutritionTra
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun TrackingOption(option: NutritionTracking, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = PeakSpacing.touchTarget)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = PeakSpacing.sm)
-            .testTag("tracking-option-${option.tag}"),
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        verticalAlignment = Alignment.Top,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
-            Text(text = option.label(), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = option.description(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

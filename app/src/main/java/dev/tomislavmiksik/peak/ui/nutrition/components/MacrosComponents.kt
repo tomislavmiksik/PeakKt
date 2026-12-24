@@ -28,8 +28,8 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.GramFormat
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.LoggedButtons
 import dev.tomislavmiksik.peak.ui.nutrition.MacroRow
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
@@ -52,7 +52,7 @@ fun MacrosCard(
     modifier: Modifier = Modifier,
     isToday: Boolean = true,
 ) {
-    HomeCard(modifier = modifier) {
+    PeakCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
             Text(
                 text = stringResource(

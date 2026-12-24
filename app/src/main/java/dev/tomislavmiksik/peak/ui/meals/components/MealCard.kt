@@ -36,10 +36,10 @@ import dev.tomislavmiksik.peak.core.domain.model.Meal
 import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.MealLogUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.food.components.previewFoods
 import dev.tomislavmiksik.peak.ui.food.components.previewSkyr
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.tagName
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -94,7 +94,7 @@ fun MealCard(
 ) {
     val tag = "meal-${meal.id}"
     val logDescription = stringResource(R.string.meals_log_description, meal.name)
-    HomeCard(
+    PeakCard(
         modifier = modifier.testTag(tag),
         onClick = onEdit,
         clickLabel = stringResource(R.string.meals_edit_action),

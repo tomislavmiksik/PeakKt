@@ -34,9 +34,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
@@ -131,7 +131,7 @@ internal fun HevyImportContent(
 /** The picked file's name and what it holds, with Change to pick another. */
 @Composable
 internal fun FileCard(name: String, line: String, onChange: (() -> Unit)?) {
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
@@ -165,7 +165,7 @@ private fun CantRead(state: HevyImportState.CantRead, onPickFile: () -> Unit) {
             onChange = null,
         )
     }
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         val nothing = state.reason == CantReadReason.NOTHING || state.reason == CantReadReason.NOTHING_PEAK
         ImportCardTitle(stringResource(if (nothing) R.string.hevy_nothing_title else R.string.hevy_cant_read_title))
         Text(
@@ -187,7 +187,7 @@ private fun CantRead(state: HevyImportState.CantRead, onPickFile: () -> Unit) {
 
 @Composable
 private fun LoadFailed(onRetry: () -> Unit) {
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         Text(
             text = stringResource(R.string.common_error),
             style = MaterialTheme.typography.bodyLarge,
@@ -200,7 +200,7 @@ private fun LoadFailed(onRetry: () -> Unit) {
 @Composable
 private fun HevyDone(state: HevyImportState.Done, onSeeProgress: () -> Unit, onDone: () -> Unit) {
     val plan = state.plan
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.md) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.md) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),

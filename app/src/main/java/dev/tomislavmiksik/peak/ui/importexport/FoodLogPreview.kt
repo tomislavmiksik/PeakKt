@@ -24,10 +24,10 @@ import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogImportPlan
 import dev.tomislavmiksik.peak.core.domain.model.FoodLogRow
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
@@ -51,7 +51,7 @@ internal fun FoodLogPreview(
         ),
         onChange = onPickFile.takeIf { !state.importing },
     )
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
         ImportCardTitle(stringResource(R.string.hevy_in_file))
         FoodKindRows(state.foods, state.quickAdds, tagPrefix = "peak-food-kind")
         UnreadableRows(state.unreadableRows)
@@ -75,7 +75,7 @@ internal fun FoodLogPreview(
 @Composable
 internal fun FoodLogDone(state: HevyImportState.FoodDone, onSeeNutrition: () -> Unit, onDone: () -> Unit) {
     val plan = state.plan
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.md) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.md) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),

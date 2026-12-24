@@ -14,6 +14,8 @@
     <string name="common_today">Danas</string>
     <string name="common_yesterday">Jučer</string>
     <string name="common_close">Zatvori</string>
+    <string name="common_delete">Izbriši</string>
+    <string name="common_cancel">Odustani</string>
     <string name="common_date_previous">Prethodni dan</string>
     <string name="common_date_next">Sljedeći dan</string>
     <string name="common_date_open_calendar">Otvori kalendar</string>
@@ -325,15 +327,6 @@
     <string name="unit_length_in">%1$s in</string>
     <string name="unit_percent">%1$s %%</string>
 
-    <!-- Stats -->
-    <string name="stats_title">Statistika</string>
-    <string name="stats_steps">koraka</string>
-    <string name="stats_hours">sati</string>
-    <string name="stats_bpm">o/min</string>
-    <string name="stats_kg">kg</string>
-    <string name="stats_kcal">kcal</string>
-
-    <!-- Home v1 -->
     <string name="home_greeting">Bok, %1$s</string>
     <string name="home_greeting_no_name">Bok</string>
     <string name="header_avatar_description">Profil i postavke</string>
@@ -526,8 +519,6 @@
     <string name="daytype_sheet_plus">Više blokova (%1$s)</string>
     <string name="daytype_delete_title">Izbrisati „%1$s”?</string>
     <string name="daytype_delete_body">Dani u rasporedu s ovom vrstom prelaze na Dan odmora. Prošli dani zadržavaju svoj cilj. Ovo se ne može poništiti.</string>
-    <string name="daytype_delete_confirm">Izbriši</string>
-    <string name="daytype_delete_cancel">Odustani</string>
     <string name="regimen_rest_name">Odmor</string>
     <string name="regimen_training_name">Trening</string>
 

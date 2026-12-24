@@ -16,17 +16,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import dev.tomislavmiksik.peak.ui.home.components.tabular
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /**
  * A label over a value on a soft [tint], for a row of tiles under a chart. The row needs
- * `height(IntrinsicSize.Min)` so its tiles are equally tall. [tag] is the value's test ID.
+ * `height(IntrinsicSize.Min)` so its tiles are equally tall. [tag] is the value's test ID; [isLarge] is for two
+ * tiles a row.
  */
 @Composable
-fun StatTile(label: String, value: String, tint: ColorFamily, tag: String, modifier: Modifier = Modifier) {
+fun StatTile(
+    label: String,
+    value: String,
+    tint: ColorFamily,
+    tag: String,
+    modifier: Modifier = Modifier,
+    isLarge: Boolean = false,
+) {
+    val style = if (isLarge) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
     Column(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
         modifier = modifier
@@ -38,7 +47,7 @@ fun StatTile(label: String, value: String, tint: ColorFamily, tag: String, modif
         Text(label, style = MaterialTheme.typography.labelMedium, color = tint.onSoft)
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.tabular(),
+            style = style.tabular(),
             color = tint.onSoft,
             modifier = Modifier.testTag(tag),
         )
@@ -57,7 +66,7 @@ private fun StatTilePreview() = PeakPreview {
             .height(IntrinsicSize.Min),
     ) {
         val data = PeakTheme.extendedColors.data
-        StatTile("Total", "68,880", data.activity, "a", Modifier.weight(1f))
+        StatTile("Total", "68,880", data.activity, "a", Modifier.weight(1f), isLarge = true)
         StatTile("Average bedtime", "23:35", data.sleep, "b", Modifier.weight(1f))
     }
 }

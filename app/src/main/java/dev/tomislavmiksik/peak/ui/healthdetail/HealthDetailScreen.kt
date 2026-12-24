@@ -34,13 +34,14 @@ import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
-import dev.tomislavmiksik.peak.ui.progress.history.HistoryHeader
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.time.LocalDate
 
@@ -93,7 +94,7 @@ private fun HealthDetailContent(
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        HistoryHeader(stringResource(state.metric.title), subtitle = null, onBack = onBack, tag = "detail")
+        BackHeader(stringResource(state.metric.title), onBack, tag = "detail")
         when (state.content) {
             DetailContent.NotInstalled -> EmptyState(
                 title = stringResource(R.string.home_hc_missing_title),
@@ -171,23 +172,24 @@ private fun LazyListScope.report(
     when (val report = content.report) {
         is StepsDayReport -> {
             item(key = "card") { StepsDayCard(report, state.stepGoal, unit, isToday = state.day == state.today) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_steps_note)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_steps_note), tag = "detail-note") }
         }
 
         is StepsRangeReport -> {
             item(key = "card") { StepsRangeCard(report, state.stepGoal, state.today) }
             item(key = "days") { DetailDays(stepsRows(report, state.stepGoal, unit, state.today), onOpenDay) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_steps_note_days)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_steps_note_days), tag = "detail-note") }
         }
 
         is SleepDayReport -> {
             report.night?.let { night -> item(key = "card") { SleepDayCard(night) } }
             if (report.naps.isNotEmpty()) item(key = "naps") { SleepNaps(report.naps) }
             item(key = "note") {
-                DetailNote(
+                InfoNote(
                     stringResource(
                         if (report.naps.isEmpty()) R.string.detail_sleep_note else R.string.detail_sleep_note_naps,
                     ),
+                    tag = "detail-note",
                 )
             }
         }
@@ -196,27 +198,28 @@ private fun LazyListScope.report(
             // A week can have naps only.
             if (report.nights.isNotEmpty()) item(key = "card") { SleepRangeCard(report) }
             item(key = "days") { DetailDays(sleepRows(report), onOpenDay) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_sleep_note_days)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_sleep_note_days), tag = "detail-note") }
         }
 
         is HeartDayReport -> {
             item(key = "card") { HeartDayCard(report) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_heart_note)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_heart_note), tag = "detail-note") }
         }
 
         is HeartRangeReport -> {
             item(key = "card") { HeartRangeCard(report, state.today) }
             item(key = "days") { DetailDays(heartRows(report, state.today), onOpenDay) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_heart_note_days)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_heart_note_days), tag = "detail-note") }
         }
 
         is EnergyDayReport -> {
             item(key = "card") { EnergyDayCard(report, isToday = state.day == state.today) }
             item(key = "note") {
-                DetailNote(
+                InfoNote(
                     stringResource(
                         if (report.isEstimate) R.string.detail_energy_note_estimate else R.string.detail_energy_note,
                     ),
+                    tag = "detail-note",
                 )
             }
         }
@@ -224,7 +227,7 @@ private fun LazyListScope.report(
         is EnergyRangeReport -> {
             item(key = "card") { EnergyRangeCard(report, state.today) }
             item(key = "days") { DetailDays(energyRows(report, state.today), onOpenDay) }
-            item(key = "note") { DetailNote(stringResource(R.string.detail_energy_note)) }
+            item(key = "note") { InfoNote(stringResource(R.string.detail_energy_note), tag = "detail-note") }
         }
     }
 }

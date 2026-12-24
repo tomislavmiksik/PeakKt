@@ -3,12 +3,10 @@ package dev.tomislavmiksik.peak.ui.progress.photos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +47,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
+import dev.tomislavmiksik.peak.ui.base.components.ChipRow
+import dev.tomislavmiksik.peak.ui.base.components.ChipRowPadding
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -104,17 +103,9 @@ internal fun AngleChips(
     onSelect: (PhotoAngle) -> Unit,
     modifier: Modifier = Modifier,
     tag: String = "photos-angle",
-    contentPadding: PaddingValues = PaddingValues(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
+    contentPadding: PaddingValues = ChipRowPadding,
 ) {
-    val scroll = rememberScrollState()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        modifier = modifier
-            .fillMaxWidth()
-            // Chips that all fit leave a sideways flick to Progress's pages.
-            .horizontalScroll(scroll, enabled = scroll.canScrollForward || scroll.canScrollBackward)
-            .padding(contentPadding),
-    ) {
+    ChipRow(modifier, contentPadding) {
         PhotoAngle.entries.forEach { angle ->
             PillChip(
                 label = stringResource(angle.label),

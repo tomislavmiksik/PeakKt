@@ -35,9 +35,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
 import dev.tomislavmiksik.peak.ui.home.model.TodayTiles
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
@@ -145,7 +147,7 @@ private fun TodayTile(
     modifier: Modifier = Modifier,
     note: String? = null,
 ) {
-    HomeCard(
+    PeakCard(
         modifier = modifier.fillMaxHeight(),
         onClick = onClick,
         clickLabel = stringResource(R.string.home_tile_detail, label),

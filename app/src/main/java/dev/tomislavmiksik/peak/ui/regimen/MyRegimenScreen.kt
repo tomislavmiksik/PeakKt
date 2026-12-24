@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,7 +55,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,6 +71,9 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.clockTime
+import dev.tomislavmiksik.peak.ui.base.components.CardTitle
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
@@ -80,7 +81,6 @@ import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.calculator.CalculatorSavedSnackbar
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
 import dev.tomislavmiksik.peak.ui.nutrition.components.shortName
@@ -257,32 +257,6 @@ private fun MyRegimenContent(
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
-private fun Note(text: String, modifier: Modifier = Modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm), modifier = modifier) {
-        Icon(
-            imageVector = Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
 // region Block size
 
 @Composable
@@ -292,8 +266,8 @@ private fun BlockSizeCard(
     modifier: Modifier,
     onEditingChange: (Boolean) -> Unit,
 ) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
-        SectionTitle(stringResource(R.string.regimen_block_size))
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
+        CardTitle(stringResource(R.string.regimen_block_size))
         Row(
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
             modifier = Modifier.onFocusChanged { onEditingChange(it.hasFocus) },
@@ -307,12 +281,13 @@ private fun BlockSizeCard(
                 )
             }
         }
-        Note(stringResource(R.string.regimen_block_note))
+        InfoNote(stringResource(R.string.regimen_block_note), isBoxed = false)
         // Calories and macros shows grams on the day types, still counted in these blocks (TOM-137).
         if (state.tracking == NutritionTracking.Macros) {
-            Note(
+            InfoNote(
                 text = stringResource(R.string.regimen_block_note_macros),
                 modifier = Modifier.testTag("regimen-block-note-macros"),
+                isBoxed = false,
             )
         }
     }
@@ -373,7 +348,7 @@ internal val Macro.tag: String
 @Composable
 private fun DayTypesCard(state: MyRegimenState, onAction: (MyRegimenAction) -> Unit, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-        SectionTitle(stringResource(R.string.regimen_day_types))
+        CardTitle(stringResource(R.string.regimen_day_types))
         state.dayTypes.forEach { card ->
             DayTypeRow(
                 card = card,
@@ -408,7 +383,7 @@ internal fun DayTypeRow(
     // Calories and macros shows each target in grams instead of blocks (TOM-137).
     val grams = card.grams.takeIf { tracking == NutritionTracking.Macros }
     val editLabel = stringResource(R.string.regimen_edit_action)
-    HomeCard(
+    PeakCard(
         modifier = modifier.testTag("regimen-daytype-${card.id}"),
         onClick = onClick,
         clickLabel = editLabel,
@@ -477,8 +452,8 @@ internal fun BlockChip(
 private fun ScheduleCard(state: MyRegimenState, onAction: (MyRegimenAction) -> Unit, modifier: Modifier) {
     val cards = state.dayTypes.associateBy { it.id }
     val enabled = state.canEditSchedule
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
-        SectionTitle(stringResource(R.string.regimen_schedule))
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
+        CardTitle(stringResource(R.string.regimen_schedule))
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             state.schedule.forEach { cell ->
                 val card = cards[cell.dayTypeId]
@@ -492,8 +467,9 @@ private fun ScheduleCard(state: MyRegimenState, onAction: (MyRegimenAction) -> U
                 )
             }
         }
-        Note(
-            stringResource(if (enabled) R.string.regimen_schedule_note else R.string.regimen_schedule_locked),
+        InfoNote(
+            text = stringResource(if (enabled) R.string.regimen_schedule_note else R.string.regimen_schedule_locked),
+            isBoxed = false,
         )
     }
 }
@@ -573,8 +549,8 @@ private fun DayTypeCard.shortLabel(): String = when (id) {
 
 @Composable
 private fun EatingWindowCard(lastMeal: LocalTime?, onAction: (MyRegimenAction) -> Unit, modifier: Modifier) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
-        SectionTitle(stringResource(R.string.regimen_eating_window))
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
+        CardTitle(stringResource(R.string.regimen_eating_window))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),

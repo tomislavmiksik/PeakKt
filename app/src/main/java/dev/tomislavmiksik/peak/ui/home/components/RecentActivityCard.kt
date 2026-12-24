@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseCategory
 import dev.tomislavmiksik.peak.core.domain.model.ExerciseSession
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -53,7 +54,7 @@ fun RecentActivityCard(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
 ) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

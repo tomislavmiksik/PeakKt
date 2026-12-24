@@ -21,8 +21,9 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.ExistingChoice
 import dev.tomislavmiksik.peak.core.domain.model.ImportSource
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -46,7 +47,7 @@ internal fun HevyPreview(
         ),
         onChange = onPickFile.takeIf { !state.importing },
     )
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
         ImportCardTitle(stringResource(R.string.hevy_in_file))
         KindRows(state.kindCounts, tagPrefix = "hevy-kind")
         if (!state.hasLengths) {
@@ -58,7 +59,7 @@ internal fun HevyPreview(
             )
         }
         if (state.source == ImportSource.HEVY) {
-            ImportNote(stringResource(R.string.hevy_left_out_note), Modifier.padding(top = PeakSpacing.sm))
+            InfoNote(stringResource(R.string.hevy_left_out_note), Modifier.padding(top = PeakSpacing.sm))
         }
         UnreadableRows(state.unreadableRows)
     }
@@ -108,7 +109,7 @@ internal fun ExistingCard(
     enabled: Boolean,
     onSelect: (ExistingChoice) -> Unit,
 ) {
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         ImportCardTitle(
             text = stringResource(R.string.hevy_existing_title),
             trailing = pluralStringResource(R.plurals.hevy_days, days, days),
@@ -167,7 +168,7 @@ private fun LimbsCard(state: HevyImportState.Preview, onAction: (HevyImportActio
         LimbPick.RIGHT to stringResource(R.string.hevy_right),
         LimbPick.AVERAGE to stringResource(R.string.hevy_average),
     )
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         ImportCardTitle(stringResource(R.string.hevy_limbs_title))
         Text(
             text = stringResource(R.string.hevy_limbs_body),
@@ -201,7 +202,7 @@ private fun LimbsCard(state: HevyImportState.Preview, onAction: (HevyImportActio
 
 @Composable
 private fun HealthConnectCard(state: HevyImportState.Preview, onAction: (HevyImportAction) -> Unit) {
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.xs) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
