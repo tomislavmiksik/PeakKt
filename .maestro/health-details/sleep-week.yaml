@@ -34,7 +34,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: detail-value, text: "6 h 00 min" }
     timeout: 10000
-# No stages recorded, so none shown and no time asleep
+# No stages recorded, so none shown, and the time asleep is all the time in bed
 - assertNotVisible: { id: detail-part-0 }
-- assertVisible: { id: detail-tile-2, text: "–" }
+- assertVisible: { id: detail-tile-2, text: "6 h 0 min" }
 - takeScreenshot: sleep-week-tuesday
