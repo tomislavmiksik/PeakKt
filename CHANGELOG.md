@@ -100,6 +100,8 @@ numbers by hand.
 
 ### Changed
 
+- Measurements and Photos on Progress are tabs under the title: tap one, or swipe left and right between them
+  (TOM-164)
 - A nap no longer replaces your night: Home shows your main sleep, and the Sleep screen lists naps on their
   own and leaves them out of the averages. A night two apps recorded counts once, and a short time awake
   doesn't split it. Sleep now shows how long you were asleep, not how long you were in bed. Energy's weeks and
