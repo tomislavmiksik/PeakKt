@@ -10,7 +10,7 @@ data, newest first, and tapping one SHALL open it on Day.
 #### Scenario: Opening Steps from Home shows the same number
 
 - **GIVEN** 4,200 steps and 3.0 km today in Health Connect, and a goal of 10,000
-- **WHEN** the person taps Steps detail on Home's climb card
+- **WHEN** the person taps Home's climb card
 - **THEN** Steps opens on Day with "Today", 4,200 steps, 3.0 km and 42% of the goal, as Home shows
 - **AND** the arrow to a later day is off
 - **AND WHEN** they tap Back, Home shows
@@ -25,7 +25,7 @@ data, newest first, and tapping one SHALL open it on Day.
 - **AND** the tiles read Total 32,000, Best day 12,400 and Goal days "2 of 4"
 - **AND** the list has Saturday, Thursday, Tuesday and Monday, with Goal on Monday and Thursday only, and no
   row for the other days
-- **AND WHEN** they tap Tuesday, Day shows that Tuesday with 6,100 steps
+- **AND WHEN** they tap Tuesday, Day shows that Tuesday with 6,100 steps, and Back returns to the week
 - **VERIFY** flow `.maestro/health-details/steps-week.yaml`
 
 #### Scenario: A month, and distance in miles
@@ -62,7 +62,7 @@ over. A result SHALL only be shown for the period the person has chosen.
 
 - **GIVEN** no steps in Health Connect yesterday
 - **WHEN** the person opens Steps and taps the arrow to the earlier day
-- **THEN** it says there are no steps for this day, without a number, a chart or tiles
+- **THEN** it says Health Connect has no data for this day, without a number, a chart or tiles
 - **AND** Day, Week, Month and the arrows still work
 - **VERIFY** flow `.maestro/health-details/steps-day.yaml`
 
@@ -73,7 +73,7 @@ over. A result SHALL only be shown for the period the person has chosen.
 - **THEN** it says Peak has no access, with Allow access, which opens Health Connect's permission screen
 - **AND** after the person turns it down, the button opens Health Connect's settings instead
 - **AND** without Health Connect it offers to get it from Google Play
-- **VERIFY** manual (Home shows its connect card instead of Steps detail then, so a flow can't get there;
+- **VERIFY** manual (Home shows its connect card instead of the climb then, so a flow can't get there;
   checked by hand with the permission taken away while Steps was open); unit tests `HealthDetailViewModelTest`
 
 #### Scenario: A failed read offers Retry

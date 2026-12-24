@@ -6,12 +6,12 @@ Status: agreed (scenarios and decisions taken by the agent under Tomislav's stan
 
 ## Why
 
-"Steps detail" on Home opens a screen that says it isn't designed yet. The steps of a day, a week or a
+Home's climb card opens a screen that says it isn't designed yet. The steps of a day, a week or a
 month are in Health Connect, and Peak may already read them.
 
 ## What Changes
 
-- Home's Steps detail opens a screen with Day, Week and Month, arrows to earlier periods, the steps, a chart
+- Home's climb card opens a screen with Day, Week and Month, arrows to earlier periods, the steps, a chart
   and three tiles. Week and Month list their days; tapping one opens that day.
 - The screen says when Peak can't read steps, when a read failed, when a period has no data, and when Peak
   may not see a period because Health Connect hides data from before it was connected.
