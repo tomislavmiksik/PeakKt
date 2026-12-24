@@ -1,0 +1,109 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Other leads through onboarding and is saved (onboarding)
+# Scenario: For Other the sheet explains the middle value (onboarding)
+# Scenario: Other gets targets between those for Male and Female (onboarding)
+# Other, 25, 186 cm, 94.1 kg: 1,978.5 − 78 = 1,900.5 at rest, × 1.375 = 2,613 (Male 2,730, Female 2,500).
+- launchApp:
+    clearState: true
+    permissions: { all: deny }
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+- extendedWaitUntil:
+    visible: { id: about-you-sex-2 }
+    timeout: 10000
+- assertVisible: { id: about-you-sex-2, containsDescendants: [ { text: "Other" } ] }
+- tapOn: { id: about-you-sex-2 }
+- assertVisible: { id: about-you-sex-2, selected: true }
+- assertVisible: { id: about-you-sex-0, selected: false }
+- assertVisible: { id: about-you-sex-1, selected: false }
+- runFlow: { file: ../_peak/about-you-sample.yaml, env: { SEX: "2" } }
+
+# Then: the targets
+- tapOn: { id: goal-card-lose }
+- assertVisible: { id: goal-kcal-lose, text: "~2,060" }
+- assertVisible: { id: goal-kcal-short-maintain, text: "~2,610 kcal" }
+- assertVisible: { id: goal-kcal-short-gain, text: "~2,890 kcal" }
+- takeScreenshot: sex-other-goal
+
+# And: Why this number? explains the middle value
+- scrollUntilVisible:
+    element: { id: goal-why }
+- tapOn: { id: goal-why }
+- extendedWaitUntil:
+    visible: { id: goal-why-title, text: "Why ~2,060 kcal?" }
+    timeout: 5000
+- assertVisible:
+    id: goal-why-text
+    text: "The Mifflin–St Jeor formula has one value for men and one for women\\. Peak uses the middle, at most 83 kcal a day from either.*"
+- assertVisible: { id: goal-why-row-0-value, text: "1,900 kcal" }
+- assertVisible: { id: goal-why-row-1-value, text: "2,610 kcal" }
+- assertVisible: { id: goal-why-row-2-value, text: "2,060 kcal" }
+- takeScreenshot: sex-other-why
+- tapOn: { id: goal-why-close }
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+
+# And: Save and start; Edit profile shows Other
+- tapOn: { id: goal-continue }
+- extendedWaitUntil:
+    visible: { id: onboarding-calc-from-goal-value, text: ".*~2,060 kcal" }
+    timeout: 10000
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- stopApp
+- launchApp:
+    permissions: { all: deny }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- assertVisible: { id: edit-profile-sex-2, selected: true }
+- assertVisible: { id: edit-profile-sex-0, selected: false }
+- assertVisible: { id: edit-profile-sex-1, selected: false }
+- takeScreenshot: sex-other-edit-profile
+- tapOn: { id: edit-profile-cancel }
+
+# And: with body fat 21.8, About you still has Other, and the sheet names lean mass and no middle value
+- scrollUntilVisible:
+    element: { id: profile-recalculate }
+    centerElement: true
+- tapOn: { id: profile-recalculate }
+- extendedWaitUntil:
+    visible: { id: about-you-sex-2, selected: true }
+    timeout: 10000
+- takeScreenshot: sex-other-about-you
+- scrollUntilVisible:
+    element: { id: about-you-composition-toggle }
+- tapOn: { id: about-you-composition-toggle }
+- scrollUntilVisible:
+    element: { id: about-you-body-fat }
+    centerElement: true
+- tapOn: { id: about-you-body-fat }
+- eraseText: 6
+- inputText: "21.8"
+- hideKeyboard
+- tapOn: { id: about-you-next }
+- extendedWaitUntil:
+    visible: { id: goal-title }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: goal-why }
+- tapOn: { id: goal-why }
+- extendedWaitUntil:
+    visible: { id: goal-why-text, text: ".*lean mass, with the Cunningham formula.*" }
+    timeout: 5000
+- assertNotVisible: ".*(middle|women).*"
+- assertVisible: { id: goal-why-row-0-value, text: "2,120 kcal" }
+- takeScreenshot: sex-other-why-body-fat

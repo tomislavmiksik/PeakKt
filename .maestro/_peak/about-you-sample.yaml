@@ -3,6 +3,7 @@
 # to Your goal. Each field is cleared first, since Health Connect or Peak may have filled it
 # (change 0018). With KEEP_WEIGHT set to true, the weight is left as Peak pre-filled it (Peak's
 # latest weigh-in, its own or from Health Connect), so onboarding saves no new weigh-in.
+# SEX is the choice's number (default 0, Male; 1 Female, 2 Other; change 0049).
 # Usage in a flow:
 #   - runFlow: ../_peak/about-you-sample.yaml
 #   - runFlow:
@@ -21,7 +22,7 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
       id: about-you-title
     timeout: 10000
 - tapOn:
-    id: about-you-sex-0
+    id: about-you-sex-${SEX || '0'}
 - tapOn:
     id: about-you-age
 - eraseText: 6

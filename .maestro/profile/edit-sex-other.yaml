@@ -1,0 +1,65 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: Other is saved, and Goal and pace and Recalculate use it (profile)
+# Given: the sample person (Male) with Maintain
+- runFlow: { file: ../_peak/open-profile-offline.yaml, env: { GOAL: maintain } }
+- runFlow: ../_peak/open-goal-and-pace.yaml
+- assertVisible: { id: goal-kcal-maintain, text: "~2,730" }
+- back
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace }
+    timeout: 10000
+
+# When: Edit profile, Other, Save
+- scrollUntilVisible:
+    element: { id: profile-edit }
+    direction: UP
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-sex-0, selected: true }
+    timeout: 10000
+- tapOn: { id: edit-profile-sex-2 }
+- assertVisible: { id: edit-profile-sex-2, selected: true }
+- tapOn: { id: edit-profile-save }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 10000
+
+# Then: Other is picked when the sheet opens again
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-sex-2, selected: true }
+    timeout: 10000
+- assertVisible: { id: edit-profile-sex-0, selected: false }
+- takeScreenshot: edit-sex-other-saved
+- tapOn: { id: edit-profile-cancel }
+
+# And: Goal and pace works with the middle value (2,613 kcal)
+- runFlow: { file: ../_peak/open-goal-and-pace.yaml, env: { WHY: "true" } }
+- assertVisible: { id: goal-why-title, text: "Why ~2,610 kcal?" }
+- assertVisible: { id: goal-why-text, text: ".*Peak uses the middle.*" }
+- takeScreenshot: edit-sex-other-why
+- tapOn: { id: goal-why-close }
+- extendedWaitUntil:
+    notVisible: { id: goal-why-title }
+    timeout: 5000
+- back
+
+# And: Recalculate has Other picked, and saves its target
+- scrollUntilVisible:
+    element: { id: profile-recalculate }
+    centerElement: true
+- tapOn: { id: profile-recalculate }
+- extendedWaitUntil:
+    visible: { id: about-you-sex-2, selected: true }
+    timeout: 10000
+- tapOn: { id: about-you-next }
+- tapOn: { id: goal-card-lose }
+- assertVisible: { id: goal-kcal-lose, text: "~2,060" }
+- tapOn: { id: goal-continue }
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: profile-goal-pace-value, text: "~2,060 kcal" }
+    timeout: 10000
+- takeScreenshot: edit-sex-other-recalculated
