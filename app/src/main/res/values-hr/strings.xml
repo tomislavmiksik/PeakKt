@@ -1022,9 +1022,9 @@
     <string name="detail_steps_chart_days">Koraci po danima. Cilj od %3$s dosegnut je %1$d od %2$d dana s podacima.</string>
     <string name="detail_steps_note">Koraci i udaljenost dolaze iz Health Connecta.</string>
     <string name="detail_steps_note_days">Koraci i udaljenost dolaze iz Health Connecta. Dodirni dan za prikaz po satima.</string>
-    <string name="detail_empty_day">Health Connect nema podataka za ovaj dan.</string>
-    <string name="detail_empty_week">Health Connect nema podataka za ovaj tjedan.</string>
-    <string name="detail_empty_month">Health Connect nema podataka za ovaj mjesec.</string>
+    <string name="detail_empty_day">Nema podataka za ovaj dan.</string>
+    <string name="detail_empty_week">Nema podataka za ovaj tjedan.</string>
+    <string name="detail_empty_month">Nema podataka za ovaj mjesec.</string>
     <string name="detail_history_note">Neki od ovih dana možda nedostaju. Dok ne dopustiš prošle podatke, Peak iz Health Connecta vidi samo podatke od 30 dana prije povezivanja.</string>
     <string name="detail_history_allow">Dopusti prošle podatke</string>
     <string name="detail_no_access_title">Peak ovo još ne može čitati</string>

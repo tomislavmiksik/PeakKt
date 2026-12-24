@@ -1024,9 +1024,9 @@
     <string name="detail_steps_chart_days">Steps per day. %1$d of %2$d days with data reached %3$s.</string>
     <string name="detail_steps_note">Steps and distance come from Health Connect.</string>
     <string name="detail_steps_note_days">Steps and distance come from Health Connect. Tap a day to see its hours.</string>
-    <string name="detail_empty_day">Health Connect has no data for this day.</string>
-    <string name="detail_empty_week">Health Connect has no data for this week.</string>
-    <string name="detail_empty_month">Health Connect has no data for this month.</string>
+    <string name="detail_empty_day">No data for this day.</string>
+    <string name="detail_empty_week">No data for this week.</string>
+    <string name="detail_empty_month">No data for this month.</string>
     <string name="detail_history_note">Some of these days may be missing. Until you allow past data, Peak only sees Health Connect’s data from 30 days before you connected it.</string>
     <string name="detail_history_allow">Allow past data</string>
     <string name="detail_no_access_title">Peak can’t read this yet</string>
