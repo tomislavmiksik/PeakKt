@@ -41,7 +41,6 @@ import java.time.Period
 import java.time.ZoneId
 import kotlin.reflect.KClass
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Singleton
@@ -118,7 +117,6 @@ class HealthConnectRepositoryImpl @Inject constructor(
     override suspend fun getTodaySnapshot(): HealthSnapshot {
         val now = Instant.now()
         val startOfDay = LocalDate.now().atStartOfDay(zone).toInstant()
-        val yesterday = now.minus(1, ChronoUnit.DAYS)
         val granted = client.permissionController.getGrantedPermissions()
 
         val activityData = getActivityAggregates(startOfDay, now, granted)
@@ -127,8 +125,8 @@ class HealthConnectRepositoryImpl @Inject constructor(
         } else {
             emptyList()
         }
-        val sleep = if (granted.canRead<SleepSessionRecord>()) getLatestSleep(yesterday, now) else null
-        val heartRate = if (granted.canRead<HeartRateRecord>()) getLatestHeartRate(yesterday, now) else null
+        val sleep = if (granted.canRead<SleepSessionRecord>()) getLatestSleep(now) else null
+        val heartRate = if (granted.canRead<HeartRateRecord>()) client.latestHeartRate(now)?.beatsPerMinute else null
 
         return HealthSnapshot(
             date = LocalDate.now(),
@@ -350,12 +348,8 @@ class HealthConnectRepositoryImpl @Inject constructor(
         val endTime: String,
     )
 
-    private suspend fun getLatestSleep(startTime: Instant, endTime: Instant): SleepData? {
-        val request = ReadRecordsRequest(
-            recordType = SleepSessionRecord::class,
-            timeRangeFilter = TimeRangeFilter.between(startTime, endTime)
-        )
-        val latestSleep = client.readRecords(request).records.maxByOrNull { it.endTime }
+    private suspend fun getLatestSleep(now: Instant): SleepData? {
+        val latestSleep = client.latestSleep(now)
 
         return latestSleep?.let {
             val duration = Duration.between(it.startTime, it.endTime).toMinutes()
@@ -363,20 +357,6 @@ class HealthConnectRepositoryImpl @Inject constructor(
             val end = LocalTime.ofInstant(it.endTime, zone).format(timeFormatter)
             SleepData(duration, start, end)
         }
-    }
-    //endregion
-
-    //region Heart Rate
-    private suspend fun getLatestHeartRate(startTime: Instant, endTime: Instant): Long? {
-        val request = ReadRecordsRequest(
-            recordType = HeartRateRecord::class,
-            timeRangeFilter = TimeRangeFilter.between(startTime, endTime)
-        )
-        return client.readRecords(request).records
-            .maxByOrNull { it.endTime }
-            ?.samples
-            ?.lastOrNull()
-            ?.beatsPerMinute
     }
     //endregion
 
