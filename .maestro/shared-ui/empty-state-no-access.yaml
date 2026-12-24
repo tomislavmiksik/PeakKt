@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+tags: [shared-ui]
+---
+# Scenario (shared-ui): "A detail screen without access shows the empty state"
+# Scenario (health-details): "Peak can't read this data"
+- runFlow: ../_peak/start-on-home.yaml
+# Given: Health Connect's permissions taken away again
+- launchApp:
+    permissions: { all: deny }
+- extendedWaitUntil:
+    visible: "Your climb starts with Health Connect"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Sleep"
+    centerElement: true
+
+# When: tap the Sleep tile
+- tapOn: "Sleep"
+
+# Then: the full-screen empty state, under Sleep's title
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Peak can.t read this yet" }
+    timeout: 10000
+- assertVisible: { id: detail-title, text: "Sleep" }
+- assertVisible: { id: empty-state-body, text: "Allow it in Health Connect and it shows up here\\. Nothing leaves your phone\\." }
+- assertNotVisible: { id: detail-value }
+- takeScreenshot: empty-state-no-access
+
+# When: Allow access, then Don't allow on Health Connect's screen
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible:
+      id: com.android.healthconnect.controller:id/secondary_button
+      text: "Don't allow"
+    timeout: 15000
+- tapOn:
+    id: com.android.healthconnect.controller:id/secondary_button
+# Then: the button leads to the settings, since Android asks only twice
+- extendedWaitUntil:
+    visible: "Open Health Connect settings"
+    timeout: 10000
+
+# And: Back returns to Home
+- runFlow:
+    file: ../_shared/go-back.yaml
+    env:
+      BACK_TO: Home
+- assertVisible: { id: header-title, text: "Hi" }
+- assertNotVisible: { id: empty-state-title }
