@@ -106,7 +106,8 @@ grid of its side, which the tab then shows, with "Photo added" and Undo. When it
 
 Tapping a photo SHALL open it large with its date, a way to change the date, its side, and Delete photo,
 which asks first. Picking another side SHALL move the photo there, and the tab SHALL show that side with the photo
-outlined and in view. Deleting SHALL remove the entry and the file.
+outlined and in view. Deleting SHALL remove the entry and the file. When the date and Delete photo
+don't fit on one line, Delete photo SHALL go under the date, and the date SHALL NOT break inside a word or a number.
 
 #### Scenario: Changing a photo's date and deleting it
 
@@ -125,6 +126,13 @@ outlined and in view. Deleting SHALL remove the entry and the file.
 - **AND WHEN** they move yesterday's to Side too, Compare first and latest shows there and opens both as Side photos
 - **AND** both are still under Side after Peak restarts
 - **VERIFY** flow `.maestro/progress-photos/photos-move-side.yaml`
+
+#### Scenario: The date in a large font
+
+- **GIVEN** Peak in Croatian, font size 2.0 and a photo
+- **WHEN** the person opens it
+- **THEN** the date reads whole, as "24. pro 2026.", and Izbriši fotografiju is under it
+- **VERIFY** manual (a flow can't change the font size); the photo sheet's previews
 
 ### Requirement: Photos stay private
 
