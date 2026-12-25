@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: An opened photo shows its day (progress-photos, change 0057)
+# Scenario: Changing the date changes the day (progress-photos, change 0057)
+# Given: 94.1 kg today; 94.6 kg, a waist of 98.5 cm, a Front and a Side photo on yesterday (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: ../_peak/log-day-with-photos.yaml
+
+# When: the Front photo -> the day's weight and waist, and the Side photo
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1 }
+    timeout: 10000
+- tapOn: { id: photos-tile-1 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-2 }
+    centerElement: true
+- assertVisible: { id: photo-day-weight, text: "94.6 kg" }
+- assertVisible: { id: photo-day-waist, text: "98.5 cm" }
+- assertVisible: { id: photo-day-2, text: "Side photo, .*" }
+- assertNotVisible: { id: "photo-day-(chest|arms|thighs|body-fat|nothing)" }
+- takeScreenshot: photo-day-front
+
+# And when: the Side photo -> it is large, with the same values and the Front photo
+- tapOn: { id: photo-day-2 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Side photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-1 }
+    centerElement: true
+- assertVisible: { id: photo-day-1, text: "Front photo, .*" }
+- assertVisible: { id: photo-day-weight, text: "94.6 kg" }
+- assertNotVisible: { id: photo-day-2 }
+
+# And when: its date is changed to today -> today's weight, no waist, no other photos
+- scrollUntilVisible:
+    element: { id: photo-sheet-date }
+    centerElement: true
+- tapOn: { id: photo-sheet-date }
+- extendedWaitUntil:
+    visible: { id: calendar-today }
+    timeout: 5000
+- tapOn: { id: calendar-today }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: photo-day-weight, text: "94.1 kg" }
+    timeout: 5000
+- assertNotVisible: { id: photo-day-waist }
+- assertNotVisible: { id: "photo-day-[0-9]+" }
+- takeScreenshot: photo-day-moved

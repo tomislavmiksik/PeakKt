@@ -1,0 +1,28 @@
+# On Progress: logs weight 94.6 and waist 98.5 on yesterday from New measurement, with the made-up pictures (push-photos.sh)
+# as its Front (photo 1) and Side (photo 2), and waits for the sheet to close (change 0057).
+# Usage in a flow:
+#   - runFlow: ../_peak/log-day-with-photos.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- runFlow: { file: pick-yesterday.yaml, env: { DATE: measurement-date } }
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "94.6"
+- scrollUntilVisible:
+    element: { id: measurement-waist }
+- tapOn: { id: measurement-waist }
+- inputText: "98.5"
+- runFlow: { file: pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: { file: pick-sheet-photo.yaml, env: { ANGLE: side, TIME: "9:15" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-side-picture }
+    timeout: 20000
+- runFlow: save-sheet.yaml
