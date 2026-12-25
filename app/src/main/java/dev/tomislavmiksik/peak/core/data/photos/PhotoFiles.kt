@@ -28,6 +28,17 @@ interface PhotoFiles {
     /** Copies the picture at [source]; throws `IOException` and leaves nothing behind when it can't. */
     fun import(source: String): ImportedPhoto
 
+    /**
+     * Copies the picture at [source] as [import] does, but to wait outside the photos until it is kept: for New
+     * measurement (TOM-166). Never backed up.
+     */
+    fun importDraft(source: String): File
+
+    /** Copies [draft] to the photos and returns its file name there; the draft stays. */
+    fun keepDraft(draft: File): String
+
+    fun clearDrafts(except: Collection<File>)
+
     /** The picture named [filename], or null when it isn't on this phone. */
     fun find(filename: String): File?
 
@@ -44,7 +55,9 @@ interface PhotoFiles {
 /**
  * Keeps the pictures in `files/progress-photos/`, which only Peak can read and the cloud backup
  * leaves out, and the camera's own file in `cache/photo-capture/` until it is copied. A copy holds
- * only the pixels, turned the right way up: no location, time or camera data (TOM-113).
+ * only the pixels, turned the right way up: no location, time or camera data (TOM-113). Pictures chosen in New
+ * measurement wait in `no_backup/photo-drafts/`: [deleteExcept] would delete them from the photos' own folder, and
+ * Android may empty the cache (TOM-166).
  */
 class PrivatePhotoFiles @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -52,25 +65,47 @@ class PrivatePhotoFiles @Inject constructor(
 ) : PhotoFiles {
 
     private val folder get() = File(context.filesDir, FOLDER)
+    private val drafts get() = File(context.noBackupFilesDir, DRAFT_FOLDER)
     private val captures get() = File(context.cacheDir, CAPTURE_FOLDER)
 
     override fun import(source: String): ImportedPhoto {
         val uri = Uri.parse(source)
         val takenOn = takenOn(uri)
-        val picture = decode(uri)
-        val filename = "${UUID.randomUUID()}.jpg"
-        val unfinished = File(folder.made(), filename + UNFINISHED)
+        return ImportedPhoto(write(decode(uri), folder).name, takenOn)
+    }
+
+    override fun importDraft(source: String): File = write(decode(Uri.parse(source)), drafts)
+
+    override fun keepDraft(draft: File): String = newFile(folder) { out ->
+        draft.inputStream().use { it.copyTo(out) }
+    }.name
+
+    override fun clearDrafts(except: Collection<File>) {
+        drafts.listFiles()?.filter { it !in except }?.forEach { it.delete() }
+    }
+
+    private fun write(picture: Bitmap, into: File): File = try {
+        newFile(into) { out ->
+            if (!picture.compress(Bitmap.CompressFormat.JPEG, QUALITY, out)) throw IOException("Not written")
+        }
+    } finally {
+        picture.recycle()
+    }
+
+    /** A new picture file in [into], there only once [fill] has written all of it. */
+    private fun newFile(into: File, fill: (FileOutputStream) -> Unit): File {
+        val file = File(into.made(), "${UUID.randomUUID()}.jpg")
+        val unfinished = File(into, file.name + UNFINISHED)
         try {
             FileOutputStream(unfinished).use { out ->
-                if (!picture.compress(Bitmap.CompressFormat.JPEG, QUALITY, out)) throw IOException("Not written")
+                fill(out)
                 out.fd.sync()
             }
-            if (!unfinished.renameTo(File(folder, filename))) throw IOException("Not renamed")
+            if (!unfinished.renameTo(file)) throw IOException("Not renamed")
         } finally {
             unfinished.delete()
-            picture.recycle()
         }
-        return ImportedPhoto(filename, takenOn)
+        return file
     }
 
     override fun find(filename: String): File? = File(folder, filename).takeIf { it.isFile }
@@ -134,6 +169,7 @@ class PrivatePhotoFiles @Inject constructor(
 
     companion object {
         const val FOLDER = "progress-photos"
+        const val DRAFT_FOLDER = "photo-drafts"
         const val CAPTURE_FOLDER = "photo-capture"
         const val MAX_EDGE = 2048
         private const val UNFINISHED = ".tmp"

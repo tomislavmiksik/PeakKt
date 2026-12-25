@@ -36,12 +36,14 @@ class FakeProgressPhotoDao : ProgressPhotoDao {
     override fun getCount() = rows.map { it.size }
     override suspend fun getCountSync() = rows.value.size
 
-    override suspend fun insert(photo: ProgressPhoto): Long {
+    suspend fun insert(photo: ProgressPhoto): Long {
         if (failInsert) throw SQLiteException("disk full")
         val id = (rows.value.maxOfOrNull { it.id } ?: 0) + 1
         rows.value += photo.copy(id = id)
         return id
     }
+
+    override suspend fun insertAll(photos: List<ProgressPhoto>) = photos.map { insert(it) }
 
     override suspend fun update(photo: ProgressPhoto) {
         rows.value = rows.value.map { if (it.id == photo.id) photo else it }
@@ -63,6 +65,22 @@ class FakePhotoFiles : PhotoFiles {
         val name = "photo-${names.size + 1}.jpg"
         names += name
         return ImportedPhoto(name, takenOn)
+    }
+
+    val drafts = mutableSetOf<File>()
+
+    override fun importDraft(source: String): File {
+        importError?.let { throw it }
+        return File("draft-${drafts.size + 1}.jpg").also { drafts += it }
+    }
+
+    override fun keepDraft(draft: File): String {
+        if (draft !in drafts) throw IOException("gone")
+        return import("draft").filename
+    }
+
+    override fun clearDrafts(except: Collection<File>) {
+        drafts.retainAll(except.toSet())
     }
 
     override fun find(filename: String): File? = File(filename).takeIf { filename in names }
@@ -88,6 +106,13 @@ class FakeProgressPhotoRepository : ProgressPhotoRepository {
     /** Holds [add] until completed, to look at the screen while it saves. */
     var addGate: CompletableDeferred<Unit>? = null
     val added = mutableListOf<Pair<String, PhotoAngle>>()
+
+    /** The day given for each of [added]; null for the day it was taken. */
+    val addedOn = mutableListOf<LocalDate?>()
+
+    /** Pictures waiting in New measurement. */
+    val drafts = mutableSetOf<File>()
+    var saveDraftsError: Exception? = null
     val deleted = mutableListOf<Long>()
     var clears = 0
 
@@ -96,13 +121,33 @@ class FakeProgressPhotoRepository : ProgressPhotoRepository {
         stored.collect { emit(it) }
     }
 
-    override suspend fun add(source: String, angle: PhotoAngle): Long {
+    override suspend fun add(source: String, angle: PhotoAngle, date: LocalDate?): Long {
         addGate?.await()
         added += source to angle
+        addedOn += date
         addError?.let { throw it }
         val id = added.size.toLong()
-        stored.value = listOf(StoredPhoto(id, LocalDate.of(2026, 12, 19), angle, File("p$id.jpg"))) + stored.value
+        val photo = StoredPhoto(id, date ?: LocalDate.of(2026, 12, 19), angle, File("p$id.jpg"))
+        stored.value = listOf(photo) + stored.value
         return id
+    }
+
+    override suspend fun addDraft(source: String): File {
+        addGate?.await()
+        addError?.let { throw it }
+        return File("draft-$source").also { drafts += it }
+    }
+
+    override suspend fun saveDrafts(date: LocalDate, drafts: Map<PhotoAngle, File>): List<Long> {
+        saveDraftsError?.let { throw it }
+        val first = (stored.value.maxOfOrNull { it.id } ?: 0) + 1
+        val new = drafts.entries.mapIndexed { index, (angle, file) -> StoredPhoto(first + index, date, angle, file) }
+        stored.value = new + stored.value
+        return new.map { it.id }
+    }
+
+    override suspend fun clearDrafts(except: Collection<File>) {
+        drafts.retainAll(except.toSet())
     }
 
     override suspend fun delete(id: Long) {

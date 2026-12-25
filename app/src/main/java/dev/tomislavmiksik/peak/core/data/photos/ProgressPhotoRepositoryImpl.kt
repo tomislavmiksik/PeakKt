@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -43,24 +44,41 @@ class ProgressPhotoRepositoryImpl @Inject constructor(
         }
         .flowOn(ioDispatcher)
 
-    override suspend fun add(source: String, angle: PhotoAngle): Long = change {
+    override suspend fun add(source: String, angle: PhotoAngle, date: LocalDate?): Long = change {
         val picture = files.import(source)
+        enter(listOf(picture.filename)) { listOf(entry(picture.filename, angle, date ?: picture.takenOn)) }.single()
+    }
+
+    override suspend fun addDraft(source: String): File = change { files.importDraft(source) }
+
+    override suspend fun saveDrafts(date: LocalDate, drafts: Map<PhotoAngle, File>): List<Long> = change {
+        val copies = mutableListOf<String>()
+        enter(copies) {
+            drafts.map { (angle, draft) -> entry(files.keepDraft(draft).also(copies::add), angle, date) }
+        }
+    }
+
+    override suspend fun clearDrafts(except: Collection<File>) = change { files.clearDrafts(except) }
+
+    /** Saves [entries] together, or deletes their [pictures] again. */
+    private suspend fun enter(pictures: List<String>, entries: () -> List<ProgressPhoto>): List<Long> {
         var isKept = false
         try {
-            val today = LocalDate.now(clock)
-            val id = dao.insert(
-                ProgressPhoto(
-                    date = picture.takenOn?.coerceAtMost(today) ?: today,
-                    filename = picture.filename,
-                    pose = angle.pose,
-                    createdAt = clock.instant(),
-                ),
-            )
-            isKept = true
-            id
+            return dao.insertAll(entries()).also { isKept = true }
         } finally {
-            if (!isKept) files.delete(picture.filename)
+            if (!isKept) pictures.forEach(files::delete)
         }
+    }
+
+    /** On [date], never one still to come; without one, today. */
+    private fun entry(filename: String, angle: PhotoAngle, date: LocalDate?): ProgressPhoto {
+        val today = LocalDate.now(clock)
+        return ProgressPhoto(
+            date = date?.coerceAtMost(today) ?: today,
+            filename = filename,
+            pose = angle.pose,
+            createdAt = clock.instant(),
+        )
     }
 
     override suspend fun delete(id: Long) = change {
