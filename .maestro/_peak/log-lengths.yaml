@@ -1,5 +1,6 @@
 # On Progress: opens New measurement and types waist ${WAIST}, chest ${CHEST} and arms ${ARMS}
-# (an empty value leaves the field empty), taps Save and waits for the sheet to close.
+# (an empty value leaves the field empty), taps Save and waits for the sheet to close. It saves to today, or with
+# DAY: yesterday to yesterday, picked in the sheet (change 0054).
 # No hideKeyboard in the sheet, as in log-weight.yaml: now and then its Back closes the sheet too.
 # Usage: - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
 appId: ${APP_ID}
@@ -9,6 +10,12 @@ tags: [helper]
 - extendedWaitUntil:
     visible: { id: measurement-sheet }
     timeout: 10000
+- runFlow:
+    when:
+      true: ${DAY == "yesterday"}
+    commands:
+      - runFlow: { file: pick-yesterday.yaml, env: { DATE: measurement-date } }
+      - assertVisible: { id: measurement-date-value, text: "Yesterday" }
 - scrollUntilVisible:
     element: { id: measurement-waist }
 - tapOn: { id: measurement-waist }

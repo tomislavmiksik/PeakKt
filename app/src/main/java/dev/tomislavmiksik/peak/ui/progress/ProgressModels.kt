@@ -5,12 +5,13 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
 import dev.tomislavmiksik.peak.core.domain.model.BODY_LENGTH_TYPES
+import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import java.time.LocalDate
 
 /** The weight card: everything in kg and %, converted when shown. */
 @Immutable
 data class WeightSummary(
-    /** The 7-day average ending today, or ending on the last weigh-in when this week has none. */
+    /** The 7-day average ending on the period's last day, or ending on the last weigh-in when this week has none. */
     val averageKg: Double,
     /** The latest day's weigh-in and its day. */
     val latestKg: Double,
@@ -19,7 +20,7 @@ data class WeightSummary(
     /** Average minus goal, as a distance (never negative). */
     val toGoalKg: Double?,
     val bodyFatPercent: Double?,
-    /** Each day's weigh-in, oldest first: the chart is built from it for the chosen range. */
+    /** Each day's weigh-in, oldest first: the chart is built from it for the period. */
     val daily: Map<LocalDate, Double>,
 )
 
@@ -28,9 +29,9 @@ data class WeightSummary(
 data class LengthRow(
     val type: MeasurementType,
     val latestCm: Double?,
-    /** Latest minus the entry before it; null without two. */
+    /** Latest minus the first one in the period; null without two. */
     val changeCm: Double?,
-    /** Each day's value in cm, oldest first, for the row's chart. */
+    /** Each day's value in the period in cm, oldest first, for the row's chart. */
     val history: Map<LocalDate, Double> = emptyMap(),
 )
 
@@ -54,13 +55,18 @@ data class ProgressData(
     val isEmpty: Boolean get() = weight == null && bodyFatPercent == null && lengths.lastDate == null
 }
 
-fun buildProgress(measurements: List<Measurement>, today: LocalDate, goalKg: Double?): ProgressData {
+/**
+ * Progress as of the last day of [period]: [all] measurements after it are left out. The lengths' changes and charts
+ * start on its first day; the weight chart takes its own part of [WeightSummary.daily].
+ */
+fun buildProgress(all: List<Measurement>, period: DayRange, goalKg: Double?): ProgressData {
+    val measurements = all.filter { it.date <= period.end }
     val weights = WeightTrend.dailyValues(measurements, MeasurementType.WEIGHT)
     val bodyFat = WeightTrend.latest(measurements, MeasurementType.BODY_FAT)?.value?.toDouble()
     val weight = if (weights.isEmpty()) {
         null
     } else {
-        val end = if (WeightTrend.weekAverage(weights, today) != null) today else weights.lastKey()
+        val end = if (WeightTrend.weekAverage(weights, period.end) != null) period.end else weights.lastKey()
         val average = WeightTrend.weekAverage(weights, end) ?: weights.getValue(weights.lastKey())
         WeightSummary(
             averageKg = average,
@@ -74,12 +80,12 @@ fun buildProgress(measurements: List<Measurement>, today: LocalDate, goalKg: Dou
     }
     val lengthRows = BODY_LENGTH_TYPES.map { type ->
         val daily = WeightTrend.dailyValues(measurements, type)
-        val values = daily.values.toList()
+        val shown = daily.filterKeys { it in period }
         LengthRow(
             type = type,
-            latestCm = values.lastOrNull(),
-            changeCm = if (values.size > 1) values.last() - values[values.size - 2] else null,
-            history = daily,
+            latestCm = daily.values.lastOrNull(),
+            changeCm = shown.values.takeIf { it.size > 1 }?.let { it.last() - it.first() },
+            history = shown,
         )
     }
     val lastLengthDate = measurements.filter { it.type in BODY_LENGTH_TYPES }.maxOfOrNull { it.date }

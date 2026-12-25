@@ -9,8 +9,8 @@ month, and what they say when there is nothing to show.
 
 ### Requirement: Detail layout
 
-A Home detail screen SHALL have a switch between Day, Week and Month, the period's name between arrows to the
-earlier and the later one, a big number, a chart and three tiles. It SHALL open on Day with the day Home
+A Home detail screen SHALL have the date bar (see shared-ui "Date bar") with Day, Week and Month in its dialog, in
+sight while the rest scrolls, a big number, a chart and three tiles. It SHALL open on Day with the day Home
 shows. The arrow to a later period SHALL be off on the current one. Week and Month SHALL list the days with
 data, newest first, and tapping one SHALL open it on Day.
 
@@ -27,7 +27,7 @@ data, newest first, and tapping one SHALL open it on Day.
 
 - **GIVEN** a goal of 10,000 and last week's steps in Health Connect: Monday 12,400, Tuesday 6,100,
   Thursday 10,000 and Saturday 3,500, and none on the other days
-- **WHEN** the person opens Steps, taps Week and then the arrow to the earlier week
+- **WHEN** the person opens Steps, picks Week in the date's dialog and taps the arrow to the earlier week
 - **THEN** the number is 8,000 a day, "average of 4 days with data"
 - **AND** the tiles read Total 32,000, Best day 12,400 and Goal days "2 of 4"
 - **AND** the list has Saturday, Thursday, Tuesday and Monday, with Goal on Monday and Thursday only, and no
@@ -39,7 +39,7 @@ data, newest first, and tapping one SHALL open it on Day.
 
 - **GIVEN** distance set to miles, and last month's steps in Health Connect: 8,000 with 6.4 km on the 3rd,
   12,000 with 9.6 km on the 10th
-- **WHEN** the person opens Steps, taps Month and then the arrow to the earlier month
+- **WHEN** the person opens Steps, picks Month in the date's dialog and taps the arrow to the earlier month
 - **THEN** the number is 10,000 a day over 2 days, and the days read 4.0 mi and 6.0 mi
 - **VERIFY** flow `.maestro/health-details/steps-month.yaml`
 
@@ -58,6 +58,13 @@ data, newest first, and tapping one SHALL open it on Day.
 - **WHEN** Steps shows those days, and their weeks
 - **THEN** Day covers all 25 or 23 hours, and the week has 7 days with those steps on their own day
 - **VERIFY** manual (a flow can't change the phone's date); checked by `HealthDetailRepositoryTest`
+
+#### Scenario: Picking a day in the calendar of a detail screen
+
+- **GIVEN** the last week's steps above, and Steps on Week
+- **WHEN** the person taps the date and picks a day of that week in the calendar
+- **THEN** the week with that day shows, with 8,000 a day
+- **VERIFY** flow `.maestro/health-details/steps-week.yaml`
 
 ### Requirement: Detail states
 

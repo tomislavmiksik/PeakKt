@@ -24,6 +24,24 @@ tags: [nutrition]
     timeout: 5000
 - assertVisible: { id: nutrition-blocks-title, text: "Blocks" }
 - takeScreenshot: date-past-day
+
+# Scenario: Stepping through days (shared-ui, change 0054)
+# When: ◀ again -> the weekday and date of two days ago, ▶ enabled
+- tapOn: { id: nutrition-date-previous }
+- extendedWaitUntil:
+    visible: { id: nutrition-date-text, text: "\\w+, .+" }
+    timeout: 5000
+- assertVisible: { id: nutrition-date-next, enabled: true }
+- takeScreenshot: date-two-days-ago
+- tapOn: { id: nutrition-date-next }
+- extendedWaitUntil:
+    visible: { id: nutrition-date-text, text: "Yesterday" }
+    timeout: 5000
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 5000
+
+# Yesterday's log is empty
 - scrollUntilVisible:
     element: { id: nutrition-logged-empty }
     centerElement: true
@@ -37,7 +55,7 @@ tags: [nutrition]
     timeout: 5000
 - assertVisible: { id: nutrition-date-next, enabled: false }
 - scrollUntilVisible:
-    element: { id: nutrition-protein-count }
+    element: { id: nutrition-blocks-title }
     direction: UP
 - extendedWaitUntil:
     visible: { id: nutrition-protein-count, text: "1 / 4" }

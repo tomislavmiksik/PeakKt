@@ -2,10 +2,10 @@ package dev.tomislavmiksik.peak.ui.progress.history
 
 import androidx.compose.runtime.Immutable
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitConverter
 import dev.tomislavmiksik.peak.ui.progress.ChartPoint
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.WeightChartModel
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -31,13 +31,13 @@ data class WeightWeek(
     val highest: Double get() = days.maxOf { it.second }
 }
 
-/** Everything Weight history shows for a range, in the unit shown (TOM-113). */
+/** Everything Weight history shows for a period, in the unit shown (TOM-113). */
 @Immutable
 data class WeightHistory(
     /** The 7-day average on the latest day with a weigh-in. */
     val average: Double,
     val chart: WeightChartModel,
-    /** Change per week as a percentage of the weight the range started from. */
+    /** Change per week as a percentage of the weight the period started from. */
     val pacePercent: Double?,
     /** Distance to the goal weight; null without one. */
     val toGoal: Double?,
@@ -54,16 +54,16 @@ data class WeightHistory(
         private const val DAYS_IN_WEEK = 7
         private const val MAX_WEEKS = 104.0
 
-        /** [daily] is each day's weigh-in in kg, oldest first; null without any. */
+        /** [all] is each day's weigh-in in kg, oldest first; null without any up to the period's last day. */
         fun build(
-            daily: Map<LocalDate, Double>,
-            today: LocalDate,
-            range: ChartRange,
+            all: Map<LocalDate, Double>,
+            selection: PeriodSelection,
             unit: WeightUnit,
             goalKg: Double?,
         ): WeightHistory? {
+            val daily = all.filterKeys { it <= selection.day }
             val latest = daily.keys.maxOrNull() ?: return null
-            val chart = WeightChartModel.build(daily, today, range, unit, goalKg)
+            val chart = WeightChartModel.build(daily, selection, unit, goalKg)
             val averageKg = WeightTrend.weekAverage(daily, latest) ?: daily.getValue(latest)
             val average = UnitConverter.weightFromKg(averageKg, unit)
             val start: ChartPoint? = chart.points.firstOrNull()
@@ -72,16 +72,16 @@ data class WeightHistory(
                 chart = chart,
                 pacePercent = chart.perWeek?.let { it / requireNotNull(start).trend * PERCENT },
                 toGoal = chart.goal?.let { abs(average - it) },
-                goalDate = goalDate(average, chart.goal, chart.perWeek, today),
+                goalDate = goalDate(average, chart.goal, chart.perWeek, chart.end),
                 weeks = weeks(daily, chart.start, unit),
             )
         }
 
-        private fun goalDate(average: Double, goal: Double?, perWeek: Double?, today: LocalDate): LocalDate? {
+        private fun goalDate(average: Double, goal: Double?, perWeek: Double?, from: LocalDate): LocalDate? {
             if (goal == null || perWeek == null || perWeek == 0.0) return null
             val weeks = (goal - average) / perWeek
             return if (weeks > 0 && weeks <= MAX_WEEKS) {
-                today.plusDays(ceil(weeks * DAYS_IN_WEEK).toLong())
+                from.plusDays(ceil(weeks * DAYS_IN_WEEK).toLong())
             } else {
                 null
             }

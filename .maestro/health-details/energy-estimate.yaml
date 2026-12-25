@@ -15,7 +15,7 @@ onFlowComplete:
 - assertVisible: { id: detail-note, text: "No app has recorded energy today, so this is Health Connect.s estimate .*" }
 - assertVisible: { id: detail-tile-0, text: "–" }
 - takeScreenshot: energy-estimate-today
-- tapOn: { id: detail-previous }
+- tapOn: { id: detail-date-previous }
 - extendedWaitUntil:
     visible: { id: detail-empty, text: "No data for this day\\." }
     timeout: 10000

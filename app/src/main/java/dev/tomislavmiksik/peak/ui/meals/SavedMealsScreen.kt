@@ -67,13 +67,13 @@ import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.fabClearance
 import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
 import dev.tomislavmiksik.peak.ui.food.components.shortDate
 import dev.tomislavmiksik.peak.ui.meals.components.MealCard
-import dev.tomislavmiksik.peak.ui.meals.components.MealChip
 import dev.tomislavmiksik.peak.ui.meals.components.MealEditorSheet
 import dev.tomislavmiksik.peak.ui.meals.components.previewMeals
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
@@ -296,7 +296,7 @@ private fun MealList(
                 Triple(MealFilter.Training, R.string.nutrition_day_training, "training"),
                 Triple(MealFilter.Rest, R.string.nutrition_day_rest, "rest"),
             ).forEach { (filter, label, tag) ->
-                MealChip(
+                PillChip(
                     label = stringResource(label),
                     selected = state.filter == filter,
                     onClick = { onAction(SavedMealsAction.FilterChange(filter)) },

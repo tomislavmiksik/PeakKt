@@ -13,8 +13,8 @@ onFlowComplete:
       COUNT: "3"
 - runFlow: ../_peak/start-on-home.yaml
 - tapOn: "Sleep"
-- tapOn: { id: detail-period-1 }
-- tapOn: { id: detail-previous }
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: detail, PERIOD: week } }
+- tapOn: { id: detail-date-previous }
 - extendedWaitUntil:
     visible: { id: detail-value, text: "7 h 10 min a night" }
     timeout: 10000

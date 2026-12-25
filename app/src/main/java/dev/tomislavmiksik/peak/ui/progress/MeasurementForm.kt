@@ -34,9 +34,8 @@ data class MeasurementDraft(
     /** The field the sheet focuses first: weight, or waist from Add measurements. */
     val focus: MeasurementField = MeasurementField.Weight,
     val isSaving: Boolean = false,
-    /** The day it saves to, and today, for the sheet's subtitle; null for today (change 0023). */
+    /** The day New measurement saves to; null while a history changes one entry. */
     val date: LocalDate? = null,
-    val today: LocalDate? = null,
 ) {
     fun text(field: MeasurementField): String = texts[field].orEmpty()
 

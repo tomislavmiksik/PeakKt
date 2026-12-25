@@ -1,5 +1,6 @@
 # On Progress: opens New measurement (the first-day button or the floating button), types
-# weight ${WEIGHT} and taps Save, then waits for the sheet to close.
+# weight ${WEIGHT} and taps Save, then waits for the sheet to close. It saves to today, or with DAY: yesterday to
+# yesterday, picked in the sheet (change 0054).
 # No hideKeyboard in the sheet: now and then its Back closes the keyboard and the sheet both, and what was
 # typed is gone (Android's log shows the two 40 ms apart). The sheet scrolls above the keyboard instead.
 # Usage: - runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.2" } }
@@ -19,6 +20,12 @@ tags: [helper]
 - extendedWaitUntil:
     visible: { id: measurement-weight }
     timeout: 10000
+- runFlow:
+    when:
+      true: ${DAY == "yesterday"}
+    commands:
+      - runFlow: { file: pick-yesterday.yaml, env: { DATE: measurement-date } }
+      - assertVisible: { id: measurement-date-value, text: "Yesterday" }
 - tapOn: { id: measurement-weight }
 - eraseText
 - inputText: ${WEIGHT}

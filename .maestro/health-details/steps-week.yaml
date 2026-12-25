@@ -4,7 +4,6 @@ onFlowComplete:
   - runFlow: ../_peak/seed-health.yaml
 ---
 # Scenario: A week's average, total, best day and goal days (health-details)
-# Scenario: Three segments (shared-ui)
 # Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
 - runScript: days.js
 - runFlow:
@@ -15,25 +14,30 @@ onFlowComplete:
 - runFlow: ../_peak/start-on-home.yaml
 - tapOn: "Today's climb"
 - extendedWaitUntil:
-    visible: { id: detail-period-0, selected: true }
+    visible: { id: detail-date-text, text: "Today" }
     timeout: 10000
 
-- tapOn: { id: detail-period-1 }
-- assertVisible: { id: detail-period-1, selected: true }
-- assertVisible: { id: detail-period-0, selected: false }
-- assertVisible: { id: detail-period-2, selected: false }
-- assertVisible: { id: detail-next, enabled: false }
-- tapOn: { id: detail-previous }
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: detail, PERIOD: week } }
+- tapOn: { id: detail-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-week, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-day, checked: false }
+- assertVisible: { id: calendar-period-month, checked: false }
+- takeScreenshot: steps-week-dialog
+- tapOn: { id: calendar-close }
+- assertVisible: { id: detail-date-next, enabled: false }
+- tapOn: { id: detail-date-previous }
 
 - extendedWaitUntil:
     visible: { id: detail-value, text: "8,000 a day" }
     timeout: 10000
-- assertVisible: { id: detail-range, text: "Week [0-9]+ · .* – .*" }
+- assertVisible: { id: detail-date-text, text: "Week [0-9]+ · .* – .*" }
 - assertVisible: { id: detail-caption, text: "average of 4 days with data" }
 - assertVisible: { id: detail-tile-0, text: "32,000" }
 - assertVisible: { id: detail-tile-1, text: "12,400" }
 - assertVisible: { id: detail-tile-2, text: "2 of 4" }
-- assertVisible: { id: detail-next, enabled: true }
+- assertVisible: { id: detail-date-next, enabled: true }
 - takeScreenshot: steps-week-card
 
 - scrollUntilVisible:
@@ -58,7 +62,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: detail-value, text: "6,100 steps" }
     timeout: 10000
-- assertVisible: { id: detail-period-0, selected: true }
+- assertVisible: { id: detail-date-text, text: "[A-Z][a-z]{2}, [A-Z][a-z]{2} [0-9]+.*|Yesterday" }
 - assertNotVisible: { id: detail-caption }
 - assertVisible: { id: detail-tile-1, text: "61%" }
 - takeScreenshot: steps-week-tuesday
@@ -66,3 +70,21 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: "detail-day-${output.w2}" }
     timeout: 10000
+
+# Scenario: Picking a day in the calendar of a detail screen (health-details, change 0054)
+# When: another day of that week is picked in the calendar; then: still the same week
+- tapOn: { id: detail-date }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+- tapOn: { id: "calendar-day-${Number(output.w7.slice(8))}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: detail-value }
+    direction: UP
+- extendedWaitUntil:
+    visible: { id: detail-value, text: "8,000 a day" }
+    timeout: 10000
+- assertVisible: { id: detail-date-text, text: "Week [0-9]+ · .* – .*" }

@@ -7,11 +7,12 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.EnergyTotal
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
 import dev.tomislavmiksik.peak.core.domain.model.HeartRates
 import dev.tomislavmiksik.peak.core.domain.model.HeartReading
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.SleepStage
 import dev.tomislavmiksik.peak.testing.FakeHealthTotals
 import kotlinx.coroutines.test.runTest
@@ -108,7 +109,7 @@ class HealthDetailMetricsTest {
         sleep(today.atTime(13, 0), today.atTime(13, 40))
 
         val day = repository.sleepOn(today)
-        val week = repository.sleepIn(DetailPeriod.Week.range(today))
+        val week = repository.sleepIn(week(today))
 
         assertEquals(420L, day.night?.minutes)
         assertEquals(listOf(40L), day.naps.map { it.minutes })
@@ -123,7 +124,7 @@ class HealthDetailMetricsTest {
         sleep(today.atTime(0, 20), today.atTime(6, 0))
         assertTrue(repository.sleepOn(before).isEmpty)
         assertEquals(170L + 340, repository.sleepOn(today).night?.minutes)
-        assertEquals(setOf(today), repository.sleepIn(DetailPeriod.Week.range(today)).days.keys)
+        assertEquals(setOf(today), repository.sleepIn(week(today)).days.keys)
     }
 
     @Test
@@ -133,7 +134,7 @@ class HealthDetailMetricsTest {
         sleep(monday.atTime(23, 30), monday.plusDays(1).atTime(5, 30)) // 6 h
         sleep(monday.minusDays(2).atTime(23, 30), monday.minusDays(1).atTime(9, 30))
 
-        val week = repository.sleepIn(DetailPeriod.Week.range(today))
+        val week = repository.sleepIn(week(today))
 
         assertEquals(setOf(monday, monday.plusDays(1)), week.days.keys)
         assertEquals(390, week.averageMinutes)
@@ -189,7 +190,7 @@ class HealthDetailMetricsTest {
     fun `a week averages its days, not its readings`() = runTest {
         heart(today.minusDays(1).atTime(9, 0), 60)
         heart(today.atTime(9, 0), 80, 80, 80, 80)
-        val week = repository.heartRateIn(DetailPeriod.Week.range(today))
+        val week = repository.heartRateIn(week(today))
         assertEquals(70, week.average)
         assertEquals(60, week.lowest)
         assertEquals(80, week.highest)
@@ -225,7 +226,7 @@ class HealthDetailMetricsTest {
         assertEquals(1_564.0, repository.energyOn(today).total?.total)
         assertTrue(repository.energyOn(today).isEstimate)
         assertTrue(repository.energyOn(today.minusDays(1)).isEmpty)
-        val week = repository.energyIn(DetailPeriod.Week.range(today))
+        val week = repository.energyIn(week(today))
         assertEquals(setOf(today.minusDays(2)), week.days.keys)
         assertEquals(2_000.0, week.average, 0.0)
     }
@@ -235,7 +236,7 @@ class HealthDetailMetricsTest {
         val monday = today.minusDays(3)
         health.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL, monday.atStartOfDay(), 2_300.0)
         health.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL, monday.minusDays(1).atStartOfDay(), 9_000.0)
-        val week = repository.energyIn(DetailPeriod.Week.range(today))
+        val week = repository.energyIn(week(today))
         assertEquals(mapOf(monday to EnergyTotal(2_300.0, null)), week.days)
     }
 
@@ -243,7 +244,7 @@ class HealthDetailMetricsTest {
     fun `the active average leaves out days without active calories`() = runTest {
         energy(today.minusDays(2), 2_000.0, 400.0)
         energy(today.minusDays(1), 2_400.0, null)
-        val week = repository.energyIn(DetailPeriod.Week.range(today))
+        val week = repository.energyIn(week(today))
         assertEquals(400.0, checkNotNull(week.averageActive), 0.0)
         assertEquals(2_200.0, week.average, 0.0)
         assertEquals(2_400.0, week.highest, 0.0)
@@ -283,11 +284,13 @@ class HealthDetailMetricsTest {
         assertNull(day.night)
         assertEquals(1, day.naps.size)
         assertFalse(day.isEmpty)
-        assertEquals(480, repository.sleepIn(DetailPeriod.Week.range(today)).averageMinutes)
+        assertEquals(480, repository.sleepIn(week(today)).averageMinutes)
 
         sleep(yesterday.atTime(23, 30), today.atTime(6, 0)) // the night comes in later
         assertEquals(390L, health.wrapper.healthConnectClient.latestMainSleep(today, zagreb)?.minutes)
         assertEquals(today, repository.dayOnHome(HealthMetric.Sleep))
     }
     //endregion
+
+    private fun week(day: LocalDate) = PeriodSelection(Period.Week, day).range()
 }

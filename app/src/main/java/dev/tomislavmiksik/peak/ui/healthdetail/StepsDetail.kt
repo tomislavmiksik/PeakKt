@@ -11,9 +11,10 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.HourValue
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsTotal
@@ -167,8 +168,8 @@ internal val previewStepsDay = StepsDayReport(
     },
 )
 
-internal fun previewStepsRange(period: DetailPeriod): StepsRangeReport {
-    val range = period.range(previewDetailToday)
+internal fun previewStepsRange(period: Period): StepsRangeReport {
+    val range = PeriodSelection(period, previewDetailToday).range()
     return StepsRangeReport(
         range = range,
         days = range.days.filter { it <= previewDetailToday && it.dayOfMonth != 22 }.associateWith {
@@ -192,8 +193,8 @@ private fun StepsDayCardPreview() = PeakPreview {
 @Composable
 private fun StepsRangeCardPreview() = PeakPreview {
     Column(Modifier.padding(PeakSpacing.lg), verticalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
-        StepsRangeCard(previewStepsRange(DetailPeriod.Week), goal = 10_000, previewDetailToday)
-        StepsRangeCard(previewStepsRange(DetailPeriod.Month), goal = 10_000, previewDetailToday)
+        StepsRangeCard(previewStepsRange(Period.Week), goal = 10_000, previewDetailToday)
+        StepsRangeCard(previewStepsRange(Period.Month), goal = 10_000, previewDetailToday)
     }
 }
 //endregion

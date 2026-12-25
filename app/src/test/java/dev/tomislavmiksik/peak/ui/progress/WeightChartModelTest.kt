@@ -1,5 +1,7 @@
 package dev.tomislavmiksik.peak.ui.progress
 
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,11 +17,11 @@ class WeightChartModelTest {
 
     private fun build(
         daily: Map<LocalDate, Double>,
-        range: ChartRange = ChartRange.MONTH,
+        period: Period = Period.LastMonth,
         unit: WeightUnit = WeightUnit.KG,
         goalKg: Double? = null,
         customStart: LocalDate? = null,
-    ) = WeightChartModel.build(daily, today, range, unit, goalKg, customStart)
+    ) = WeightChartModel.build(daily, PeriodSelection(period, today, customStart), unit, goalKg)
 
     private fun daysAgo(n: Long) = today.minusDays(n)
 
@@ -32,21 +34,20 @@ class WeightChartModelTest {
         assertEquals(today.minusMonths(1), model.start)
         assertEquals(today, model.end)
         assertEquals(listOf(daysAgo(20), today), model.points.map { it.date })
-        assertFalse(model.isCustom)
     }
 
     @Test
     fun `each range counts back from today`() {
         val daily = mapOf(daysAgo(800) to 100.0, today to 90.0)
 
-        assertEquals(today.minusMonths(3), build(daily, ChartRange.QUARTER).start)
-        assertEquals(today.minusYears(1), build(daily, ChartRange.YEAR).start)
-        assertEquals(daysAgo(800), build(daily, ChartRange.ALL).start)
+        assertEquals(today.minusMonths(3), build(daily, Period.LastQuarter).start)
+        assertEquals(today.minusYears(1), build(daily, Period.LastYear).start)
+        assertEquals(daysAgo(800), build(daily, Period.All).start)
     }
 
     @Test
     fun `all with no weigh-ins starts and ends today`() {
-        val model = build(emptyMap(), ChartRange.ALL)
+        val model = build(emptyMap(), Period.All)
 
         assertEquals(today, model.start)
         assertTrue(model.isEmpty)
@@ -193,9 +194,9 @@ class WeightChartModelTest {
     fun `months get the year whenever the range reaches into another year`() {
         val daily = mapOf(daysAgo(900) to 100.0, today to 90.0)
 
-        assertEquals(DateLabelStyle.MONTH, build(daily, ChartRange.QUARTER).xLabelStyle)
-        assertEquals(DateLabelStyle.MONTH_YEAR, build(daily, ChartRange.YEAR).xLabelStyle)
-        val all = build(daily, ChartRange.ALL)
+        assertEquals(DateLabelStyle.MONTH, build(daily, Period.LastQuarter).xLabelStyle)
+        assertEquals(DateLabelStyle.MONTH_YEAR, build(daily, Period.LastYear).xLabelStyle)
+        val all = build(daily, Period.All)
         assertEquals(DateLabelStyle.MONTH_YEAR, all.xLabelStyle)
         assertTrue(all.xTicks.size <= 6)
         assertTrue(all.xTicks.all { it.dayOfMonth == 1 })
@@ -204,11 +205,11 @@ class WeightChartModelTest {
     // Custom range (task 1.5)
 
     @Test
-    fun `a range picked in the calendar starts on its first day and is custom`() {
+    fun `a range picked in the calendar starts on its first day`() {
         val start = daysAgo(9)
-        val model = build(mapOf(daysAgo(12) to 91.0, daysAgo(9) to 90.5, today to 90.0), customStart = start)
+        val daily = mapOf(daysAgo(12) to 91.0, daysAgo(9) to 90.5, today to 90.0)
+        val model = build(daily, Period.Custom, customStart = start)
 
-        assertTrue(model.isCustom)
         assertEquals(start, model.start)
         assertEquals(listOf(daysAgo(9), today), model.points.map { it.date })
     }

@@ -7,13 +7,18 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.local.entity.User
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import dev.tomislavmiksik.peak.core.domain.model.DetailAccess
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.DetailReport
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.repository.HealthDetailRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.base.SAVED_DAY
+import dev.tomislavmiksik.peak.ui.base.hasNoPeriod
+import dev.tomislavmiksik.peak.ui.base.savePeriod
+import dev.tomislavmiksik.peak.ui.base.savedPeriod
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -34,10 +39,9 @@ class HealthDetailViewModel @Inject constructor(
     initialState = LocalDate.now(clock).let { today ->
         HealthDetailState(
             metric = HealthMetric.valueOf(checkNotNull(savedStateHandle.get<String>(METRIC))),
-            period = savedStateHandle.get<String>(PERIOD)?.let(DetailPeriod::valueOf) ?: DetailPeriod.Day,
-            day = savedStateHandle.get<String>(DAY)?.let(LocalDate::parse) ?: today,
+            selection = savedStateHandle.savedPeriod(Period.Day, today),
             today = today,
-            isOpening = savedStateHandle.get<String>(DAY) == null && savedStateHandle.get<String>(PERIOD) == null,
+            isOpening = savedStateHandle.hasNoPeriod,
         )
     },
 ) {
@@ -57,10 +61,8 @@ class HealthDetailViewModel @Inject constructor(
     override fun handleAction(action: HealthDetailAction) {
         when (action) {
             HealthDetailAction.Resume -> resume()
-            HealthDetailAction.Retry -> show(state.period, state.day)
-            is HealthDetailAction.SelectPeriod -> show(action.period, state.day)
-            HealthDetailAction.Earlier -> show(state.period, state.period.shift(state.day, -1))
-            HealthDetailAction.Later -> show(state.period, minOf(state.period.shift(state.day, 1), state.today))
+            HealthDetailAction.Retry -> show(state.selection)
+            is HealthDetailAction.SelectPeriod -> show(action.selection)
             HealthDetailAction.Allow -> sendEvent(
                 // Android asks only twice; after a refusal the person allows it in Health Connect.
                 if (state.hasAsked) {
@@ -77,7 +79,7 @@ class HealthDetailViewModel @Inject constructor(
             is HealthDetailAction.Internal.UnitsLoaded -> update { copy(units = action.units) }
             is HealthDetailAction.Internal.Loaded ->
                 if (action.generation == generation) {
-                    update { copy(day = action.day, content = action.content) }
+                    update { copy(selection = selection.copy(day = action.day), content = action.content) }
                 }
         }
     }
@@ -85,16 +87,15 @@ class HealthDetailViewModel @Inject constructor(
     /** Reads again without a skeleton. After midnight, a screen left on today moves on to the new day. */
     private fun resume() {
         val today = LocalDate.now(clock)
-        val wasToday = state.day == state.today
+        val following = state.selection.followingToday(before = state.today, today)
         update { copy(today = today) }
-        if (wasToday && state.day != today && !state.isOpening) show(state.period, today) else load()
+        if (following != state.selection && !state.isOpening) show(following) else load()
     }
 
     /** The old numbers go at once, so they never stand under the new period's name. */
-    private fun show(period: DetailPeriod, day: LocalDate) {
-        savedStateHandle[PERIOD] = period.name
-        savedStateHandle[DAY] = day.toString().takeIf { day != state.today }
-        update { copy(period = period, day = day, content = DetailContent.Loading, isOpening = false) }
+    private fun show(selection: PeriodSelection) {
+        savedStateHandle.savePeriod(selection, state.today)
+        update { copy(selection = selection, content = DetailContent.Loading, isOpening = false) }
         load()
     }
 
@@ -107,7 +108,7 @@ class HealthDetailViewModel @Inject constructor(
             val content = try {
                 val access = health.access(shown.metric)
                 if (shown.isOpening && access is DetailAccess.Granted) {
-                    shown = shown.copy(day = health.dayOnHome(shown.metric))
+                    shown = shown.copy(selection = shown.selection.copy(day = health.dayOnHome(shown.metric)))
                 }
                 read(shown, access)
             } catch (e: CancellationException) {
@@ -133,7 +134,7 @@ class HealthDetailViewModel @Inject constructor(
         }
 
     private suspend fun report(shown: HealthDetailState): DetailReport {
-        val isDay = shown.period == DetailPeriod.Day
+        val isDay = shown.period == Period.Day
         return when (shown.metric) {
             HealthMetric.Steps -> if (isDay) health.stepsOn(shown.day) else health.stepsIn(shown.range)
             HealthMetric.Sleep -> if (isDay) health.sleepOn(shown.day) else health.sleepIn(shown.range)
@@ -149,8 +150,7 @@ class HealthDetailViewModel @Inject constructor(
     companion object {
         /** The route's arguments (see `HealthDetailRoute`). */
         const val METRIC = "metric"
-        const val DAY = "day"
-        private const val PERIOD = "detail-period"
+        const val DAY = SAVED_DAY
         private const val TAG = "HealthDetail"
 
         /** How far back Health Connect goes for an app without past data, from when it was first allowed. */
@@ -160,10 +160,9 @@ class HealthDetailViewModel @Inject constructor(
 
 data class HealthDetailState(
     val metric: HealthMetric,
-    val period: DetailPeriod,
-    /** The day shown, or a day in the week or month shown. */
-    val day: LocalDate,
     val today: LocalDate,
+    /** The day, or the week or month around a day. */
+    val selection: PeriodSelection = PeriodSelection(Period.Day, today),
     val stepGoal: Long = User().goalSteps.toLong(),
     val units: Units = Units(),
     val content: DetailContent = DetailContent.Loading,
@@ -172,8 +171,9 @@ data class HealthDetailState(
     /** Nothing chosen yet, so the day is that of the number on Home, which can be yesterday's sleep. */
     val isOpening: Boolean = false,
 ) {
-    val range: DayRange get() = period.range(day)
-    val canGoLater: Boolean get() = range.end < today
+    val period: Period get() = selection.period
+    val day: LocalDate get() = selection.day
+    val range: DayRange get() = selection.range()
 }
 
 sealed interface DetailContent {
@@ -194,9 +194,7 @@ sealed interface HealthDetailEvent {
 sealed interface HealthDetailAction {
     data object Resume : HealthDetailAction
     data object Retry : HealthDetailAction
-    data class SelectPeriod(val period: DetailPeriod) : HealthDetailAction
-    data object Earlier : HealthDetailAction
-    data object Later : HealthDetailAction
+    data class SelectPeriod(val selection: PeriodSelection) : HealthDetailAction
     data object Allow : HealthDetailAction
     data object PermissionsAnswered : HealthDetailAction
 

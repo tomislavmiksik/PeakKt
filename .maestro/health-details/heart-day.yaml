@@ -19,7 +19,7 @@ onFlowComplete:
     visible: { id: detail-value, text: "66 bpm" }
     timeout: 10000
 - assertVisible: { id: detail-title, text: "Heart rate" }
-- assertVisible: { id: detail-range, text: "Today" }
+- assertVisible: { id: detail-date-text, text: "Today" }
 - assertVisible: { id: detail-caption, text: "latest reading, (00:04|12:04.AM)" }
 - assertVisible: { id: detail-tile-0, text: "84 bpm" }
 - assertVisible: { id: detail-tile-1, text: "52 bpm" }

@@ -1,0 +1,88 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Both cards follow the period (progress, change 0054)
+# Given: a waist of 99.0 cm two days ago, 98.5 cm yesterday and 98.0 cm today, and About you's weigh-in today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runScript: ../_peak/dates.js
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date }
+    timeout: 10000
+- tapOn: { id: measurement-date }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+- assertNotVisible: { id: "calendar-period-.*" }
+- runFlow:
+    when:
+      true: ${Number(output.twoDaysAgo) > Number(output.today)}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.twoDaysAgo}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- assertVisible: { id: measurement-date-value, text: "\\w+, .+" }
+- scrollUntilVisible:
+    element: { id: measurement-waist }
+- tapOn: { id: measurement-waist }
+- inputText: "99"
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- tapOn: { id: measurement-save }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { DAY: yesterday, WAIST: "98.5", CHEST: "109", ARMS: "" } }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98", CHEST: "108", ARMS: "" } }
+
+# Then: on 3M, the change since the first of the three
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist }
+    centerElement: true
+- assertVisible: { id: progress-measurement-waist-value, text: "98.0 cm" }
+- assertVisible: { id: progress-measurement-waist-change, text: "−1.0" }
+- takeScreenshot: period-both-cards-3m
+
+# When: Range, yesterday to today -> the change since yesterday
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-custom }
+    timeout: 10000
+- tapOn: { id: calendar-period-custom }
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.yesterday}" }
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-next }
+- tapOn: { id: "calendar-day-${output.today}" }
+- tapOn: { id: calendar-apply }
+- extendedWaitUntil:
+    visible: { id: progress-measurement-waist-change, text: "−0.5" }
+    timeout: 5000
+- assertVisible: { id: progress-measurement-waist-value, text: "98.0 cm" }
+
+# And when: 3M that ends yesterday -> yesterday's value, and no weigh-in up to then
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: progress, PERIOD: 3m } }
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist-value }
+- extendedWaitUntil:
+    visible: { id: progress-measurement-waist-value, text: "98.5 cm" }
+    timeout: 5000
+- assertVisible: { id: progress-measurement-waist-change, text: "−0.5" }
+- scrollUntilVisible:
+    element: { id: progress-weight-log }
+    direction: UP
+- assertVisible: { id: progress-weight-log }
+- takeScreenshot: period-both-cards-yesterday

@@ -24,12 +24,12 @@ import dev.tomislavmiksik.peak.core.domain.model.HevyFile
 import dev.tomislavmiksik.peak.core.domain.model.HevyImportPlan
 import dev.tomislavmiksik.peak.core.domain.model.HevyReadResult
 import dev.tomislavmiksik.peak.core.domain.model.LimbPick
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.repository.FoodRepository
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.ProgressRangeRequests
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -171,7 +171,7 @@ class HevyImportViewModel @Inject constructor(
             is HevyImportAction.HealthConnectSwitch -> replan { copy(toHealthConnect = action.on) }
             HevyImportAction.Import -> if (state is HevyImportState.FoodPreview) importFood() else import()
             HevyImportAction.Retry -> savedStateHandle.get<String>(URI_KEY)?.let(::read)
-            HevyImportAction.SeeOnProgress -> rangeRequests.request(ChartRange.ALL)
+            HevyImportAction.SeeOnProgress -> rangeRequests.request(Period.All)
         }
     }
 

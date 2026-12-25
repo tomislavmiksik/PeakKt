@@ -53,18 +53,20 @@ import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.BODY_LENGTH_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
+import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
+import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.tabular
-import dev.tomislavmiksik.peak.ui.meals.components.MealChip
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.components.MeasurementChart
@@ -161,7 +163,7 @@ private fun MeasurementHistoryContent(
                 else -> {
                     ChipRow {
                         BODY_LENGTH_TYPES.forEach { type ->
-                            MealChip(
+                            PillChip(
                                 label = lengthName(type),
                                 selected = type == state.type,
                                 onClick = { onAction(MeasurementHistoryAction.SelectType(type)) },
@@ -170,6 +172,15 @@ private fun MeasurementHistoryContent(
                         }
                     }
                     if (state.hasAny) {
+                        PeriodPicker(
+                            selection = state.selection,
+                            today = state.today,
+                            onSelect = { onAction(MeasurementHistoryAction.SelectPeriod(it)) },
+                            tag = "history",
+                            choices = listOf(Period.LastQuarter, Period.LastHalf, Period.All),
+                            loggedDays = state.loggedDays,
+                            modifier = Modifier.padding(horizontal = PeakSpacing.lg),
+                        )
                         EntryList(state, onAction)
                     } else {
                         Text(
@@ -213,7 +224,7 @@ private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHist
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "card") { SummaryCard(state, unit, onAction) }
+        item(key = "card") { SummaryCard(state, unit) }
         item(key = "entries") { SectionTitle(stringResource(R.string.history_entries)) }
         items(newestFirst, key = { it.key.toString() }) { (day, cm) ->
             EntryRow(
@@ -229,11 +240,7 @@ private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHist
 }
 
 @Composable
-private fun SummaryCard(
-    state: MeasurementHistoryState,
-    unit: LengthUnit,
-    onAction: (MeasurementHistoryAction) -> Unit,
-) {
+private fun SummaryCard(state: MeasurementHistoryState, unit: LengthUnit) {
     val first = state.entries.entries.firstOrNull()
     val last = state.entries.entries.lastOrNull()
     val change = state.changeCm
@@ -248,16 +255,6 @@ private fun SummaryCard(
             valueTag = "measurement-history-latest",
             changeTag = "measurement-history-change",
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            HistoryRange.entries.forEach { range ->
-                MealChip(
-                    label = stringResource(range.label),
-                    selected = range == state.range,
-                    onClick = { onAction(MeasurementHistoryAction.SelectRange(range)) },
-                    tag = "measurement-range-${range.tag}",
-                )
-            }
-        }
         if (first == null || last == null) {
             Text(
                 text = stringResource(R.string.history_range_empty),
@@ -281,20 +278,6 @@ private fun SummaryCard(
         }
     }
 }
-
-private val HistoryRange.label: Int
-    get() = when (this) {
-        HistoryRange.Quarter -> R.string.progress_range_quarter
-        HistoryRange.Half -> R.string.history_range_half
-        HistoryRange.All -> R.string.progress_range_all
-    }
-
-private val HistoryRange.tag: String
-    get() = when (this) {
-        HistoryRange.Quarter -> "3m"
-        HistoryRange.Half -> "6m"
-        HistoryRange.All -> "all"
-    }
 
 @Composable
 private fun EntryRow(day: LocalDate, value: String, isFirst: Boolean, today: LocalDate, onClick: () -> Unit) {

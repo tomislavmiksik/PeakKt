@@ -7,6 +7,8 @@ import dev.tomislavmiksik.peak.core.domain.WeightAdvice
 import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
@@ -94,7 +96,7 @@ class ProgressViewModelTest {
         assertEquals(94.2, weight.latestKg, 0.01)
         assertEquals(21.8, weight.bodyFatPercent!!, 0.01)
         val chart = viewModel.stateFlow.value.chart!!
-        assertEquals(ChartRange.QUARTER, chart.range)
+        assertEquals(Period.LastQuarter, chart.period)
         assertEquals(-3.2, chart.change!!, 0.01)
     }
 
@@ -110,10 +112,10 @@ class ProgressViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
 
-        requests.request(ChartRange.ALL)
+        requests.request(Period.All)
         advanceUntilIdle()
 
-        assertEquals(ChartRange.ALL, viewModel.stateFlow.value.range)
+        assertEquals(PeriodSelection(Period.All, today), viewModel.stateFlow.value.selection)
         assertEquals(2, viewModel.stateFlow.value.chart!!.points.size)
         assertNull(requests.range.value)
         assertEquals("leaves the Photos tab", listOf(ProgressEvent.ShowMeasurements), events)
@@ -129,11 +131,11 @@ class ProgressViewModelTest {
         advanceUntilIdle()
         assertEquals(2, viewModel.stateFlow.value.chart!!.points.size)
 
-        viewModel.trySendAction(ProgressAction.SelectRange(ChartRange.MONTH))
+        viewModel.trySendAction(pick(today, Period.LastMonth))
         advanceUntilIdle()
 
         val state = viewModel.stateFlow.value
-        assertEquals(ChartRange.MONTH, state.range)
+        assertEquals(Period.LastMonth, state.selection.period)
         assertEquals(1, state.chart!!.points.size)
         assertNull(state.chart.change)
     }
@@ -163,7 +165,10 @@ class ProgressViewModelTest {
         assertFalse(viewModel.stateFlow.value.isRefreshing)
     }
 
-    // Chosen day (change 0023)
+    // Chosen period (change 0054)
+
+    private fun pick(day: LocalDate, period: Period = Period.LastQuarter) =
+        ProgressAction.SelectPeriod(PeriodSelection(period, day))
 
     private val yesterday get() = today.minusDays(1)
 
@@ -182,7 +187,7 @@ class ProgressViewModelTest {
     fun `Progress starts on today and knows the days with entries`() = runTest {
         val state = loadedWithTwoDays().stateFlow.value
 
-        assertEquals(today, state.date)
+        assertEquals(today, state.selection.day)
         assertTrue(state.isToday)
         assertEquals(setOf(today, yesterday, today.minusDays(5)), state.loggedDays)
         assertEquals(94.1, state.data!!.weight!!.latestKg, 0.01)
@@ -192,11 +197,11 @@ class ProgressViewModelTest {
     fun `an earlier day shows only what was logged up to it`() = runTest {
         val viewModel = loadedWithTwoDays()
 
-        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+        viewModel.trySendAction(pick(yesterday))
         advanceUntilIdle()
 
         val state = viewModel.stateFlow.value
-        assertEquals(yesterday, state.date)
+        assertEquals(yesterday, state.selection.day)
         assertFalse(state.isToday)
         assertEquals(94.6, state.data!!.weight!!.latestKg, 0.01)
         assertEquals(yesterday, state.data.weight!!.latestDate)
@@ -205,7 +210,7 @@ class ProgressViewModelTest {
         // The calendar still marks every day.
         assertEquals(3, state.loggedDays.size)
 
-        viewModel.trySendAction(ProgressAction.SelectDate(today))
+        viewModel.trySendAction(pick(today))
         advanceUntilIdle()
         assertEquals(94.1, viewModel.stateFlow.value.data!!.weight!!.latestKg, 0.01)
     }
@@ -214,7 +219,7 @@ class ProgressViewModelTest {
     fun `a day before the first entry is empty but not the first-day state`() = runTest {
         val viewModel = loadedWithTwoDays()
 
-        viewModel.trySendAction(ProgressAction.SelectDate(today.minusDays(30)))
+        viewModel.trySendAction(pick(today.minusDays(30)))
         advanceUntilIdle()
 
         val state = viewModel.stateFlow.value
@@ -227,62 +232,63 @@ class ProgressViewModelTest {
     fun `a future day is never chosen`() = runTest {
         val viewModel = loadedWithTwoDays()
 
-        viewModel.trySendAction(ProgressAction.SelectDate(today.plusDays(3)))
+        viewModel.trySendAction(pick(today.plusDays(3)))
         advanceUntilIdle()
 
-        assertEquals(today, viewModel.stateFlow.value.date)
+        assertEquals(today, viewModel.stateFlow.value.selection.day)
     }
 
     @Test
-    fun `New measurement saves to the chosen day`() = runTest {
+    fun `New measurement starts on today and saves to the day picked in it`() = runTest {
         val viewModel = loadedWithTwoDays()
-        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+        viewModel.trySendAction(pick(yesterday))
 
         viewModel.trySendAction(ProgressAction.OpenSheet(MeasurementField.Weight))
+        advanceUntilIdle()
+        assertEquals(today, viewModel.stateFlow.value.draft!!.date)
+        assertEquals(94.1, viewModel.stateFlow.value.draft!!.lastWeightKg!!, 0.01)
+
         viewModel.trySendAction(ProgressAction.SheetText(MeasurementField.Weight, "94.4"))
+        viewModel.trySendAction(ProgressAction.SheetDay(yesterday))
+        advanceUntilIdle()
+        val draft = viewModel.stateFlow.value.draft!!
+        assertEquals("the last weigh-in up to that day", 94.6, draft.lastWeightKg!!, 0.01)
+        assertEquals("what was typed stays", "94.4", draft.text(MeasurementField.Weight))
+
         viewModel.trySendAction(ProgressAction.SheetSave)
         advanceUntilIdle()
-
         assertEquals(listOf<LocalDate?>(yesterday), measurements.savedOn)
         assertEquals(mapOf(MeasurementType.WEIGHT to 94.4), measurements.saved.single())
+        assertEquals("Progress stays on its period", yesterday, viewModel.stateFlow.value.selection.day)
     }
 
     @Test
-    fun `a range picked in the calendar sets the chart's span and the day, and a chip clears it`() = runTest {
-        val viewModel = loadedWithTwoDays()
+    fun `a range picked in the calendar sets both cards' span, and a chip clears it`() = runTest {
+        measurements.weights = listOf(
+            entry(MeasurementType.WEIGHT, 94.1f),
+            entry(MeasurementType.WEIGHT, 94.6f, daysAgo = 1),
+            entry(MeasurementType.WAIST, 99.0f, daysAgo = 5),
+            entry(MeasurementType.WAIST, 98.0f, daysAgo = 1),
+            entry(MeasurementType.WAIST, 97.0f),
+        )
+        val (viewModel, _) = createViewModel()
+        advanceUntilIdle()
+        fun waist() = viewModel.stateFlow.value.data!!.lengths.rows.single { it.type == MeasurementType.WAIST }
+        assertEquals(-2.0, waist().changeCm!!, 0.01)
 
-        // Picked end first: the dialog may hand them over in either order.
-        viewModel.trySendAction(ProgressAction.SelectCustomRange(today, yesterday))
+        val picked = PeriodSelection(Period.Custom, today, customStart = yesterday)
+        viewModel.trySendAction(ProgressAction.SelectPeriod(picked))
         advanceUntilIdle()
 
-        var state = viewModel.stateFlow.value
-        assertEquals(yesterday, state.customStart)
-        assertEquals(today, state.date)
-        assertTrue(state.chart!!.isCustom)
-        assertEquals(yesterday, state.chart.start)
+        val state = viewModel.stateFlow.value
+        assertEquals(yesterday, state.chart!!.start)
         assertEquals(listOf(yesterday, today), state.chart.points.map { it.date })
+        assertEquals(-1.0, waist().changeCm!!, 0.01)
 
-        viewModel.trySendAction(ProgressAction.SelectRange(ChartRange.QUARTER))
+        viewModel.trySendAction(pick(today))
         advanceUntilIdle()
-
-        state = viewModel.stateFlow.value
-        assertNull(state.customStart)
-        assertFalse(state.chart!!.isCustom)
-        assertEquals(ChartRange.QUARTER, state.chart.range)
-    }
-
-    @Test
-    fun `stepping to another day clears a picked range`() = runTest {
-        val viewModel = loadedWithTwoDays()
-        viewModel.trySendAction(ProgressAction.SelectCustomRange(today.minusDays(5), yesterday))
-        advanceUntilIdle()
-        assertEquals(yesterday, viewModel.stateFlow.value.date)
-
-        viewModel.trySendAction(ProgressAction.SelectDate(today))
-        advanceUntilIdle()
-
-        assertNull(viewModel.stateFlow.value.customStart)
-        assertFalse(viewModel.stateFlow.value.chart!!.isCustom)
+        assertEquals(Period.LastQuarter, viewModel.stateFlow.value.chart!!.period)
+        assertEquals(-2.0, waist().changeCm!!, 0.01)
     }
 
     @Test
@@ -292,13 +298,13 @@ class ProgressViewModelTest {
         clock.now = clock.now.plusSeconds(86_400)
         measurements.weights = measurements.weights + entry(MeasurementType.CHEST, 100f, daysAgo = 2)
         advanceUntilIdle()
-        assertEquals(today.plusDays(1), viewModel.stateFlow.value.date)
+        assertEquals(today.plusDays(1), viewModel.stateFlow.value.selection.day)
 
-        viewModel.trySendAction(ProgressAction.SelectDate(yesterday))
+        viewModel.trySendAction(pick(yesterday))
         clock.now = clock.now.plusSeconds(86_400)
         measurements.weights = measurements.weights + entry(MeasurementType.HIPS, 100f, daysAgo = 3)
         advanceUntilIdle()
-        assertEquals(yesterday, viewModel.stateFlow.value.date)
+        assertEquals(yesterday, viewModel.stateFlow.value.selection.day)
     }
 
     @Test
@@ -359,11 +365,11 @@ class ProgressViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
 
-        viewModel.trySendAction(ProgressAction.SelectDate(today.minusDays(1)))
+        viewModel.trySendAction(pick(today.minusDays(1)))
         advanceUntilIdle()
         assertNull(viewModel.stateFlow.value.advice)
 
-        viewModel.trySendAction(ProgressAction.SelectDate(today))
+        viewModel.trySendAction(pick(today))
         advanceUntilIdle()
         assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
     }

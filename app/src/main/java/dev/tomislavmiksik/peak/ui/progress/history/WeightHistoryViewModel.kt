@@ -7,11 +7,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.WeightTrend
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
+import dev.tomislavmiksik.peak.ui.base.savePeriod
+import dev.tomislavmiksik.peak.ui.base.savedPeriod
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -22,7 +25,7 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** Weight history (TOM-113): always as of today, whichever day Progress shows. */
+/** Weight history (TOM-113): it opens on today, whichever period Progress shows. */
 @HiltViewModel
 class WeightHistoryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
@@ -30,10 +33,9 @@ class WeightHistoryViewModel @Inject constructor(
     private val users: UserRepository,
     private val clock: Clock,
 ) : BaseViewModel<WeightHistoryState, Unit, WeightHistoryAction>(
-    initialState = WeightHistoryState(
-        today = LocalDate.now(clock),
-        range = savedStateHandle.get<String>(RANGE)?.let(ChartRange::valueOf) ?: ChartRange.QUARTER,
-    ),
+    initialState = LocalDate.now(clock).let {
+        WeightHistoryState(today = it, selection = savedStateHandle.savedPeriod(Period.LastQuarter, it))
+    },
 ) {
     private var loadJob: Job? = null
     private var loaded: WeightHistoryAction.Loaded? = null
@@ -45,13 +47,22 @@ class WeightHistoryViewModel @Inject constructor(
     override fun handleAction(action: WeightHistoryAction) {
         when (action) {
             WeightHistoryAction.Retry -> load()
-            is WeightHistoryAction.SelectRange -> {
-                savedStateHandle[RANGE] = action.range.name
-                update { copy(range = action.range).rebuilt() }
+            is WeightHistoryAction.SelectPeriod -> {
+                savedStateHandle.savePeriod(action.selection, state.today)
+                update { copy(selection = action.selection).rebuilt() }
             }
             is WeightHistoryAction.Loaded -> {
                 loaded = action
-                update { copy(isLoading = false, isError = false, today = LocalDate.now(clock)).rebuilt() }
+                val today = LocalDate.now(clock)
+                update {
+                    copy(
+                        isLoading = false,
+                        isError = false,
+                        today = today,
+                        selection = selection.followingToday(before = this.today, today),
+                        loggedDays = action.daily.keys,
+                    ).rebuilt()
+                }
             }
             WeightHistoryAction.LoadFailed -> update { copy(isLoading = false, isError = true) }
         }
@@ -80,7 +91,7 @@ class WeightHistoryViewModel @Inject constructor(
         val data = loaded ?: return this
         return copy(
             unit = data.unit,
-            history = WeightHistory.build(data.daily, today, range, data.unit, data.goalKg),
+            history = WeightHistory.build(data.daily, selection, data.unit, data.goalKg),
         )
     }
 
@@ -90,23 +101,24 @@ class WeightHistoryViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "WeightHistory"
-        const val RANGE = "weight-history-range"
     }
 }
 
 data class WeightHistoryState(
     val today: LocalDate,
-    val range: ChartRange = ChartRange.QUARTER,
+    val selection: PeriodSelection = PeriodSelection(Period.LastQuarter, today),
     val isLoading: Boolean = true,
     val isError: Boolean = false,
     val unit: WeightUnit = WeightUnit.KG,
-    /** Null without any weigh-in. */
+    /** Null without any weigh-in up to the period's last day. */
     val history: WeightHistory? = null,
+    /** The days with a weigh-in. */
+    val loggedDays: Set<LocalDate> = emptySet(),
 )
 
 sealed interface WeightHistoryAction {
     data object Retry : WeightHistoryAction
-    data class SelectRange(val range: ChartRange) : WeightHistoryAction
+    data class SelectPeriod(val selection: PeriodSelection) : WeightHistoryAction
 
     /** What the repositories hold, each day's weigh-in in kg. */
     data class Loaded(val daily: Map<LocalDate, Double>, val goalKg: Double?, val unit: WeightUnit) :

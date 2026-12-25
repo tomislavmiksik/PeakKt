@@ -9,10 +9,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.EnergyDayReport
 import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.EnergyTotal
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.formatCount
@@ -126,7 +127,7 @@ private const val PERCENT = 100
 //region Previews
 internal val previewEnergyDay = EnergyDayReport(EnergyTotal(total = 2_140.0, active = 620.0))
 
-internal val previewEnergyWeek = DetailPeriod.Week.range(previewDetailToday).let { week ->
+internal val previewEnergyWeek = PeriodSelection(Period.Week, previewDetailToday).range().let { week ->
     EnergyRangeReport(
         range = week,
         days = week.days.filter { it <= previewDetailToday }.associateWith {

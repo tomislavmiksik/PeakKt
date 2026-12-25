@@ -26,27 +26,26 @@ onFlowComplete:
     visible: { id: detail-value, text: "4,200 steps" }
     timeout: 10000
 - assertVisible: { id: detail-title, text: "Steps" }
-- assertVisible: { id: detail-range, text: "Today" }
-- assertVisible: { id: detail-period-0, selected: true }
+- assertVisible: { id: detail-date-text, text: "Today" }
 - assertVisible: { id: detail-caption, text: "today so far" }
 - assertVisible: { id: detail-tile-0, text: "3.0 km" }
 - assertVisible: { id: detail-tile-1, text: "42%" }
 - assertVisible: { id: detail-tile-2, text: "00:00|12:00.AM" }
-- assertVisible: { id: detail-next, enabled: false }
+- assertVisible: { id: detail-date-next, enabled: false }
 - assertNotVisible: { id: detail-history-note }
 - takeScreenshot: steps-day-today
 
 # A day without steps isn't zero steps
-- tapOn: { id: detail-previous }
+- tapOn: { id: detail-date-previous }
 - extendedWaitUntil:
     visible: { id: detail-empty, text: "No data for this day\\." }
     timeout: 10000
-- assertVisible: { id: detail-range, text: "Yesterday" }
+- assertVisible: { id: detail-date-text, text: "Yesterday" }
 - assertNotVisible: { id: detail-value }
 - assertNotVisible: { id: detail-chart }
 - assertNotVisible: { id: detail-tile-0 }
 - takeScreenshot: steps-day-empty
-- tapOn: { id: detail-next }
+- tapOn: { id: detail-date-next }
 - extendedWaitUntil:
     visible: { id: detail-value, text: "4,200 steps" }
     timeout: 10000

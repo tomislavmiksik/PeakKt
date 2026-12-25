@@ -2,7 +2,9 @@ package dev.tomislavmiksik.peak.ui.progress
 
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -29,7 +31,7 @@ class ProgressModelsTest {
                 entry(MeasurementType.WEIGHT, 94.5f, daysAgo = 3),
                 entry(MeasurementType.WEIGHT, 94.2f, daysAgo = 3, hour = 2),
             ),
-            today,
+            DayRange(today.minusMonths(3), today),
             goalKg = null,
         )
 
@@ -46,7 +48,7 @@ class ProgressModelsTest {
                 entry(MeasurementType.WAIST, 99.0f, daysAgo = 20),
                 entry(MeasurementType.WAIST, 97.5f, daysAgo = 2),
             ),
-            today,
+            DayRange(today.minusMonths(3), today),
             goalKg = null,
         )
 
@@ -54,5 +56,26 @@ class ProgressModelsTest {
         assertEquals(mapOf(today.minusDays(20) to 99.0, today.minusDays(2) to 97.5), waist.history)
         assertEquals(-1.5, waist.changeCm!!, 0.01)
         assertTrue(data.lengths.rows.single { it.type == MeasurementType.CHEST }.history.isEmpty())
+    }
+
+    @Test
+    fun `the lengths follow the period, and the latest value stays without an entry in it`() {
+        val entries = listOf(
+            entry(MeasurementType.WAIST, 99.0f, daysAgo = 40),
+            entry(MeasurementType.WAIST, 98.0f, daysAgo = 20),
+            entry(MeasurementType.WAIST, 97.0f, daysAgo = 10),
+            entry(MeasurementType.WAIST, 96.0f, daysAgo = 0),
+        )
+        fun waist(from: Long, to: Long) =
+            buildProgress(entries, DayRange(today.minusDays(from), today.minusDays(to)), goalKg = null)
+                .lengths.rows.single { it.type == MeasurementType.WAIST }
+
+        assertEquals(-3.0, waist(90, 0).changeCm!!, 0.01)
+        assertEquals(-2.0, waist(30, 0).changeCm!!, 0.01)
+        assertEquals("as of its last day", 97.0, waist(30, 5).latestCm!!, 0.01)
+        val empty = waist(9, 1)
+        assertEquals(97.0, empty.latestCm!!, 0.01)
+        assertNull(empty.changeCm)
+        assertTrue(empty.history.isEmpty())
     }
 }

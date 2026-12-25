@@ -8,9 +8,7 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-- tapOn: { id: progress-date-previous }
-- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "99", CHEST: "109", ARMS: "" } }
-- tapOn: { id: progress-date-next }
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { DAY: yesterday, WAIST: "99", CHEST: "109", ARMS: "" } }
 - runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
 
 # When: Measurement history

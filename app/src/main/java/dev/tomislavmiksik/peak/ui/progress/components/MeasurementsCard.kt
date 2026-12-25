@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -52,8 +51,8 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
 
 /**
- * Waist, chest, arms and thighs with a tinted name, the latest value and the change since the
- * entry before; tapping a row opens a chart of its entries with every value written out (TOM-113,
+ * Waist, chest, arms and thighs with a tinted name, the latest value and the change over the date bar's
+ * period; tapping a row opens a chart of its entries with every value written out (TOM-113,
  * change 0023). Without any it asks for measurements.
  */
 @Composable

@@ -29,8 +29,12 @@ tags: [import-export]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "91.4 kg" }
     timeout: 10000
-- assertVisible: { id: progress-range-all, checked: true }
-- assertVisible: { id: progress-range-3m, checked: false }
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-all, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-3m, checked: false }
+- tapOn: { id: calendar-close }
 - scrollUntilVisible:
     element: { id: progress-weight-chip-body-fat-value }
 - assertVisible: { id: progress-weight-chip-body-fat-value, text: "17.5 %" }

@@ -1,50 +1,48 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
-# Scenarios: Logging for yesterday (progress) and Stepping through days (shared-ui), change 0023
+# Scenario: Logging for yesterday (progress, change 0054)
+# Scenario: The sheet starts on today, whatever Progress shows (progress, change 0054)
 # Given: Progress with About you's weigh-in of 94.1 kg today, weight in kg
 - runFlow: ../_peak/start-on-progress-offline.yaml
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
 - assertVisible: { id: progress-date-next, enabled: false }
 
-# Stepping: ◀ twice -> the weekday and date of two days ago, ▶ enabled
-- tapOn: { id: progress-date-previous }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
-- tapOn: { id: progress-date-previous }
-- assertNotVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday|Today" } ] }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "\\w+, .+" } ] }
-- assertVisible: { id: progress-date-next, enabled: true }
-- takeScreenshot: progress-two-days-ago
-# ... ▶ twice -> "Today", ▶ disabled
-- tapOn: { id: progress-date-next }
-- tapOn: { id: progress-date-next }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
-- assertVisible: { id: progress-date-next, enabled: false }
-
-# When: ◀ to "Yesterday" and New measurement with weight 94.6
-- tapOn: { id: progress-date-previous }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Yesterday" } ] }
-- tapOn: { id: progress-new-measurement }
+# When: New measurement for yesterday with weight 94.6
+- runFlow: { file: ../_peak/log-weight.yaml, env: { DAY: yesterday, WEIGHT: "94.6" } }
+# Then: the latest weigh-in is still today's
 - extendedWaitUntil:
-    visible: { id: measurement-sheet }
+    visible: { id: snackbar-message, text: "Measurement saved" }
     timeout: 10000
-# The sheet says the day it saves to.
-- assertVisible: { id: measurement-date, text: "Yesterday" }
-- hideKeyboard
-- runFlow: { file: ../_peak/log-weight.yaml, env: { WEIGHT: "94.6" } }
+- assertVisible: { id: progress-weight-latest, text: "Last weigh-in 94.1 kg · today" }
 
-# Then: the weight card reads 94.6 kg as yesterday's last weigh-in
+# And when: the period ends yesterday -> 94.6 kg as yesterday's last weigh-in, forward on
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
 - extendedWaitUntil:
     visible: { id: progress-weight-latest, text: "Last weigh-in 94.6 kg · yesterday" }
     timeout: 10000
 - assertVisible: { id: progress-weight-average, text: "94.6 kg" }
+- assertVisible: { id: progress-date-next, enabled: true }
 - takeScreenshot: progress-logged-yesterday
 
-# And when: ▶ -> "Today", ▶ disabled, and the latest weigh-in is 94.1 kg again
+# And: New measurement still starts on today
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date-value, text: "Today" }
+    timeout: 10000
+- takeScreenshot: progress-sheet-day
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000
+
+# And when: forward -> today again, forward off, and the latest weigh-in is 94.1 kg again
 - tapOn: { id: progress-date-next }
-- assertVisible: { id: progress-date, containsDescendants: [ { text: "Today" } ] }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: "Last weigh-in 94.1 kg · today" }
+    timeout: 10000
 - assertVisible: { id: progress-date-next, enabled: false }
-- assertVisible: { id: progress-weight-latest, text: "Last weigh-in 94.1 kg · today" }

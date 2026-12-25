@@ -8,13 +8,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.HeartDayReport
 import dev.tomislavmiksik.peak.core.domain.model.HeartHour
 import dev.tomislavmiksik.peak.core.domain.model.HeartRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.HeartRates
 import dev.tomislavmiksik.peak.core.domain.model.HeartReading
 import dev.tomislavmiksik.peak.core.domain.model.HourValue
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
@@ -128,7 +129,7 @@ internal val previewHeartDay = HeartDayReport(
     },
 )
 
-internal val previewHeartWeek = DetailPeriod.Week.range(previewDetailToday).let { week ->
+internal val previewHeartWeek = PeriodSelection(Period.Week, previewDetailToday).range().let { week ->
     HeartRangeReport(
         range = week,
         days = week.days.filter { it <= previewDetailToday }.associateWith {

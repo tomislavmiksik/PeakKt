@@ -5,8 +5,9 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.StepsRecord
 import dev.tomislavmiksik.peak.core.domain.model.DetailAccess
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.StepsTotal
 import dev.tomislavmiksik.peak.testing.FakeHealthTotals
 import kotlinx.coroutines.test.runTest
@@ -33,7 +34,7 @@ class HealthDetailRepositoryTest {
         health.add(StepsRecord.COUNT_TOTAL, day.atTime(LocalTime.parse(time)), count)
 
     private suspend fun weekOf(day: LocalDate): Map<LocalDate, Long> =
-        repository().stepsIn(DetailPeriod.Week.range(day)).days.mapValues { it.value.steps }
+        repository().stepsIn(week(day)).days.mapValues { it.value.steps }
 
     @Test
     fun `a day has its total, its distance and every hour`() = runTest {
@@ -79,7 +80,7 @@ class HealthDetailRepositoryTest {
         steps(today, "10:00", 3_500)
         steps(today.minusDays(4), "23:59", 9_999) // the Sunday before
 
-        val report = repository().stepsIn(DetailPeriod.Week.range(today))
+        val report = repository().stepsIn(week(today))
 
         assertEquals(setOf(today.minusDays(3), today.minusDays(2), today), report.days.keys)
         assertEquals(22_000, report.total)
@@ -91,7 +92,7 @@ class HealthDetailRepositoryTest {
 
     @Test
     fun `a week still to come has nothing to read`() = runTest {
-        assertTrue(repository().stepsIn(DetailPeriod.Week.range(today.plusWeeks(1))).isEmpty)
+        assertTrue(repository().stepsIn(week(today.plusWeeks(1))).isEmpty)
     }
 
     @Test
@@ -146,4 +147,6 @@ class HealthDetailRepositoryTest {
         val READ_STEPS = HealthPermission.getReadPermission(StepsRecord::class)
         val READ_DISTANCE = HealthPermission.getReadPermission(DistanceRecord::class)
     }
+
+    private fun week(day: LocalDate) = PeriodSelection(Period.Week, day).range()
 }

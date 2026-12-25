@@ -22,7 +22,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: { id: detail-value, text: "7 h 30 min" }
     timeout: 10000
-- assertVisible: { id: detail-range, text: "Yesterday" }
+- assertVisible: { id: detail-date-text, text: "Yesterday" }
 - assertVisible: { id: detail-tile-0, text: "23:00|11:00.PM" }
 - assertVisible: { id: detail-tile-1, text: "06:30|6:30.AM" }
 - assertVisible: "Naps"

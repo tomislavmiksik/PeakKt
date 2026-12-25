@@ -17,7 +17,11 @@ tags: [import-export]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "91.4 kg" }
     timeout: 10000
-- assertVisible: { id: progress-range-all, checked: true }
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-all, checked: true }
+    timeout: 10000
+- tapOn: { id: calendar-close }
 - assertVisible: { id: nav-progress, selected: true }
 - takeScreenshot: hevy-progress-then-home-progress
 - tapOn: { id: nav-home }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -23,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,10 +47,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
-import dev.tomislavmiksik.peak.ui.base.components.MonthCalendarDialog
+import dev.tomislavmiksik.peak.ui.base.components.DayPicker
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
+import java.time.LocalDate
 
 /** The sheets over the Photos tab while the state has them open: Add photo, or one photo (TOM-113). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +65,6 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
         ) { AddPhotoSheetContent(state.newAngle, onAction) }
     }
     state.open?.let { photo ->
-        var isPickingDate by rememberSaveable { mutableStateOf(false) }
         var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
         ModalBottomSheet(
             onDismissRequest = { onAction(ProgressPhotosAction.Close) },
@@ -75,21 +73,10 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
         ) {
             PhotoSheetContent(
                 photo = photo,
-                onPickDate = { isPickingDate = true },
+                today = state.today,
+                onSetDate = { onAction(ProgressPhotosAction.SetDate(photo.id, it)) },
                 onDelete = { isConfirmingDelete = true },
                 onSetAngle = { onAction(ProgressPhotosAction.SetAngle(photo.id, it)) },
-            )
-        }
-        if (isPickingDate) {
-            MonthCalendarDialog(
-                selected = photo.date,
-                today = state.today,
-                loggedDays = emptySet(),
-                onSelect = {
-                    isPickingDate = false
-                    onAction(ProgressPhotosAction.SetDate(photo.id, it))
-                },
-                onDismiss = { isPickingDate = false },
             )
         }
         if (isConfirmingDelete) {
@@ -177,7 +164,8 @@ private fun SourceRow(icon: ImageVector, label: String, tag: String, onClick: ()
 @Composable
 private fun PhotoSheetContent(
     photo: StoredPhoto,
-    onPickDate: () -> Unit,
+    today: LocalDate,
+    onSetDate: (LocalDate) -> Unit,
     onDelete: () -> Unit,
     onSetAngle: (PhotoAngle) -> Unit,
 ) {
@@ -220,21 +208,14 @@ private fun PhotoSheetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
-            OutlinedButton(
-                onClick = onPickDate,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = PeakSpacing.touchTarget)
-                    .testTag("photo-sheet-date"),
-            ) {
-                Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(R.string.photos_change_date))
-                Text(
-                    text = localizedDate(photo.date, "yMMMd"),
-                    modifier = Modifier
-                        .padding(start = PeakSpacing.sm)
-                        .testTag("photo-sheet-date-value"),
-                )
-            }
+            DayPicker(
+                day = photo.date,
+                today = today,
+                onSelect = onSetDate,
+                tag = "photo-sheet-date",
+                modifier = Modifier.weight(1f),
+                text = localizedDate(photo.date, "yMMMd"),
+            )
             TextButton(
                 onClick = onDelete,
                 // Muted, not error red: deleting is a choice the dialog confirms, not an error.
@@ -271,6 +252,8 @@ private fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 //region Previews
+private val previewToday = LocalDate.of(2026, 12, 24)
+
 @PreviewLightDark
 @PreviewFontScale
 @Composable
@@ -284,12 +267,12 @@ private fun AngleChoicePreview() = PeakPreview { AngleChoice(PhotoAngle.Side, on
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), {}, {}, {}) }
+private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), previewToday, {}, {}, {}) }
 
 @PreviewLightDark
 @Composable
 private fun PhotoSheetMissingPreview() = PeakPreview {
-    PhotoSheetContent(previewPhoto(1, 13, onPhone = false), {}, {}, {})
+    PhotoSheetContent(previewPhoto(1, 13, onPhone = false), previewToday, {}, {}, {})
 }
 
 @PreviewLightDark

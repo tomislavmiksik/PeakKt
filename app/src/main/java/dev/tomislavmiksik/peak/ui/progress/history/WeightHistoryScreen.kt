@@ -48,17 +48,18 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.tabular
-import dev.tomislavmiksik.peak.ui.progress.ChartRange
 import dev.tomislavmiksik.peak.ui.progress.ProgressFormat
-import dev.tomislavmiksik.peak.ui.progress.components.RangeChips
 import dev.tomislavmiksik.peak.ui.progress.components.WeightChart
 import dev.tomislavmiksik.peak.ui.progress.shownWeightText
 import dev.tomislavmiksik.peak.ui.progress.signedShownWeightText
@@ -119,6 +120,19 @@ private fun WeightHistoryContent(
                 subtitle = stringResource(R.string.progress_weight_average),
                 onBack = onBack,
             )
+            if (state.loggedDays.isNotEmpty() && !state.isError) {
+                PeriodPicker(
+                    selection = state.selection,
+                    today = state.today,
+                    onSelect = { onAction(WeightHistoryAction.SelectPeriod(it)) },
+                    tag = "history",
+                    choices = listOf(Period.LastMonth, Period.LastQuarter, Period.LastYear, Period.All),
+                    loggedDays = state.loggedDays,
+                    modifier = Modifier
+                        .padding(horizontal = PeakSpacing.lg)
+                        .padding(top = PeakSpacing.sm),
+                )
+            }
             when {
                 state.isLoading -> Unit
                 state.isError -> EmptyState(
@@ -149,9 +163,7 @@ private fun WeightHistoryContent(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     item(key = "card") {
-                        HistoryCard(state.history, state.unit, state.today) {
-                            onAction(WeightHistoryAction.SelectRange(it))
-                        }
+                        HistoryCard(state.history, state.unit, state.today)
                     }
                     if (state.history.weeks.isNotEmpty()) {
                         item(key = "weeks") { SectionTitle(stringResource(R.string.history_weeks)) }
@@ -176,12 +188,7 @@ internal fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun HistoryCard(
-    history: WeightHistory,
-    unit: WeightUnit,
-    today: LocalDate,
-    onSelectRange: (ChartRange) -> Unit,
-) {
+private fun HistoryCard(history: WeightHistory, unit: WeightUnit, today: LocalDate) {
     val chart = history.chart
     var selected by rememberSaveable(chart.start, chart.end) { mutableStateOf<LocalDate?>(null) }
     val since = history.since
@@ -197,7 +204,6 @@ private fun HistoryCard(
             valueTag = "weight-history-average",
             changeTag = "weight-history-change",
         )
-        RangeChips(chart.range, onSelectRange)
         WeightChart(chart, unit, today, selected, onSelect = { selected = it })
         Tiles(history, unit)
     }
@@ -352,8 +358,9 @@ private val previewState = WeightHistoryState(
     today = previewToday,
     isLoading = false,
     history = WeightHistory.build(
-        previewDaily, previewToday, ChartRange.QUARTER, WeightUnit.KG, 90.0,
+        previewDaily, PeriodSelection(Period.LastQuarter, previewToday), WeightUnit.KG, 90.0,
     ),
+    loggedDays = previewDaily.keys,
 )
 
 @Composable
@@ -372,8 +379,7 @@ private fun WeightHistoryOneWeighInPreview() = HistoryPreview(
     previewState.copy(
         history = WeightHistory.build(
             mapOf(previewToday to 94.1),
-            previewToday,
-            ChartRange.QUARTER,
+            PeriodSelection(Period.LastQuarter, previewToday),
             WeightUnit.KG,
             null,
         ),

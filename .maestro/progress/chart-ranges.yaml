@@ -11,8 +11,16 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-- assertVisible: { id: progress-range-3m, checked: true }
-- assertVisible: { id: progress-range-1y, checked: false }
+- assertNotVisible: { id: "calendar-period-.*" }
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-3m, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-1y, checked: false }
+- assertVisible: { id: calendar-period-1m, checked: false }
+- assertVisible: { id: calendar-period-all, checked: false }
+- assertVisible: { id: calendar-period-custom, checked: false }
+- tapOn: { id: calendar-close }
 - assertVisible: { id: progress-weight-chart }
 - scrollUntilVisible:
     element: { id: progress-chart-hint }
@@ -23,13 +31,17 @@ tags: [progress]
 - assertVisible: { id: progress-weight-tile-per-week-value, text: "–" }
 - takeScreenshot: progress-chart-one-weigh-in
 
-# And when: they tap 1Y -> 1Y selected and 3M not; the hint and 94.1 kg stay
+# And when: they tap 1Y in the date's dialog -> 1Y selected and 3M not, and the dialog stays open; after it closes
+# the hint and 94.1 kg are still there
 - scrollUntilVisible:
-    element: { id: progress-range-1y }
+    element: { id: progress-weight-average }
     direction: UP
-- tapOn: { id: progress-range-1y }
-- assertVisible: { id: progress-range-1y, checked: true }
-- assertVisible: { id: progress-range-3m, checked: false }
+- tapOn: { id: progress-date }
+- tapOn: { id: calendar-period-1y }
+- assertVisible: { id: calendar-period-1y, checked: true }
+- assertVisible: { id: calendar-period-3m, checked: false }
+- takeScreenshot: progress-chart-year
+- tapOn: { id: calendar-close }
 - assertVisible: { id: progress-weight-average, text: "94.1 kg" }
 - scrollUntilVisible:
     element: { id: progress-chart-hint }
@@ -44,5 +56,8 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: progress-weight-average, text: "94.1 kg" }
     timeout: 10000
-- assertVisible: { id: progress-range-1y, checked: true }
-- assertVisible: { id: progress-range-3m, checked: false }
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-1y, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-3m, checked: false }

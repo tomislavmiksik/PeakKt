@@ -1,0 +1,21 @@
+# With a day or a period that ends today: taps the date ${DATE} (its test ID), picks yesterday in the calendar and
+# waits for the dialog to close (change 0054).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runScript: dates.js
+- tapOn: { id: "${DATE}" }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.yesterday}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000

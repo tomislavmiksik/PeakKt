@@ -100,6 +100,10 @@ numbers by hand.
 
 ### Changed
 
+- One date bar everywhere: tap it on Progress, the histories, Steps, Sleep, Heart rate, Energy or Nutrition to pick
+  the period (1M, 3M, 1Y, a week, a month and so on) and its last day in one place, and move by a whole period with
+  the arrows. On Progress the weight and the measurements both follow it, and New measurement has its own day, today
+  unless you pick another (TOM-165)
 - When last night's sleep wasn't recorded, Home's Sleep tile says that the sleep it shows is yesterday's. With
   large text, the small line on Home's tiles is no longer cut off (TOM-169)
 - Measurements and Photos on Progress are tabs under the title: tap one, or swipe left and right between them

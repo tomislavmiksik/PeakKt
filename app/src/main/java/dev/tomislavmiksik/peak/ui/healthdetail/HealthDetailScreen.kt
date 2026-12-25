@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,12 +22,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
-import dev.tomislavmiksik.peak.core.domain.model.DetailPeriod
 import dev.tomislavmiksik.peak.core.domain.model.EnergyDayReport
 import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
 import dev.tomislavmiksik.peak.core.domain.model.HeartDayReport
 import dev.tomislavmiksik.peak.core.domain.model.HeartRangeReport
+import dev.tomislavmiksik.peak.core.domain.model.Period
+import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.SleepDayReport
 import dev.tomislavmiksik.peak.core.domain.model.SleepRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsDayReport
@@ -35,7 +37,7 @@ import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
+import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
 import dev.tomislavmiksik.peak.ui.progress.history.HistoryHeader
@@ -115,7 +117,19 @@ private fun HealthDetailContent(
                 },
             )
 
-            is DetailContent.Loaded, DetailContent.Loading -> PeriodContent(state, onAction, onOpenDay)
+            is DetailContent.Loaded, DetailContent.Loading -> {
+                PeriodPicker(
+                    selection = state.selection,
+                    today = state.today,
+                    onSelect = { onAction(HealthDetailAction.SelectPeriod(it)) },
+                    tag = "detail",
+                    modifier = Modifier
+                        .padding(horizontal = PeakSpacing.lg)
+                        .padding(top = PeakSpacing.sm),
+                    choices = listOf(Period.Day, Period.Week, Period.Month),
+                )
+                PeriodContent(state, onAction, onOpenDay)
+            }
         }
     }
 }
@@ -131,27 +145,6 @@ private fun PeriodContent(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "period") {
-            PeakTabs(
-                labels = listOf(
-                    stringResource(R.string.detail_period_day),
-                    stringResource(R.string.detail_period_week),
-                    stringResource(R.string.detail_period_month),
-                ),
-                selectedIndex = state.period.ordinal,
-                onSelect = { onAction(HealthDetailAction.SelectPeriod(DetailPeriod.entries[it])) },
-                testTagPrefix = "detail-period",
-            )
-        }
-        item(key = "range") {
-            PeriodSwitcher(
-                period = state.period,
-                range = state.range,
-                today = state.today,
-                onEarlier = { onAction(HealthDetailAction.Earlier) },
-                onLater = { onAction(HealthDetailAction.Later) },
-            )
-        }
         val content = state.content as? DetailContent.Loaded
         if (content == null) {
             item(key = "loading") { DetailSkeleton() }
@@ -249,16 +242,15 @@ private val HealthMetric.title: Int
 @Composable
 private fun DetailPreview(
     content: DetailContent,
-    period: DetailPeriod = DetailPeriod.Day,
+    period: Period = Period.Day,
     asked: Boolean = false,
     metric: HealthMetric = HealthMetric.Steps,
 ) = PeakPreview {
     HealthDetailContent(
         state = HealthDetailState(
             metric = metric,
-            period = period,
-            day = previewDetailToday,
             today = previewDetailToday,
+            selection = PeriodSelection(period, previewDetailToday),
             content = content,
             hasAsked = asked,
         ),
@@ -278,12 +270,12 @@ private fun StepsDetailDayPreview() = DetailPreview(DetailContent.Loaded(preview
 @PreviewFontScale
 @Composable
 private fun StepsDetailWeekPreview() =
-    DetailPreview(DetailContent.Loaded(previewStepsRange(DetailPeriod.Week)), DetailPeriod.Week)
+    DetailPreview(DetailContent.Loaded(previewStepsRange(Period.Week)), Period.Week)
 
 @PreviewLightDark
 @Composable
 private fun StepsDetailMonthPreview() =
-    DetailPreview(DetailContent.Loaded(previewStepsRange(DetailPeriod.Month)), DetailPeriod.Month)
+    DetailPreview(DetailContent.Loaded(previewStepsRange(Period.Month)), Period.Month)
 
 @PreviewLightDark
 @Composable
@@ -297,7 +289,7 @@ private fun SleepDetailOnlyNapPreview() =
 @PreviewLightDark
 @Composable
 private fun SleepDetailWeekPreview() =
-    DetailPreview(DetailContent.Loaded(previewSleepWeek), DetailPeriod.Week, metric = HealthMetric.Sleep)
+    DetailPreview(DetailContent.Loaded(previewSleepWeek), Period.Week, metric = HealthMetric.Sleep)
 
 @PreviewLightDark
 @Composable
@@ -307,7 +299,7 @@ private fun HeartDetailDayPreview() =
 @PreviewLightDark
 @Composable
 private fun EnergyDetailWeekPreview() =
-    DetailPreview(DetailContent.Loaded(previewEnergyWeek), DetailPeriod.Week, metric = HealthMetric.Energy)
+    DetailPreview(DetailContent.Loaded(previewEnergyWeek), Period.Week, metric = HealthMetric.Energy)
 
 @PreviewLightDark
 @Composable
