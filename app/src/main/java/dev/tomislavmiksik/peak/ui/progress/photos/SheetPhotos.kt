@@ -31,6 +31,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,6 +114,7 @@ private fun PhotoPlace(
     modifier: Modifier = Modifier,
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     val tag = "measurement-photo-${angle.name.lowercase()}"
     val shape = MaterialTheme.shapes.large
     val outline = Modifier.border(PeakSpacing.outline, MaterialTheme.colorScheme.outlineVariant, shape)
@@ -125,7 +127,11 @@ private fun PhotoPlace(
                 enabled = enabled,
                 role = Role.Button,
                 onClickLabel = if (photo == null) stringResource(R.string.photos_add) else null,
-            ) { isMenuOpen = true }
+            ) {
+                // Else the keyboard comes back over the places after the camera or the gallery.
+                focus.clearFocus()
+                isMenuOpen = true
+            }
             .then(if (photo == null) outline else Modifier)
             .testTag(tag),
     ) {
