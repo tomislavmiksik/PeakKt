@@ -29,7 +29,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitFormat
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.home.model.WeeklyWeight
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -45,7 +47,7 @@ fun WeightCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    HomeCard(
+    PeakCard(
         modifier = modifier,
         onClick = onClick,
         clickLabel = stringResource(R.string.home_weight_detail),

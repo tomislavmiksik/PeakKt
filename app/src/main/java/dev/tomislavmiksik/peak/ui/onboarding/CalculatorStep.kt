@@ -62,6 +62,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
@@ -81,7 +82,9 @@ internal fun CalculatorStep(state: OnboardingState, onAction: (OnboardingAction)
         progressStep = 4,
         onBack = reopened?.let { { onAction(OnboardingAction.Back) } },
         actions = {
-            if (reopened != null) AppliesFromTodayNote()
+            if (reopened != null) {
+                InfoNote(stringResource(R.string.calculator_applies_note), tag = "calculator-note", isBoxed = false)
+            }
             if (state.saveFailed) SaveFailedText(inGrams)
             if (reopened == null) OnboardingButtons(state, onAction) else SaveButton(state, onAction)
         },
@@ -176,24 +179,6 @@ private fun SaveButton(state: OnboardingState, onAction: (OnboardingAction) -> U
             .testTag("onboarding-calc-save"),
     ) {
         Text(stringResource(R.string.calculator_save))
-    }
-}
-
-@Composable
-private fun AppliesFromTodayNote() {
-    Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-        Icon(
-            imageVector = Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
-        )
-        Text(
-            text = stringResource(R.string.calculator_applies_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag("calculator-note"),
-        )
     }
 }
 

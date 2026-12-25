@@ -35,8 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.ImportSource
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 import java.time.LocalDate
@@ -118,7 +119,7 @@ private fun ImportExportContent(
             verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         ) {
             BackAndTitle(stringResource(R.string.import_export_title), "import-export", onBack)
-            HomeCard(
+            PeakCard(
                 modifier = Modifier.padding(horizontal = PeakSpacing.lg),
                 verticalSpacing = PeakSpacing.sm,
             ) {
@@ -145,7 +146,7 @@ private fun ImportExportContent(
                     tag = "import-export-peak",
                     onClick = { onPick(ImportSource.PEAK) },
                 )
-                ImportNote(stringResource(R.string.import_export_note))
+                InfoNote(stringResource(R.string.import_export_note))
             }
             ExportCard(state, onAction)
             if (state.hasData) FilesCard(state.today)

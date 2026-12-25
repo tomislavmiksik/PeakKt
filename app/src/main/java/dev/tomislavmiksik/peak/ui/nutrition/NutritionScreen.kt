@@ -70,18 +70,18 @@ import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
+import dev.tomislavmiksik.peak.ui.base.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.components.heightOfText
 import dev.tomislavmiksik.peak.ui.base.fabClearance
 import dev.tomislavmiksik.peak.ui.base.scrollToKeepEndClear
 import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.meals.components.mealLoggedText
 import dev.tomislavmiksik.peak.ui.nutrition.components.BlocksCard
 import dev.tomislavmiksik.peak.ui.nutrition.components.DayChip
@@ -460,7 +460,7 @@ private val NutritionContent.Loaded.sizes: BlockSizes
 /** The blocks card's shape with no numbers, for the moment before the first read. */
 @Composable
 private fun LoadingCard(modifier: Modifier = Modifier) {
-    HomeCard(modifier = modifier.testTag("nutrition-loading")) {
+    PeakCard(modifier = modifier.testTag("nutrition-loading")) {
         SkeletonBlock(
             modifier = Modifier
                 .fillMaxWidth()
@@ -486,7 +486,7 @@ private fun MessageCard(
     tag: String,
     modifier: Modifier = Modifier,
 ) {
-    HomeCard(modifier = modifier.testTag(tag), verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = modifier.testTag(tag), verticalSpacing = PeakSpacing.sm) {
         Text(text = title, style = MaterialTheme.typography.titleMedium)
         body?.let {
             Text(

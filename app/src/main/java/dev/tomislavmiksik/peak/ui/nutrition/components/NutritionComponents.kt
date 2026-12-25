@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.AssistChip
@@ -43,6 +42,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.nutrition.LoggedFoodRow
 import dev.tomislavmiksik.peak.ui.food.components.rememberCroatianNames
 import androidx.compose.material3.IconButton
@@ -63,7 +64,6 @@ import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.clockTime
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import dev.tomislavmiksik.peak.ui.nutrition.LoggedButtons
 import dev.tomislavmiksik.peak.ui.nutrition.MacroRow
@@ -137,30 +137,14 @@ fun MovedTrainingNotice(
     locale: Locale = Locale.getDefault(),
     isToday: Boolean = true,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(PeakSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Info,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(
-                if (isToday) R.string.nutrition_moved_notice else R.string.nutrition_moved_notice_day,
-                movedFrom.getDisplayName(TextStyle.FULL, locale),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag("nutrition-moved-notice"),
-        )
-    }
+    InfoNote(
+        text = stringResource(
+            if (isToday) R.string.nutrition_moved_notice else R.string.nutrition_moved_notice_day,
+            movedFrom.getDisplayName(TextStyle.FULL, locale),
+        ),
+        modifier = modifier,
+        tag = "nutrition-moved-notice",
+    )
 }
 
 /** The last meal time, next to the day chip: a muted reminder, not a control. */
@@ -210,7 +194,7 @@ fun BlocksCard(
     modifier: Modifier = Modifier,
     isToday: Boolean = true,
 ) {
-    HomeCard(modifier = modifier) {
+    PeakCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
             Text(
                 text = stringResource(
@@ -516,7 +500,7 @@ fun LoggedTodayCard(
 ) {
     val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
     val croatian = rememberCroatianNames()
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.md) {
         Text(
             text = stringResource(
                 if (isToday) R.string.nutrition_logged_title else R.string.nutrition_logged_title_day,

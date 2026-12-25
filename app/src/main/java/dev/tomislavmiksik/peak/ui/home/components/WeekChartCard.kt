@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.home.model.DaySteps
 import dev.tomislavmiksik.peak.ui.home.model.WeekSteps
 import dev.tomislavmiksik.peak.ui.home.model.buildWeekSteps
@@ -50,7 +51,7 @@ fun WeekChartCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    HomeCard(modifier = modifier, onClick = onClick) {
+    PeakCard(modifier = modifier, onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

@@ -36,11 +36,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.base.localizedDateFormat
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.progress.LengthRow
 import dev.tomislavmiksik.peak.ui.progress.LengthsSummary
 import dev.tomislavmiksik.peak.ui.progress.ProgressFormat
@@ -66,7 +66,7 @@ fun MeasurementsCard(
 ) {
     // One body part's chart open at a time; tapping its row opens or closes it.
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    HomeCard(modifier = modifier) {
+    PeakCard(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.progress_measurements_title),

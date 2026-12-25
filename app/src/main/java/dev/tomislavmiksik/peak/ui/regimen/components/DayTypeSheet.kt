@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +46,8 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
@@ -85,10 +86,12 @@ fun DayTypeSheetHost(state: MyRegimenState, onAction: (MyRegimenAction) -> Unit)
         DayTypeSheetContent(sheet, state.nameError(sheet), state.sizes, onAction)
     }
     if (state.isConfirmingDelete) {
-        DeleteDayTypeDialog(
-            name = sheet.name,
+        DeleteDialog(
+            title = stringResource(R.string.daytype_delete_title, sheet.name),
+            body = stringResource(R.string.daytype_delete_body),
             onConfirm = { onAction(MyRegimenAction.Sheet.DeleteConfirm) },
             onDismiss = { onAction(MyRegimenAction.Sheet.DeleteCancel) },
+            tag = "daytype-delete",
         )
     }
 }
@@ -153,14 +156,7 @@ fun DayTypeSheetContent(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag("daytype-sheet-kcal"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = stringResource(R.string.daytype_sheet_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        InfoNote(stringResource(R.string.daytype_sheet_note), isBoxed = false)
         Row(
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
             modifier = Modifier.fillMaxWidth(),
@@ -255,35 +251,6 @@ private fun BlockSizes.gramsOf(macro: Macro): Int = when (macro) {
     Macro.Fat -> fatGrams
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-fun DeleteDayTypeDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = {
-            Text(
-                text = stringResource(R.string.daytype_delete_title, name),
-                modifier = Modifier.testTag("daytype-delete-title"),
-            )
-        },
-        text = {
-            Text(stringResource(R.string.daytype_delete_body), modifier = Modifier.testTag("daytype-delete-body"))
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.testTag("daytype-delete-confirm"),
-            ) { Text(stringResource(R.string.daytype_delete_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("daytype-delete-cancel")) {
-                Text(stringResource(R.string.daytype_delete_cancel))
-            }
-        },
-    )
-}
-
 /** Material's time input (typed hours and minutes), in the phone's 12 or 24 hour format. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -357,12 +324,6 @@ private fun DayTypeSheetNameTakenPreview() = PeakPreview {
         sizes = BlockSizes.DEFAULT,
         onAction = {},
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun DeleteDayTypeDialogPreview() = PeakPreview {
-    DeleteDayTypeDialog(name = "Refeed", onConfirm = {}, onDismiss = {})
 }
 
 @PreviewLightDark

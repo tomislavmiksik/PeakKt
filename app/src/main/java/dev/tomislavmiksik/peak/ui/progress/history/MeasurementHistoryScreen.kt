@@ -2,7 +2,6 @@ package dev.tomislavmiksik.peak.ui.progress.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,11 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,17 +53,21 @@ import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
+import dev.tomislavmiksik.peak.ui.base.components.ChipRow
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.PillChip
+import dev.tomislavmiksik.peak.ui.base.components.SectionTitle
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.components.MeasurementChart
@@ -140,7 +141,7 @@ private fun MeasurementHistoryContent(
                 .padding(padding)
                 .statusBarsPadding(),
         ) {
-            HistoryHeader(
+            BackHeader(
                 title = if (state.isLoading) {
                     stringResource(R.string.progress_measurements_title)
                 } else {
@@ -149,6 +150,7 @@ private fun MeasurementHistoryContent(
                 subtitle = stringResource(R.string.history_waist_where)
                     .takeIf { !state.isLoading && state.type == MeasurementType.WAIST },
                 onBack = onBack,
+                tag = "history",
             )
             when {
                 state.isLoading -> Unit
@@ -200,17 +202,6 @@ private fun MeasurementHistoryContent(
 }
 
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.xs),
-    ) { content() }
-}
-
-@Composable
 private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHistoryAction) -> Unit) {
     val unit = state.units.length
     val newestFirst = state.entries.entries.reversed()
@@ -235,7 +226,7 @@ private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHist
                 onClick = { onAction(MeasurementHistoryAction.Edit(day)) },
             )
         }
-        item(key = "note") { MeasureNote() }
+        item(key = "note") { InfoNote(stringResource(R.string.history_measure_note), tag = "measurement-history-note") }
     }
 }
 
@@ -244,7 +235,7 @@ private fun SummaryCard(state: MeasurementHistoryState, unit: LengthUnit) {
     val first = state.entries.entries.firstOrNull()
     val last = state.entries.entries.lastOrNull()
     val change = state.changeCm
-    HomeCard {
+    PeakCard {
         HistoryHeadline(
             value = state.latestCm?.let { lengthText(it, unit) } ?: stringResource(R.string.progress_no_value),
             change = if (change != null && first != null) {
@@ -321,26 +312,6 @@ private fun EntryRow(day: LocalDate, value: String, isFirst: Boolean, today: Loc
     }
 }
 
-@Composable
-private fun MeasureNote() {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(PeakSpacing.lg),
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = stringResource(R.string.history_measure_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag("measurement-history-note"),
-        )
-    }
-}
-
 /** One entry's value: Save, or Delete with Undo after it, so it doesn't ask first. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -392,7 +363,7 @@ private fun EntryDialog(entry: EditedEntry, onAction: (MeasurementHistoryAction)
                     onClick = { onAction(MeasurementHistoryAction.EditDelete) },
                     enabled = !entry.draft.isSaving,
                     modifier = Modifier.testTag("measurement-edit-delete"),
-                ) { Text(stringResource(R.string.daytype_delete_confirm)) }
+                ) { Text(stringResource(R.string.common_delete)) }
                 TextButton(
                     onClick = { onAction(MeasurementHistoryAction.EditCancel) },
                     enabled = !entry.draft.isSaving,

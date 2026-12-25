@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -51,11 +48,11 @@ import dev.tomislavmiksik.peak.core.domain.model.DayTargets
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
-import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.onboarding.formatKcal
 import dev.tomislavmiksik.peak.ui.regimen.BlockChip
 import dev.tomislavmiksik.peak.ui.regimen.tag
@@ -133,22 +130,11 @@ private fun BlockOfferContent(
             )
         }
         offer.days.forEach { OfferedDayCard(it, offer.sizes, inGrams) }
-        Row(
+        InfoNote(
+            text = stringResource(R.string.daytype_sheet_note),
             modifier = Modifier.padding(horizontal = PeakSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
-            )
-            Text(
-                text = stringResource(R.string.daytype_sheet_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+            isBoxed = false,
+        )
         OfferButtons(offer, onAction)
     }
 }
@@ -194,7 +180,7 @@ private fun OfferButtons(offer: BlockOffer, onAction: (BlockOfferAction) -> Unit
 
 @Composable
 private fun OfferedDayCard(day: OfferedDay, sizes: BlockSizes, inGrams: Boolean) {
-    HomeCard(verticalSpacing = PeakSpacing.sm) {
+    PeakCard(verticalSpacing = PeakSpacing.sm) {
         Text(
             text = stringResource(
                 when (day.day) {

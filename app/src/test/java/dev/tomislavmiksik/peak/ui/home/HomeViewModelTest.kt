@@ -44,6 +44,7 @@ import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitFormat
+import java.time.LocalTime
 import java.util.Locale
 import java.io.IOException
 import java.time.Duration
@@ -268,6 +269,16 @@ class HomeViewModelTest {
         viewModel.trySendAction(HomeAction.CheckConnection)
         advanceUntilIdle()
         assertEquals(true, viewModel.stateFlow.value.tiles?.sleepIsYesterdays)
+    }
+
+    @Test
+    fun `the sleep tile has its sleep's times, for the phone's own clock format`() = runTest(dispatcher) {
+        healthConnect.snapshot = {
+            HealthSnapshot(sleepDurationMinutes = 450, sleepStartTime = "23:00", sleepEndTime = "06:30")
+        }
+        val (viewModel, _) = connectedViewModel()
+        val tiles = viewModel.stateFlow.value.tiles
+        assertEquals(LocalTime.of(23, 0) to LocalTime.of(6, 30), tiles?.sleepStart to tiles?.sleepEnd)
     }
 
     private fun weighIn(date: LocalDate, kg: Float) = Measurement(

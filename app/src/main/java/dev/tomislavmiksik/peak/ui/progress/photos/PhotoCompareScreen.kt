@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,15 +53,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.core.domain.model.Units
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
+import dev.tomislavmiksik.peak.ui.base.components.StatTile
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.progress.signedLengthText
 import dev.tomislavmiksik.peak.ui.progress.signedWeightText
-import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
@@ -92,7 +90,20 @@ private fun PhotoCompareContent(
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
     ) {
-        Header(onBack, onSwap = { onAction(PhotoCompareAction.Swap) }.takeIf { comparison != null })
+        BackHeader(stringResource(R.string.compare_title), onBack, tag = "compare") {
+            if (comparison != null) {
+                IconButton(
+                    onClick = { onAction(PhotoCompareAction.Swap) },
+                    modifier = Modifier.testTag("compare-swap"),
+                ) {
+                    Icon(
+                        Icons.Outlined.SwapHoriz,
+                        contentDescription = stringResource(R.string.compare_swap),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         when {
             state.isLoading -> Unit
             state.isError -> EmptyState(
@@ -129,35 +140,6 @@ private fun PhotoCompareContent(
             onChoose = { onAction(PhotoCompareAction.Pick(it.id)) },
             onDismiss = { onAction(PhotoCompareAction.PickDismiss) },
         )
-    }
-}
-
-@Composable
-private fun Header(onBack: () -> Unit, onSwap: (() -> Unit)?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = PeakSpacing.sm, vertical = PeakSpacing.sm),
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag("compare-back")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-        }
-        Text(
-            text = stringResource(R.string.compare_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() }
-                .testTag("compare-title"),
-        )
-        onSwap?.let {
-            IconButton(onClick = it, modifier = Modifier.testTag("compare-swap")) {
-                Icon(
-                    Icons.Outlined.SwapHoriz,
-                    contentDescription = stringResource(R.string.compare_swap),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
 }
 
@@ -250,46 +232,26 @@ private fun Changes(comparison: PhotoComparison, units: Units) {
         horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         modifier = Modifier.height(IntrinsicSize.Min),
     ) {
-        ChangeTile(
+        StatTile(
             label = stringResource(R.string.progress_weight_title),
             value = comparison.weightChangeKg?.let { signedWeightText(it, units.weight) } ?: none,
             tint = data.weight,
             tag = "compare-weight",
             modifier = Modifier.weight(1f),
         )
-        ChangeTile(
+        StatTile(
             label = stringResource(R.string.progress_waist),
             value = comparison.waistChangeCm?.let { signedLengthText(it, units.length) } ?: none,
             tint = data.measurements,
             tag = "compare-waist",
             modifier = Modifier.weight(1f),
         )
-        ChangeTile(
+        StatTile(
             label = stringResource(R.string.compare_time),
             value = time,
             tint = data.goal,
             tag = "compare-time",
             modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun ChangeTile(label: String, value: String, tint: ColorFamily, tag: String, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs),
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(MaterialTheme.shapes.large)
-            .background(tint.soft)
-            .padding(PeakSpacing.md),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint.onSoft)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.tabular(),
-            color = tint.onSoft,
-            modifier = Modifier.testTag(tag),
         )
     }
 }

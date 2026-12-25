@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -51,14 +50,16 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
+import dev.tomislavmiksik.peak.ui.base.components.SectionTitle
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
-import dev.tomislavmiksik.peak.ui.home.components.tabular
 import dev.tomislavmiksik.peak.ui.progress.ProgressFormat
 import dev.tomislavmiksik.peak.ui.progress.components.WeightChart
 import dev.tomislavmiksik.peak.ui.progress.shownWeightText
@@ -115,10 +116,11 @@ private fun WeightHistoryContent(
                 .padding(padding)
                 .statusBarsPadding(),
         ) {
-            HistoryHeader(
+            BackHeader(
                 title = stringResource(R.string.progress_weight_title),
                 subtitle = stringResource(R.string.progress_weight_average),
                 onBack = onBack,
+                tag = "history",
             )
             if (state.loggedDays.isNotEmpty() && !state.isError) {
                 PeriodPicker(
@@ -176,24 +178,12 @@ private fun WeightHistoryContent(
 }
 
 @Composable
-internal fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .padding(top = PeakSpacing.sm)
-            .semantics { heading() },
-    )
-}
-
-@Composable
 private fun HistoryCard(history: WeightHistory, unit: WeightUnit, today: LocalDate) {
     val chart = history.chart
     var selected by rememberSaveable(chart.start, chart.end) { mutableStateOf<LocalDate?>(null) }
     val since = history.since
     val change = chart.change
-    HomeCard {
+    PeakCard {
         HistoryHeadline(
             value = shownWeightText(history.average, unit),
             change = if (change != null && since != null) {

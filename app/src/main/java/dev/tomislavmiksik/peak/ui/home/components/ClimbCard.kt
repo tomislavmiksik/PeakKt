@@ -32,9 +32,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.DistanceUnit
 import dev.tomislavmiksik.peak.core.units.UnitFormat
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
+import dev.tomislavmiksik.peak.ui.base.components.SkeletonBlock
 import dev.tomislavmiksik.peak.ui.base.components.heightOfText
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
 import dev.tomislavmiksik.peak.ui.base.components.squareOfText
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.home.model.ClimbUiState
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -119,7 +122,7 @@ private fun ClimbProgress(
             value = Instant.now()
         }
     }
-    HomeCard(
+    PeakCard(
         modifier = modifier,
         onClick = onClick,
         clickLabel = stringResource(R.string.home_climb_steps_detail),
@@ -216,7 +219,7 @@ private fun climbLine(state: ClimbUiState.Progress): String {
 
 @Composable
 private fun ClimbSkeleton(modifier: Modifier = Modifier) {
-    HomeCard(modifier = modifier, contentPadding = PeakSpacing.xl) {
+    PeakCard(modifier = modifier, contentPadding = PeakSpacing.xl) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

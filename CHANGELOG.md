@@ -156,6 +156,9 @@ numbers by hand.
 
 ### Fixed
 
+- Home shows the times of your sleep and recent workouts as your phone's clock does, with AM and PM or in 24 hours,
+  like the Sleep screen (TOM-167)
+- With large text, Delete photo no longer squeezes the photo's date: it goes on its own line (TOM-167)
 - Progress photos: you pick front, side or back when you add a photo, also for the first one, which was always
   saved as Front. Open a photo to move it to another side (TOM-170)
 - After an import, tapping Home once you've opened See it on Progress shows Home, not the import's

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
@@ -117,22 +117,6 @@ internal fun ImportNavRow(
     }
 }
 
-/** A muted note (AGENTS.md, 2026-12-10): info icon in onSurfaceVariant, text in onSurface. */
-@Composable
-internal fun ImportNote(text: String, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(PeakSpacing.md),
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
 /** One kind of data: a tinted pill with its name, and its count on the right. */
 @Composable
 internal fun KindRow(name: String, family: ColorFamily?, value: String, tag: String) {
@@ -207,7 +191,7 @@ private fun ImportComponentsPreview() = PeakPreview {
         KindRow("Body fat", data.bodyFat, "12 days", "b")
         KindRow("Measurements", null, "none", "m")
         Segments(listOf(1 to "Left", 2 to "Right", 3 to "Average"), 3, data.measurements, "s", {})
-        ImportNote("Days imported from Hevy show up on Progress like any weigh-in or measurement.")
+        InfoNote("Days imported from Hevy show up on Progress like any weigh-in or measurement.")
     }
 }
 //endregion

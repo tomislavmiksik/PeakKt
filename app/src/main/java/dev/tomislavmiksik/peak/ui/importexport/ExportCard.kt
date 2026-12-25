@@ -37,10 +37,10 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.importexport.PeakExportKind
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.TintedIcon
 import dev.tomislavmiksik.peak.ui.base.localizedDate
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.theme.ColorFamily
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -53,7 +53,7 @@ import java.time.LocalDate
 @Composable
 internal fun ExportCard(state: ExportState, onAction: (ExportAction) -> Unit) {
     val data = PeakTheme.extendedColors.data
-    HomeCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding, verticalSpacing = PeakSpacing.sm) {
         ImportCardTitle(
             text = stringResource(R.string.export_title),
             trailing = state.lastExport?.let {
@@ -208,7 +208,7 @@ private fun ExportTile(
 @Composable
 internal fun FilesCard(today: LocalDate) {
     val data = PeakTheme.extendedColors.data
-    HomeCard(modifier = sidePadding.testTag("import-export-files"), verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = sidePadding.testTag("import-export-files"), verticalSpacing = PeakSpacing.sm) {
         ImportCardTitle(stringResource(R.string.export_files_title))
         FileLine(
             kind = PeakExportKind.MEASUREMENTS,

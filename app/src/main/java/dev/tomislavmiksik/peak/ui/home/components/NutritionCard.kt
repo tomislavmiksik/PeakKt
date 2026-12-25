@@ -31,8 +31,10 @@ import dev.tomislavmiksik.peak.core.domain.BlockFormat
 import dev.tomislavmiksik.peak.core.domain.GramFormat
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.iconSizedTo
+import dev.tomislavmiksik.peak.ui.base.components.tabular
 import dev.tomislavmiksik.peak.ui.home.model.MacroBlocks
 import dev.tomislavmiksik.peak.ui.home.model.NutritionToday
 import dev.tomislavmiksik.peak.ui.nutrition.DayKind
@@ -57,7 +59,7 @@ fun NutritionCard(
 ) {
     if (nutrition == null || nutrition.isEmpty) {
         // Tappable like the filled card, so Nutrition today opens before the first meal too.
-        HomeCard(
+        PeakCard(
             modifier = modifier,
             onClick = onClick,
             verticalSpacing = PeakSpacing.md,
@@ -102,7 +104,7 @@ fun NutritionCard(
         return
     }
 
-    HomeCard(modifier = modifier, onClick = onClick) {
+    PeakCard(modifier = modifier, onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

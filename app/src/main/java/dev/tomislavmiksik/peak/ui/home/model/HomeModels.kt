@@ -14,6 +14,7 @@ import dev.tomislavmiksik.peak.ui.nutrition.DayKind
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
@@ -70,8 +71,8 @@ sealed interface ClimbUiState {
 /** Values for the 2×2 Today tiles. Zero means no data for that tile. */
 data class TodayTiles(
     val sleepMinutes: Long = 0,
-    val sleepStart: String? = null,
-    val sleepEnd: String? = null,
+    val sleepStart: LocalTime? = null,
+    val sleepEnd: LocalTime? = null,
     /** Today has no main sleep yet, so this one ended yesterday (TOM-169). */
     val sleepIsYesterdays: Boolean = false,
     val heartRate: Long = 0,

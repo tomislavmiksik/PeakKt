@@ -12,15 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
@@ -28,7 +24,6 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
@@ -73,8 +68,11 @@ import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.FoodSourceFilter
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
+import dev.tomislavmiksik.peak.ui.base.components.ChipRow
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.food.components.SelectedFoodSheet
@@ -172,21 +170,7 @@ private fun AddFoodContent(
                 .statusBarsPadding()
                 .imePadding(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = PeakSpacing.sm, end = PeakSpacing.lg, top = PeakSpacing.sm),
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("food-back")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                }
-                Text(
-                    text = stringResource(R.string.add_food_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier
-                        .semantics { heading() }
-                        .testTag("food-title"),
-                )
-            }
+            BackHeader(stringResource(R.string.add_food_title), onBack, tag = "food")
             OutlinedTextField(
                 value = state.query,
                 onValueChange = { onAction(AddFoodAction.QueryChange(it)) },
@@ -429,29 +413,13 @@ private fun NoResults(query: String) {
 /** All, USDA, Open Food Facts (change 0019). */
 @Composable
 private fun SourceChips(selected: FoodSourceFilter, onSelect: (FoodSourceFilter) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = PeakSpacing.lg)
-            .testTag("food-sources"),
-    ) {
+    ChipRow(Modifier.testTag("food-sources"), contentPadding = PaddingValues(horizontal = PeakSpacing.lg)) {
         listOf(
             Triple(FoodSourceFilter.All, R.string.add_food_chip_all, "food-source-all"),
             Triple(FoodSourceFilter.Usda, R.string.add_food_source_usda, "food-source-usda"),
             Triple(FoodSourceFilter.OpenFoodFacts, R.string.add_food_source_off, "food-source-off"),
         ).forEach { (source, label, tag) ->
-            FilterChip(
-                selected = selected == source,
-                onClick = { onSelect(source) },
-                // The theme's spacing beside the label, on top of the chip's own (change 0024).
-                label = { Text(stringResource(label), modifier = Modifier.padding(horizontal = PeakSpacing.sm)) },
-                shape = CircleShape,
-                modifier = Modifier
-                    .heightIn(min = PeakSpacing.touchTarget)
-                    .testTag(tag),
-            )
+            PillChip(stringResource(label), selected = selected == source, onClick = { onSelect(source) }, tag = tag)
         }
     }
 }

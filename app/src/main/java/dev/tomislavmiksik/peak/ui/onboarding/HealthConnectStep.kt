@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
 import dev.tomislavmiksik.peak.ui.base.components.squareToContent
@@ -121,26 +121,7 @@ internal fun HealthConnectStep(state: OnboardingState, onAction: (OnboardingActi
                 PermissionRowItem(row)
             }
         }
-        Row(
-            modifier = Modifier
-                .padding(PeakSpacing.lg)
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(PeakSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.squareOfLine(MaterialTheme.typography.bodyMedium),
-            )
-            Text(
-                text = stringResource(R.string.onboarding_hc_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        InfoNote(stringResource(R.string.onboarding_hc_note), Modifier.padding(PeakSpacing.lg))
         // At the end of the page, not pinned: one compact row, Later then the main action.
         Row(
             modifier = Modifier

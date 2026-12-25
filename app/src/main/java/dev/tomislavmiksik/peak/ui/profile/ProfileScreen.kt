@@ -46,8 +46,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -70,6 +68,8 @@ import dev.tomislavmiksik.peak.core.language.AppLanguage
 import dev.tomislavmiksik.peak.core.language.AppLanguages
 import dev.tomislavmiksik.peak.core.units.UnitFormat
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.CardTitle
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
@@ -80,7 +80,6 @@ import dev.tomislavmiksik.peak.ui.base.openHealthConnectSettings
 import dev.tomislavmiksik.peak.ui.calculator.BlockOfferSheetHost
 import dev.tomislavmiksik.peak.ui.calculator.CalculatorMode
 import dev.tomislavmiksik.peak.ui.calculator.CalculatorSavedSnackbar
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.language.LanguageDialog
 import dev.tomislavmiksik.peak.ui.language.languageName
 import dev.tomislavmiksik.peak.ui.onboarding.formatKcal
@@ -294,16 +293,6 @@ private fun ProfileContent(
     }
 }
 
-@Composable
-private fun CardTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
 // region Header card
 
 @Composable
@@ -324,7 +313,7 @@ private fun HeaderCard(
     val summary = parts.takeIf { it.isNotEmpty() }
         ?.joinToString(stringResource(R.string.profile_summary_separator))
         ?: stringResource(R.string.profile_add_details)
-    HomeCard(modifier = modifier) {
+    PeakCard(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.md),
@@ -403,7 +392,7 @@ private fun GoalsCard(
     modifier: Modifier,
 ) {
     val integer = NumberFormat.getIntegerInstance()
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_goals))
         SettingsRow(
             title = stringResource(R.string.profile_goal_steps),
@@ -470,7 +459,7 @@ private fun NutritionCard(
     onAction: (ProfileAction) -> Unit,
     modifier: Modifier,
 ) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_nutrition))
         SettingsRow(
             title = stringResource(R.string.profile_my_regimen),
@@ -509,7 +498,7 @@ private fun YourDataCard(
     modifier: Modifier,
 ) {
     val data = PeakTheme.extendedColors.data
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_your_data))
         HealthConnectRow(healthConnect, onAction, icon = RowIcon(Icons.Outlined.FavoriteBorder, data.heart))
         // TOM-150.
@@ -540,7 +529,7 @@ private fun PreferencesCard(
     modifier: Modifier,
 ) {
     val data = PeakTheme.extendedColors.data
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_preferences))
         SettingsRow(
             title = stringResource(R.string.profile_units),
@@ -561,7 +550,7 @@ private fun PreferencesCard(
 
 @Composable
 private fun AboutCard(version: AppVersion, onAction: (ProfileAction) -> Unit, modifier: Modifier) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_about))
         SettingsRow(
             title = stringResource(R.string.profile_version),

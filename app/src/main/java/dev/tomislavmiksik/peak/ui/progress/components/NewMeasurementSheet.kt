@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +52,7 @@ import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.DayPicker
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.progress.MeasurementDraft
 import dev.tomislavmiksik.peak.ui.progress.MeasurementField
@@ -171,17 +171,13 @@ fun NewMeasurementContent(
                 modifier = if (draft.focus == field) Modifier.focusRequester(focus) else Modifier,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-            Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = stringResource(
-                    if (healthConnect) R.string.measurement_note_health_connect else R.string.measurement_note_peak,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("measurement-hc-note"),
-            )
-        }
+        InfoNote(
+            stringResource(
+                if (healthConnect) R.string.measurement_note_health_connect else R.string.measurement_note_peak,
+            ),
+            tag = "measurement-hc-note",
+            isBoxed = false,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { onAction(ProgressAction.SheetCancel) },

@@ -15,7 +15,7 @@ onFlowComplete:
     visible: "1 h 00 min"
     timeout: 15000
 # Last night's, so the tile names no day
-- assertVisible: "23:00 – 00:05"
+- assertVisible: { id: home-sleep-times, text: "23:00 – 00:05|11:00.PM – 12:05.AM" }
 - assertNotVisible: { id: home-sleep-day }
 - takeScreenshot: sleep-day-home
 - tapOn: "Sleep"

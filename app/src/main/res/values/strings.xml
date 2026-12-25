@@ -13,6 +13,8 @@
     <string name="common_today">Today</string>
     <string name="common_yesterday">Yesterday</string>
     <string name="common_close">Close</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_cancel">Cancel</string>
     <string name="common_date_previous">Previous day</string>
     <string name="common_date_next">Next day</string>
     <string name="common_date_open_calendar">Open calendar</string>
@@ -440,15 +442,6 @@
     <string name="unit_length_in">%1$s in</string>
     <string name="unit_percent">%1$s %%</string>
 
-    <!-- Stats -->
-    <string name="stats_title">Stats</string>
-    <string name="stats_steps">steps</string>
-    <string name="stats_hours">hours</string>
-    <string name="stats_bpm">bpm</string>
-    <string name="stats_kg">kg</string>
-    <string name="stats_kcal">kcal</string>
-
-
     <!-- Home v1 -->
     <string name="home_greeting">Hi, %1$s</string>
     <string name="home_greeting_no_name">Hi</string>
@@ -668,8 +661,6 @@
     <string name="daytype_sheet_plus">More %1$s blocks</string>
     <string name="daytype_delete_title">Delete “%1$s”?</string>
     <string name="daytype_delete_body">Days in your schedule with this type switch to Rest day. Past days keep their goal. This can’t be undone.</string>
-    <string name="daytype_delete_confirm">Delete</string>
-    <string name="daytype_delete_cancel">Cancel</string>
     <string name="regimen_rest_name">Rest</string>
     <string name="regimen_training_name">Training</string>
 

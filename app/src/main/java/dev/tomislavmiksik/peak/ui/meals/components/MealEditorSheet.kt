@@ -60,6 +60,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
+import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PillChip
 import dev.tomislavmiksik.peak.ui.meals.MealEditor
@@ -85,10 +86,12 @@ fun MealEditorSheet(
         MealEditorContent(editor, croatian, tracking, sizes, onAction)
     }
     if (editor.isConfirmingDelete) {
-        DeleteMealDialog(
-            name = editor.name,
+        DeleteDialog(
+            title = stringResource(R.string.meals_delete_title, editor.name),
+            body = stringResource(R.string.meals_delete_body),
             onConfirm = { onAction(SavedMealsAction.Editor.DeleteConfirm) },
             onDismiss = { onAction(SavedMealsAction.Editor.DeleteCancel) },
+            tag = "meal-delete",
         )
     }
 }
@@ -380,29 +383,6 @@ private fun GramsDialog(name: String, initial: String, onConfirm: (Int) -> Unit,
     )
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun DeleteMealDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = {
-            Text(stringResource(R.string.meals_delete_title, name), modifier = Modifier.testTag("meal-delete-title"))
-        },
-        text = { Text(stringResource(R.string.meals_delete_body)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag("meal-delete-confirm")) {
-                Text(stringResource(R.string.daytype_delete_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("meal-delete-cancel")) {
-                Text(stringResource(R.string.daytype_delete_cancel))
-            }
-        },
-    )
-}
-
 private const val GRAMS_DIGITS = 4
 
 //region Previews
@@ -449,8 +429,4 @@ private fun GramsDialogOutOfRangePreview() = PeakPreview {
     GramsDialog("Bananas, raw", "0", onConfirm = {}, onDismiss = {})
 }
 
-@PreviewLightDark
-@PreviewFontScale
-@Composable
-private fun DeleteMealDialogPreview() = PeakPreview { DeleteMealDialog("Skyr bowl", onConfirm = {}, onDismiss = {}) }
 //endregion

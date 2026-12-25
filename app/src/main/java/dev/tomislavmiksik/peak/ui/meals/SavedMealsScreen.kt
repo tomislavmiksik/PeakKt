@@ -1,13 +1,11 @@
 package dev.tomislavmiksik.peak.ui.meals
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -47,8 +42,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -63,6 +56,8 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.Meal
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
+import dev.tomislavmiksik.peak.ui.base.components.BackHeader
+import dev.tomislavmiksik.peak.ui.base.components.ChipRow
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -206,21 +201,7 @@ private fun SavedMealsContent(
 
 @Composable
 private fun Header(state: SavedMealsState, hasMeals: Boolean, onBack: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = PeakSpacing.sm, end = PeakSpacing.lg, top = PeakSpacing.sm),
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag("meals-back")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-        }
-        Text(
-            text = stringResource(R.string.meals_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier
-                .semantics { heading() }
-                .testTag("meals-title"),
-        )
-    }
+    BackHeader(stringResource(R.string.meals_title), onBack, tag = "meals")
     Column(
         modifier = Modifier.padding(horizontal = PeakSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
@@ -284,13 +265,7 @@ private fun MealList(
     val clearance = fabClearance(listBottom, fabTopPx, with(density) { PeakSpacing.lg.toPx() })
     val shown = meals.filter(state.filter::matches)
     Column {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = PeakSpacing.lg, vertical = PeakSpacing.sm),
-        ) {
+        ChipRow {
             listOf(
                 Triple(MealFilter.All, R.string.meals_filter_all, "all"),
                 Triple(MealFilter.Training, R.string.nutrition_day_training, "training"),

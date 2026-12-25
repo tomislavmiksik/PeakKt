@@ -69,6 +69,7 @@ import dev.tomislavmiksik.peak.core.domain.energy.RestingFormula
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
 import dev.tomislavmiksik.peak.core.domain.model.GoalPace
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.squareOfLine
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -325,9 +326,9 @@ private fun GoalDetails(
             )
         }
         if (shown.raisedToFloor) {
-            OnboardingNotice(
+            InfoNote(
                 text = stringResource(R.string.onboarding_goal_floor, EnergyConfig.Default.minimumKcal.formatKcal()),
-                testTag = "goal-floor-note",
+                tag = "goal-floor-note",
             )
         }
         if (inputs.isOwn) {

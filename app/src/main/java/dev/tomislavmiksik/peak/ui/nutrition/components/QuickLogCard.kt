@@ -27,8 +27,8 @@ import dev.tomislavmiksik.peak.core.domain.KcalFormat
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.Meal
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.meals.components.SEPARATOR
 import dev.tomislavmiksik.peak.ui.meals.components.macroAmounts
 import dev.tomislavmiksik.peak.ui.meals.components.previewMeals
@@ -48,7 +48,7 @@ fun QuickLogCard(
     onAllMeals: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    HomeCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
+    PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.sm) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.nutrition_quicklog_title),

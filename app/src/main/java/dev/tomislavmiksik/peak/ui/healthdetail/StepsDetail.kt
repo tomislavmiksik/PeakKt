@@ -20,8 +20,8 @@ import dev.tomislavmiksik.peak.core.domain.model.StepsRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.StepsTotal
 import dev.tomislavmiksik.peak.core.units.UnitFormat
 import dev.tomislavmiksik.peak.ui.base.clockTime
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.formatCount
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 internal fun StepsDayCard(report: StepsDayReport, goal: Long, unit: DistanceUnit, isToday: Boolean) {
     val total = report.total ?: return
     val busiest = report.busiestHour
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = total.steps.formatCount(),
             unit = stringResource(R.string.detail_steps_unit),
@@ -74,7 +74,7 @@ internal fun StepsDayCard(report: StepsDayReport, goal: Long, unit: DistanceUnit
 @Composable
 internal fun StepsRangeCard(report: StepsRangeReport, goal: Long, today: LocalDate) {
     val goalDays = report.goalDays(goal)
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = report.average.formatCount(),
             unit = stringResource(R.string.detail_a_day),

@@ -14,8 +14,8 @@ import dev.tomislavmiksik.peak.core.domain.model.EnergyRangeReport
 import dev.tomislavmiksik.peak.core.domain.model.EnergyTotal
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
+import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
-import dev.tomislavmiksik.peak.ui.home.components.HomeCard
 import dev.tomislavmiksik.peak.ui.home.components.formatCount
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
@@ -30,7 +30,7 @@ internal fun EnergyDayCard(report: EnergyDayReport, isToday: Boolean) {
     val none = stringResource(R.string.progress_no_value)
     val atRest = energy.atRest
     val active = energy.active
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = energy.total.formatCount(),
             unit = stringResource(R.string.home_tile_kcal),
@@ -78,7 +78,7 @@ private fun energyParts(atRest: Double = 0.0, active: Double = 0.0): List<StripP
 /** A week's or month's calories a day over the days with data. */
 @Composable
 internal fun EnergyRangeCard(report: EnergyRangeReport, today: LocalDate) {
-    HomeCard {
+    PeakCard {
         DetailHero(
             value = report.average.formatCount(),
             unit = stringResource(R.string.detail_energy_kcal_a_day),

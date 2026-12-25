@@ -3,6 +3,8 @@ package dev.tomislavmiksik.peak.ui.progress.photos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,10 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,12 +42,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.ui.base.components.DayPicker
+import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -80,9 +83,12 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
             )
         }
         if (isConfirmingDelete) {
-            DeletePhotoDialog(
+            DeleteDialog(
+                title = stringResource(R.string.photos_delete_title),
+                body = stringResource(R.string.photos_delete_body),
                 onConfirm = { onAction(ProgressPhotosAction.Delete(photo.id)) },
                 onDismiss = { isConfirmingDelete = false },
+                tag = "photo-delete",
             )
         }
     }
@@ -160,7 +166,7 @@ private fun SourceRow(icon: ImageVector, label: String, tag: String, onClick: ()
 }
 
 /** One photo, large, with its side and its day (tap to change them) and Delete photo. */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PhotoSheetContent(
     photo: StoredPhoto,
@@ -189,23 +195,12 @@ private fun PhotoSheetContent(
                 .clip(MaterialTheme.shapes.large),
         )
         if (photo.file == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.photos_missing_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("photo-sheet-missing"),
-                )
-            }
+            InfoNote(stringResource(R.string.photos_missing_body), tag = "photo-sheet-missing", isBoxed = false)
         }
         AngleChoice(photo.angle, onSetAngle, tag = "photo-sheet-angle")
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        // Delete photo goes under the date when both don't fit on a line.
+        FlowRow(
+            itemVerticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         ) {
             DayPicker(
@@ -228,29 +223,6 @@ private fun PhotoSheetContent(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = {
-            Text(stringResource(R.string.photos_delete_title), modifier = Modifier.testTag("photo-delete-title"))
-        },
-        text = { Text(stringResource(R.string.photos_delete_body)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag("photo-delete-confirm")) {
-                Text(stringResource(R.string.daytype_delete_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("photo-delete-cancel")) {
-                Text(stringResource(R.string.daytype_delete_cancel))
-            }
-        },
-    )
-}
-
 //region Previews
 private val previewToday = LocalDate.of(2026, 12, 24)
 
@@ -266,6 +238,7 @@ private fun AngleChoicePreview() = PeakPreview { AngleChoice(PhotoAngle.Side, on
 
 @PreviewLightDark
 @PreviewFontScale
+@Preview(locale = "hr", fontScale = 2f)
 @Composable
 private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), previewToday, {}, {}, {}) }
 
@@ -275,7 +248,4 @@ private fun PhotoSheetMissingPreview() = PeakPreview {
     PhotoSheetContent(previewPhoto(1, 13, onPhone = false), previewToday, {}, {}, {})
 }
 
-@PreviewLightDark
-@Composable
-private fun DeletePhotoDialogPreview() = PeakPreview { DeletePhotoDialog({}, {}) }
 //endregion

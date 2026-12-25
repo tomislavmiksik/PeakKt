@@ -17,13 +17,18 @@ onFlowComplete:
     timeout: 15000
 # Then: the tile says so, above its times
 - assertVisible: { id: home-sleep-day, text: "Yesterday" }
-- assertVisible: "23:00 – 23:30"
+- assertVisible: { id: home-sleep-times, text: "23:00 – 23:30|11:00.PM – 11:30.PM" }
+- copyTextFrom: { id: home-sleep-times }
+- evalScript: ${output.times = maestro.copiedText.split(' – ')}
 - takeScreenshot: sleep-yesterday-home
 - tapOn: "Sleep"
 - extendedWaitUntil:
     visible: { id: detail-value, text: "0 h 30 min" }
     timeout: 10000
 - assertVisible: { id: detail-date-text, text: "Yesterday" }
+# Scenario: The Sleep tile and the Sleep screen write the same times (home, change 0055)
+- assertVisible: { id: detail-tile-0, text: "${output.times[0]}" }
+- assertVisible: { id: detail-tile-1, text: "${output.times[1]}" }
 - takeScreenshot: sleep-yesterday-opened
 - tapOn: { id: detail-date-next }
 - extendedWaitUntil:
