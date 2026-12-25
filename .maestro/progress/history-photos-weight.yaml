@@ -19,14 +19,12 @@ tags: [progress, progress-photos]
     centerElement: true
 - assertNotVisible: { id: "history-photos-.*" }
 - tapOn: { id: "weight-week-[0-9]+-[0-9]+-photos" }
-- extendedWaitUntil:
-    visible: { id: "weight-day-.*", text: "94.6 kg" }
-    timeout: 5000
+# Clear of the Log weight button.
 - scrollUntilVisible:
-    element: { id: "history-photos-.*" }
+    element: { id: "weight-day-.*", text: "94.6 kg" }
     centerElement: true
-- assertVisible: { id: "history-photos-.*", text: "Photos, .* ${output.yesterday}", leftOf: { id: "weight-day-.*", text: "94.6 kg" } }
-- assertNotVisible: { id: "history-photos-.*", text: "Photos, .* ${output.today}" }
+- assertVisible: { id: "history-photos-[0-9]+-[0-9]+-0?${output.yesterday}", leftOf: { id: "weight-day-.*", text: "94.6 kg" } }
+- assertNotVisible: { id: "history-photos-[0-9]+-[0-9]+-0?${output.today}" }
 - takeScreenshot: history-photos-weight-week
 
 # And when: yesterday's mark -> the Front photo with the day's weight and the Side photo
