@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Undo takes back the numbers and the photos (progress, change 0056)
+# Given: a weigh-in of 94.1 kg today and no photos
+- runFlow: ../_peak/start-on-progress-offline.yaml
+
+# When: 94.6 with a Front photo, Save, and Undo
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "94.6"
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: ../_peak/save-sheet.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.6 kg" }
+    timeout: 10000
+- tapOn: { id: snackbar-action }
+# Then: 94.1 kg again, and no photos
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 10000
+- takeScreenshot: sheet-photos-undo

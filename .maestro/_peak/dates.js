@@ -15,3 +15,7 @@ output.yesterday = String(y.getDate())
 output.twoDaysAgo = String(shifted(-2).getDate())
 output.tomorrow = t.getMonth() === now.getMonth() ? String(t.getDate()) : null
 output.yesterdayLastMonth = y.getMonth() !== now.getMonth() ? "true" : "false"
+// "Dec 24", as the photo tiles write a day (change 0056).
+var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+output.todayLabel = months[now.getMonth()] + ' ' + now.getDate()
+output.yesterdayLabel = months[y.getMonth()] + ' ' + y.getDate()

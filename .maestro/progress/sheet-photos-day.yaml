@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: One visit logs weight and photos for a day (progress, change 0056)
+# Given: a weigh-in today, no photos, and two made-up pictures in the gallery (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+
+# When: New measurement, yesterday, weight 94.6, a Front and a Side photo, Save
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: measurement-date } }
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "94.6"
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture, text: "Front photo, .*" }
+    timeout: 20000
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: side, TIME: "9:15" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-side-picture, text: "Side photo, .*" }
+    timeout: 20000
+- assertNotVisible: { id: "measurement-photo-(front|side)-picture-unavailable" }
+- takeScreenshot: sheet-photos-day-sheet
+- runFlow: ../_peak/save-sheet.yaml
+# Then: saved, with Undo
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Measurement saved" }
+    timeout: 10000
+- assertVisible: { id: snackbar-action }
+
+# And: yesterday's weight, and a photo on yesterday under Front and one under Side
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
+- extendedWaitUntil:
+    visible: { id: progress-weight-latest, text: "Last weigh-in 94.6 kg · yesterday" }
+    timeout: 10000
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1, text: "Front photo, .*" }
+    timeout: 10000
+- assertVisible: { id: photos-tile-1-date, text: "${output.yesterdayLabel}" }
+- assertNotVisible: { id: photos-tile-2 }
+- tapOn: { id: photos-angle-side }
+- extendedWaitUntil:
+    visible: { id: photos-tile-2, text: "Side photo, .*" }
+    timeout: 5000
+- assertVisible: { id: photos-tile-2-date, text: "${output.yesterdayLabel}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-unavailable" }
+- takeScreenshot: sheet-photos-day-side

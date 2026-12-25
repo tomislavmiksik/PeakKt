@@ -1,0 +1,15 @@
+# In New measurement: scrolls to Save, taps it and waits for the sheet to close (change 0056).
+# Usage in a flow:
+#   - runFlow: ../_peak/save-sheet.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- extendedWaitUntil:
+    visible: { id: measurement-save, enabled: true }
+    timeout: 10000
+- tapOn: { id: measurement-save }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 10000

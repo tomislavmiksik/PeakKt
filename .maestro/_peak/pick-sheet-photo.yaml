@@ -1,0 +1,16 @@
+# In New measurement: taps the place for ${ANGLE} (front, side or back), Choose from gallery, and the picture taken at
+# ${TIME} (see pick-photo.yaml). The flow then waits for what it expects (change 0056).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: "measurement-photo-${ANGLE}" }
+    visibilityPercentage: 100
+- tapOn: { id: "measurement-photo-${ANGLE}" }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-choose }
+    timeout: 5000
+- tapOn: { id: measurement-photo-choose }
+- runFlow: { file: pick-photo.yaml, env: { TIME: "${TIME}" } }

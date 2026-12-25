@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: A second photo of the same side on one day (progress, change 0056)
+# Given: a Front photo on yesterday (the made-up picture taken yesterday, push-photos.sh)
+- runFlow: ../_peak/start-on-photos.yaml
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "9:15" } }
+- runScript: ../_peak/dates.js
+- extendedWaitUntil:
+    visible: { id: photos-tile-1-date, text: "${output.yesterdayLabel}" }
+    timeout: 15000
+
+# When: another Front photo on yesterday from New measurement
+- tapOn: { id: progress-tab-0 }
+- extendedWaitUntil:
+    visible: { id: progress-new-measurement }
+    timeout: 10000
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: measurement-date } }
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: ../_peak/save-sheet.yaml
+# Then: both are under Front, on yesterday
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-tile-2-date, text: "${output.yesterdayLabel}" }
+    timeout: 10000
+- assertVisible: { id: photos-tile-1-date, text: "${output.yesterdayLabel}" }
+- assertVisible: { id: photos-tile-2, text: "Front photo, .*" }
+- takeScreenshot: sheet-photos-second
