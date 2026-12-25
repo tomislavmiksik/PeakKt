@@ -117,7 +117,8 @@ fun MeasurementHistoryScreen(
             }
         }
     }
-    MeasurementHistoryContent(state, viewModel::trySendAction, onBack, modifier, snackbarHostState)
+    val photos = rememberDayPhotos(snackbarHostState)
+    MeasurementHistoryContent(state, viewModel::trySendAction, onBack, modifier, snackbarHostState, photos)
 }
 
 @Composable
@@ -127,6 +128,7 @@ private fun MeasurementHistoryContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    photos: DayPhotos = DayPhotos(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -183,7 +185,7 @@ private fun MeasurementHistoryContent(
                             loggedDays = state.loggedDays,
                             modifier = Modifier.padding(horizontal = PeakSpacing.lg),
                         )
-                        EntryList(state, onAction)
+                        EntryList(state, onAction, photos)
                     } else {
                         Text(
                             text = stringResource(R.string.history_part_empty),
@@ -202,7 +204,11 @@ private fun MeasurementHistoryContent(
 }
 
 @Composable
-private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHistoryAction) -> Unit) {
+private fun EntryList(
+    state: MeasurementHistoryState,
+    onAction: (MeasurementHistoryAction) -> Unit,
+    photos: DayPhotos,
+) {
     val unit = state.units.length
     val newestFirst = state.entries.entries.reversed()
     LazyColumn(
@@ -223,6 +229,7 @@ private fun EntryList(state: MeasurementHistoryState, onAction: (MeasurementHist
                 value = lengthText(cm, unit),
                 isFirst = day == state.firstDate,
                 today = state.today,
+                photos = photos,
                 onClick = { onAction(MeasurementHistoryAction.Edit(day)) },
             )
         }
@@ -271,7 +278,14 @@ private fun SummaryCard(state: MeasurementHistoryState, unit: LengthUnit) {
 }
 
 @Composable
-private fun EntryRow(day: LocalDate, value: String, isFirst: Boolean, today: LocalDate, onClick: () -> Unit) {
+private fun EntryRow(
+    day: LocalDate,
+    value: String,
+    isFirst: Boolean,
+    today: LocalDate,
+    photos: DayPhotos,
+    onClick: () -> Unit,
+) {
     val tag = "measurement-entry-$day"
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -299,6 +313,7 @@ private fun EntryRow(day: LocalDate, value: String, isFirst: Boolean, today: Loc
                 )
             }
         }
+        DayPhotosButton(day, photos)
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.tabular(),
@@ -388,7 +403,7 @@ private val previewState = MeasurementHistoryState(
 
 @Composable
 private fun HistoryPreview(state: MeasurementHistoryState) = PeakPreview {
-    MeasurementHistoryContent(state, onAction = {}, onBack = {})
+    MeasurementHistoryContent(state, onAction = {}, onBack = {}, photos = DayPhotos(setOf(previewToday)))
 }
 
 @PreviewLightDark

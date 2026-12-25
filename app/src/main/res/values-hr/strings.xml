@@ -949,6 +949,8 @@
     <string name="photos_delete_title">Izbrisati ovu fotografiju?</string>
     <string name="photos_delete_body">Uklanja se iz Peaka. Ovo se ne može poništiti.</string>
     <string name="photos_delete_failed">Fotografija nije izbrisana. Pokušaj ponovno.</string>
+    <string name="photos_day">Tog dana</string>
+    <string name="photos_day_nothing">Tog dana nema mjerenja.</string>
     <string name="photos_compare">Usporedi prvu i zadnju</string>
     <string name="compare_title">Usporedba</string>
     <string name="compare_swap">Zamijeni fotografije</string>
@@ -978,6 +980,8 @@
     <string name="history_waist_where">U visini pupka, opušteno</string>
     <string name="history_range_empty">Nema unosa u ovom razdoblju.</string>
     <string name="history_part_empty">Još nema unosa za ovaj dio tijela.</string>
+    <string name="history_photos">Fotografije, %1$s</string>
+    <string name="history_week_photos">ima fotografija</string>
     <string name="history_entries">Unosi</string>
     <string name="history_first_entry">prvi unos</string>
     <string name="history_edit">Promijeni ili izbriši</string>

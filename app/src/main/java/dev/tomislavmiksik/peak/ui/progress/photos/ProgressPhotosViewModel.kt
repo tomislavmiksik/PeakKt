@@ -5,13 +5,21 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
+import dev.tomislavmiksik.peak.core.domain.WeightTrend
+import dev.tomislavmiksik.peak.core.domain.model.BODY_LENGTH_TYPES
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
+import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.UnreadablePhotoException
+import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.ProgressPhotoRepository
+import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -32,6 +40,8 @@ import javax.inject.Inject
 class ProgressPhotosViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val photos: ProgressPhotoRepository,
+    private val measurements: MeasurementRepository,
+    private val users: UserRepository,
     private val clock: Clock,
 ) : BaseViewModel<ProgressPhotosState, ProgressPhotosEvent, ProgressPhotosAction>(
     initialState = ProgressPhotosState(
@@ -96,6 +106,7 @@ class ProgressPhotosViewModel @Inject constructor(
             ProgressPhotosAction.RetryAdd -> failed?.let(::add)
             ProgressPhotosAction.GiveUpAdd -> if (!state.isSaving) giveUp()
             is ProgressPhotosAction.UndoAdd -> delete(action.id)
+            is ProgressPhotosAction.OpenDay -> update { copy(openId = photosOn(action.day).firstOrNull()?.id) }
             is ProgressPhotosAction.Open -> update { copy(openId = action.id) }
             ProgressPhotosAction.Close -> update { copy(openId = null) }
             is ProgressPhotosAction.SetDate -> setDate(action.id, action.date)
@@ -111,7 +122,12 @@ class ProgressPhotosViewModel @Inject constructor(
     private fun onInternal(action: ProgressPhotosAction.Internal) {
         when (action) {
             is ProgressPhotosAction.Internal.Loaded -> update {
-                copy(content = PhotosContent.Loaded(action.photos), today = LocalDate.now(clock))
+                copy(
+                    content = PhotosContent.Loaded(action.photos),
+                    today = LocalDate.now(clock),
+                    measurements = action.measurements,
+                    units = action.units,
+                )
             }
             ProgressPhotosAction.Internal.LoadFailed -> update { copy(content = PhotosContent.Error) }
             is ProgressPhotosAction.Internal.CameraReady -> {
@@ -163,8 +179,13 @@ class ProgressPhotosViewModel @Inject constructor(
     private fun load() {
         loadJob?.cancel()
         update { copy(content = PhotosContent.Loading) }
-        loadJob = photos.photos
-            .onEach { trySendAction(ProgressPhotosAction.Internal.Loaded(it)) }
+        loadJob = combine(
+            photos.photos,
+            measurements.measurements,
+            users.units,
+            ProgressPhotosAction.Internal::Loaded,
+        )
+            .onEach { trySendAction(it) }
             .catch { e ->
                 if (e !is SQLiteException && e !is IOException) throw e
                 log("Loading the photos failed", e)
@@ -328,6 +349,9 @@ data class ProgressPhotosState(
     val markedId: Long? = null,
     /** The photo shown large. */
     val openId: Long? = null,
+    /** Every measurement, for the day of the open photo. */
+    val measurements: List<Measurement> = emptyList(),
+    val units: Units = Units(),
 ) {
     private val all: List<StoredPhoto> get() = (content as? PhotosContent.Loaded)?.photos.orEmpty()
 
@@ -344,12 +368,30 @@ data class ProgressPhotosState(
 
     val open: StoredPhoto? get() = all.firstOrNull { it.id == openId }
 
+    /** What was measured on the open photo's day, in kg, % and cm; the date is what links them (TOM-166). */
+    val openDayValues: Map<MeasurementType, Double> get() {
+        val day = open?.date ?: return emptyMap()
+        val onDay = measurements.filter { it.date == day }
+        return DAY_TYPES.mapNotNull { type -> WeightTrend.dailyValues(onDay, type)[day]?.let { type to it } }.toMap()
+    }
+
+    /** The other photos of the open one's day. */
+    val openDayOthers: List<StoredPhoto> get() = open?.let { photosOn(it.date) - it }.orEmpty()
+
+    /** Days with a photo, for the histories. */
+    val photoDays: Set<LocalDate> get() = all.mapTo(HashSet()) { it.date }
+
+    /** Front, Side, Back. */
+    fun photosOn(day: LocalDate): List<StoredPhoto> = all.filter { it.date == day }.sortedBy { it.angle }
+
     /** No photo from any angle, and none on its way. */
     val isEmpty: Boolean get() = content is PhotosContent.Loaded && all.isEmpty() && !isSaving
 
     /** The tab has its chips and grid, so Add photo floats over it. */
     val hasGrid: Boolean get() = content is PhotosContent.Loaded && !isEmpty
 }
+
+private val DAY_TYPES = listOf(MeasurementType.WEIGHT, MeasurementType.BODY_FAT) + BODY_LENGTH_TYPES
 
 sealed interface PhotosContent {
     data object Loading : PhotosContent
@@ -396,13 +438,20 @@ sealed interface ProgressPhotosAction {
     data object GiveUpAdd : ProgressPhotosAction
     data class UndoAdd(val id: Long) : ProgressPhotosAction
     data class Open(val id: Long) : ProgressPhotosAction
+
+    /** Opens a day's first photo from a history. */
+    data class OpenDay(val day: LocalDate) : ProgressPhotosAction
     data object Close : ProgressPhotosAction
     data class SetDate(val id: Long, val date: LocalDate) : ProgressPhotosAction
     data class SetAngle(val id: Long, val angle: PhotoAngle) : ProgressPhotosAction
     data class Delete(val id: Long) : ProgressPhotosAction
 
     sealed interface Internal : ProgressPhotosAction {
-        data class Loaded(val photos: List<StoredPhoto>) : Internal
+        data class Loaded(
+            val photos: List<StoredPhoto>,
+            val measurements: List<Measurement>,
+            val units: Units,
+        ) : Internal
         data object LoadFailed : Internal
         data class CameraReady(val uri: String) : Internal
         data class Added(val id: Long) : Internal

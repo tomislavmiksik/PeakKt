@@ -2,10 +2,14 @@ package dev.tomislavmiksik.peak.ui.progress.photos
 
 import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
+import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
+import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import dev.tomislavmiksik.peak.core.domain.model.UnreadablePhotoException
+import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
 import dev.tomislavmiksik.peak.testing.FakeProgressPhotoRepository
+import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +38,7 @@ class ProgressPhotosViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val photos = FakeProgressPhotoRepository()
+    private val measurements = FakeMeasurementRepository()
     private val clock = MutableClock(Instant.parse("2026-12-19T08:00:00Z"))
     private val events = mutableListOf<ProgressPhotosEvent>()
 
@@ -44,7 +49,7 @@ class ProgressPhotosViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(saved: SavedStateHandle = SavedStateHandle()): ProgressPhotosViewModel {
-        val viewModel = ProgressPhotosViewModel(saved, photos, clock)
+        val viewModel = ProgressPhotosViewModel(saved, photos, measurements, FakeUserRepository(), clock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
         return viewModel
@@ -307,5 +312,42 @@ class ProgressPhotosViewModelTest {
         send(viewModel, ProgressPhotosAction.Delete(1))
         assertEquals(null, viewModel.stateFlow.value.open)
         assertEquals(listOf(1L), photos.deleted)
+    }
+
+    @Test
+    fun `an opened photo has what was measured on its day and the day's other photos`() = runTest(dispatcher) {
+        fun entry(type: MeasurementType, value: Float, date: String) = Measurement(
+            date = LocalDate.parse(date), timestamp = Instant.parse("${date}T08:00:00Z"), type = type, value = value,
+        )
+        measurements.weights = listOf(
+            entry(MeasurementType.WAIST, 98.5f, "2026-12-18"),
+            entry(MeasurementType.WEIGHT, 94.5f, "2026-12-18"),
+            entry(MeasurementType.WEIGHT, 96.0f, "2026-12-01"),
+        )
+        photos.stored.value = listOf(
+            photo(4, "2026-12-18").copy(angle = PhotoAngle.Back),
+            photo(3, "2026-12-18"),
+            photo(2, "2026-12-18").copy(angle = PhotoAngle.Side),
+            photo(1, "2026-11-01"),
+        )
+        val viewModel = createViewModel()
+        val days = setOf(LocalDate.parse("2026-12-18"), LocalDate.parse("2026-11-01"))
+        assertEquals(days, viewModel.stateFlow.value.photoDays)
+
+        send(viewModel, ProgressPhotosAction.OpenDay(LocalDate.parse("2026-12-18")))
+        val open = viewModel.stateFlow.value
+        assertEquals("Front first", 3L, open.open?.id)
+        assertEquals(mapOf(MeasurementType.WEIGHT to 94.5, MeasurementType.WAIST to 98.5), open.openDayValues)
+        assertEquals(listOf(2L, 4L), open.openDayOthers.map { it.id })
+
+        send(viewModel, ProgressPhotosAction.Open(2))
+        assertEquals(listOf(3L, 4L), viewModel.stateFlow.value.openDayOthers.map { it.id })
+        assertEquals("the tab stays on its side", PhotoAngle.Front, viewModel.stateFlow.value.angle)
+
+        // A new date takes the photo to the other day.
+        send(viewModel, ProgressPhotosAction.SetDate(2, LocalDate.parse("2026-11-01")))
+        val moved = viewModel.stateFlow.value
+        assertTrue(moved.openDayValues.isEmpty())
+        assertEquals(listOf(1L), moved.openDayOthers.map { it.id })
     }
 }
