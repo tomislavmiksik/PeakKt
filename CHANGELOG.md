@@ -16,6 +16,8 @@ numbers by hand.
 - Progress photos can go on an earlier day: pick the date in Add photo, or leave it on the day the photo was taken.
   New measurement also takes photos from the front, the side and the back, so weight, measurements and photos of one
   day are saved together, or only the photos (TOM-166)
+- An opened progress photo shows its day: the weight and measurements, and the day's other photos. Weight history and
+  Measurement history mark the days with photos and open them (TOM-166)
 - Sex has a third choice, Other, when you set up Peak and in Edit profile. Your calories then use the middle
   of the formula's values for men and women, and "Why this number?" explains it (TOM-163)
 - Sleep, Heart rate and Energy have their own screens: tap them on Home for a day, a week or a month. See
