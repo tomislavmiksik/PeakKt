@@ -14,15 +14,21 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.ui.base.EventsEffect
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
+import dev.tomislavmiksik.peak.ui.progress.ProgressAction
 import kotlinx.coroutines.launch
 
 /**
  * Opens the camera app and Android's photo picker for [viewModel], neither of which needs a
  * permission, and shows its snackbars (TOM-113). Kept by the whole Progress screen, not the tab, so
- * a result that arrives after Android ended Peak finds its way back.
+ * a result that arrives after Android ended Peak finds its way back. [onSheetPhoto] gets what New measurement asked
+ * for (TOM-166).
  */
 @Composable
-fun PhotosEffects(viewModel: ProgressPhotosViewModel, snackbarHostState: SnackbarHostState) {
+fun PhotosEffects(
+    viewModel: ProgressPhotosViewModel,
+    snackbarHostState: SnackbarHostState,
+    onSheetPhoto: (ProgressAction) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) {
@@ -73,6 +79,8 @@ fun PhotosEffects(viewModel: ProgressPhotosViewModel, snackbarHostState: Snackba
             ProgressPhotosEvent.ShowDeleteFailed -> scope.launch {
                 show(R.string.photos_delete_failed, SnackbarTone.Error)
             }
+            is ProgressPhotosEvent.DraftReady -> onSheetPhoto(ProgressAction.SheetPhoto(event.angle, event.file))
+            is ProgressPhotosEvent.DraftFailed -> onSheetPhoto(ProgressAction.SheetPhotoFailed(event.problem))
         }
     }
 }

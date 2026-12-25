@@ -316,6 +316,9 @@
     <string name="measurement_error_body_fat" formatted="false">Upiši 3–60 %</string>
     <string name="measurement_error_length_cm">Upiši 10–250 cm</string>
     <string name="measurement_error_length_in">Upiši 4–98 in</string>
+    <string name="measurement_photos">Dodaj fotografije</string>
+    <string name="measurement_photos_day">Fotografije dobivaju gore odabrani dan, bez obzira na to kad su snimljene.</string>
+    <string name="measurement_photo_remove">Ukloni</string>
     <string name="measurement_cancel">Odustani</string>
     <string name="measurement_save">Spremi</string>
     <string name="unit_kg">kg</string>
@@ -921,6 +924,8 @@
     <string name="photos_add">Dodaj fotografiju</string>
     <string name="photos_take">Snimi fotografiju</string>
     <string name="photos_angle">Kut</string>
+    <string name="photos_date">Datum</string>
+    <string name="photos_date_taken">Dan snimanja</string>
     <string name="photos_front">Sprijeda</string>
     <string name="photos_side">Sa strane</string>
     <string name="photos_back">Straga</string>
@@ -931,6 +936,7 @@
     <string name="photos_open">otvori fotografiju</string>
     <string name="photos_saving">Spremanje…</string>
     <string name="photos_added">Fotografija dodana</string>
+    <string name="photos_added_several">Fotografije dodane</string>
     <string name="photos_save_failed">Fotografija nije spremljena. Provjeri ima li slobodne pohrane.</string>
     <string name="photos_unreadable">Ta se fotografija ne može otvoriti. Pokušaj s drugom.</string>
     <string name="photos_no_camera">Na ovom mobitelu nema aplikacije za kameru.</string>

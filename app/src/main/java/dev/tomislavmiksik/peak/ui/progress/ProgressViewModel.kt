@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.ui.progress
 
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
@@ -11,22 +12,25 @@ import dev.tomislavmiksik.peak.core.domain.WeightAdvisor
 import dev.tomislavmiksik.peak.core.domain.WeightPlan
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementSaveResult
-import dev.tomislavmiksik.peak.core.domain.model.MeasurementUndo
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.repository.HealthConnectRepository
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
+import dev.tomislavmiksik.peak.core.domain.repository.ProgressPhotoRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotoProblem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
@@ -35,17 +39,26 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Progress: weigh-ins, body fat and body measurements, and the New measurement sheet (TOM-104, TOM-113). */
 @HiltViewModel
+@Suppress("LongParameterList") // Its repositories, the saved sheet and what an import asks for.
 class ProgressViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val measurementRepository: MeasurementRepository,
     private val healthConnectRepository: HealthConnectRepository,
     private val userRepository: UserRepository,
+    private val photos: ProgressPhotoRepository,
     private val regimenRepository: RegimenRepository,
     private val preferences: PeakPreferencesDataSource,
     private val clock: Clock,
     private val rangeRequests: ProgressRangeRequests = ProgressRangeRequests(),
 ) : BaseViewModel<ProgressState, ProgressEvent, ProgressAction>(
-    initialState = ProgressState(today = LocalDate.now(clock)),
+    initialState = ProgressState(
+        today = LocalDate.now(clock),
+        draft = savedStateHandle.get<String>(DRAFT)?.let(MeasurementDraft::restored),
+    ),
 ) {
+    /** The sheet came back after Android ended Peak: its hints and units wait for the first load. */
+    private var isDraftRestored = state.draft != null
+
     private var loadJob: Job? = null
 
     /** Every measurement, the goal and the blocks, as last loaded: the data is rebuilt for the chosen day. */
@@ -55,6 +68,8 @@ class ProgressViewModel @Inject constructor(
 
     init {
         load()
+        // What a sheet left behind when Peak was closed for good.
+        clearDrafts()
         // See it on Progress, after a Hevy import (TOM-150).
         rangeRequests.range.onEach { period ->
             if (period != null) {
@@ -84,9 +99,18 @@ class ProgressViewModel @Inject constructor(
                 copy(texts = texts + (MeasurementField.Weight to MeasurementForm.adjustWeight(this, action.direction)))
             }
 
-            ProgressAction.SheetCancel -> update { copy(draft = null) }
+            is ProgressAction.SheetPhoto -> {
+                editDraft { copy(photos = photos + (action.angle to action.file), photoProblem = null) }
+                clearDrafts()
+            }
+            is ProgressAction.SheetPhotoFailed -> editDraft { copy(photoProblem = action.problem) }
+            is ProgressAction.SheetPhotoRemove -> {
+                editDraft { copy(photos = photos - action.angle, photoProblem = null) }
+                clearDrafts()
+            }
+            ProgressAction.SheetCancel -> closeSheet()
             ProgressAction.SheetSave -> save()
-            is ProgressAction.Undo -> undo(action.undo)
+            is ProgressAction.Undo -> undo(action.saved)
             is ProgressAction.SheetDay -> editDraft { withHintsFrom(action.day.coerceAtMost(state.today)) }
             is ProgressAction.SelectPeriod -> update { copy(selection = action.selection.upTo(today)).rebuilt() }
             is ProgressAction.Internal -> onInternal(action)
@@ -110,6 +134,10 @@ class ProgressViewModel @Inject constructor(
                         loggedDays = action.measurements.mapTo(HashSet()) { it.date },
                     ).rebuilt()
                 }
+                if (isDraftRestored) {
+                    isDraftRestored = false
+                    editDraft { copy(units = action.units).withHintsFrom(date ?: today) }
+                }
             }
 
             is ProgressAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
@@ -122,12 +150,12 @@ class ProgressViewModel @Inject constructor(
             }
 
             is ProgressAction.Internal.Saved -> {
-                update { copy(draft = null) }
-                sendEvent(ProgressEvent.ShowSaved(action.result))
+                closeSheet()
+                sendEvent(ProgressEvent.ShowSaved(action.saved))
             }
 
-            ProgressAction.Internal.SaveFailed -> {
-                editDraft { copy(isSaving = false) }
+            is ProgressAction.Internal.SaveFailed -> {
+                editDraft { copy(isSaving = false, photoProblem = action.photoProblem) }
                 sendEvent(ProgressEvent.ShowSaveFailed)
             }
         }
@@ -209,25 +237,57 @@ class ProgressViewModel @Inject constructor(
         )
     }
 
+    private fun closeSheet() {
+        update { copy(draft = null) }
+        clearDrafts()
+    }
+
+    /** Deletes the photos copied for the sheet that it no longer has. */
+    private fun clearDrafts() {
+        val kept = state.draft?.photos?.values.orEmpty()
+        viewModelScope.launch { photos.clearDrafts(except = kept) }
+    }
+
+    /** The photos first: when the numbers then fail, the photos are taken back and the sheet still has them all. */
     private fun save() {
         val draft = state.draft ?: return
         if (!draft.canSave) return
-        editDraft { copy(isSaving = true) }
+        editDraft { copy(isSaving = true, photoProblem = null) }
+        val date = draft.date ?: state.today
+        val values = MeasurementForm.values(draft)
         viewModelScope.launch {
-            try {
-                val result = measurementRepository.saveOn(draft.date ?: state.today, MeasurementForm.values(draft))
-                sendAction(ProgressAction.Internal.Saved(result))
-            } catch (e: SQLiteException) {
-                Log.w(TAG, "Saving the measurement failed", e)
-                sendAction(ProgressAction.Internal.SaveFailed)
-            }
+            var photoIds = emptyList<Long>()
+            sendAction(
+                try {
+                    if (draft.photos.isNotEmpty()) photoIds = photos.saveDrafts(date, draft.photos)
+                    val result = if (values.isEmpty()) null else measurementRepository.saveOn(date, values)
+                    ProgressAction.Internal.Saved(SavedDay(result, photoIds))
+                } catch (e: SQLiteException) {
+                    Log.w(TAG, "Saving the measurement failed", e)
+                    deletePhotos(photoIds)
+                    ProgressAction.Internal.SaveFailed()
+                } catch (e: IOException) {
+                    // Only the class: a file error's message can hold the picture's path.
+                    Log.w(TAG, "Saving the photos failed: ${e.javaClass.simpleName}")
+                    ProgressAction.Internal.SaveFailed(PhotoProblem.NotSaved)
+                },
+            )
         }
     }
 
-    private fun undo(undo: MeasurementUndo) {
+    private suspend fun deletePhotos(ids: List<Long>) {
+        try {
+            ids.forEach { photos.delete(it) }
+        } catch (e: SQLiteException) {
+            Log.w(TAG, "Taking the photos back failed", e)
+        }
+    }
+
+    private fun undo(saved: SavedDay) {
         viewModelScope.launch {
             try {
-                measurementRepository.undo(undo)
+                saved.measurements?.let { measurementRepository.undo(it.undo) }
+                saved.photoIds.forEach { photos.delete(it) }
             } catch (e: SQLiteException) {
                 Log.w(TAG, "Undo failed", e)
                 sendEvent(ProgressEvent.ShowSaveFailed)
@@ -249,11 +309,14 @@ class ProgressViewModel @Inject constructor(
     }
 
     private inline fun update(transform: ProgressState.() -> ProgressState) {
-        mutableStateFlow.value = state.transform()
+        val new = state.transform()
+        if (new.draft !== state.draft) savedStateHandle[DRAFT] = new.draft?.saved()
+        mutableStateFlow.value = new
     }
 
     private companion object {
         const val TAG = "ProgressViewModel"
+        const val DRAFT = "measurement-draft"
     }
 }
 
@@ -290,8 +353,11 @@ internal fun ProgressState.withChart(): ProgressState = copy(
     chart = data?.weight?.let { WeightChartModel.build(it.daily, selection, units.weight, it.goalKg) },
 )
 
+/** What New measurement saved for a day, for its message and Undo: null without numbers. */
+data class SavedDay(val measurements: MeasurementSaveResult?, val photoIds: List<Long> = emptyList())
+
 sealed interface ProgressEvent {
-    data class ShowSaved(val result: MeasurementSaveResult) : ProgressEvent
+    data class ShowSaved(val saved: SavedDay) : ProgressEvent
     data object ShowSaveFailed : ProgressEvent
     data object ShowSyncFailed : ProgressEvent
 
@@ -311,10 +377,15 @@ sealed interface ProgressAction {
     data class WeightAdjust(val direction: Int) : ProgressAction
     data object SheetCancel : ProgressAction
     data object SheetSave : ProgressAction
-    data class Undo(val undo: MeasurementUndo) : ProgressAction
+    data class Undo(val saved: SavedDay) : ProgressAction
 
     /** The day the New measurement sheet saves to. */
     data class SheetDay(val day: LocalDate) : ProgressAction
+
+    /** A photo for the sheet, copied into Peak; it replaces only the one the sheet had for the side. */
+    data class SheetPhoto(val angle: PhotoAngle, val file: File) : ProgressAction
+    data class SheetPhotoFailed(val problem: PhotoProblem) : ProgressAction
+    data class SheetPhotoRemove(val angle: PhotoAngle) : ProgressAction
 
     /** What the date bar shows from now on: an arrow, a chip, a day or a range. */
     data class SelectPeriod(val selection: PeriodSelection) : ProgressAction
@@ -328,7 +399,7 @@ sealed interface ProgressAction {
         data class Connected(val connected: Boolean) : Internal
         data object SyncDone : Internal
         data class SyncFailed(val userInitiated: Boolean) : Internal
-        data class Saved(val result: MeasurementSaveResult) : Internal
-        data object SaveFailed : Internal
+        data class Saved(val saved: SavedDay) : Internal
+        data class SaveFailed(val photoProblem: PhotoProblem? = null) : Internal
     }
 }

@@ -52,6 +52,7 @@ import dev.tomislavmiksik.peak.ui.base.components.DayPicker
 import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.dayText
 import dev.tomislavmiksik.peak.ui.base.localizedDate
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.time.LocalDate
@@ -65,7 +66,7 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
             onDismissRequest = { onAction(ProgressPhotosAction.AddDismiss) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) { AddPhotoSheetContent(state.newAngle, onAction) }
+        ) { AddPhotoSheetContent(state.newAngle, state.newDate, state.today, onAction) }
     }
     state.open?.let { photo ->
         var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +97,13 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun AddPhotoSheetContent(angle: PhotoAngle, onAction: (ProgressPhotosAction) -> Unit) {
+private fun AddPhotoSheetContent(
+    angle: PhotoAngle,
+    /** Null for the day the photo was taken, which is known once there is one. */
+    date: LocalDate?,
+    today: LocalDate,
+    onAction: (ProgressPhotosAction) -> Unit,
+) {
     Column(
         modifier = Modifier
             // A sheet is its own window: Maestro needs the test tags as resource ids here too.
@@ -114,12 +121,23 @@ private fun AddPhotoSheetContent(angle: PhotoAngle, onAction: (ProgressPhotosAct
                 .semantics { heading() }
                 .testTag("photos-add-title"),
         )
+        val padding = PaddingValues(horizontal = PeakSpacing.xl)
         AngleChoice(
             selected = angle,
             onSelect = { onAction(ProgressPhotosAction.SelectNewAngle(it)) },
             tag = "photos-add-angle",
-            contentPadding = PaddingValues(horizontal = PeakSpacing.xl),
+            contentPadding = padding,
         )
+        Labelled(R.string.photos_date, padding, Modifier.padding(vertical = PeakSpacing.sm)) {
+            DayPicker(
+                day = date ?: today,
+                today = today,
+                onSelect = { onAction(ProgressPhotosAction.SelectNewDate(it)) },
+                tag = "photos-add-date",
+                text = if (date == null) stringResource(R.string.photos_date_taken) else dayText(date, today),
+                modifier = Modifier.padding(padding),
+            )
+        }
         SourceRow(Icons.Outlined.PhotoCamera, stringResource(R.string.photos_take), "photos-take") {
             onAction(ProgressPhotosAction.TakePhoto)
         }
@@ -137,14 +155,26 @@ private fun AngleChoice(
     tag: String,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
+    Labelled(R.string.photos_angle, contentPadding) {
+        AngleChips(selected, onSelect, tag = tag, contentPadding = contentPadding)
+    }
+}
+
+@Composable
+private fun Labelled(
+    label: Int,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs)) {
         Text(
-            text = stringResource(R.string.photos_angle),
+            text = stringResource(label),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(contentPadding),
         )
-        AngleChips(selected, onSelect, tag = tag, contentPadding = contentPadding)
+        content()
     }
 }
 
@@ -229,7 +259,15 @@ private val previewToday = LocalDate.of(2026, 12, 24)
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun AddPhotoSheetPreview() = PeakPreview { AddPhotoSheetContent(PhotoAngle.Front, onAction = {}) }
+private fun AddPhotoSheetPreview() = PeakPreview {
+    AddPhotoSheetContent(PhotoAngle.Front, date = null, today = previewToday, onAction = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun AddPhotoSheetPickedDayPreview() = PeakPreview {
+    AddPhotoSheetContent(PhotoAngle.Back, date = previewToday.minusDays(9), today = previewToday, onAction = {})
+}
 
 @PreviewLightDark
 @PreviewFontScale

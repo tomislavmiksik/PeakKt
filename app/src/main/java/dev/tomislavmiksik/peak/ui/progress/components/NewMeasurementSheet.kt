@@ -49,6 +49,7 @@ import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.DayPicker
@@ -59,6 +60,7 @@ import dev.tomislavmiksik.peak.ui.progress.MeasurementField
 import dev.tomislavmiksik.peak.ui.progress.ProgressAction
 import dev.tomislavmiksik.peak.ui.progress.lengthText
 import dev.tomislavmiksik.peak.ui.progress.percentText
+import dev.tomislavmiksik.peak.ui.progress.photos.SheetPhotos
 import dev.tomislavmiksik.peak.ui.progress.weightText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.time.LocalDate
@@ -72,17 +74,29 @@ fun NewMeasurementSheet(
     loggedDays: Set<LocalDate>,
     healthConnect: Boolean,
     onAction: (ProgressAction) -> Unit,
+    /** The side whose photo is being copied. */
+    draftingAngle: PhotoAngle? = null,
+    onAddPhoto: (PhotoAngle, fromCamera: Boolean) -> Unit = { _, _ -> },
 ) {
     ModalBottomSheet(
         onDismissRequest = { if (!draft.isSaving) onAction(ProgressAction.SheetCancel) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        NewMeasurementContent(draft, today, healthConnect, onAction, loggedDays = loggedDays, requestFocus = true)
+        NewMeasurementContent(
+            draft = draft,
+            today = today,
+            healthConnect = healthConnect,
+            onAction = onAction,
+            loggedDays = loggedDays,
+            requestFocus = true,
+            draftingAngle = draftingAngle,
+            onAddPhoto = onAddPhoto,
+        )
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun NewMeasurementContent(
     draft: MeasurementDraft,
@@ -92,6 +106,8 @@ fun NewMeasurementContent(
     modifier: Modifier = Modifier,
     loggedDays: Set<LocalDate> = emptySet(),
     requestFocus: Boolean = false,
+    draftingAngle: PhotoAngle? = null,
+    onAddPhoto: (PhotoAngle, fromCamera: Boolean) -> Unit = { _, _ -> },
 ) {
     val focus = remember { FocusRequester() }
     if (requestFocus) {
@@ -113,26 +129,7 @@ fun NewMeasurementContent(
             .testTag("measurement-sheet"),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
     ) {
-        // The day goes under the title when both don't fit on a line.
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(R.string.measurement_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            DayPicker(
-                day = draft.date ?: today,
-                today = today,
-                onSelect = { onAction(ProgressAction.SheetDay(it)) },
-                tag = "measurement-date",
-                loggedDays = loggedDays,
-                enabled = !draft.isSaving,
-            )
-        }
+        TitleAndDay(draft, today, loggedDays, onAction)
         WeightStepper(
             draft = draft,
             isError = MeasurementField.Weight in errors,
@@ -171,6 +168,15 @@ fun NewMeasurementContent(
                 modifier = if (draft.focus == field) Modifier.focusRequester(focus) else Modifier,
             )
         }
+        SheetPhotos(
+            photos = draft.photos,
+            day = draft.date ?: today,
+            draftingAngle = draftingAngle,
+            enabled = !draft.isSaving,
+            problem = draft.photoProblem,
+            onAdd = onAddPhoto,
+            onRemove = { onAction(ProgressAction.SheetPhotoRemove(it)) },
+        )
         InfoNote(
             stringResource(
                 if (healthConnect) R.string.measurement_note_health_connect else R.string.measurement_note_peak,
@@ -189,7 +195,7 @@ fun NewMeasurementContent(
             ) { Text(stringResource(R.string.measurement_cancel)) }
             Button(
                 onClick = { onAction(ProgressAction.SheetSave) },
-                enabled = draft.canSave,
+                enabled = draft.canSave && draftingAngle == null,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = PeakSpacing.touchTarget)
@@ -205,6 +211,36 @@ fun NewMeasurementContent(
                 }
             }
         }
+    }
+}
+
+/** The day goes under the title when both don't fit on a line. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TitleAndDay(
+    draft: MeasurementDraft,
+    today: LocalDate,
+    loggedDays: Set<LocalDate>,
+    onAction: (ProgressAction) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(R.string.measurement_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        DayPicker(
+            day = draft.date ?: today,
+            today = today,
+            onSelect = { onAction(ProgressAction.SheetDay(it)) },
+            tag = "measurement-date",
+            loggedDays = loggedDays,
+            enabled = !draft.isSaving,
+        )
     }
 }
 

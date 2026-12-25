@@ -109,6 +109,63 @@ class ProgressPhotosViewModelTest {
     }
 
     @Test
+    fun `a picked day goes with the photo, also after Android ended the app, and only with that one`() =
+        runTest(dispatcher) {
+            val saved = SavedStateHandle()
+            send(
+                createViewModel(saved),
+                ProgressPhotosAction.AddClick,
+                ProgressPhotosAction.SelectNewDate(LocalDate.parse("2026-12-01")),
+                ProgressPhotosAction.ChooseFromGallery,
+            )
+            val after = createViewModel(saved.restored())
+            send(after, ProgressPhotosAction.GalleryClosed("content://a"), ProgressPhotosAction.AddClick)
+            assertEquals("the next one starts over", null, after.stateFlow.value.newDate)
+            send(after, ProgressPhotosAction.ChooseFromGallery, ProgressPhotosAction.GalleryClosed("content://b"))
+            assertEquals(listOf(LocalDate.parse("2026-12-01"), null), photos.addedOn)
+
+            send(after, ProgressPhotosAction.SelectNewDate(LocalDate.parse("2026-12-20")))
+            assertEquals("no day still to come", LocalDate.parse("2026-12-19"), after.stateFlow.value.newDate)
+        }
+
+    @Test
+    fun `New measurement gets a copy, also after Android ended the app, and the tab gets no photo`() =
+        runTest(dispatcher) {
+            val saved = SavedStateHandle()
+            send(createViewModel(saved), ProgressPhotosAction.AddToSheet(PhotoAngle.Side, fromCamera = true))
+            assertEquals(ProgressPhotosEvent.OpenCamera("content://capture"), events.last())
+            val clears = photos.clears
+
+            val after = createViewModel(saved.restored())
+            photos.addGate = CompletableDeferred()
+            send(after, ProgressPhotosAction.CameraClosed(hasPhoto = true))
+            assertEquals(PhotoAngle.Side, after.stateFlow.value.draftingAngle)
+            photos.addGate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(ProgressPhotosEvent.DraftReady(PhotoAngle.Side, photos.drafts.single()), events.last())
+            assertEquals(null, after.stateFlow.value.draftingAngle)
+            assertTrue(photos.added.isEmpty())
+            assertEquals("the tab stays on its side", PhotoAngle.Front, after.stateFlow.value.angle)
+            assertEquals(clears + 1, photos.clears)
+        }
+
+    @Test
+    fun `what goes wrong with New measurement's photo is told to the sheet`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        photos.addError = UnreadablePhotoException(IOException())
+        send(
+            viewModel,
+            ProgressPhotosAction.AddToSheet(PhotoAngle.Front, fromCamera = false),
+            ProgressPhotosAction.GalleryClosed("content://a"),
+        )
+        assertEquals(ProgressPhotosEvent.DraftFailed(PhotoProblem.Unreadable), events.last())
+        send(viewModel, ProgressPhotosAction.AddToSheet(PhotoAngle.Front, fromCamera = true))
+        send(viewModel, ProgressPhotosAction.NoCamera)
+        assertEquals(ProgressPhotosEvent.DraftFailed(PhotoProblem.NoCamera), events.last())
+    }
+
+    @Test
     fun `closing the picker or the camera without a photo adds nothing`() = runTest(dispatcher) {
         val viewModel = createViewModel()
         send(viewModel, ProgressPhotosAction.GalleryClosed(null))
