@@ -29,7 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -110,8 +114,11 @@ fun NewMeasurementContent(
     onAddPhoto: (PhotoAngle, fromCamera: Boolean) -> Unit = { _, _ -> },
 ) {
     val focus = remember { FocusRequester() }
-    if (requestFocus) {
-        LaunchedEffect(Unit) { focus.requestFocus() }
+    // Once per sheet: one that comes back after Android ended Peak shows what it had, not the keyboard over it.
+    var isFocusPending by rememberSaveable { mutableStateOf(requestFocus) }
+    LaunchedEffect(Unit) {
+        if (isFocusPending) focus.requestFocus()
+        isFocusPending = false
     }
     val errors = draft.errors
     Column(
