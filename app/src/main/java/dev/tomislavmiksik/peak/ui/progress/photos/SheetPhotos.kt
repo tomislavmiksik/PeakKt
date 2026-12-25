@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Close
@@ -118,10 +117,9 @@ private fun PhotoPlace(
     val tag = "measurement-photo-${angle.name.lowercase()}"
     val shape = MaterialTheme.shapes.large
     val outline = Modifier.border(PeakSpacing.outline, MaterialTheme.colorScheme.outlineVariant, shape)
-    Box(
-        contentAlignment = Alignment.Center,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
         modifier = modifier
-            .aspectRatio(PHOTO_RATIO)
             .clip(shape)
             .clickable(
                 enabled = enabled,
@@ -132,33 +130,27 @@ private fun PhotoPlace(
                 focus.clearFocus()
                 isMenuOpen = true
             }
-            .then(if (photo == null) outline else Modifier)
             .testTag(tag),
     ) {
-        when {
-            isBusy -> CircularProgressIndicator(Modifier.testTag("measurement-photo-saving"))
-            photo != null -> {
-                PhotoPicture(photo, "$tag-picture", Modifier.fillMaxSize())
-                PhotoDate(stringResource(angle.label), "$tag-label", Modifier.align(Alignment.BottomStart))
-            }
-            else -> Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
-                modifier = Modifier.padding(PeakSpacing.xs),
-            ) {
-                Icon(
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(PHOTO_RATIO)
+                .clip(shape)
+                .then(if (photo == null) outline else Modifier),
+        ) {
+            when {
+                isBusy -> CircularProgressIndicator(Modifier.testTag("measurement-photo-saving"))
+                photo != null -> PhotoPicture(photo, "$tag-picture", Modifier.fillMaxSize())
+                else -> Icon(
                     Icons.Outlined.AddAPhoto,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = stringResource(angle.label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
             }
         }
+        AngleLabel(angle)
         DropdownMenu(
             expanded = isMenuOpen,
             onDismissRequest = { isMenuOpen = false },
@@ -181,6 +173,18 @@ private fun PhotoPlace(
             }
         }
     }
+}
+
+/** A photo's side under it: over its corner, the word breaks in a large font. */
+@Composable
+internal fun AngleLabel(angle: PhotoAngle) {
+    Text(
+        text = stringResource(angle.label),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
