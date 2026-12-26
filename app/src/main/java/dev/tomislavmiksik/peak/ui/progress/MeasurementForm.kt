@@ -4,9 +4,15 @@ import androidx.compose.runtime.Immutable
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.MeasurementValues
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.core.units.UnitConverter
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotoProblem
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -36,13 +42,45 @@ data class MeasurementDraft(
     val isSaving: Boolean = false,
     /** The day New measurement saves to; null while a history changes one entry. */
     val date: LocalDate? = null,
+    /** Photos to save on [date] with the numbers, each a draft in Peak's storage (TOM-166). */
+    val photos: Map<PhotoAngle, File> = emptyMap(),
+    /** Why the last photo isn't there. */
+    val photoProblem: PhotoProblem? = null,
 ) {
     fun text(field: MeasurementField): String = texts[field].orEmpty()
 
     val errors: Set<MeasurementField> get() = MeasurementForm.errors(this)
 
-    val canSave: Boolean get() = !isSaving && errors.isEmpty() && texts.values.any { it.isNotBlank() }
+    val canSave: Boolean get() = !isSaving && errors.isEmpty() &&
+        (photos.isNotEmpty() || texts.values.any { it.isNotBlank() })
+
+    /** What the sheet needs to come back after Android ended Peak: the hints are worked out again. */
+    fun saved(): String = Json.encodeToString(
+        SavedDraft(texts, focus, date?.toString(), photos.mapValues { it.value.path }, units.weight, units.length),
+    )
+
+    companion object {
+        fun restored(json: String): MeasurementDraft = Json.decodeFromString<SavedDraft>(json).run {
+            MeasurementDraft(
+                units = Units(weight, length),
+                texts = texts,
+                focus = focus,
+                date = date?.let(LocalDate::parse),
+                photos = photos.mapValues { File(it.value) },
+            )
+        }
+    }
 }
+
+@Serializable
+private data class SavedDraft(
+    val texts: Map<MeasurementField, String>,
+    val focus: MeasurementField,
+    val date: String?,
+    val photos: Map<PhotoAngle, String>,
+    val weight: WeightUnit,
+    val length: LengthUnit,
+)
 
 /** Ranges, parsing and the weight stepper of the New measurement sheet (TOM-104). */
 object MeasurementForm {

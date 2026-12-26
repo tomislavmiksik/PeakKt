@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Removing a photo, and Cancel (progress, change 0056)
+# Scenario: A picture that can't be read, in New measurement (progress, change 0056)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+
+# When: the damaged picture for Front -> the sheet says so, and Front stays empty
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "7:05" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-error, text: "Couldn’t open that photo. Try another one." }
+    timeout: 15000
+- assertNotVisible: { id: measurement-photo-front-picture }
+- takeScreenshot: sheet-photos-cancel-damaged
+
+# And when: a good one -> it shows and the message goes; Remove -> empty again, Save off
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- assertNotVisible: { id: measurement-photo-error }
+- tapOn: { id: measurement-photo-front }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-remove }
+    timeout: 5000
+- tapOn: { id: measurement-photo-remove }
+- extendedWaitUntil:
+    notVisible: { id: measurement-photo-front-picture }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: false }
+
+# And when: chosen again, then Cancel -> the next sheet starts empty, and Photos has none
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- assertVisible: { id: measurement-photo-front }
+- assertNotVisible: { id: measurement-photo-front-picture }
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: empty-state-title, text: "Progress photos" }
+    timeout: 10000

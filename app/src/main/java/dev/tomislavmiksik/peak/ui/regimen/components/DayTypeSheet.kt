@@ -49,6 +49,7 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.nutrition.components.colors
 import dev.tomislavmiksik.peak.ui.nutrition.components.label
 import dev.tomislavmiksik.peak.ui.regimen.BlockCounts
@@ -112,6 +113,7 @@ fun DayTypeSheetContent(
             .fillMaxWidth()
             // Tapping outside a field clears its focus (change 0024); the root's doesn't reach a sheet.
             .clearFocusOnTap()
+            .keepSheetOpenOnScroll()
             .verticalScroll(rememberScrollState())
             .imePadding()
             .navigationBarsPadding()

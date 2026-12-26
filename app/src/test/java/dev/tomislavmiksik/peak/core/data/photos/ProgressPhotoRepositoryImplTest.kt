@@ -15,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -46,6 +47,49 @@ class ProgressPhotoRepositoryImplTest {
         repository.add("content://b", PhotoAngle.Front)
 
         assertEquals(listOf(today, today), repository.photos.first().map { it.date })
+    }
+
+    @Test
+    fun `a picked day wins over the photo's own, but is never one still to come`() = runTest {
+        files.takenOn = LocalDate.of(2026, 10, 24)
+        repository.add("content://a", PhotoAngle.Front, today.minusDays(1))
+        repository.add("content://b", PhotoAngle.Front, today.plusDays(1))
+
+        assertEquals(listOf(today, today.minusDays(1)), repository.photos.first().map { it.date })
+    }
+
+    @Test
+    fun `drafts become photos of their side on the day, next to the ones it has`() = runTest {
+        repository.add("content://a", PhotoAngle.Front, today.minusDays(1))
+        val drafts = mapOf(
+            PhotoAngle.Front to repository.addDraft("content://b"),
+            PhotoAngle.Back to repository.addDraft("content://c"),
+        )
+        assertEquals("a draft isn't a photo", 1, repository.photos.first().size)
+
+        val ids = repository.saveDrafts(today.minusDays(1), drafts)
+        val photos = repository.photos.first()
+        assertEquals(3, photos.size)
+        assertTrue(photos.all { it.date == today.minusDays(1) && it.file != null })
+        assertEquals(setOf(PhotoAngle.Front, PhotoAngle.Back), photos.filter { it.id in ids }.map { it.angle }.toSet())
+
+        repository.clearDrafts()
+        assertTrue(files.drafts.isEmpty())
+        assertEquals(3, files.names.size)
+    }
+
+    @Test
+    fun `when one draft can't be saved none is, and the drafts stay`() = runTest {
+        val draft = repository.addDraft("content://a")
+        val gone = mapOf(PhotoAngle.Front to draft, PhotoAngle.Side to File("gone.jpg"))
+        assertTrue(runCatching { repository.saveDrafts(today, gone) }.exceptionOrNull() is IOException)
+        dao.failInsert = true
+        val error = runCatching { repository.saveDrafts(today, mapOf(PhotoAngle.Front to draft)) }.exceptionOrNull()
+
+        assertTrue(error is SQLiteException)
+        assertTrue(dao.rows.value.isEmpty())
+        assertTrue(files.names.isEmpty())
+        assertEquals(setOf(draft), files.drafts)
     }
 
     @Test

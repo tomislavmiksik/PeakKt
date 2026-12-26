@@ -1,5 +1,6 @@
 package dev.tomislavmiksik.peak.ui.progress
 
+import androidx.lifecycle.SavedStateHandle
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
@@ -9,13 +10,16 @@ import dev.tomislavmiksik.peak.core.domain.model.HealthConnectWrite
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.core.domain.model.Period
 import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
+import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.WeightGoal
 import dev.tomislavmiksik.peak.testing.FakeHealthConnectRepository
 import dev.tomislavmiksik.peak.testing.FakeMeasurementRepository
+import dev.tomislavmiksik.peak.testing.FakeProgressPhotoRepository
 import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
 import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import dev.tomislavmiksik.peak.testing.MutableClock
+import dev.tomislavmiksik.peak.ui.progress.photos.PhotoProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -33,6 +37,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 
@@ -43,6 +48,7 @@ class ProgressViewModelTest {
     private val measurements = FakeMeasurementRepository()
     private val healthConnect = FakeHealthConnectRepository()
     private val user = FakeUserRepository()
+    private val photos = FakeProgressPhotoRepository()
     private val regimen = FakeRegimenRepository()
     private val preferences = PeakPreferencesDataSource(InMemoryDataStore())
     private val clock = MutableClock(Instant.parse("2026-12-19T08:00:00Z"))
@@ -54,8 +60,11 @@ class ProgressViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.createViewModel(): Pair<ProgressViewModel, List<ProgressEvent>> {
-        val viewModel = ProgressViewModel(measurements, healthConnect, user, regimen, preferences, clock)
+    private fun TestScope.createViewModel(
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): Pair<ProgressViewModel, List<ProgressEvent>> {
+        val viewModel =
+            ProgressViewModel(saved, measurements, healthConnect, user, photos, regimen, preferences, clock)
         val events = mutableListOf<ProgressEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.eventFlow.collect { events += it }
@@ -107,7 +116,9 @@ class ProgressViewModelTest {
             entry(MeasurementType.WEIGHT, 97.4f, daysAgo = 200),
         )
         val requests = ProgressRangeRequests()
-        val viewModel = ProgressViewModel(measurements, healthConnect, user, regimen, preferences, clock, requests)
+        val viewModel = ProgressViewModel(
+            SavedStateHandle(), measurements, healthConnect, user, photos, regimen, preferences, clock, requests,
+        )
         val events = mutableListOf<ProgressEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
         advanceUntilIdle()
@@ -322,9 +333,9 @@ class ProgressViewModelTest {
         assertEquals(mapOf(MeasurementType.WEIGHT to 94.2, MeasurementType.WAIST to 98.5), measurements.saved.single())
         assertNull(viewModel.stateFlow.value.draft)
         val saved = events.single() as ProgressEvent.ShowSaved
-        assertEquals(HealthConnectWrite.Refused, saved.result.healthConnect)
+        assertEquals(HealthConnectWrite.Refused, saved.saved.measurements!!.healthConnect)
 
-        viewModel.trySendAction(ProgressAction.Undo(saved.result.undo))
+        viewModel.trySendAction(ProgressAction.Undo(saved.saved))
         advanceUntilIdle()
         assertEquals(1, measurements.undone.size)
     }
@@ -427,4 +438,111 @@ class ProgressViewModelTest {
         assertTrue(viewModel.stateFlow.value.advice is WeightAdvice.LosingFast)
     }
     //endregion
+
+    private fun TestScope.send(viewModel: ProgressViewModel, vararg actions: ProgressAction) {
+        actions.forEach(viewModel::trySendAction)
+        advanceUntilIdle()
+    }
+
+    /** New measurement on yesterday with weight 94.6 and a Front photo. */
+    private suspend fun TestScope.openWithPhoto(viewModel: ProgressViewModel) {
+        send(
+            viewModel,
+            ProgressAction.OpenSheet(MeasurementField.Weight),
+            ProgressAction.SheetDay(today.minusDays(1)),
+            ProgressAction.SheetText(MeasurementField.Weight, "94.6"),
+        )
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Front, photos.addDraft("a")))
+    }
+
+    @Test
+    fun `numbers and photos are saved on the sheet's day, and Undo takes both back`() = runTest(dispatcher) {
+        val (viewModel, events) = createViewModel()
+        openWithPhoto(viewModel)
+        send(viewModel, ProgressAction.SheetSave)
+
+        assertNull(viewModel.stateFlow.value.draft)
+        assertEquals(listOf<LocalDate?>(today.minusDays(1)), measurements.savedOn)
+        val photo = photos.stored.value.single()
+        assertEquals(today.minusDays(1) to PhotoAngle.Front, photo.date to photo.angle)
+        assertTrue("no copy is left", photos.drafts.isEmpty())
+
+        send(viewModel, ProgressAction.Undo((events.single() as ProgressEvent.ShowSaved).saved))
+        assertEquals(1, measurements.undone.size)
+        assertTrue(photos.stored.value.isEmpty())
+    }
+
+    @Test
+    fun `photos without numbers can be saved`() = runTest(dispatcher) {
+        val (viewModel, events) = createViewModel()
+        send(viewModel, ProgressAction.OpenSheet(MeasurementField.Weight))
+        assertFalse(viewModel.stateFlow.value.draft!!.canSave)
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Back, photos.addDraft("a")))
+        assertTrue(viewModel.stateFlow.value.draft!!.canSave)
+        send(viewModel, ProgressAction.SheetSave)
+
+        assertTrue(measurements.saved.isEmpty())
+        assertEquals(SavedDay(null, listOf(1)), (events.single() as ProgressEvent.ShowSaved).saved)
+    }
+
+    @Test
+    fun `replacing, removing and Cancel delete the copies the sheet doesn't need`() = runTest(dispatcher) {
+        val (viewModel, _) = createViewModel()
+        openWithPhoto(viewModel)
+        val second = photos.addDraft("b")
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Front, second))
+        assertEquals(setOf(second), photos.drafts)
+
+        send(viewModel, ProgressAction.SheetPhotoRemove(PhotoAngle.Front))
+        assertTrue(photos.drafts.isEmpty())
+
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Side, photos.addDraft("c")), ProgressAction.SheetCancel)
+        assertTrue(photos.drafts.isEmpty())
+        // One whose copy was finished only after Cancel.
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Side, photos.addDraft("d")))
+        assertTrue(photos.drafts.isEmpty())
+        assertTrue(photos.stored.value.isEmpty())
+    }
+
+    @Test
+    fun `when one of the two can't be saved neither is, and the sheet keeps both`() = runTest(dispatcher) {
+        val (viewModel, events) = createViewModel()
+        openWithPhoto(viewModel)
+        photos.saveDraftsError = IOException("disk full")
+        send(viewModel, ProgressAction.SheetSave)
+        assertEquals(PhotoProblem.NotSaved, viewModel.stateFlow.value.draft!!.photoProblem)
+        assertTrue(measurements.saved.isEmpty())
+
+        photos.saveDraftsError = null
+        measurements.failSave = true
+        send(viewModel, ProgressAction.SheetSave)
+        assertTrue("the photo is taken back", photos.stored.value.isEmpty())
+        assertEquals(ProgressEvent.ShowSaveFailed, events.last())
+        val draft = viewModel.stateFlow.value.draft!!
+        assertEquals("94.6", draft.text(MeasurementField.Weight))
+        assertEquals(photos.drafts, draft.photos.values.toSet())
+        assertTrue(draft.canSave)
+    }
+
+    @Test
+    fun `the sheet comes back after Android ended the app, and then takes the open camera's photo`() =
+        runTest(dispatcher) {
+            measurements.weights = listOf(entry(MeasurementType.WEIGHT, 94.0f, daysAgo = 3))
+            val saved = SavedStateHandle()
+            val (before, _) = createViewModel(saved)
+            openWithPhoto(before)
+            val strayFile = photos.addDraft("stray")
+
+            val (after, _) = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+            advanceUntilIdle()
+            assertFalse(strayFile in photos.drafts)
+            send(after, ProgressAction.SheetPhoto(PhotoAngle.Side, photos.addDraft("b")))
+
+            val draft = after.stateFlow.value.draft!!
+            assertEquals(today.minusDays(1), draft.date)
+            assertEquals("94.6", draft.text(MeasurementField.Weight))
+            assertEquals(94.0, draft.lastWeightKg!!, 0.01)
+            assertEquals(setOf(PhotoAngle.Front, PhotoAngle.Side), draft.photos.keys)
+            assertEquals(photos.drafts, draft.photos.values.toSet())
+        }
 }

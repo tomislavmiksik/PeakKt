@@ -40,6 +40,7 @@ import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SexTabs
+import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.profile.HeightError
 import dev.tomislavmiksik.peak.ui.profile.ProfileAction
 import dev.tomislavmiksik.peak.ui.profile.ProfileEditor
@@ -72,6 +73,7 @@ fun EditProfileContent(
             .fillMaxWidth()
             // Tapping outside a field clears its focus (change 0024); the root's doesn't reach a sheet.
             .clearFocusOnTap()
+            .keepSheetOpenOnScroll()
             .verticalScroll(rememberScrollState())
             .imePadding()
             .navigationBarsPadding()

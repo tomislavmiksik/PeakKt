@@ -59,6 +59,9 @@ default JDK (24) breaks detekt.
 
 ### Decisions
 
+- 2026-12-24: Progress photos and measurements belong together by day: the date is the link, so there is
+  no table or key for it, and nothing to link by hand. A day can hold several photos, also two of the
+  same side; none is ever replaced silently. (Tomislav, TOM-166.)
 - 2026-12-23: Releases are built by GitHub Actions only, no Fastlane, and when the version is
   bumped, not on every push to `main`. They are signed with one fixed key, stored as the
   repository secrets `PEAK_KEYSTORE_BASE64`, `PEAK_KEYSTORE_PASSWORD`, `PEAK_KEY_ALIAS` and

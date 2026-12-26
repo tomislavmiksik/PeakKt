@@ -63,6 +63,7 @@ import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PillChip
+import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.meals.MealEditor
 import dev.tomislavmiksik.peak.ui.meals.SavedMealsAction
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
@@ -113,6 +114,7 @@ private fun MealEditorContent(
             .fillMaxWidth()
             .clearFocusOnTap()
             .imePadding()
+            .keepSheetOpenOnScroll()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(horizontal = PeakSpacing.xl)

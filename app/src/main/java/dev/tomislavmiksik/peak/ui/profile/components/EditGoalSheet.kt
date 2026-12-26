@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.profile.GoalKind
 import dev.tomislavmiksik.peak.ui.profile.GoalSpec
 import dev.tomislavmiksik.peak.ui.profile.ProfileAction
@@ -81,6 +82,7 @@ fun EditGoalContent(editor: ProfileEditor.Goal, onAction: (ProfileAction) -> Uni
         modifier = modifier
             .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
+            .keepSheetOpenOnScroll()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(horizontal = PeakSpacing.xl)

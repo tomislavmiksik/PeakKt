@@ -45,6 +45,7 @@ class PhotoFilesTest {
         source.delete()
         folder.deleteRecursively()
         files.clearCaptures()
+        files.clearDrafts(emptyList())
     }
 
     private fun drawPicture(width: Int, height: Int) {
@@ -97,6 +98,22 @@ class PhotoFilesTest {
         val error = runCatching { files.import(source.toUri().toString()) }.exceptionOrNull()
         assertTrue("$error", error is UnreadablePhotoException)
         assertTrue(folder.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun aDraftWaitsOutsideThePhotosUntilItIsKept() {
+        drawPicture(600, 400)
+        val draft = files.importDraft(source.toUri().toString())
+        files.deleteExcept(emptySet())
+        assertTrue("outside the photos, so it survives their tidying", draft.isFile)
+        assertFalse(ExifInterface(draft).getLatLong(FloatArray(2)))
+
+        val kept = files.keepDraft(draft)
+        files.clearDrafts(listOf(draft))
+        assertTrue(draft.isFile)
+        files.clearDrafts(emptyList())
+        assertFalse(draft.exists())
+        assertTrue(files.find(kept)?.isFile == true)
     }
 
     @Test

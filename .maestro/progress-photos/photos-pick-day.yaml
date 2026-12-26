@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: A gallery photo on a picked day (progress-photos, change 0056)
+# Given: no photos, and the made-up picture taken 56 days ago in the gallery (push-photos.sh)
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Add photo -> the date is the day it was taken, and the calendar has no month after this one
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-date-value, text: "Day it was taken" }
+    timeout: 5000
+- takeScreenshot: photos-pick-day-taken
+- tapOn: { id: photos-add-date }
+- extendedWaitUntil:
+    visible: { id: calendar-next, enabled: false }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 5000
+- assertVisible: { id: photos-add-date-value, text: "Day it was taken" }
+
+# And when: yesterday, and the picture from the gallery
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: photos-add-date } }
+- assertVisible: { id: photos-add-date-value, text: "Yesterday" }
+- takeScreenshot: photos-pick-day-sheet
+- tapOn: { id: photos-choose }
+- runFlow: { file: ../_peak/pick-photo.yaml, env: { TIME: "8:30" } }
+# Then: it is on yesterday, not on its own day
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 15000
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.yesterdayLabel}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-date", text: "${output.pickedDay}" }
+- takeScreenshot: photos-pick-day-added
+
+# And when: Add photo again -> the date starts over
+- tapOn: { id: photos-add }
+- extendedWaitUntil:
+    visible: { id: photos-add-date-value, text: "Day it was taken" }
+    timeout: 5000

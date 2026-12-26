@@ -1,6 +1,7 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too.
 # Scenario: Progress opens on About you's weigh-in (progress)
 # Given: a fresh install that finished onboarding with Health Connect denied, About you's weight
 # 94.1 kg, so Peak holds that one weigh-in (TOM-121, Tomislav 2026-12-20)
@@ -23,10 +24,10 @@ tags: [progress]
 - assertVisible: { id: measurement-date-value, text: "Today" }
 - assertNotVisible: { id: measurement-weight, text: ".+" }
 - assertVisible: { id: measurement-weight-hint, text: "last 94.1 kg" }
-# The weight field takes focus; the keyboard covers the rest of the sheet.
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - assertVisible: { id: measurement-hc-note, text: "Saved in Peak." }
 - assertVisible: { id: measurement-save, enabled: false }
 - takeScreenshot: progress-sheet-empty
@@ -37,9 +38,10 @@ tags: [progress]
     direction: UP
 - tapOn: { id: measurement-weight-plus }
 - assertVisible: { id: measurement-weight, text: "94.1" }
-# (no hideKeyboard: + doesn't open the keyboard, and without one it would press Back)
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - assertVisible: { id: measurement-save, enabled: true }
 
 # When: Cancel -> the same weight card, nothing saved

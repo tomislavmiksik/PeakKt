@@ -431,6 +431,9 @@
     <string name="measurement_error_body_fat" formatted="false">Enter 3–60 %</string>
     <string name="measurement_error_length_cm">Enter 10–250 cm</string>
     <string name="measurement_error_length_in">Enter 4–98 in</string>
+    <string name="measurement_photos">Add photos</string>
+    <string name="measurement_photos_day">Photos get the day picked above, whenever they were taken.</string>
+    <string name="measurement_photo_remove">Remove</string>
     <string name="measurement_cancel">Cancel</string>
     <string name="measurement_save">Save</string>
     <string name="unit_kg">kg</string>
@@ -925,6 +928,8 @@
     <string name="photos_add">Add photo</string>
     <string name="photos_take">Take photo</string>
     <string name="photos_angle">Angle</string>
+    <string name="photos_date">Date</string>
+    <string name="photos_date_taken">Day it was taken</string>
     <string name="photos_front">Front</string>
     <string name="photos_side">Side</string>
     <string name="photos_back">Back</string>
@@ -935,6 +940,7 @@
     <string name="photos_open">open the photo</string>
     <string name="photos_saving">Saving…</string>
     <string name="photos_added">Photo added</string>
+    <string name="photos_added_several">Photos added</string>
     <string name="photos_save_failed">Couldn’t save the photo. Check free storage.</string>
     <string name="photos_unreadable">Couldn’t open that photo. Try another one.</string>
     <string name="photos_no_camera">This phone has no camera app.</string>

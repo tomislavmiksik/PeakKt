@@ -13,6 +13,9 @@ numbers by hand.
 
 ### Added
 
+- Progress photos can go on an earlier day: pick the date in Add photo, or leave it on the day the photo was taken.
+  New measurement also takes photos from the front, the side and the back, so weight, measurements and photos of one
+  day are saved together, or only the photos (TOM-166)
 - Sex has a third choice, Other, when you set up Peak and in Edit profile. Your calories then use the middle
   of the formula's values for men and women, and "Why this number?" explains it (TOM-163)
 - Sleep, Heart rate and Energy have their own screens: tap them on Home for a day, a week or a month. See
@@ -158,6 +161,8 @@ numbers by hand.
 
 ### Fixed
 
+- A quick swipe down in New measurement, Edit profile and other forms no longer closes them and loses what you
+  entered (TOM-166)
 - Home shows the times of your sleep and recent workouts as your phone's clock does, with AM and PM or in 24 hours,
   like the Sleep screen (TOM-167)
 - With large text, Delete photo no longer squeezes the photo's date: it goes on its own line (TOM-167)

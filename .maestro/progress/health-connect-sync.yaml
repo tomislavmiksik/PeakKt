@@ -1,6 +1,7 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too.
 # Scenario: A weigh-in saved to Health Connect comes back after Peak's data is cleared (progress)
 # Given: Health Connect permissions granted (start-on-home's launchApp grants them), kg; About
 # you's 94.1 kg is the day's entry until 93.7 replaces it
@@ -31,9 +32,10 @@ tags: [progress]
 - extendedWaitUntil:
     visible: { id: measurement-weight-hint, text: "last 93.7 kg" }
     timeout: 10000
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-cancel }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - tapOn: { id: measurement-cancel }
 
 # And: Profile's header card

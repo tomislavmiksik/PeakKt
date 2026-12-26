@@ -132,11 +132,12 @@ fun ProgressScreen(
                 ProgressEvent.ShowMeasurements -> Unit
                 is ProgressEvent.ShowSaved -> {
                     // Health Connect refused the write: a note, not an error; the entry is saved.
-                    val refused = event.result.healthConnect == HealthConnectWrite.Refused
-                    val message = if (refused) {
-                        R.string.progress_snackbar_saved_in_peak
-                    } else {
-                        R.string.progress_snackbar_saved
+                    val refused = event.saved.measurements?.healthConnect == HealthConnectWrite.Refused
+                    val message = when {
+                        refused -> R.string.progress_snackbar_saved_in_peak
+                        event.saved.measurements != null -> R.string.progress_snackbar_saved
+                        event.saved.photoIds.size == 1 -> R.string.photos_added
+                        else -> R.string.photos_added_several
                     }
                     val result = snackbarHostState.showSnackbar(
                         ToneSnackbarVisuals(
@@ -146,7 +147,7 @@ fun ProgressScreen(
                         ),
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.trySendAction(ProgressAction.Undo(event.result.undo))
+                        viewModel.trySendAction(ProgressAction.Undo(event.saved))
                     }
                 }
 
@@ -171,7 +172,7 @@ fun ProgressScreen(
         }
     }
 
-    PhotosEffects(photosViewModel, snackbarHostState)
+    PhotosEffects(photosViewModel, snackbarHostState, onSheetPhoto = viewModel::trySendAction)
     CalculatorSavedSnackbar(snackbarHostState)
 
     ProgressContent(
@@ -295,7 +296,17 @@ private fun ProgressContent(
     }
     PhotoSheets(photos, onPhotosAction)
     state.draft?.let {
-        NewMeasurementSheet(it, state.today, state.loggedDays, healthConnect = state.isConnected, onAction = onAction)
+        NewMeasurementSheet(
+            draft = it,
+            today = state.today,
+            loggedDays = state.loggedDays,
+            healthConnect = state.isConnected,
+            onAction = onAction,
+            draftingAngle = photos.draftingAngle,
+            onAddPhoto = { angle, fromCamera ->
+                onPhotosAction(ProgressPhotosAction.AddToSheet(angle, fromCamera))
+            },
+        )
     }
 }
 

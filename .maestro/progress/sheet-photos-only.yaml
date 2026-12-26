@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Only photos (progress, change 0056)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runScript: ../_peak/dates.js
+
+# Given: New measurement without numbers -> Save is off
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-sheet }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- assertVisible: { id: measurement-save, enabled: false }
+
+# When: a Back photo with the camera
+- tapOn: { id: measurement-photo-back }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-take }
+    timeout: 5000
+- takeScreenshot: sheet-photos-only-menu
+- tapOn: { id: measurement-photo-take }
+- runFlow: ../_peak/take-photo.yaml
+# Then: it is in its place, and Save works
+- extendedWaitUntil:
+    visible: { id: measurement-photo-back-picture, text: "Back photo, .*" }
+    timeout: 20000
+- runFlow: ../_peak/save-sheet.yaml
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 10000
+
+# And: Photos has it under Back, today, and nothing under Front
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-angle-empty }
+    timeout: 5000
+- tapOn: { id: photos-angle-back }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1, text: "Back photo, .*" }
+    timeout: 5000
+- assertVisible: { id: photos-tile-1-date, text: "${output.todayLabel}" }
+- takeScreenshot: sheet-photos-only-back

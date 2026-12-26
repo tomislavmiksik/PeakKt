@@ -1,6 +1,7 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too.
 # Scenario: Invalid values keep Save disabled (progress)
 # Given: the sheet, kg and cm
 - runFlow: ../_peak/start-on-progress-offline.yaml
@@ -15,7 +16,6 @@ tags: [progress]
 - inputText: "12"
 - assertVisible: { id: measurement-weight-error, text: "Enter 30–300 kg" }
 - takeScreenshot: progress-sheet-invalid-weight
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
 - assertVisible: { id: measurement-save, enabled: false }
@@ -31,7 +31,6 @@ tags: [progress]
 - tapOn: { id: measurement-body-fat }
 - inputText: "80"
 - assertVisible: { id: measurement-body-fat-error, text: "Enter 3–60 %" }
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
 - assertVisible: { id: measurement-save, enabled: false }
@@ -44,7 +43,6 @@ tags: [progress]
 - eraseText
 - assertNotVisible: { id: measurement-body-fat-error }
 - assertNotVisible: { id: measurement-weight-error }
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
 - assertVisible: { id: measurement-save, enabled: true }

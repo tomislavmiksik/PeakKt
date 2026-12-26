@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: A camera photo on a picked day (progress-photos, change 0056)
+- runFlow: ../_peak/start-on-photos.yaml
+
+# When: Add photo, yesterday, Take photo, and accepting one
+- tapOn: { id: empty-state-primary }
+- extendedWaitUntil:
+    visible: { id: photos-add-date }
+    timeout: 5000
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: photos-add-date } }
+- assertVisible: { id: photos-add-date-value, text: "Yesterday" }
+- tapOn: { id: photos-take }
+- runFlow: ../_peak/take-photo.yaml
+# Then: it is on yesterday
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "Photo added" }
+    timeout: 20000
+- assertVisible: { id: "photos-tile-[0-9]+-date", text: "${output.yesterdayLabel}" }
+- assertNotVisible: { id: "photos-tile-[0-9]+-unavailable" }
+- takeScreenshot: photos-pick-day-camera

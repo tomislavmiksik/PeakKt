@@ -1,0 +1,77 @@
+appId: ${APP_ID}
+tags: [shared-ui, food, nutrition, regimen, profile]
+---
+# Scenario: A quick swipe down in the other forms (shared-ui, change 0056)
+- runFlow: ../_peak/start-on-nutrition.yaml
+
+# When: a food with 150 g, and a quick swipe down -> still there
+- runFlow: { file: ../_peak/open-add-food.yaml, env: { QUERY: chicken breast raw } }
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-sheet }
+    timeout: 5000
+- tapOn: { id: food-grams }
+- eraseText: 4
+- inputText: "150"
+- swipe: { start: "50%,35%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: food-grams, text: "150" }
+- takeScreenshot: sheet-scroll-keeps-food
+
+# And when: a new meal with a name
+- launchApp: { stopApp: true }
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 15000
+- tapOn: { id: nav-nutrition }
+- runFlow: ../_peak/open-saved-meals.yaml
+- tapOn: "Create first meal"
+- extendedWaitUntil:
+    visible: { id: meal-editor-name }
+    timeout: 5000
+- tapOn: { id: meal-editor-name }
+- inputText: "Chicken lunch"
+- swipe: { start: "50%,35%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: meal-editor-name, text: "Chicken lunch" }
+
+# And when: a new day type with a name
+- launchApp: { stopApp: true }
+- extendedWaitUntil:
+    visible: { id: nav-nutrition }
+    timeout: 15000
+- tapOn: { id: nav-nutrition }
+- runFlow: ../_peak/open-my-regimen.yaml
+- scrollUntilVisible:
+    element: { id: regimen-daytype-new }
+- tapOn: { id: regimen-daytype-new }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-name }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-name }
+- inputText: "Refeed"
+- swipe: { start: "50%,35%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: daytype-sheet-name, text: "Refeed" }
+
+# And when: the step goal raised once; the swipe starts on the text, below the handle
+- launchApp: { stopApp: true }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- scrollUntilVisible:
+    element: { id: profile-goal-steps }
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- tapOn: { id: edit-goal-plus }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- swipe: { start: "50%,72%", end: "50%,97%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- takeScreenshot: sheet-scroll-keeps-goal

@@ -48,8 +48,9 @@ interface ProgressPhotoDao {
     @Query("SELECT COUNT(*) FROM progress_photo")
     suspend fun getCountSync(): Int
 
+    /** All of them or, when one fails, none. */
     @Insert
-    suspend fun insert(photo: ProgressPhoto): Long
+    suspend fun insertAll(photos: List<ProgressPhoto>): List<Long>
 
     @Update
     suspend fun update(photo: ProgressPhoto)

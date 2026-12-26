@@ -45,6 +45,8 @@ tags: [progress]
 - inputText: "21.8"
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - takeScreenshot: progress-sheet-filled
 - tapOn: { id: measurement-save }
 

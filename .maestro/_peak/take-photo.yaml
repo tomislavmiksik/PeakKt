@@ -1,0 +1,14 @@
+# With the emulator's camera app opening: takes a photo and accepts it (change 0056).
+# Usage in a flow:
+#   - runFlow: ../_peak/take-photo.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/shutter_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/shutter_button" }
+- extendedWaitUntil:
+    visible: { id: "com.android.camera2:id/done_button" }
+    timeout: 20000
+- tapOn: { id: "com.android.camera2:id/done_button" }
