@@ -11,6 +11,8 @@ numbers by hand.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-26
+
 ### Added
 
 - Progress photos can go on an earlier day: pick the date in Add photo, or leave it on the day the photo was taken.
