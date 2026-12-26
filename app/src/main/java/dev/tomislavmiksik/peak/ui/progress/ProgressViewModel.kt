@@ -228,7 +228,7 @@ class ProgressViewModel @Inject constructor(
     }
 
     private fun openSheet(focus: MeasurementField) {
-        update { copy(draft = MeasurementDraft(units, focus = focus).withHintsFrom(today)) }
+        update { copy(draft = MeasurementDraft(units, focus = focus, openedOn = today).withHintsFrom(today)) }
     }
 
     /** The draft for [day], with the latest values up to it as hints. */

@@ -44,8 +44,9 @@ tags: [progress]
 - swipe: { start: "50%,50%", end: "50%,25%" }
 - assertVisible: { id: measurement-save, enabled: true }
 
-# When: Cancel -> the same weight card, nothing saved
+# When: Cancel and Discard -> the same weight card, nothing saved
 - tapOn: { id: measurement-cancel }
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
 - extendedWaitUntil:
     notVisible: { id: measurement-sheet }
     timeout: 10000

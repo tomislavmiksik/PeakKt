@@ -1,0 +1,94 @@
+appId: ${APP_ID}
+tags: [shared-ui, progress]
+---
+# Scenario: New measurement with a weight typed (shared-ui, change 0060)
+# Scenario: A form without changes closes straight away (shared-ui, change 0060)
+# No hideKeyboard in the sheet: now and then its Back reaches the sheet.
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+
+# When: nothing entered, and the handle or Cancel -> closed at once
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date-value, text: "Today" }
+    timeout: 10000
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date-value, text: "Today" }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- swipe: { start: "50%,50%", end: "50%,25%" }
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# And when: 94.6 typed and erased -> closed at once too
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date-value, text: "Today" }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- inputText: "94.6"
+- eraseText: 6
+- assertNotVisible: { id: measurement-weight, text: ".+" }
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# When: 94.6, and the handle, Back or Cancel -> it asks, and Keep editing keeps the sheet and 94.6
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-date-value, text: "Today" }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- inputText: "94.6"
+- runFlow: ../_peak/pull-handle.yaml
+- takeScreenshot: form-discard-measurement-asks
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: measurement-weight, text: "94.6" }
+- takeScreenshot: form-discard-measurement-kept
+# The title clears the field's focus, so Back is for the sheet and not for the keyboard.
+- tapOn: "New measurement"
+- waitForAnimationToEnd
+- back
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: measurement-weight, text: "94.6" }
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- tapOn: { id: measurement-cancel }
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- scrollUntilVisible:
+    element: { id: measurement-weight }
+    direction: UP
+- assertVisible: { id: measurement-weight, text: "94.6" }
+
+# And when: another day, with the weight erased -> still a change
+- tapOn: { id: measurement-weight }
+- eraseText: 6
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: measurement-date } }
+- runFlow: ../_peak/pull-handle.yaml
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: measurement-date-value, text: "Yesterday" }
+- tapOn: { id: measurement-weight }
+- inputText: "94.6"
+
+# And when: Discard -> closed, nothing saved
+- runFlow: ../_peak/pull-handle.yaml
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- assertVisible: { id: progress-weight-average, text: "94.1 kg" }
+- assertVisible: { id: progress-weight-latest, text: "Last weigh-in 94.1 kg · today" }

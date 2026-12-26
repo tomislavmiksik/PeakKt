@@ -56,8 +56,8 @@ height is in ft and in, and stored in centimetres.
   to "1990", picks Female and taps Save
 - **THEN** the header card shows "Ana" with the initial "A" and "168 cm · 94.1 kg"
 - **AND** after Back, Home's title reads "Hi, Ana"
-- **AND** opening Edit profile again, changing the name to "Eva" and tapping Cancel still
-  shows "Ana"
+- **AND** opening Edit profile again, changing the name to "Eva" and tapping Cancel and Discard
+  still shows "Ana"
 - **AND** after the app restarts, Profile still shows "Ana" and "168 cm · 94.1 kg"
 - **VERIFY** flow `.maestro/profile/edit-profile.yaml`
 

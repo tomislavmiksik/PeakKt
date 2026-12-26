@@ -424,6 +424,8 @@ sealed interface ProfileEditor {
         /** The draft as it opened, to tell an untouched height from a new one. */
         val original: Profile? = null,
     ) : ProfileEditor {
+        val isChanged: Boolean get() = original != null && copy(original = null) != original
+
         private val height: Triple<FieldState, HeightError?, Double?>
             get() = when (lengthUnit) {
                 LengthUnit.CM -> ProfileValidation.heightCm(heightCm).let { (state, cm) ->
@@ -456,6 +458,7 @@ sealed interface ProfileEditor {
         /** Average steps a day over the last 4 weeks; null when unknown. */
         val stepAverage: Long? = null,
     ) : ProfileEditor {
+        val isChanged: Boolean get() = value != start
         val spec: GoalSpec get() = GoalSpec.of(kind, weightUnit)
         val canDecrease: Boolean get() = value - spec.step >= spec.min
         val canIncrease: Boolean get() = value + spec.step <= spec.max

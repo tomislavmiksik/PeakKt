@@ -14,10 +14,31 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 
-/** Asks before something is deleted. Test IDs are `<tag>-title`, `-body`, `-confirm` and `-cancel`. */
+/** Asks before something is deleted: a [ConfirmDialog] with Delete and Cancel. */
+@Composable
+fun DeleteDialog(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit, tag: String) =
+    ConfirmDialog(
+        title = title,
+        body = body,
+        confirm = stringResource(R.string.common_delete),
+        dismiss = stringResource(R.string.common_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        tag = tag,
+    )
+
+/** Asks before something is lost. Test IDs are `<tag>-title`, `-body`, `-confirm` and `-cancel`. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun DeleteDialog(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit, tag: String) {
+fun ConfirmDialog(
+    title: String,
+    body: String,
+    confirm: String,
+    dismiss: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    tag: String,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         // A dialog is its own window: Maestro needs the test tags as resource ids here too.
@@ -26,12 +47,12 @@ fun DeleteDialog(title: String, body: String, onConfirm: () -> Unit, onDismiss: 
         text = { Text(body, modifier = Modifier.testTag("$tag-body")) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.testTag("$tag-confirm")) {
-                Text(stringResource(R.string.common_delete))
+                Text(confirm)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.testTag("$tag-cancel")) {
-                Text(stringResource(R.string.common_cancel))
+                Text(dismiss)
             }
         },
     )

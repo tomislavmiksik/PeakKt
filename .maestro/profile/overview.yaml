@@ -4,7 +4,7 @@ tags: [profile]
 # Scenario: A new install's Profile shows the defaults (profile)
 # Also checks the units scenario "A new install uses kg, cm and km" (units).
 # Onboarding saved the sample person (186 cm, 94.1 kg) from About you (change 0018).
-# Expects VERSION_NAME 1.0.0 and a local build (build number 1), as prodRelease is built here.
+# Expects VERSION_NAME 1.0.1 and a local build (build number 1), as prodRelease is built here.
 - runFlow: ../_peak/open-profile-offline.yaml
 
 # Then: the header card asks for the name and shows About you's height and weight
@@ -44,5 +44,5 @@ tags: [profile]
 - scrollUntilVisible:
     element:
       id: profile-version-value
-- assertVisible: { id: profile-version-value, text: "1\\.0\\.0 \\(build 1\\)" }
+- assertVisible: { id: profile-version-value, text: "1\\.0\\.1 \\(build 1\\)" }
 - takeScreenshot: profile-overview-bottom

@@ -1,0 +1,76 @@
+appId: ${APP_ID}
+tags: [shared-ui, profile]
+---
+# Scenario: Edit profile and Edit goal with changes (shared-ui, change 0060)
+# Scenario: A form without changes closes straight away (shared-ui, change 0060)
+- runFlow: ../_peak/open-profile-offline.yaml
+
+# When: nothing changed, and Cancel, the handle or Back -> closed at once
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 5000
+- tapOn: { id: edit-profile-cancel }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 5000
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# And when: Other, and Male again -> closed at once too
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 5000
+- tapOn: { id: edit-profile-sex-2 }
+- assertVisible: { id: edit-profile-sex-2, selected: true }
+- tapOn: { id: edit-profile-sex-0 }
+- assertVisible: { id: edit-profile-sex-0, selected: true }
+- tapOn: { id: edit-profile-cancel }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# When: "Ana", and the handle, Back or Cancel -> it asks, and Keep editing keeps "Ana"
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 5000
+- tapOn: { id: edit-profile-name }
+- inputText: "Ana"
+- runFlow: ../_peak/pull-handle.yaml
+- takeScreenshot: form-discard-profile-asks
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: edit-profile-name, text: "Ana" }
+- tapOn: { id: edit-profile-title }
+- waitForAnimationToEnd
+- back
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: edit-profile-name, text: "Ana" }
+- tapOn: { id: edit-profile-cancel }
+
+# And when: Discard -> closed, still no name
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertNotVisible: { id: profile-name, text: "Ana" }
+- assertVisible: { id: profile-summary, text: "186 cm · 94.1 kg" }

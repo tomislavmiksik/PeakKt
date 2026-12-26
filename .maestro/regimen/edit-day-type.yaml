@@ -6,7 +6,7 @@ tags: [regimen]
 - runFlow: ../_peak/start-on-nutrition.yaml
 - runFlow: ../_peak/open-my-regimen.yaml
 
-# Cancel: + on Protein, then Cancel
+# Cancel: + on Protein, then Cancel and Discard
 - tapOn: { id: regimen-daytype-training }
 - extendedWaitUntil:
     visible: { id: daytype-sheet-save }
@@ -14,6 +14,7 @@ tags: [regimen]
 - tapOn: { id: daytype-sheet-protein-plus }
 - assertVisible: { id: daytype-sheet-protein-count, text: "5" }
 - tapOn: { id: daytype-sheet-cancel }
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
 - extendedWaitUntil:
     notVisible: { id: daytype-sheet-save }
     timeout: 5000

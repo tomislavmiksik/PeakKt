@@ -1,0 +1,11 @@
+# Pulls the open sheet's handle down to the end of the screen (change 0060).
+# Usage in a flow:
+#   - runFlow: ../_peak/pull-handle.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- swipe:
+    from: { text: "Drag handle" }
+    direction: DOWN
+    duration: 400
+- waitForAnimationToEnd

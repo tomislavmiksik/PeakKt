@@ -12,14 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -33,6 +30,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.profile.GoalKind
@@ -43,21 +41,21 @@ import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.text.NumberFormat
 
 /** The Edit goal sheet: one stepper for steps, cardio minutes or goal weight (TOM-114). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditGoalSheet(editor: ProfileEditor.Goal, onAction: (ProfileAction) -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = { onAction(ProfileAction.Edit.Cancel) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        EditGoalContent(editor, onAction)
+    FormSheet(isChanged = editor.isChanged, onClose = { onAction(ProfileAction.Edit.Cancel) }) { requestClose ->
+        EditGoalContent(editor, onAction, onCancel = requestClose)
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun EditGoalContent(editor: ProfileEditor.Goal, onAction: (ProfileAction) -> Unit, modifier: Modifier = Modifier) {
+fun EditGoalContent(
+    editor: ProfileEditor.Goal,
+    onAction: (ProfileAction) -> Unit,
+    modifier: Modifier = Modifier,
+    onCancel: () -> Unit = {},
+) {
     val (title, intro, unit) = when (editor.kind) {
         GoalKind.Steps -> Triple(
             R.string.edit_goal_steps_title,
@@ -153,7 +151,7 @@ fun EditGoalContent(editor: ProfileEditor.Goal, onAction: (ProfileAction) -> Uni
             }
         }
         SheetButtons(
-            onCancel = { onAction(ProfileAction.Edit.Cancel) },
+            onCancel = onCancel,
             onSave = { onAction(ProfileAction.Edit.Save) },
             saveEnabled = true,
             tagPrefix = "edit-goal",

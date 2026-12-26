@@ -17,13 +17,15 @@ tags: [nutrition]
 # A name alone isn't a meal
 - tapOn: { id: meal-editor-name }
 - inputText: "Chicken lunch"
-- hideKeyboard
+# The title clears the field's focus; hideKeyboard's Back can reach the sheet.
+- tapOn: { id: meal-editor-title }
 - assertVisible: { id: meal-editor-name, text: "Chicken lunch" }
 - assertVisible: { id: meal-editor-save, enabled: false }
 - takeScreenshot: meals-empty-editor
 
-# Cancel stores nothing, and Back goes to Nutrition
+# Cancel and Discard store nothing, and Back goes to Nutrition
 - tapOn: { id: meal-editor-cancel }
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
 - extendedWaitUntil:
     notVisible: { id: meal-editor-title }
     timeout: 5000

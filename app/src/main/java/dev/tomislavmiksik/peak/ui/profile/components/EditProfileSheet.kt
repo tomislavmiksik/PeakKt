@@ -13,13 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -37,6 +34,7 @@ import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SexTabs
@@ -46,16 +44,11 @@ import dev.tomislavmiksik.peak.ui.profile.ProfileAction
 import dev.tomislavmiksik.peak.ui.profile.ProfileEditor
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 
-/** The Edit profile sheet over Profile (TOM-114, TOM-133). Back or a tap outside cancels. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The Edit profile sheet over Profile (TOM-114, TOM-133). */
 @Composable
 fun EditProfileSheet(editor: ProfileEditor.Profile, onAction: (ProfileAction) -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = { onAction(ProfileAction.Edit.Cancel) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        EditProfileContent(editor, onAction)
+    FormSheet(isChanged = editor.isChanged, onClose = { onAction(ProfileAction.Edit.Cancel) }) { requestClose ->
+        EditProfileContent(editor, onAction, onCancel = requestClose)
     }
 }
 
@@ -65,6 +58,7 @@ fun EditProfileContent(
     editor: ProfileEditor.Profile,
     onAction: (ProfileAction) -> Unit,
     modifier: Modifier = Modifier,
+    onCancel: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -127,7 +121,7 @@ fun EditProfileContent(
         }
         InfoNote(stringResource(R.string.edit_profile_note), isBoxed = false)
         SheetButtons(
-            onCancel = { onAction(ProfileAction.Edit.Cancel) },
+            onCancel = onCancel,
             onSave = { onAction(ProfileAction.Edit.Save) },
             saveEnabled = editor.canSave,
             tagPrefix = "edit-profile",

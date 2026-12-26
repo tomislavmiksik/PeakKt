@@ -68,7 +68,7 @@ apply from today. Training and Rest SHALL have no Delete and no name field.
 #### Scenario: Cancel leaves the day type as it was
 
 - **GIVEN** the Training day at 4 / 5 / 5
-- **WHEN** the user opens its sheet, taps + on Protein, then Cancel
+- **WHEN** the user opens its sheet, taps + on Protein, then Cancel and Discard
 - **THEN** the card still shows "4 P" and "~1670 kcal"
 - **VERIFY** flow `.maestro/regimen/edit-day-type.yaml`
 

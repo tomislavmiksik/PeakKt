@@ -20,19 +20,16 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +57,7 @@ import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.MealItem
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.clearFocusOnTap
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PillChip
@@ -70,7 +68,6 @@ import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /** The meal editor (TOM-117) and, over it, the Delete dialog. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealEditorSheet(
     editor: MealEditor,
@@ -79,12 +76,12 @@ fun MealEditorSheet(
     sizes: BlockSizes,
     onAction: (SavedMealsAction) -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = { onAction(SavedMealsAction.Editor.Cancel) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        MealEditorContent(editor, croatian, tracking, sizes, onAction)
+    FormSheet(
+        isChanged = editor.isChanged,
+        onClose = { onAction(SavedMealsAction.Editor.Cancel) },
+        isBusy = editor.isBusy,
+    ) { requestClose ->
+        MealEditorContent(editor, croatian, tracking, sizes, onAction, onCancel = requestClose)
     }
     if (editor.isConfirmingDelete) {
         DeleteDialog(
@@ -105,6 +102,7 @@ private fun MealEditorContent(
     tracking: NutritionTracking,
     sizes: BlockSizes,
     onAction: (SavedMealsAction) -> Unit,
+    onCancel: () -> Unit = {},
 ) {
     var gramsOf by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(
@@ -171,7 +169,7 @@ private fun MealEditorContent(
         if (editor.hasFailed) SaveError()
         Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
             OutlinedButton(
-                onClick = { onAction(SavedMealsAction.Editor.Cancel) },
+                onClick = onCancel,
                 enabled = !editor.isBusy,
                 modifier = Modifier
                     .weight(1f)

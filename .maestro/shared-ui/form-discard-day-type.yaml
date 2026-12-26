@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [shared-ui, regimen]
+---
+# Scenario: A day type, a meal and a food's amount with changes (shared-ui, change 0060)
+# Scenario: A form without changes closes straight away (shared-ui, change 0060)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: ../_peak/open-my-regimen.yaml
+
+# When: nothing changed, or + and − -> closed at once
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-protein-count, text: "4" }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: daytype-sheet-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-protein-count, text: "4" }
+    timeout: 5000
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: daytype-sheet-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-protein-count, text: "4" }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-protein-plus }
+- tapOn: { id: daytype-sheet-protein-minus }
+- assertVisible: { id: daytype-sheet-protein-count, text: "4" }
+- tapOn: { id: daytype-sheet-cancel }
+- extendedWaitUntil:
+    notVisible: { id: daytype-sheet-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# When: 5 P, and Back, the handle or Cancel -> it asks, and Keep editing keeps 5
+- tapOn: { id: regimen-daytype-training }
+- extendedWaitUntil:
+    visible: { id: daytype-sheet-protein-count, text: "4" }
+    timeout: 5000
+- tapOn: { id: daytype-sheet-protein-plus }
+- back
+- takeScreenshot: form-discard-day-type-asks
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: daytype-sheet-protein-count, text: "5" }
+- assertVisible: { id: daytype-sheet-save }
+- runFlow: ../_peak/pull-handle.yaml
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: daytype-sheet-protein-count, text: "5" }
+- assertVisible: { id: daytype-sheet-save }
+- tapOn: { id: daytype-sheet-cancel }
+
+# And when: Discard -> closed, still 4 P
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
+- extendedWaitUntil:
+    notVisible: { id: daytype-sheet-title }
+    timeout: 5000
+- assertVisible: { id: regimen-daytype-training-protein, text: "4 P" }
+- assertVisible: { id: regimen-daytype-training-kcal, text: "~1670 kcal" }

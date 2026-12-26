@@ -30,6 +30,7 @@ tags: [shared-ui, progress]
 - scrollUntilVisible:
     element: { id: measurement-cancel }
 - tapOn: { id: measurement-cancel }
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
 - extendedWaitUntil:
     notVisible: { id: measurement-sheet }
     timeout: 5000

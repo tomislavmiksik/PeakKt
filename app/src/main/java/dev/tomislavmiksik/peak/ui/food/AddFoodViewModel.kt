@@ -325,6 +325,7 @@ data class FoodSheet(
 ) {
     val grams: Int? get() = gramsText.toIntOrNull()
     val isValid: Boolean get() = FoodMath.isValid(grams)
+    val isChanged: Boolean get() = gramsText != FoodMath.DEFAULT_GRAMS.toString()
     val canDecrease: Boolean get() = (grams ?: 0) > FoodMath.STEP_GRAMS
     val canIncrease: Boolean get() = (grams ?: 0) < FoodMath.MAX_GRAMS - FoodMath.STEP_GRAMS + 1
     val kcal: Double get() = FoodMath.kcal(food, (grams ?: 0).toDouble())
