@@ -62,6 +62,7 @@ import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.food.AddFoodAction
 import dev.tomislavmiksik.peak.ui.food.FoodBlocks
 import dev.tomislavmiksik.peak.ui.food.FoodSheet
@@ -159,6 +160,7 @@ private fun SelectedFoodContent(
             .fillMaxWidth()
             .clearFocusOnTap()
             .imePadding()
+            .keepSheetOpenOnScroll()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = PeakSpacing.xl)
             .padding(bottom = PeakSpacing.lg)
