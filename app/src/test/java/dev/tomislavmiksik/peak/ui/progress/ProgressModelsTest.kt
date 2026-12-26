@@ -4,6 +4,7 @@ import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import dev.tomislavmiksik.peak.core.domain.model.DayRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,5 +78,31 @@ class ProgressModelsTest {
         assertEquals(97.0, empty.latestCm!!, 0.01)
         assertNull(empty.changeCm)
         assertTrue(empty.history.isEmpty())
+    }
+
+    @Test
+    fun `none up to the period's last day is told apart from none at all`() {
+        val upToYesterday = DayRange(today.minusMonths(3), today.minusDays(1))
+        fun build(vararg entries: Measurement) = buildProgress(entries.toList(), upToYesterday, goalKg = null)
+        val weightToday = entry(MeasurementType.WEIGHT, 94.1f, daysAgo = 0)
+        val waistToday = entry(MeasurementType.WAIST, 98.5f, daysAgo = 0)
+
+        val onlyWeight = build(weightToday)
+        assertNull(onlyWeight.weight)
+        assertTrue(onlyWeight.weightStartsLater)
+        assertFalse("no measurements on any day", onlyWeight.lengths.startsLater)
+
+        val onlyWaist = build(waistToday)
+        assertFalse("no weigh-ins on any day", onlyWaist.weightStartsLater)
+        assertNull(onlyWaist.lengths.lastDate)
+        assertTrue(onlyWaist.lengths.startsLater)
+
+        val older = build(
+            weightToday,
+            waistToday,
+            entry(MeasurementType.WEIGHT, 95f, daysAgo = 200),
+            entry(MeasurementType.WAIST, 99f, daysAgo = 200),
+        )
+        assertFalse("an older one still shows", older.weightStartsLater || older.lengths.startsLater)
     }
 }

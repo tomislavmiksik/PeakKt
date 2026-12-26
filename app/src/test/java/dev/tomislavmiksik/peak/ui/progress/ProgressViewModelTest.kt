@@ -236,6 +236,7 @@ class ProgressViewModelTest {
         val state = viewModel.stateFlow.value
         assertNull(state.data!!.weight)
         assertNull(state.chart)
+        assertTrue("there are later ones", state.data.weightStartsLater)
         assertFalse(state.isFirstDay)
     }
 
@@ -316,6 +317,31 @@ class ProgressViewModelTest {
         measurements.weights = measurements.weights + entry(MeasurementType.HIPS, 100f, daysAgo = 3)
         advanceUntilIdle()
         assertEquals(yesterday, viewModel.stateFlow.value.selection.day)
+    }
+
+    @Test
+    fun `the period comes back after Android ended the app, and one up to today follows the day`() = runTest {
+        val saved = SavedStateHandle()
+        fun restored() = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+            .first.stateFlow
+        val (before, _) = createViewModel(saved)
+        before.trySendAction(pick(today, Period.LastMonth))
+        advanceUntilIdle()
+        assertEquals(PeriodSelection(Period.LastMonth, today), restored().value.selection)
+
+        clock.now = clock.now.plusSeconds(86_400)
+        val nextDay = restored()
+        advanceUntilIdle()
+        assertEquals(PeriodSelection(Period.LastMonth, today.plusDays(1)), nextDay.value.selection)
+
+        val range = PeriodSelection(Period.Custom, yesterday, customStart = today.minusDays(5))
+        before.trySendAction(ProgressAction.SelectPeriod(range))
+        advanceUntilIdle()
+        assertEquals("an earlier last day stays", range, restored().value.selection)
+
+        before.trySendAction(ProgressAction.LogWeightToday)
+        advanceUntilIdle()
+        assertEquals("Log weight goes back to today", today.plusDays(1), restored().value.selection.day)
     }
 
     @Test
