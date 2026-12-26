@@ -35,4 +35,9 @@
   fix it stayed open in all 8 tries, slow and quick, at the top and scrolled.
 - 2026-12-26: the flows' helpers scroll New measurement to its very end before Save: half behind the keyboard, Maestro's
   tap typed a 3 into Chest. A person can scroll it clear of the keyboard.
-- FLOWS
+- 2026-12-26: `PhotoFilesTest` passed on emulator-5558, with the new test for photos that wait for Save.
+- 2026-12-25 and 26: flows on emulator-5558, prodRelease, on part 2's build (change 0057, which contains this one): 174 of
+  174 passed, folders smoke, shared-ui, local-data, progress-photos, progress, import-export, profile, regimen, nutrition
+  and food. 152 passed in the main run; 21 food flows were rerun because the emulator froze and was rebooted, and 6
+  progress flows because their steps changed, with the same app code. Later commits bring in main's new icon and touch
+  only docs. Not run: health-details, language, onboarding. Report: `.agents/runs/0056-photo-day/report.md` (not committed).
