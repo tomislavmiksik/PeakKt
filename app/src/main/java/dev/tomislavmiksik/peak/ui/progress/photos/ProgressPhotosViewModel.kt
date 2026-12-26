@@ -375,6 +375,13 @@ data class ProgressPhotosState(
         return DAY_TYPES.mapNotNull { type -> WeightTrend.dailyValues(onDay, type)[day]?.let { type to it } }.toMap()
     }
 
+    /** The weigh-in nearest to the open photo's day, with its own day, when that day has none (TOM-174). */
+    val openNearestWeight: Map.Entry<LocalDate, Double>? get() {
+        val day = open?.date ?: return null
+        val weights = WeightTrend.dailyValues(measurements, MeasurementType.WEIGHT)
+        return WeightTrend.nearest(weights, day, WeightTrend.NEAREST_WEIGHT_DAYS)?.takeIf { it.key != day }
+    }
+
     /** The other photos of the open one's day. */
     val openDayOthers: List<StoredPhoto> get() = open?.let { photosOn(it.date) - it }.orEmpty()
 

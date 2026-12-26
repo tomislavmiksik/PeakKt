@@ -3,7 +3,9 @@ package dev.tomislavmiksik.peak.core.domain
 import dev.tomislavmiksik.peak.core.data.local.entity.Measurement
 import dev.tomislavmiksik.peak.core.data.local.entity.MeasurementType
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.SortedMap
+import kotlin.math.abs
 
 /**
  * Weekly numbers from measurements kept in Peak and copied from Health Connect (TOM-104).
@@ -24,6 +26,12 @@ object WeightTrend {
             .groupBy { it.date }
             .mapValues { (_, day) -> day.maxWith(latestFirst).value.toDouble() }
             .toSortedMap()
+
+    /** The day with a value nearest to [day], at most [reach] days before or after; the earlier of two as near. */
+    fun nearest(daily: SortedMap<LocalDate, Double>, day: LocalDate, reach: Long): Map.Entry<LocalDate, Double>? {
+        fun Map.Entry<LocalDate, Double>.distance() = abs(ChronoUnit.DAYS.between(key, day))
+        return daily.entries.minByOrNull { it.distance() }?.takeIf { it.distance() <= reach }
+    }
 
     /** Mean of the days with a value in [from]..[to], or null when fewer than [minDays] have one. */
     fun average(daily: Map<LocalDate, Double>, from: LocalDate, to: LocalDate, minDays: Int = 1): Double? =
@@ -46,5 +54,8 @@ object WeightTrend {
 
     const val CHART_WEEKS = 8
     const val DAYS_IN_WEEK = 7L
+
+    /** How far from a photo's day a weigh-in may be to stand in for that day's (TOM-174). */
+    const val NEAREST_WEIGHT_DAYS = 7L
     private const val PERCENT = 100.0
 }

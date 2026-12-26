@@ -6,6 +6,7 @@ import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.StoredPhoto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.time.LocalDate
@@ -28,8 +29,8 @@ class PhotoComparisonTest {
         val comparison = PhotoComparison.of(photos, emptyList())!!
         assertEquals(1L to 3L, comparison.left.id to comparison.right.id)
         assertEquals(61L, comparison.days)
-        assertNull(comparison.weightChangeKg)
-        assertNull(comparison.waistChangeCm)
+        assertEquals(PhotoChange(missing = setOf(october, december)), comparison.weight)
+        assertEquals(PhotoChange(missing = setOf(october, december)), comparison.waist)
     }
 
     @Test
@@ -59,8 +60,9 @@ class PhotoComparisonTest {
         )
         listOf(1L to 3L, 3L to 1L).forEach { (left, right) ->
             val comparison = PhotoComparison.of(photos, measurements, left, right)!!
-            assertEquals(-3.2, comparison.weightChangeKg!!, 0.001)
-            assertEquals(-4.0, comparison.waistChangeCm!!, 0.001)
+            assertEquals(-3.2, comparison.weight.value!!, 0.001)
+            assertTrue(comparison.weight.nearest.isEmpty())
+            assertEquals(-4.0, comparison.waist.value!!, 0.001)
             assertEquals(61L, comparison.days)
         }
     }
@@ -71,9 +73,48 @@ class PhotoComparisonTest {
             measured(october.plusDays(30), MeasurementType.WAIST, 102f),
             measured(december, MeasurementType.WAIST, 98f),
         )
-        assertNull(PhotoComparison.of(photos, far)!!.waistChangeCm)
+        assertEquals(PhotoChange(missing = setOf(october)), PhotoComparison.of(photos, far)!!.waist)
         val close = listOf(photo(2, october.plusDays(2)), photo(1, october))
         val one = listOf(measured(october, MeasurementType.WAIST, 102f))
-        assertNull(PhotoComparison.of(close, one)!!.waistChangeCm)
+        assertEquals(PhotoChange(), PhotoComparison.of(close, one)!!.waist)
+    }
+
+    private fun weightChange(older: LocalDate, newer: LocalDate, vararg weighIns: Pair<LocalDate, Float>) =
+        PhotoComparison.of(
+            listOf(photo(2, newer), photo(1, older)),
+            weighIns.map { (date, kg) -> measured(date, MeasurementType.WEIGHT, kg) },
+        )!!.weight
+
+    @Test
+    fun `without a weigh-in in the week up to a photo, the nearest one within 7 days counts`() {
+        val change = weightChange(october, december, october to 97.0f, december.plusDays(4) to 94.0f)
+        assertEquals(-3.0, change.value!!, 0.001)
+        assertEquals(mapOf(december to december.plusDays(4)), change.nearest)
+        // 7 days before the photo is the day before its week.
+        val before = weightChange(october, december, october.minusDays(7) to 97.0f, december to 94.0f)
+        assertEquals(mapOf(october to october.minusDays(7)), before.nearest)
+    }
+
+    @Test
+    fun `a weigh-in 8 days away doesn't count, and the photo's day is named`() {
+        // Tomislav's weigh-ins: photos of April 25 and August 4 (TOM-174).
+        val (april, august) = LocalDate.of(2026, 4, 25) to LocalDate.of(2026, 8, 4)
+        val change = weightChange(
+            april, august,
+            april.minusDays(1) to 97.0f, april.plusDays(2) to 96.8f, LocalDate.of(2026, 7, 18) to 94.0f,
+        )
+        assertEquals(PhotoChange(missing = setOf(august)), change)
+        assertEquals(
+            PhotoChange(missing = setOf(october)),
+            weightChange(october, december, october.plusDays(8) to 97.0f, december to 94.0f),
+        )
+    }
+
+    @Test
+    fun `the same weigh-in behind both photos gives no change`() {
+        val newer = october.plusDays(4)
+        assertEquals(PhotoChange(), weightChange(october, newer, october.plusDays(2) to 97.0f))
+        assertEquals(PhotoChange(), weightChange(october, newer, october to 97.0f))
+        assertEquals(PhotoChange(), weightChange(october, october, october to 97.0f))
     }
 }

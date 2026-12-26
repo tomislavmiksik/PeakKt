@@ -234,14 +234,14 @@ private fun Changes(comparison: PhotoComparison, units: Units) {
     ) {
         StatTile(
             label = stringResource(R.string.progress_weight_title),
-            value = comparison.weightChangeKg?.let { signedWeightText(it, units.weight) } ?: none,
+            value = comparison.weight.value?.let { signedWeightText(it, units.weight) } ?: none,
             tint = data.weight,
             tag = "compare-weight",
             modifier = Modifier.weight(1f),
         )
         StatTile(
             label = stringResource(R.string.progress_waist),
-            value = comparison.waistChangeCm?.let { signedLengthText(it, units.length) } ?: none,
+            value = comparison.waist.value?.let { signedLengthText(it, units.length) } ?: none,
             tint = data.measurements,
             tag = "compare-waist",
             modifier = Modifier.weight(1f),
@@ -343,8 +343,8 @@ private val previewState = PhotoCompareState(
     comparison = PhotoComparison(
         left = previewPhotos.last(),
         right = previewPhotos.first(),
-        weightChangeKg = -3.2,
-        waistChangeCm = -4.0,
+        weight = PhotoChange(-3.2),
+        waist = PhotoChange(-4.0),
         days = 61,
     ),
 )
@@ -367,7 +367,7 @@ private fun CompareSliderPreview() = ComparePreview(previewState.copy(mode = Com
 @Composable
 private fun CompareWithoutMeasurementsPreview() = ComparePreview(
     previewState.copy(
-        comparison = previewState.comparison?.copy(weightChangeKg = null, waistChangeCm = null, days = 6),
+        comparison = previewState.comparison?.copy(weight = PhotoChange(), waist = PhotoChange(), days = 6),
     ),
 )
 

@@ -205,6 +205,16 @@ data class MeasurementHistoryState(
     val entries: Map<LocalDate, Double>
         get() = selection.range(firstDate).let { range -> ofType.filterKeys { it in range } }
 
+    /**
+     * The days to list, newest first, each with its entry in cm. A day with only photos ([photoDays]) has none, and
+     * counts nowhere else (TOM-174).
+     */
+    fun rows(photoDays: Set<LocalDate>): List<Pair<LocalDate, Double?>> {
+        val days = ofType.keys + photoDays
+        val range = selection.range(days.minOrNull())
+        return days.filter { it in range }.sortedDescending().map { it to ofType[it] }
+    }
+
     val hasAny: Boolean get() = ofType.isNotEmpty()
 
     /** The very first entry, marked in the list. */
