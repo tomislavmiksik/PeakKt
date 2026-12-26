@@ -18,6 +18,8 @@ morning takes three trips through Progress.
 - Save also works with photos and no numbers. Undo takes back the numbers and the photos.
 - When Android ends Peak while the camera or the gallery is open from New measurement, the sheet comes back with its
   day, what was typed and its photos.
+- A quick swipe down inside a sheet with a form no longer closes it and loses what was entered. New measurement got
+  taller with the photos, so scrolling back up in it is now common. The other forms get the same fix.
 
 ## Out of Scope
 
@@ -33,6 +35,7 @@ None.
 
 - `progress-photos`: Adding a photo.
 - `progress`: Photos in New measurement (new requirement).
+- `shared-ui`: Scrolling a form never closes its sheet (new requirement).
 
 ## Impact
 
@@ -64,6 +67,11 @@ Decided by the agent under Tomislav's standing instruction (2026-12-22).
 
 - Options: 1) nothing, the new one is added next to it; 2) the stored photo.
 - Decided: 1. A stored photo in the place would look as if a new one replaced it. Nothing is ever replaced.
+
+### What still closes a form's sheet?
+
+- Options: 1) its handle, Cancel, Back and a tap outside, as before; 2) those ask first when something is entered.
+- Decided: 1. Only the unintended way goes. Asking first is a change of its own.
 
 ## Assumptions
 

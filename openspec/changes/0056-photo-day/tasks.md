@@ -1,12 +1,34 @@
 # Tasks: 0056 The day of a new photo
 
-- [ ] 1.1 A photo's day in `add`, and drafts: copy, save with their entries, clear; unit tests
-- [ ] 1.2 The picked day as saved state; the camera and the gallery for New measurement; unit tests
-- [ ] 1.3 The sheet's photos and saved state, saving and Undo with photos; unit tests
-- [ ] 2.1 The date in Add photo, the places in New measurement; previews, Croatian
-- [ ] 3.1 New flows the VERIFY lines name
-- [ ] 4.1 CHANGELOG.md line under Unreleased, ending with TOM-166
-- [ ] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` on JDK 21
-- [ ] 4.3 Flows on emulator-5558 and the manual scenarios; report under `.agents/runs/0056-photo-day/`
+- [x] 1.1 A photo's day in `add`, and drafts: copy, save with their entries, clear; unit tests
+- [x] 1.2 The picked day as saved state; the camera and the gallery for New measurement; unit tests
+- [x] 1.3 The sheet's photos and saved state, saving and Undo with photos; unit tests
+- [x] 2.1 The date in Add photo, the places in New measurement; previews, Croatian
+- [x] 2.2 Scrolling a form never closes its sheet (found while verifying, 2026-12-26)
+- [x] 3.1 New flows the VERIFY lines name
+- [x] 4.1 CHANGELOG.md line under Unreleased, ending with TOM-166
+- [x] 4.2 `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` on JDK 21
+- [x] 4.3 Flows on emulator-5558 and the manual scenarios; report under `.agents/runs/0056-photo-day/`
 
 ## Notes
+
+- 2026-12-25: strings, for Tomislav's review:
+
+  | Key | English | Croatian |
+  |---|---|---|
+  | `photos_date` | Date | Datum |
+  | `photos_date_taken` | Day it was taken | Dan snimanja |
+  | `photos_added_several` | Photos added | Fotografije dodane |
+  | `measurement_photos` | Add photos | Dodaj fotografije |
+  | `measurement_photos_day` | Photos get the day picked above, whenever they were taken. | Fotografije dobivaju gore odabrani dan, bez obzira na to kad su snimljene. |
+  | `measurement_photo_remove` | Remove | Ukloni |
+
+- The side stands under each place, not over the photo's corner: there "Sprijeda" broke inside the word in a large font.
+- Opening a place closes the keyboard. Else it came back after the gallery and covered the photos and the message.
+- `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` passed.
+- By hand on emulator-5558 (prodRelease), `am kill` with the camera and with the photo picker open (Peak sent to the
+  background with Home first): from Add photo with Side or Back and yesterday picked, the photo was saved there; from
+  New measurement on yesterday with 94.6 and a Front photo, the sheet came back with all of it and the new Side photo,
+  and Save stored them on yesterday.
+- Not changed: a long drag down on New measurement closes it, as before, now with its photos too.
+- FLOWS
