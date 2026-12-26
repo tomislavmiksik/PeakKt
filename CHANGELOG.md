@@ -11,6 +11,12 @@ numbers by hand.
 
 ## [Unreleased]
 
+### Changed
+
+- Forms ask before they close when you changed something: go Back, tap outside, pull the handle or tap Cancel, and you
+  can keep editing or discard. That goes for New measurement with its photos, Edit profile, your goals, day types, saved
+  meals and a food's amount. Without changes they close as before (TOM-173)
+
 ### Fixed
 
 - Progress and Weight history no longer say "No weigh-ins yet" for a period before your first weigh-in: they say there
