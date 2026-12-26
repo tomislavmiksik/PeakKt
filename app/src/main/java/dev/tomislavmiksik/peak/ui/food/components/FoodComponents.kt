@@ -28,15 +28,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +58,7 @@ import dev.tomislavmiksik.peak.core.domain.model.FoodOrigin
 import dev.tomislavmiksik.peak.core.domain.model.Macro
 import dev.tomislavmiksik.peak.core.domain.model.MacroGrams
 import dev.tomislavmiksik.peak.core.domain.model.NutritionTracking
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.keepSheetOpenOnScroll
 import dev.tomislavmiksik.peak.ui.food.AddFoodAction
@@ -109,7 +107,6 @@ fun blockChipText(blocks: FoodBlocks): String =
  * The selected food (TOM-116): its values per 100 g, the grams with − and +, block shortcuts in
  * Blocks, a preview of kcal and macros for the grams, and "Add to today".
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectedFoodSheet(
     sheet: FoodSheet,
@@ -121,11 +118,7 @@ fun SelectedFoodSheet(
     pastDay: LocalDate? = null,
     isForMeal: Boolean = false,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = { onAction(AddFoodAction.SheetDismiss) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    FormSheet(isChanged = sheet.isChanged, onClose = { onAction(AddFoodAction.SheetDismiss) }, isBusy = isAdding) {
         SelectedFoodContent(
             sheet = sheet,
             croatian = croatian,

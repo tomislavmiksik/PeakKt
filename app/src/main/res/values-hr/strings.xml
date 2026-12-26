@@ -16,6 +16,10 @@
     <string name="common_close">Zatvori</string>
     <string name="common_delete">Izbriši</string>
     <string name="common_cancel">Odustani</string>
+    <string name="common_discard_title">Odbaciti promjene?</string>
+    <string name="common_discard_body">Promjene još nisu spremljene.</string>
+    <string name="common_discard">Odbaci</string>
+    <string name="common_keep_editing">Nastavi uređivati</string>
     <string name="common_date_previous">Prethodni dan</string>
     <string name="common_date_next">Sljedeći dan</string>
     <string name="common_date_open_calendar">Otvori kalendar</string>

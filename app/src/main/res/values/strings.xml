@@ -15,6 +15,10 @@
     <string name="common_close">Close</string>
     <string name="common_delete">Delete</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_discard_title">Discard changes?</string>
+    <string name="common_discard_body">Your changes aren’t saved yet.</string>
+    <string name="common_discard">Discard</string>
+    <string name="common_keep_editing">Keep editing</string>
     <string name="common_date_previous">Previous day</string>
     <string name="common_date_next">Next day</string>
     <string name="common_date_open_calendar">Open calendar</string>

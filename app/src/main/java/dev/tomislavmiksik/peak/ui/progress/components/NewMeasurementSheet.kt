@@ -18,15 +18,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +54,7 @@ import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.core.domain.model.PhotoAngle
 import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.core.domain.model.WeightUnit
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.DayPicker
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -70,8 +68,7 @@ import dev.tomislavmiksik.peak.ui.progress.weightText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import java.time.LocalDate
 
-/** The New measurement sheet over Progress (TOM-104). Back or a tap outside cancels. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The New measurement sheet over Progress (TOM-104). Also Log weight. */
 @Composable
 fun NewMeasurementSheet(
     draft: MeasurementDraft,
@@ -83,16 +80,18 @@ fun NewMeasurementSheet(
     draftingAngle: PhotoAngle? = null,
     onAddPhoto: (PhotoAngle, fromCamera: Boolean) -> Unit = { _, _ -> },
 ) {
-    ModalBottomSheet(
-        onDismissRequest = { if (!draft.isSaving) onAction(ProgressAction.SheetCancel) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    FormSheet(
+        // A photo that is still being copied was picked too.
+        isChanged = draft.isChanged || draftingAngle != null,
+        onClose = { onAction(ProgressAction.SheetCancel) },
+        isBusy = draft.isSaving,
+    ) { requestClose ->
         NewMeasurementContent(
             draft = draft,
             today = today,
             healthConnect = healthConnect,
             onAction = onAction,
+            onCancel = requestClose,
             loggedDays = loggedDays,
             requestFocus = true,
             draftingAngle = draftingAngle,
@@ -109,6 +108,7 @@ fun NewMeasurementContent(
     healthConnect: Boolean,
     onAction: (ProgressAction) -> Unit,
     modifier: Modifier = Modifier,
+    onCancel: () -> Unit = {},
     loggedDays: Set<LocalDate> = emptySet(),
     requestFocus: Boolean = false,
     draftingAngle: PhotoAngle? = null,
@@ -196,7 +196,7 @@ fun NewMeasurementContent(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
-                onClick = { onAction(ProgressAction.SheetCancel) },
+                onClick = onCancel,
                 enabled = !draft.isSaving,
                 modifier = Modifier
                     .weight(1f)

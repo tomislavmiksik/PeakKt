@@ -20,13 +20,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -46,6 +44,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.domain.model.BlockSizes
 import dev.tomislavmiksik.peak.core.domain.model.BuiltInDayType
 import dev.tomislavmiksik.peak.core.domain.model.Macro
+import dev.tomislavmiksik.peak.ui.base.FormSheet
 import dev.tomislavmiksik.peak.ui.base.components.DeleteDialog
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
@@ -75,16 +74,11 @@ fun dayTypeName(id: String, name: String?): String = when (id) {
 }
 
 /** The Edit day type sheet and, over it, the Delete dialog, while the state has them open. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayTypeSheetHost(state: MyRegimenState, onAction: (MyRegimenAction) -> Unit) {
     val sheet = state.sheet ?: return
-    ModalBottomSheet(
-        onDismissRequest = { onAction(MyRegimenAction.Sheet.Cancel) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        DayTypeSheetContent(sheet, state.nameError(sheet), state.sizes, onAction)
+    FormSheet(isChanged = sheet.isChanged, onClose = { onAction(MyRegimenAction.Sheet.Cancel) }) { requestClose ->
+        DayTypeSheetContent(sheet, state.nameError(sheet), state.sizes, onAction, onCancel = requestClose)
     }
     if (state.isConfirmingDelete) {
         DeleteDialog(
@@ -105,6 +99,7 @@ fun DayTypeSheetContent(
     sizes: BlockSizes,
     onAction: (MyRegimenAction) -> Unit,
     modifier: Modifier = Modifier,
+    onCancel: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -164,7 +159,7 @@ fun DayTypeSheetContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             OutlinedButton(
-                onClick = { onAction(MyRegimenAction.Sheet.Cancel) },
+                onClick = onCancel,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = PeakSpacing.touchTarget)
