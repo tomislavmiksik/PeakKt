@@ -11,6 +11,12 @@ numbers by hand.
 
 ## [Unreleased]
 
+### Fixed
+
+- Progress and Weight history no longer say "No weigh-ins yet" for a period before your first weigh-in: they say there
+  are none in this period, and the Measurements card does the same (TOM-171)
+- Progress keeps the period you picked when Android closes Peak in the background (TOM-171)
+
 ## [1.0.1] - 2026-12-26
 
 ### Added
