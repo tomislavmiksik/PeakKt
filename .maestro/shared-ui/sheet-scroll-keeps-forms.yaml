@@ -57,7 +57,7 @@ tags: [shared-ui, food, nutrition, regimen, profile]
 - waitForAnimationToEnd
 - assertVisible: { id: daytype-sheet-name, text: "Refeed" }
 
-# And when: the step goal raised once
+# And when: the step goal raised once; the swipe starts on the text, below the handle
 - launchApp: { stopApp: true }
 - extendedWaitUntil:
     visible: { id: header-avatar }
@@ -71,7 +71,7 @@ tags: [shared-ui, food, nutrition, regimen, profile]
     timeout: 5000
 - tapOn: { id: edit-goal-plus }
 - assertVisible: { id: edit-goal-value, text: "10,500" }
-- swipe: { start: "50%,68%", end: "50%,95%", duration: 200 }
+- swipe: { start: "50%,72%", end: "50%,97%", duration: 200 }
 - waitForAnimationToEnd
 - assertVisible: { id: edit-goal-value, text: "10,500" }
 - takeScreenshot: sheet-scroll-keeps-goal
