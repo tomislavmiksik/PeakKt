@@ -13,6 +13,7 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +85,7 @@ class SeederActivity : Activity() {
             TotalCaloriesBurnedRecord::class,
             SleepSessionRecord::class,
             HeartRateRecord::class,
+            WeightRecord::class,
         )
         val PERMISSIONS = TYPES.map { HealthPermission.getWritePermission(it) }
     }
