@@ -1,0 +1,72 @@
+appId: ${APP_ID}
+tags: [shared-ui, food]
+---
+# Scenario: A day type, a meal and a food's amount with changes (shared-ui, change 0060)
+# Scenario: A form without changes closes straight away (shared-ui, change 0060)
+- runFlow: ../_peak/start-on-nutrition.yaml
+- runFlow: { file: ../_peak/open-add-food.yaml, env: { QUERY: chicken breast raw } }
+- extendedWaitUntil:
+    visible: { id: food-row-2646170 }
+    timeout: 10000
+
+# When: still 100 g, also after + and −, and Back, a tap outside or the handle -> closed at once
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-grams, text: "100" }
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-grams, text: "100" }
+    timeout: 10000
+- tapOn: { point: "50%,10%" }
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-grams, text: "100" }
+    timeout: 10000
+- tapOn: { id: food-grams-plus }
+- assertVisible: { id: food-grams, text: "110" }
+- tapOn: { id: food-grams-minus }
+- assertVisible: { id: food-grams, text: "100" }
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# When: 110 g, and a tap outside, the handle or Back -> it asks, and Keep editing keeps 110
+- tapOn: { id: food-row-2646170 }
+- extendedWaitUntil:
+    visible: { id: food-grams, text: "100" }
+    timeout: 10000
+- tapOn: { id: food-grams-plus }
+- assertVisible: { id: food-grams, text: "110" }
+- assertVisible: { id: food-add }
+- tapOn: { point: "50%,10%" }
+- takeScreenshot: form-discard-food-asks
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: food-grams, text: "110" }
+- assertVisible: { id: food-add }
+- runFlow: ../_peak/pull-handle.yaml
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: food-grams, text: "110" }
+- assertVisible: { id: food-add }
+- back
+
+# And when: Discard -> closed, nothing logged
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
+- extendedWaitUntil:
+    notVisible: { id: food-sheet }
+    timeout: 5000
+- tapOn: { id: food-back }
+- extendedWaitUntil:
+    visible: { id: nutrition-protein-count, text: "0 / 4" }
+    timeout: 10000

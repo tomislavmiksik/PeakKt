@@ -1,0 +1,96 @@
+appId: ${APP_ID}
+tags: [shared-ui, profile]
+---
+# Scenario: Edit profile and Edit goal with changes (shared-ui, change 0060)
+# Scenario: A form without changes closes straight away (shared-ui, change 0060)
+# Scenario: Save doesn't ask (shared-ui, change 0060)
+- runFlow: ../_peak/open-profile-offline.yaml
+- scrollUntilVisible:
+    element: { id: profile-goal-steps }
+
+# When: nothing changed, and Back, a tap outside, the handle or Cancel -> closed at once
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: edit-goal-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- tapOn: { point: "50%,15%" }
+- extendedWaitUntil:
+    notVisible: { id: edit-goal-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- runFlow: ../_peak/pull-handle.yaml
+- extendedWaitUntil:
+    notVisible: { id: edit-goal-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# And when: + and then −, back where it started -> closed at once too
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- tapOn: { id: edit-goal-plus }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- tapOn: { id: edit-goal-minus }
+- assertVisible: { id: edit-goal-value, text: "10,000" }
+- tapOn: { id: edit-goal-cancel }
+- extendedWaitUntil:
+    notVisible: { id: edit-goal-title }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+
+# When: 10,500, and a tap outside, the handle, Back or Cancel -> it asks, and Keep editing keeps 10,500
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- tapOn: { id: edit-goal-plus }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- tapOn: { point: "50%,15%" }
+- extendedWaitUntil:
+    visible: { id: discard-body, text: "Your changes aren’t saved yet\\." }
+    timeout: 5000
+- takeScreenshot: form-discard-goal-asks
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- assertVisible: { id: edit-goal-save }
+- runFlow: ../_peak/pull-handle.yaml
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- assertVisible: { id: edit-goal-save }
+- takeScreenshot: form-discard-goal-kept
+- back
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+- assertVisible: { id: edit-goal-value, text: "10,500" }
+- tapOn: { id: edit-goal-cancel }
+
+# And when: Discard -> closed, still 10,000
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
+- assertNotVisible: { id: edit-goal-title }
+- assertVisible: { id: profile-goal-steps-value, text: "10,000" }
+
+# When: 10,500 and Save -> no question, and 10,500 on Profile
+- tapOn: { id: profile-goal-steps }
+- extendedWaitUntil:
+    visible: { id: edit-goal-value, text: "10,000" }
+    timeout: 5000
+- tapOn: { id: edit-goal-plus }
+- tapOn: { id: edit-goal-save }
+- extendedWaitUntil:
+    visible: { id: profile-goal-steps-value, text: "10,500" }
+    timeout: 5000
+- assertNotVisible: { id: discard-title }
+- assertNotVisible: { id: edit-goal-title }
