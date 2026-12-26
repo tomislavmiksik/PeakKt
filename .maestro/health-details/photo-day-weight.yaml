@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags: [health-details, progress-photos]
+onFlowComplete:
+  - runFlow: ../_peak/delete-health-connect-data.yaml
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A weight from another app (progress-photos, change 0062)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Given: 93.2 kg from the test data app on yesterday, and a photo of yesterday (push-photos.sh)
+- runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "weight yesterday 07:00 93.2", COUNT: "1" } }
+- runFlow: ../_peak/start-on-home.yaml
+- tapOn: { id: nav-progress }
+- extendedWaitUntil:
+    visible: { id: progress-tab-1 }
+    timeout: 10000
+- tapOn: { id: progress-tab-1 }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "9:15" } }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1-date }
+    timeout: 15000
+
+# When: opened -> that weight, exact
+- tapOn: { id: photos-tile-1 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-weight }
+- assertVisible: { id: photo-day-weight, text: "93.2 kg" }
+- assertNotVisible: { id: photo-day-weight-note }
+- takeScreenshot: photo-day-health-connect

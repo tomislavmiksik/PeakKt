@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: The nearest weight (progress-photos, change 0062)
+# Given: 94.1 kg today, and a photo on yesterday (push-photos.sh), which has no measurements
+- runFlow: ../_peak/start-on-photos.yaml
+- runScript: ../_peak/dates.js
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "9:15" } }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1-date, text: "${output.yesterdayLabel}" }
+    timeout: 15000
+
+# When: opened -> today's weight, said to be approximate
+- tapOn: { id: photos-tile-1 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-weight-note }
+- assertVisible: { id: photo-day-weight, text: "≈ 94.1 kg" }
+- assertVisible: { id: photo-day-weight-note, text: "Approximate, from ${output.todayLabel}" }
+- assertNotVisible: { id: photo-day-nothing }
+- takeScreenshot: photo-day-nearest
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+
+# And when: 94.6 kg is logged on yesterday -> its own weight, without that line
+- tapOn: { id: progress-tab-0 }
+- runFlow: { file: ../_peak/log-weight.yaml, env: { DAY: yesterday, WEIGHT: "94.6" } }
+- tapOn: { id: progress-tab-1 }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1 }
+    timeout: 5000
+- tapOn: { id: photos-tile-1 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-weight, text: "94.6 kg" }
+- assertNotVisible: { id: photo-day-weight-note }

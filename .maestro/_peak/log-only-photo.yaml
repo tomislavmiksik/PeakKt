@@ -1,0 +1,28 @@
+# On Progress without photos: logs waist 98.5 and chest 108 today, then only a Front photo (photo 1, push-photos.sh) on
+# yesterday from New measurement, and opens Measurement history (change 0062). Sets output.row, the test ID of
+# yesterday's row as a regular expression, and output.mark, that of its photo mark.
+# Usage in a flow:
+#   - runFlow: ../_peak/log-only-photo.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runFlow: { file: log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- runFlow: { file: pick-yesterday.yaml, env: { DATE: measurement-date } }
+- runFlow: { file: pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: save-sheet.yaml
+- evalScript: ${output.row = "measurement-entry-[0-9]+-[0-9]+-0?" + output.yesterday}
+- evalScript: ${output.mark = "history-photos-[0-9]+-[0-9]+-0?" + output.yesterday}
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- tapOn: { id: progress-measurements-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Waist" }
+    timeout: 5000

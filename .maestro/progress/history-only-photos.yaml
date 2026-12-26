@@ -1,0 +1,55 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: A day with only photos in Measurement history (progress, change 0062)
+# Given: waist 98.5 and chest 108 today, and only a Front photo on yesterday (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: ../_peak/log-only-photo.yaml
+
+# Then: yesterday has a row with the mark and no value, and today's entry is the only one
+- assertVisible: { id: measurement-history-latest, text: "98.5 cm" }
+- assertNotVisible: { id: measurement-history-change }
+- scrollUntilVisible:
+    element: { id: "${output.mark}" }
+    centerElement: true
+- assertVisible: { id: "${output.row}" }
+- assertNotVisible: { id: "${output.row}-value" }
+- assertNotVisible: { id: "${output.row}-first" }
+- assertVisible: { id: "measurement-entry-.*-first", above: { id: "${output.mark}" } }
+- assertVisible: { id: "measurement-entry-.*-value", text: "98.5 cm", above: { id: "${output.mark}" } }
+- takeScreenshot: history-only-photos
+
+# And when: the row is tapped -> its Front photo
+- tapOn: { id: "${output.row}" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+
+# And when: Chest -> the row is there too
+- scrollUntilVisible:
+    element: { id: measurement-part-chest }
+    direction: UP
+- tapOn: { id: measurement-part-chest }
+- extendedWaitUntil:
+    visible: { id: measurement-history-latest, text: "108.0 cm" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "${output.mark}" }
+- assertNotVisible: { id: "${output.row}-value" }
+
+# And under Arms, which has no entries
+- scrollUntilVisible:
+    element: { id: measurement-part-arms }
+    direction: UP
+- tapOn: { id: measurement-part-arms }
+- extendedWaitUntil:
+    visible: { id: measurement-history-empty, text: "No entries for this body part yet." }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "${output.mark}" }
+- assertNotVisible: { id: "measurement-entry-.*-value" }
+- takeScreenshot: history-only-photos-arms

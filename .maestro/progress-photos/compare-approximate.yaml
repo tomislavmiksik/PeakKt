@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: An approximate weight change (progress-photos, change 0062)
+# Given: 97.0 kg 55 days ago and 94.1 kg today; Front photos from 56 days ago and yesterday (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-days-ago.yaml, env: { DATE: measurement-date, DAYS: "55" } }
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "97"
+- runFlow: ../_peak/save-sheet.yaml
+- tapOn: { id: progress-tab-1 }
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1-date }
+    timeout: 15000
+- evalScript: ${output.firstDay = output.pickedDay}
+- runFlow: { file: ../_peak/add-photo.yaml, env: { TIME: "9:15" } }
+
+# When: Compare -> the change from the weigh-ins a day after each photo, said to be approximate
+- tapOn: { id: photos-compare }
+- extendedWaitUntil:
+    visible: { id: compare-title }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: compare-weight-note }
+- assertVisible: { id: compare-weight, text: "≈ −2.9 kg" }
+# The dates have the year when the photos are from two.
+- assertVisible:
+    id: compare-weight-note
+    text: "The weight change is approximate\\. For ${output.firstDay}(, [0-9]+)? it uses the weigh-in from ${output.daysAgoLabel}(, [0-9]+)?\\. For ${output.pickedDay}(, [0-9]+)? it uses the weigh-in from ${output.todayLabel}(, [0-9]+)?\\."
+- takeScreenshot: compare-approximate
