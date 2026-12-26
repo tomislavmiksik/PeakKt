@@ -44,7 +44,7 @@ tags: [profile]
     visible: { id: header-title, text: "Hi, Ana" }
     timeout: 10000
 
-# And: Cancel keeps "Ana"
+# And: Cancel and Discard keep "Ana"
 - tapOn:
     id: header-avatar
 - tapOn:
@@ -53,9 +53,11 @@ tags: [profile]
     id: edit-profile-name
 - eraseText: 10
 - inputText: "Eva"
-- hideKeyboard
+# The title clears the field's focus; hideKeyboard's Back can reach the sheet.
+- tapOn: { id: edit-profile-title }
 - tapOn:
     id: edit-profile-cancel
+- runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: discard } }
 - extendedWaitUntil:
     visible: { id: profile-name, text: "Ana" }
     timeout: 10000

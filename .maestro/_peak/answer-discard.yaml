@@ -1,0 +1,16 @@
+# After closing a form with changes: waits for "Discard changes?", answers it with ${ANSWER} (keep or discard) and waits
+# for it to go (change 0060).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/answer-discard.yaml, env: { ANSWER: keep } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- extendedWaitUntil:
+    visible: { id: discard-title, text: "Discard changes\\?" }
+    timeout: 5000
+- assertVisible: { id: discard-cancel, containsChild: { text: "Keep editing" } }
+- assertVisible: { id: discard-confirm, containsChild: { text: "Discard" } }
+- tapOn: { id: "${ANSWER == 'discard' ? 'discard-confirm' : 'discard-cancel'}" }
+- extendedWaitUntil:
+    notVisible: { id: discard-title }
+    timeout: 5000
