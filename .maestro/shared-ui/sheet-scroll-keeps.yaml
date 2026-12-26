@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags: [shared-ui, progress]
+---
+# Scenario: A quick swipe down in New measurement (shared-ui, change 0056)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- tapOn: { id: measurement-weight }
+- eraseText
+- inputText: "94.6"
+
+# When: a quick swipe down with the content at its top -> still open, with 94.6
+- swipe: { start: "50%,30%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: measurement-weight, text: "94.6" }
+# And when: down to Save, and quickly back up, more than once -> the same
+- scrollUntilVisible:
+    element: { id: measurement-save }
+- swipe: { start: "50%,30%", end: "50%,60%", duration: 200 }
+- swipe: { start: "50%,30%", end: "50%,60%", duration: 200 }
+- swipe: { start: "50%,30%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: measurement-weight, text: "94.6" }
+- assertVisible: { id: measurement-date-value, text: "Today" }
+- takeScreenshot: sheet-scroll-keeps-measurement
+
+# Scenario: A quick swipe down in Edit profile (shared-ui, change 0056)
+- scrollUntilVisible:
+    element: { id: measurement-cancel }
+- tapOn: { id: measurement-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-sheet }
+    timeout: 5000
+- tapOn: { id: nav-home }
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-edit }
+    timeout: 10000
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-name }
+    timeout: 10000
+- tapOn: { id: edit-profile-name }
+- inputText: "Ana"
+- swipe: { start: "50%,30%", end: "50%,60%", duration: 200 }
+- waitForAnimationToEnd
+- assertVisible: { id: edit-profile-name, text: "Ana" }
+- takeScreenshot: sheet-scroll-keeps-profile
