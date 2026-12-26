@@ -6,6 +6,8 @@ tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
 ---
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end: Maestro also takes a Save that is half behind the keyboard as visible, and then taps a key.
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - extendedWaitUntil:
     visible: { id: measurement-save, enabled: true }
     timeout: 10000

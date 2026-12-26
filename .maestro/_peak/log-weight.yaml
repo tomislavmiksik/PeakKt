@@ -31,6 +31,8 @@ tags: [helper]
 - inputText: ${WEIGHT}
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end: Maestro also takes a Save that is half behind the keyboard as visible, and then taps a key.
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - tapOn: { id: measurement-save }
 - extendedWaitUntil:
     notVisible: { id: measurement-sheet }
