@@ -419,6 +419,7 @@ private fun ProgressList(
                 onLogWeight = { onAction(ProgressAction.OpenSheet(MeasurementField.Weight)) },
                 modifier = horizontal,
                 onOpenHistory = { onOpenHistory(ProgressHistory.Weight) },
+                startsLater = data.weightStartsLater,
             )
         }
         state.advice?.let { advice ->

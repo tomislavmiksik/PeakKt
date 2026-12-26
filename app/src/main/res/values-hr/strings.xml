@@ -250,6 +250,7 @@
     <string name="progress_chip_to_goal">Do cilja</string>
     <string name="progress_chip_body_fat">Masno tkivo</string>
     <string name="progress_weight_empty">Još nema vaganja. Važi se ujutro, nekoliko puta tjedno. Peak pokazuje tjedni prosjek pa dnevna kolebanja nisu bitna.</string>
+    <string name="progress_weight_empty_period">Nema vaganja u ovom razdoblju.</string>
     <string name="progress_log_weight">Upiši težinu</string>
     <string name="progress_latest">Zadnje vaganje %1$s · %2$s</string>
     <string name="progress_today">danas</string>
@@ -288,6 +289,7 @@
     <string name="progress_measurements_title">Mjere</string>
     <string name="progress_measurements_last">zadnje %1$s</string>
     <string name="progress_measurements_empty">Još nema mjera. Struk, prsa, ruke i bedra svaka 2 tjedna pokazuju napredak koji vaga može propustiti.</string>
+    <string name="progress_measurements_empty_period">Nema mjera u ovom razdoblju.</string>
     <string name="progress_no_value">–</string>
     <string name="progress_waist">Struk</string>
     <string name="progress_chest">Prsa</string>

@@ -47,7 +47,7 @@ import java.time.LocalDate
 /**
  * The weight card on Progress (TOM-104, change 0023): the 7-day average with the latest
  * weigh-in, the chart over the date bar's period, and tinted tiles for Change, Per week, To goal and Body fat.
- * Without weigh-ins it asks for one.
+ * Without weigh-ins it asks for one; [startsLater] says that only the period has none.
  */
 @Composable
 fun WeightProgressCard(
@@ -59,6 +59,7 @@ fun WeightProgressCard(
     onLogWeight: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
+    startsLater: Boolean = false,
 ) {
     // A new period starts without a read-out.
     var selected by rememberSaveable(chart?.start, chart?.end) { mutableStateOf<LocalDate?>(null) }
@@ -86,9 +87,12 @@ fun WeightProgressCard(
         }
         if (weight == null || chart == null) {
             Text(
-                text = stringResource(R.string.progress_weight_empty),
+                text = stringResource(
+                    if (startsLater) R.string.progress_weight_empty_period else R.string.progress_weight_empty,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("progress-weight-empty"),
             )
             Button(
                 onClick = onLogWeight,
@@ -233,7 +237,15 @@ private fun WeightProgressCardOneWeighInPreview() =
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun WeightProgressCardEmptyPreview() = PeakPreview {
+private fun WeightProgressCardEmptyPreview() = EmptyCardPreview(startsLater = false)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun WeightProgressCardEmptyPeriodPreview() = EmptyCardPreview(startsLater = true)
+
+@Composable
+private fun EmptyCardPreview(startsLater: Boolean) = PeakPreview {
     WeightProgressCard(
         weight = null,
         chart = null,
@@ -242,6 +254,7 @@ private fun WeightProgressCardEmptyPreview() = PeakPreview {
         fromHealthConnect = true,
         onLogWeight = {},
         modifier = Modifier.padding(PeakSpacing.lg),
+        startsLater = startsLater,
     )
 }
 //endregion

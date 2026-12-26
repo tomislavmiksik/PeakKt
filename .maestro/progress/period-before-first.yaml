@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: No weigh-ins in this period (progress, change 0059)
+# Scenario: No measurements in this period (progress, change 0059)
+# Scenario: Nothing logged on any day (progress, change 0059)
+# Given: About you's weigh-in of 94.1 kg today as the only one, and no body measurements
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+
+# When: the period ends yesterday
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
+# Then: only the period has no weigh-ins, and Log weight stays
+- extendedWaitUntil:
+    visible: { id: progress-weight-empty, text: "No weigh-ins in this period\\." }
+    timeout: 5000
+- assertVisible: { id: progress-weight-log }
+# ... while there are no body measurements on any day
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet\\. .+" }
+- takeScreenshot: period-before-first-weight
+
+# Given: a waist of 98.5 cm today
+- runFlow: { file: ../_peak/log-lengths.yaml, env: { WAIST: "98.5", CHEST: "108", ARMS: "" } }
+# Then: Progress is still on the period up to yesterday, and only that has no measurements
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- extendedWaitUntil:
+    visible: { id: progress-measurements-empty, text: "No measurements in this period\\." }
+    timeout: 5000
+- assertVisible: { id: progress-measurements-add }
+- takeScreenshot: period-before-first-both
+# And when: forward to today -> the waist and the weigh-in show
+- tapOn: { id: progress-date-next }
+- scrollUntilVisible:
+    element: { id: progress-measurement-waist-value }
+- assertVisible: { id: progress-measurement-waist-value, text: "98.5 cm" }
+- assertNotVisible: { id: progress-measurements-empty }
+
+# And when: Weight history, up to yesterday
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    direction: UP
+    centerElement: true
+- tapOn: { id: progress-weight-history }
+- extendedWaitUntil:
+    visible: { id: weight-history-average, text: "94.1 kg" }
+    timeout: 5000
+- assertNotVisible: { id: weight-history-empty }
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: history-date } }
+- extendedWaitUntil:
+    visible: { id: weight-history-empty, text: "No weigh-ins in this period\\." }
+    timeout: 5000
+- takeScreenshot: period-before-first-history

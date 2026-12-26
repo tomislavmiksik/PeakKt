@@ -53,7 +53,7 @@ import java.time.LocalDate
 /**
  * Waist, chest, arms and thighs with a tinted name, the latest value and the change over the date bar's
  * period; tapping a row opens a chart of its entries with every value written out (TOM-113,
- * change 0023). Without any it asks for measurements.
+ * change 0023). Without any it asks for measurements, or says that only the period has none.
  */
 @Composable
 fun MeasurementsCard(
@@ -89,7 +89,13 @@ fun MeasurementsCard(
         }
         if (lengths.lastDate == null) {
             Text(
-                text = stringResource(R.string.progress_measurements_empty),
+                text = stringResource(
+                    if (lengths.startsLater) {
+                        R.string.progress_measurements_empty_period
+                    } else {
+                        R.string.progress_measurements_empty
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag("progress-measurements-empty"),
@@ -234,9 +240,17 @@ private fun MeasurementsCardInchesPreview() = PeakPreview {
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun MeasurementsCardEmptyPreview() = PeakPreview {
+private fun MeasurementsCardEmptyPreview() = EmptyCardPreview(startsLater = false)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MeasurementsCardEmptyPeriodPreview() = EmptyCardPreview(startsLater = true)
+
+@Composable
+private fun EmptyCardPreview(startsLater: Boolean) = PeakPreview {
     MeasurementsCard(
-        LengthsSummary(emptyList(), null),
+        LengthsSummary(emptyList(), null, startsLater),
         LengthUnit.CM,
         onAdd = {},
         Modifier.padding(PeakSpacing.lg),

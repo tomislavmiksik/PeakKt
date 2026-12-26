@@ -38,8 +38,10 @@ data class LengthRow(
 @Immutable
 data class LengthsSummary(
     val rows: List<LengthRow>,
-    /** The day of the latest length entry; null without any. */
+    /** The day of the latest length entry; null without any up to the period's last day. */
     val lastDate: LocalDate?,
+    /** The first length entry comes after the period, so only the period has none. */
+    val startsLater: Boolean = false,
 )
 
 /** What Progress shows, worked out from every measurement and the goal weight. */
@@ -50,6 +52,8 @@ data class ProgressData(
     val lengths: LengthsSummary,
     val latestWeightKg: Double?,
     val latestLengthsCm: Map<MeasurementType, Double>,
+    /** The first weigh-in comes after the period: [weight] is null, but not because there are none. */
+    val weightStartsLater: Boolean = false,
 ) {
     /** Nothing logged or read yet: the first-day state. */
     val isEmpty: Boolean get() = weight == null && bodyFatPercent == null && lengths.lastDate == null
@@ -89,11 +93,13 @@ fun buildProgress(all: List<Measurement>, period: DayRange, goalKg: Double?): Pr
         )
     }
     val lastLengthDate = measurements.filter { it.type in BODY_LENGTH_TYPES }.maxOfOrNull { it.date }
+    val lengthsStartLater = lastLengthDate == null && all.any { it.type in BODY_LENGTH_TYPES }
     return ProgressData(
         weight = weight,
         bodyFatPercent = bodyFat,
-        lengths = LengthsSummary(lengthRows, lastLengthDate),
+        lengths = LengthsSummary(lengthRows, lastLengthDate, lengthsStartLater),
         latestWeightKg = WeightTrend.latest(measurements, MeasurementType.WEIGHT)?.value?.toDouble(),
         latestLengthsCm = lengthRows.mapNotNull { row -> row.latestCm?.let { row.type to it } }.toMap(),
+        weightStartsLater = weight == null && all.any { it.type == MeasurementType.WEIGHT },
     )
 }

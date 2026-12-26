@@ -23,6 +23,8 @@ import dev.tomislavmiksik.peak.core.domain.repository.ProgressPhotoRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.UserRepository
 import dev.tomislavmiksik.peak.ui.base.BaseViewModel
+import dev.tomislavmiksik.peak.ui.base.savePeriod
+import dev.tomislavmiksik.peak.ui.base.savedPeriod
 import dev.tomislavmiksik.peak.ui.progress.photos.PhotoProblem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -51,10 +53,13 @@ class ProgressViewModel @Inject constructor(
     private val clock: Clock,
     private val rangeRequests: ProgressRangeRequests = ProgressRangeRequests(),
 ) : BaseViewModel<ProgressState, ProgressEvent, ProgressAction>(
-    initialState = ProgressState(
-        today = LocalDate.now(clock),
-        draft = savedStateHandle.get<String>(DRAFT)?.let(MeasurementDraft::restored),
-    ),
+    initialState = LocalDate.now(clock).let {
+        ProgressState(
+            today = it,
+            draft = savedStateHandle.get<String>(DRAFT)?.let(MeasurementDraft::restored),
+            selection = savedStateHandle.savedPeriod(Period.LastQuarter, it),
+        )
+    },
 ) {
     /** The sheet came back after Android ended Peak: its hints and units wait for the first load. */
     private var isDraftRestored = state.draft != null
@@ -311,6 +316,7 @@ class ProgressViewModel @Inject constructor(
     private inline fun update(transform: ProgressState.() -> ProgressState) {
         val new = state.transform()
         if (new.draft !== state.draft) savedStateHandle[DRAFT] = new.draft?.saved()
+        if (new.selection != state.selection) savedStateHandle.savePeriod(new.selection, new.today)
         mutableStateFlow.value = new
     }
 

@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Android ends Peak in the background (progress, change 0059)
+# Given: Progress on 1Y ending yesterday
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-period.yaml, env: { SCREEN: progress, PERIOD: 1y } }
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: progress-date } }
+- extendedWaitUntil:
+    visible: { id: progress-date-text, text: ".+ – .*\\b${output.yesterday}\\b.*" }
+    timeout: 5000
+- copyTextFrom: { id: progress-date-text }
+- evalScript: ${output.period = maestro.copiedText}
+
+# When: Home, then Android ends Peak (killApp is `am kill`: it ends only an app in the background and keeps
+# what Android saved for it), and Peak is opened again
+- pressKey: Home
+- extendedWaitUntil:
+    notVisible: { id: progress-date-text }
+    timeout: 5000
+- killApp
+- launchApp:
+    stopApp: false
+
+# Then: the same dates, and 1Y in the dialog
+- extendedWaitUntil:
+    visible: { id: progress-date-text }
+    timeout: 15000
+- assertVisible: { id: progress-date-text, text: "${output.period}" }
+- takeScreenshot: period-remembered
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-1y, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-3m, checked: false }
