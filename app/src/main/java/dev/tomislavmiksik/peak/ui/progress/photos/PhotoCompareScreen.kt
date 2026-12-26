@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -56,6 +57,7 @@ import dev.tomislavmiksik.peak.core.domain.model.Units
 import dev.tomislavmiksik.peak.ui.base.components.BackHeader
 import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
+import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakTabs
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
@@ -64,6 +66,7 @@ import dev.tomislavmiksik.peak.ui.progress.signedLengthText
 import dev.tomislavmiksik.peak.ui.progress.signedWeightText
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import java.time.LocalDate
 
 /** Compare (TOM-113), from the Photos tab: two photos of one angle side by side or under a slider. */
 @Composable
@@ -217,9 +220,18 @@ private fun PickButton(photo: StoredPhoto, tag: String, modifier: Modifier = Mod
     }
 }
 
-/** Weight, waist and time between the two photos, each in its data tint. */
+/** Weight, waist and time between the two photos, each in its data tint, and under them what the first two rest on. */
 @Composable
 private fun Changes(comparison: PhotoComparison, units: Units) {
+    Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.md)) {
+        ChangeTiles(comparison, units)
+        weightNote(comparison)?.let { InfoNote(it, tag = "compare-weight-note", isBoxed = false) }
+        waistNote(comparison)?.let { InfoNote(it, tag = "compare-waist-note", isBoxed = false) }
+    }
+}
+
+@Composable
+private fun ChangeTiles(comparison: PhotoComparison, units: Units) {
     val data = PeakTheme.extendedColors.data
     val none = stringResource(R.string.progress_no_value)
     val weeks = (comparison.days / DAYS_IN_WEEK).toInt()
@@ -234,7 +246,10 @@ private fun Changes(comparison: PhotoComparison, units: Units) {
     ) {
         StatTile(
             label = stringResource(R.string.progress_weight_title),
-            value = comparison.weight.value?.let { signedWeightText(it, units.weight) } ?: none,
+            value = comparison.weight.value?.let {
+                val text = signedWeightText(it, units.weight)
+                if (comparison.weight.nearest.isEmpty()) text else stringResource(R.string.photos_approximate, text)
+            } ?: none,
             tint = data.weight,
             tag = "compare-weight",
             modifier = Modifier.weight(1f),
@@ -254,6 +269,45 @@ private fun Changes(comparison: PhotoComparison, units: Units) {
             modifier = Modifier.weight(1f),
         )
     }
+}
+
+/** That the change is approximate, or why there is none; null for an exact one. */
+@Composable
+private fun weightNote(comparison: PhotoComparison): String? {
+    val change = comparison.weight
+    return when {
+        change.missing.isNotEmpty() -> stringResource(R.string.compare_weight_missing, comparison.dates(change.missing))
+        change.value == null -> stringResource(R.string.compare_weight_same)
+        change.nearest.isEmpty() -> null
+        else -> {
+            val from = change.nearest.map { (photo, entry) ->
+                stringResource(R.string.compare_weight_nearest, comparison.date(photo), comparison.date(entry))
+            }
+            (listOf(stringResource(R.string.compare_weight_approximate)) + from).joinToString(" ")
+        }
+    }
+}
+
+@Composable
+private fun waistNote(comparison: PhotoComparison): String? {
+    val change = comparison.waist
+    return when {
+        change.missing.isNotEmpty() -> stringResource(R.string.compare_waist_missing, comparison.dates(change.missing))
+        change.value == null -> stringResource(R.string.compare_waist_same)
+        else -> null
+    }
+}
+
+/** "Aug 4", with the year when the photos are from two. */
+@Composable
+private fun PhotoComparison.date(day: LocalDate): String =
+    localizedDate(day, if (left.date.year == right.date.year) "MMMd" else "yMMMd")
+
+@Composable
+private fun PhotoComparison.dates(days: Set<LocalDate>): String = if (days.size > 1) {
+    stringResource(R.string.compare_days_neither, date(days.first()), date(days.last()))
+} else {
+    date(days.first())
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -370,6 +424,22 @@ private fun CompareWithoutMeasurementsPreview() = ComparePreview(
         comparison = previewState.comparison?.copy(weight = PhotoChange(), waist = PhotoChange(), days = 6),
     ),
 )
+
+/** Without the photos, which would push the tiles off the preview. */
+@PreviewLightDark
+@PreviewFontScale
+@Preview(locale = "hr", fontScale = 2f)
+@Composable
+private fun ChangesApproximatePreview() = PeakPreview {
+    val (older, newer) = previewPhotos.last().date to previewPhotos.first().date
+    Changes(
+        previewState.comparison!!.copy(
+            weight = PhotoChange(-3.2, nearest = mapOf(newer to newer.plusDays(4))),
+            waist = PhotoChange(missing = setOf(older, newer)),
+        ),
+        Units(),
+    )
+}
 
 @PreviewLightDark
 @Composable
