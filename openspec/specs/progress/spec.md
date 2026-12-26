@@ -24,7 +24,7 @@ with Log first weigh-in, which opens the New measurement sheet, and Add measurem
   starts here" doesn't show
 - **AND WHEN** they tap New measurement, the sheet opens with "Today", an empty weight field and
   "last 94.1 kg" under it, and + fills it with "94.1"
-- **AND WHEN** they tap Cancel, the weight card still reads "94.1 kg", and Home's weight card
+- **AND WHEN** they tap Cancel and Discard, the weight card still reads "94.1 kg", and Home's weight card
   reads "94.1 kg"
 - **VERIFY** flow `.maestro/progress/first-day.yaml`
 
@@ -586,8 +586,8 @@ selected tab SHALL survive rotation and coming back from another screen.
 
 New measurement SHALL offer Add photos, with a place for a Front, a Side and a Back photo, each taken with the camera
 or chosen from the gallery without a permission. Save SHALL put them on the sheet's day, also without any numbers, next
-to photos the day already has, and Undo SHALL take them back with the numbers. Cancel SHALL leave no photo and no
-file. The sheet SHALL come back with what was in it when Android ends Peak while it is open.
+to photos the day already has, and Undo SHALL take them back with the numbers. Discarding the sheet SHALL leave no
+photo and no file. The sheet SHALL come back with what was in it when Android ends Peak while it is open.
 
 #### Scenario: One visit logs weight and photos for a day
 
@@ -618,7 +618,8 @@ file. The sheet SHALL come back with what was in it when Android ends Peak while
 - **GIVEN** New measurement with a Front photo chosen and no numbers
 - **WHEN** the person taps it and Remove
 - **THEN** the place is empty and Save is off
-- **AND WHEN** they choose it again and tap Cancel, Photos has none, and New measurement opens with empty places
+- **AND WHEN** they choose it again and tap Cancel, "Discard changes?" shows, and Keep editing leaves the photo there
+- **AND WHEN** they tap Cancel and Discard, Photos has none, and New measurement opens with empty places
 - **VERIFY** flow `.maestro/progress/sheet-photos-cancel.yaml`
 
 #### Scenario: A second photo of the same side on one day
