@@ -100,6 +100,8 @@ numbers by hand.
 
 ### Changed
 
+- Peak has a new app icon, a P with two mountain peaks. With themed icons on, it takes your phone's colours
+  (TOM-172)
 - One date bar everywhere: tap it on Progress, the histories, Steps, Sleep, Heart rate, Energy or Nutrition to pick
   the period (1M, 3M, 1Y, a week, a month and so on) and its last day in one place, and move by a whole period with
   the arrows. On Progress the weight and the measurements both follow it, and New measurement has its own day, today
