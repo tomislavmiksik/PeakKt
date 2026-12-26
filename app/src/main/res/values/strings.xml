@@ -365,6 +365,7 @@
     <string name="progress_chip_to_goal">To goal</string>
     <string name="progress_chip_body_fat">Body fat</string>
     <string name="progress_weight_empty">No weigh-ins yet. Weigh yourself in the morning, a few times a week. Peak shows the weekly average so daily swings don’t matter.</string>
+    <string name="progress_weight_empty_period">No weigh-ins in this period.</string>
     <string name="progress_log_weight">Log weight</string>
     <string name="progress_latest">Last weigh-in %1$s · %2$s</string>
     <string name="progress_today">today</string>
@@ -403,6 +404,7 @@
     <string name="progress_measurements_title">Measurements</string>
     <string name="progress_measurements_last">last %1$s</string>
     <string name="progress_measurements_empty">No measurements yet. Waist, chest, arms and thighs every 2 weeks show progress the scale can miss.</string>
+    <string name="progress_measurements_empty_period">No measurements in this period.</string>
     <string name="progress_no_value">–</string>
     <string name="progress_waist">Waist</string>
     <string name="progress_chest">Chest</string>

@@ -154,10 +154,18 @@ private fun WeightHistoryContent(
                 )
 
                 state.history == null -> Text(
-                    text = stringResource(R.string.progress_weight_empty),
+                    text = stringResource(
+                        if (state.loggedDays.isEmpty()) {
+                            R.string.progress_weight_empty
+                        } else {
+                            R.string.progress_weight_empty_period
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(PeakSpacing.lg),
+                    modifier = Modifier
+                        .padding(PeakSpacing.lg)
+                        .testTag("weight-history-empty"),
                 )
 
                 else -> LazyColumn(
@@ -402,7 +410,15 @@ private fun WeightHistoryErrorPreview() = HistoryPreview(previewState.copy(isErr
 
 @PreviewLightDark
 @Composable
-private fun WeightHistoryEmptyPreview() = HistoryPreview(previewState.copy(history = null))
+private fun WeightHistoryEmptyPreview() =
+    HistoryPreview(previewState.copy(history = null, loggedDays = emptySet()))
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun WeightHistoryEmptyPeriodPreview() = HistoryPreview(
+    previewState.copy(selection = PeriodSelection(Period.LastMonth, previewToday.minusYears(1)), history = null),
+)
 
 @PreviewLightDark
 @PreviewFontScale
