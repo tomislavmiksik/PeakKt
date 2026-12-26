@@ -18,6 +18,13 @@ tags: [progress-photos]
 - assertVisible: { id: compare-time, text: "7 weeks" }
 - assertVisible: { id: compare-weight, text: "–" }
 - assertVisible: { id: compare-waist, text: "–" }
+# And: under them, which days have nothing near them; yesterday has today's weigh-in (change 0062)
+- scrollUntilVisible:
+    element: { id: compare-waist-note }
+- assertVisible: { id: compare-weight-note, text: "No weigh-in within 7 days of ${output.firstDay}(, [0-9]+)?\\." }
+- assertVisible:
+    id: compare-waist-note
+    text: "No waist measurement within 14 days of ${output.firstDay}(, [0-9]+)? or ${output.latestDay}(, [0-9]+)?\\."
 - takeScreenshot: compare-side-by-side
 
 # And when: Swap -> they change sides, the time stays
