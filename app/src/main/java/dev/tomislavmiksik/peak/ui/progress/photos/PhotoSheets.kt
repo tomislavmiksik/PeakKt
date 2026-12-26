@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,6 +82,11 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
                 onSetDate = { onAction(ProgressPhotosAction.SetDate(photo.id, it)) },
                 onDelete = { isConfirmingDelete = true },
                 onSetAngle = { onAction(ProgressPhotosAction.SetAngle(photo.id, it)) },
+                day = {
+                    PhotoDay(state.openDayValues, state.units, state.openDayOthers) {
+                        onAction(ProgressPhotosAction.Open(it))
+                    }
+                },
             )
         }
         if (isConfirmingDelete) {
@@ -195,7 +201,7 @@ private fun SourceRow(icon: ImageVector, label: String, tag: String, onClick: ()
     }
 }
 
-/** One photo, large, with its side and its day (tap to change them) and Delete photo. */
+/** One photo, large, with its side and its day (tap to change them), Delete photo, and what else is on its [day]. */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PhotoSheetContent(
@@ -204,13 +210,17 @@ private fun PhotoSheetContent(
     onSetDate: (LocalDate) -> Unit,
     onDelete: () -> Unit,
     onSetAngle: (PhotoAngle) -> Unit,
+    day: @Composable () -> Unit = {},
 ) {
+    val scroll = rememberScrollState()
+    // Another photo of the day opens in the same sheet, from under the picture.
+    LaunchedEffect(photo.id) { scroll.scrollTo(0) }
     Column(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.lg),
         modifier = Modifier
             .semantics { testTagsAsResourceId = true }
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .navigationBarsPadding()
             .padding(horizontal = PeakSpacing.xl)
             .padding(bottom = PeakSpacing.lg),
@@ -250,6 +260,7 @@ private fun PhotoSheetContent(
                     .testTag("photo-sheet-delete"),
             ) { Text(stringResource(R.string.photos_delete)) }
         }
+        day()
     }
 }
 
@@ -278,7 +289,9 @@ private fun AngleChoicePreview() = PeakPreview { AngleChoice(PhotoAngle.Side, on
 @PreviewFontScale
 @Preview(locale = "hr", fontScale = 2f)
 @Composable
-private fun PhotoSheetPreview() = PeakPreview { PhotoSheetContent(previewPhoto(1, 13), previewToday, {}, {}, {}) }
+private fun PhotoSheetPreview() = PeakPreview {
+    PhotoSheetContent(previewPhoto(1, 13), previewToday, {}, {}, {}) { PhotoDayPreviewContent() }
+}
 
 @PreviewLightDark
 @Composable

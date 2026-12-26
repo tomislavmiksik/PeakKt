@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Opening a day's photos from Weight history (progress, change 0057)
+# Given: 94.1 kg today; 94.6 kg, a waist of 98.5 cm, a Front and a Side photo on yesterday (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: ../_peak/log-day-with-photos.yaml
+
+# When: Weight history -> yesterday's week has the mark; opened, only yesterday has one
+- scrollUntilVisible:
+    element: { id: progress-weight-history }
+    centerElement: true
+- tapOn: { id: progress-weight-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Weight" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "weight-week-[0-9]+-[0-9]+-photos" }
+    centerElement: true
+- assertNotVisible: { id: "history-photos-.*" }
+- tapOn: { id: "weight-week-[0-9]+-[0-9]+-photos" }
+# Clear of the Log weight button.
+- scrollUntilVisible:
+    element: { id: "weight-day-.*", text: "94.6 kg" }
+    centerElement: true
+- assertVisible: { id: "history-photos-[0-9]+-[0-9]+-0?${output.yesterday}", leftOf: { id: "weight-day-.*", text: "94.6 kg" } }
+- assertNotVisible: { id: "history-photos-[0-9]+-[0-9]+-0?${output.today}" }
+- takeScreenshot: history-photos-weight-week
+
+# And when: yesterday's mark -> the Front photo with the day's weight and the Side photo
+- tapOn: { id: "history-photos-.*" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-2 }
+    centerElement: true
+- assertVisible: { id: photo-day-weight, text: "94.6 kg" }
+
+# And when: Back -> the history, with the week still open
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- assertVisible: { id: history-title, text: "Weight" }
+- assertVisible: { id: "weight-day-.*", text: "94.6 kg" }

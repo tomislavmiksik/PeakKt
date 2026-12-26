@@ -163,7 +163,12 @@ private fun PhotoGrid(
             monthHeader(month, thisMonth)
             if (state.isSaving && month == thisMonth) item(key = "saving") { SavingTile() }
             items(photos, key = { it.id }) { photo ->
-                PhotoTile(photo, isNew = photo.id == state.markedId) { onAction(ProgressPhotosAction.Open(photo.id)) }
+                PhotoTile(
+                    photo = photo,
+                    tag = "photos-tile-${photo.id}",
+                    date = localizedDate(photo.date, "MMMd"),
+                    isNew = photo.id == state.markedId,
+                ) { onAction(ProgressPhotosAction.Open(photo.id)) }
             }
         }
         if (byMonth.isEmpty() && !state.isSaving) {
@@ -210,9 +215,16 @@ private fun LazyGridScope.monthHeader(month: YearMonth, thisMonth: YearMonth) {
     }
 }
 
+/** A photo to open, with [date] over its corner; test IDs are [tag] and `<tag>-date`. */
 @Composable
-private fun PhotoTile(photo: StoredPhoto, isNew: Boolean, onOpen: () -> Unit) {
-    val tag = "photos-tile-${photo.id}"
+internal fun PhotoTile(
+    photo: StoredPhoto,
+    tag: String,
+    modifier: Modifier = Modifier,
+    date: String? = null,
+    isNew: Boolean = false,
+    onOpen: () -> Unit,
+) {
     val shape = MaterialTheme.shapes.large
     val outline = if (isNew) {
         Modifier.border(PeakSpacing.selectedOutline, MaterialTheme.colorScheme.primary, shape)
@@ -220,7 +232,7 @@ private fun PhotoTile(photo: StoredPhoto, isNew: Boolean, onOpen: () -> Unit) {
         Modifier
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(PHOTO_RATIO)
             .clip(shape)
@@ -228,11 +240,7 @@ private fun PhotoTile(photo: StoredPhoto, isNew: Boolean, onOpen: () -> Unit) {
             .then(outline),
     ) {
         PhotoPicture(photo, tag, Modifier.fillMaxSize())
-        PhotoDate(
-            text = localizedDate(photo.date, "MMMd"),
-            tag = "$tag-date",
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
+        if (date != null) PhotoDate(date, "$tag-date", Modifier.align(Alignment.BottomStart))
     }
 }
 

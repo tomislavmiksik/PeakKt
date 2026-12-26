@@ -22,10 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -55,6 +57,7 @@ import dev.tomislavmiksik.peak.ui.base.components.EmptyState
 import dev.tomislavmiksik.peak.ui.base.components.EmptyStateAction
 import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
+import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
 import dev.tomislavmiksik.peak.ui.base.components.PeriodPicker
 import dev.tomislavmiksik.peak.ui.base.components.SectionTitle
 import dev.tomislavmiksik.peak.ui.base.components.StatTile
@@ -77,7 +80,9 @@ fun WeightHistoryScreen(
     viewModel: WeightHistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
-    WeightHistoryContent(state, viewModel::trySendAction, onBack, onLogWeight, modifier)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val photos = rememberDayPhotos(snackbarHostState)
+    WeightHistoryContent(state, viewModel::trySendAction, onBack, onLogWeight, modifier, photos, snackbarHostState)
 }
 
 @Composable
@@ -87,6 +92,8 @@ private fun WeightHistoryContent(
     onBack: () -> Unit,
     onLogWeight: () -> Unit,
     modifier: Modifier = Modifier,
+    photos: DayPhotos = DayPhotos(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val listState = rememberLazyListState()
     val fabExpanded by remember {
@@ -96,8 +103,9 @@ private fun WeightHistoryContent(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        // The app's scaffold already handles the bars; this one only places the button.
+        // The app's scaffold already handles the bars; this one places the button and snackbar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { PeakSnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!state.isLoading && !state.isError) {
                 ExtendedFloatingActionButton(
@@ -170,7 +178,9 @@ private fun WeightHistoryContent(
                     if (state.history.weeks.isNotEmpty()) {
                         item(key = "weeks") { SectionTitle(stringResource(R.string.history_weeks)) }
                     }
-                    items(state.history.weeks, key = { it.monday.toString() }) { WeekCard(it, state.unit) }
+                    items(state.history.weeks, key = { it.monday.toString() }) {
+                        WeekCard(it, state.unit, photos)
+                    }
                 }
             }
         }
@@ -240,7 +250,7 @@ private fun Tiles(history: WeightHistory, unit: WeightUnit) {
 
 /** A week's average with the change from the week before; a tap shows its weigh-ins. */
 @Composable
-private fun WeekCard(week: WeightWeek, unit: WeightUnit, initiallyOpen: Boolean = false) {
+private fun WeekCard(week: WeightWeek, unit: WeightUnit, photos: DayPhotos, initiallyOpen: Boolean = false) {
     var isOpen by rememberSaveable { mutableStateOf(initiallyOpen) }
     val tag = "weight-week-${week.year}-${week.number}"
     Column(
@@ -269,6 +279,14 @@ private fun WeekCard(week: WeightWeek, unit: WeightUnit, initiallyOpen: Boolean 
                     modifier = Modifier.testTag("$tag-info"),
                 )
             }
+            if (week.days.any { it.first in photos.days }) {
+                Icon(
+                    Icons.Outlined.PhotoLibrary,
+                    contentDescription = stringResource(R.string.history_week_photos),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("$tag-photos"),
+                )
+            }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = shownWeightText(week.average, unit),
@@ -292,12 +310,12 @@ private fun WeekCard(week: WeightWeek, unit: WeightUnit, initiallyOpen: Boolean 
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (isOpen) WeekDays(week, unit)
+        if (isOpen) WeekDays(week, unit, photos)
     }
 }
 
 @Composable
-private fun WeekDays(week: WeightWeek, unit: WeightUnit) {
+private fun WeekDays(week: WeightWeek, unit: WeightUnit, photos: DayPhotos) {
     Column(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
         modifier = Modifier.padding(start = PeakSpacing.lg, end = PeakSpacing.lg, bottom = PeakSpacing.lg),
@@ -305,6 +323,7 @@ private fun WeekDays(week: WeightWeek, unit: WeightUnit) {
         week.days.forEach { (day, weight) ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) {},
@@ -315,6 +334,7 @@ private fun WeekDays(week: WeightWeek, unit: WeightUnit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                DayPhotosButton(day, photos)
                 Text(
                     text = shownWeightText(weight, unit),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
@@ -388,6 +408,11 @@ private fun WeightHistoryEmptyPreview() = HistoryPreview(previewState.copy(histo
 @PreviewFontScale
 @Composable
 private fun WeekOpenPreview() = PeakPreview {
-    WeekCard(requireNotNull(previewState.history).weeks.first(), WeightUnit.KG, initiallyOpen = true)
+    WeekCard(
+        week = requireNotNull(previewState.history).weeks.first(),
+        unit = WeightUnit.KG,
+        photos = DayPhotos(setOf(previewToday.minusDays(1))),
+        initiallyOpen = true,
+    )
 }
 //endregion

@@ -1,0 +1,79 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Opening a day's photos from Measurement history (progress, change 0057)
+# Scenario: Deleting a day's photos from a history (progress, change 0057)
+# Given: 94.1 kg today; 94.6 kg, a waist of 98.5 cm, a Front and a Side photo on yesterday (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runFlow: ../_peak/log-day-with-photos.yaml
+
+# When: Measurement history, and the entry's mark -> the Front photo with the waist
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- tapOn: { id: progress-measurements-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Waist" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: "history-photos-.*" }
+    centerElement: true
+- takeScreenshot: history-photos-measurements
+- tapOn: { id: "history-photos-.*" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-waist }
+- assertVisible: { id: photo-day-waist, text: "98.5 cm" }
+
+# And when: Back, and the entry itself -> its dialog
+- back
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- tapOn: { id: "measurement-entry-.*-value" }
+- extendedWaitUntil:
+    visible: { id: measurement-edit-title, text: "Waist, .*" }
+    timeout: 5000
+- tapOn: { id: measurement-edit-cancel }
+- extendedWaitUntil:
+    notVisible: { id: measurement-edit-title }
+    timeout: 5000
+
+# And when: both photos are deleted -> no mark, and the waist stays
+- tapOn: { id: "history-photos-.*" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-sheet-delete }
+    centerElement: true
+- tapOn: { id: photo-sheet-delete }
+- extendedWaitUntil:
+    visible: { id: photo-delete-confirm }
+    timeout: 5000
+- tapOn: { id: photo-delete-confirm }
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- tapOn: { id: "history-photos-.*" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Side photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-sheet-delete }
+    centerElement: true
+- tapOn: { id: photo-sheet-delete }
+- extendedWaitUntil:
+    visible: { id: photo-delete-confirm }
+    timeout: 5000
+- tapOn: { id: photo-delete-confirm }
+- extendedWaitUntil:
+    notVisible: { id: photo-sheet-picture }
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible: { id: "history-photos-.*" }
+    timeout: 5000
+- assertVisible: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+- takeScreenshot: history-photos-measurements-none

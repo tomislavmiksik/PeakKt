@@ -953,6 +953,8 @@
     <string name="photos_delete_title">Delete this photo?</string>
     <string name="photos_delete_body">It’s removed from Peak. This can’t be undone.</string>
     <string name="photos_delete_failed">Couldn’t delete the photo. Try again.</string>
+    <string name="photos_day">On this day</string>
+    <string name="photos_day_nothing">No measurements on this day.</string>
     <string name="photos_compare">Compare first and latest</string>
     <string name="compare_title">Compare</string>
     <string name="compare_swap">Swap the photos</string>
@@ -981,6 +983,8 @@
     <string name="history_waist_where">At the navel, relaxed</string>
     <string name="history_range_empty">No entries in this range.</string>
     <string name="history_part_empty">No entries for this body part yet.</string>
+    <string name="history_photos">Photos, %1$s</string>
+    <string name="history_week_photos">has photos</string>
     <string name="history_entries">Entries</string>
     <string name="history_first_entry">first entry</string>
     <string name="history_edit">Change or delete</string>

@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+tags: [progress-photos]
+---
+# Scenario: A day without measurements (progress-photos, change 0057)
+# Given: a photo from 56 days ago (push-photos.sh), and no measurements that day
+- runFlow: ../_peak/start-on-photos.yaml
+- runFlow: { file: ../_peak/add-first-photo.yaml, env: { TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: photos-tile-1-date, text: "${output.pickedDay}" }
+    timeout: 15000
+
+# When: opened -> it says so
+- tapOn: { id: photos-tile-1 }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-day-nothing }
+- assertVisible: { id: photo-day-nothing, text: "No measurements on this day." }
+- assertNotVisible: { id: photo-day-weight }
+- takeScreenshot: photo-day-nothing
