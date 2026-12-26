@@ -1,6 +1,7 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too.
 # Scenario: Logging measurements, and Undo (progress)
 # Given: one weigh-in, no measurements, Health Connect denied, lengths in cm
 - runFlow: ../_peak/start-on-progress-offline.yaml
@@ -22,14 +23,14 @@ tags: [progress]
     element: { id: measurement-waist }
 - tapOn: { id: measurement-waist }
 - inputText: "98.5"
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-chest }
 - tapOn: { id: measurement-chest }
 - inputText: "108"
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - tapOn: { id: measurement-save }
 
 # Then: the card's rows, and the date of the entry (Undo stays 10 s: no scrolling here)

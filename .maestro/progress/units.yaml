@@ -1,6 +1,7 @@
 appId: ${APP_ID}
 tags: [progress]
 ---
+# No hideKeyboard in the sheet: now and then its Back closes the sheet too.
 # Scenario: Weight in pounds and lengths in inches (progress)
 # Given: Health Connect denied, weight in lb, height in ft and in
 - runFlow: ../_peak/start-on-progress-offline.yaml
@@ -21,15 +22,15 @@ tags: [progress]
     timeout: 10000
 - tapOn: { id: measurement-weight }
 - inputText: "207.5"
-- hideKeyboard
 - scrollUntilVisible:
     element: { id: measurement-waist }
 - tapOn: { id: measurement-waist }
 - inputText: "38.5"
-- hideKeyboard
 - takeScreenshot: progress-sheet-imperial
 - scrollUntilVisible:
     element: { id: measurement-save }
+# To the end, clear of the keyboard (see _peak/save-sheet.yaml).
+- swipe: { start: "50%,50%", end: "50%,25%" }
 - tapOn: { id: measurement-save }
 
 # Then: lb and in on Progress, lb on Home

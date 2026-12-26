@@ -30,5 +30,9 @@
   background with Home first): from Add photo with Side or Back and yesterday picked, the photo was saved there; from
   New measurement on yesterday with 94.6 and a Front photo, the sheet came back with all of it and the new Side photo,
   and Save stored them on yesterday.
-- Not changed: a long drag down on New measurement closes it, as before, now with its photos too.
+- 2026-12-26: found while verifying: a quick swipe down in New measurement with its content at the top closed it, and
+  what was typed was gone. Tried with adb swipes: main (a23b03c) does it too, with the keyboard open or not. With the
+  fix it stayed open in all 8 tries, slow and quick, at the top and scrolled.
+- 2026-12-26: the flows' helpers scroll New measurement to its very end before Save: half behind the keyboard, Maestro's
+  tap typed a 3 into Chest. A person can scroll it clear of the keyboard.
 - FLOWS
