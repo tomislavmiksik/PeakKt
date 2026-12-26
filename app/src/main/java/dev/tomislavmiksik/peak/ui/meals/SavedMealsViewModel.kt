@@ -234,16 +234,23 @@ data class MealEditor(
     /** While Save or Delete writes. */
     val isBusy: Boolean = false,
     val hasFailed: Boolean = false,
+    /** The meal it opened with; null for a new one. */
+    val original: Meal? = null,
 ) {
     val isNew: Boolean get() = id == 0L
     val canSave: Boolean get() = name.isNotBlank() && items.isNotEmpty() && !isBusy
+    val isChanged: Boolean
+        get() = (original?.toEditor() ?: MealEditor()).let {
+            name != it.name || slot != it.slot || onTraining != it.onTraining || onRest != it.onRest ||
+                items.map { item -> item.food to item.grams } != it.items.map { item -> item.food to item.grams }
+        }
     val kcal: Double get() = items.sumOf { it.kcal }
     val macros: MacroGrams get() = items.map { it.macros }.sum()
 
     fun toMeal() = Meal(id, name.trim(), slot.trim().ifEmpty { null }, onTraining, onRest, items)
 }
 
-private fun Meal.toEditor() = MealEditor(id, name, slot.orEmpty(), onTraining, onRest, items)
+private fun Meal.toEditor() = MealEditor(id, name, slot.orEmpty(), onTraining, onRest, items, original = this)
 
 sealed interface SavedMealsEvent {
     data object Logged : SavedMealsEvent

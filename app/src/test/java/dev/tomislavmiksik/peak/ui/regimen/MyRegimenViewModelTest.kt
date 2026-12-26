@@ -156,6 +156,24 @@ class MyRegimenViewModelTest {
     }
 
     @Test
+    fun `a day type is changed only while its name or blocks differ`() = runTest(dispatcher) {
+        val viewModel = loaded()
+        fun isChangedAfter(vararg actions: MyRegimenAction): Boolean {
+            actions.forEach { viewModel.act(it) }
+            advanceUntilIdle()
+            return viewModel.stateFlow.value.sheet!!.isChanged
+        }
+
+        assertFalse(isChangedAfter(MyRegimenAction.DayTypeClick("training")))
+        assertTrue(isChangedAfter(MyRegimenAction.Sheet.Adjust(Macro.Protein, +1)))
+        assertFalse(isChangedAfter(MyRegimenAction.Sheet.Adjust(Macro.Protein, -1)))
+
+        assertFalse(isChangedAfter(MyRegimenAction.NewDayTypeClick))
+        assertTrue(isChangedAfter(MyRegimenAction.Sheet.NameChanged("Refeed")))
+        assertFalse(isChangedAfter(MyRegimenAction.Sheet.NameChanged("")))
+    }
+
+    @Test
     fun `blocks stay between 0 and 30`() = runTest(dispatcher) {
         val viewModel = loaded()
 

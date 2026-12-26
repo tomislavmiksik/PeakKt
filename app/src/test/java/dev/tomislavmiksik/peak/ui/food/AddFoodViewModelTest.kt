@@ -178,13 +178,17 @@ class AddFoodViewModelTest {
         runCurrent()
         assertEquals(100, viewModel.sheet.grams)
         assertEquals(112.0, viewModel.sheet.kcal, 1e-9)
+        assertFalse(viewModel.sheet.isChanged)
 
         viewModel.trySendAction(AddFoodAction.Plus)
         runCurrent()
         assertEquals(110, viewModel.sheet.grams)
+        assertTrue(viewModel.sheet.isChanged)
         assertEquals(123.2, viewModel.sheet.kcal, 1e-9)
 
         viewModel.trySendAction(AddFoodAction.Minus)
+        runCurrent()
+        assertFalse(viewModel.sheet.isChanged)
         viewModel.trySendAction(AddFoodAction.Minus)
         runCurrent()
         assertEquals(90, viewModel.sheet.grams)

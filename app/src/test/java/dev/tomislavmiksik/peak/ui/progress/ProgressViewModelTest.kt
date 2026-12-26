@@ -531,6 +531,32 @@ class ProgressViewModelTest {
     }
 
     @Test
+    fun `a value, a photo or another day changes New measurement, and undoing it doesn't`() = runTest(dispatcher) {
+        val saved = SavedStateHandle()
+        val (viewModel, _) = createViewModel(saved)
+        val isChanged = { viewModel.stateFlow.value.draft!!.isChanged }
+        send(viewModel, ProgressAction.OpenSheet(MeasurementField.Weight))
+        assertFalse(isChanged())
+
+        send(viewModel, ProgressAction.SheetText(MeasurementField.Waist, "98"))
+        assertTrue(isChanged())
+        send(viewModel, ProgressAction.SheetText(MeasurementField.Waist, ""))
+        assertFalse(isChanged())
+
+        send(viewModel, ProgressAction.SheetPhoto(PhotoAngle.Front, photos.addDraft("a")))
+        assertTrue(isChanged())
+        send(viewModel, ProgressAction.SheetPhotoRemove(PhotoAngle.Front))
+        assertFalse(isChanged())
+
+        send(viewModel, ProgressAction.SheetDay(today.minusDays(1)))
+        assertTrue(isChanged())
+        val (after, _) = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        assertTrue("also after Android ended the app", after.stateFlow.value.draft!!.isChanged)
+        send(viewModel, ProgressAction.SheetDay(today))
+        assertFalse(isChanged())
+    }
+
+    @Test
     fun `when one of the two can't be saved neither is, and the sheet keeps both`() = runTest(dispatcher) {
         val (viewModel, events) = createViewModel()
         openWithPhoto(viewModel)

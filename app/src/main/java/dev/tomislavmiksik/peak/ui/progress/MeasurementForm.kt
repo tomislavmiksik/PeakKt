@@ -42,6 +42,8 @@ data class MeasurementDraft(
     val isSaving: Boolean = false,
     /** The day New measurement saves to; null while a history changes one entry. */
     val date: LocalDate? = null,
+    /** The day New measurement opened on. */
+    val openedOn: LocalDate? = null,
     /** Photos to save on [date] with the numbers, each a draft in Peak's storage (TOM-166). */
     val photos: Map<PhotoAngle, File> = emptyMap(),
     /** Why the last photo isn't there. */
@@ -51,12 +53,24 @@ data class MeasurementDraft(
 
     val errors: Set<MeasurementField> get() = MeasurementForm.errors(this)
 
-    val canSave: Boolean get() = !isSaving && errors.isEmpty() &&
-        (photos.isNotEmpty() || texts.values.any { it.isNotBlank() })
+    private val hasEntries: Boolean get() = photos.isNotEmpty() || texts.values.any { it.isNotBlank() }
+
+    val canSave: Boolean get() = !isSaving && errors.isEmpty() && hasEntries
+
+    /** Whether New measurement, which opens empty, would lose something by closing. The hints don't count. */
+    val isChanged: Boolean get() = hasEntries || date != openedOn
 
     /** What the sheet needs to come back after Android ended Peak: the hints are worked out again. */
     fun saved(): String = Json.encodeToString(
-        SavedDraft(texts, focus, date?.toString(), photos.mapValues { it.value.path }, units.weight, units.length),
+        SavedDraft(
+            texts = texts,
+            focus = focus,
+            date = date?.toString(),
+            openedOn = openedOn?.toString(),
+            photos = photos.mapValues { it.value.path },
+            weight = units.weight,
+            length = units.length,
+        ),
     )
 
     companion object {
@@ -66,6 +80,7 @@ data class MeasurementDraft(
                 texts = texts,
                 focus = focus,
                 date = date?.let(LocalDate::parse),
+                openedOn = openedOn?.let(LocalDate::parse),
                 photos = photos.mapValues { File(it.value) },
             )
         }
@@ -77,6 +92,8 @@ private data class SavedDraft(
     val texts: Map<MeasurementField, String>,
     val focus: MeasurementField,
     val date: String?,
+    /** Not in a sheet saved by a version before change 0060. */
+    val openedOn: String? = date,
     val photos: Map<PhotoAngle, String>,
     val weight: WeightUnit,
     val length: LengthUnit,

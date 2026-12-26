@@ -109,7 +109,7 @@ class MyRegimenViewModel @Inject constructor(
 
     private fun openSheet(dayTypeId: String) {
         val card = state.dayTypes.firstOrNull { it.id == dayTypeId } ?: return
-        val blocks = card.blocks ?: BlockCounts(0, 0, 0)
+        val blocks = card.blocks ?: NO_BLOCKS
         update {
             copy(
                 sheet = DayTypeSheet(
@@ -129,7 +129,7 @@ class MyRegimenViewModel @Inject constructor(
                 id = UUID.randomUUID().toString(),
                 isNew = true,
                 name = "",
-                blocks = BlockCounts(0, 0, 0),
+                blocks = NO_BLOCKS,
                 original = null,
             ),
         )
@@ -239,6 +239,8 @@ data class BlockCounts(val protein: Int, val carb: Int, val fat: Int) {
         BlockCounts(protein * sizes.proteinGrams, carb * sizes.carbGrams, fat * sizes.fatGrams)
 }
 
+private val NO_BLOCKS = BlockCounts(0, 0, 0)
+
 /**
  * A day type card. [name] is null for Training and Rest (the screen names them); [blocks] is null
  * for one not set yet (after onboarding's Manual). [grams] holds the same targets in grams.
@@ -265,6 +267,10 @@ data class DayTypeSheet(
     val original: DayTypeCard?,
 ) {
     val isBuiltIn: Boolean get() = BuiltInDayType.entries.any { it.id == id }
+
+    /** A type that is new or not set yet opened without a name and with 0 blocks. */
+    val isChanged: Boolean
+        get() = name != original?.name.orEmpty() || blocks != (original?.blocks ?: NO_BLOCKS)
 }
 
 sealed interface NameError {

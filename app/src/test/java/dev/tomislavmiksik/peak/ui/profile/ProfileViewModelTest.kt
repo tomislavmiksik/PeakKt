@@ -171,6 +171,33 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `the profile is changed only while it differs from what the sheet opened with`() = runTest(dispatcher) {
+        users.storedUser.value = User(name = "Ana", height = 182.5)
+        val viewModel = loaded()
+        act(viewModel, ProfileAction.EditProfileClick)
+        assertFalse("the rounded height is Peak's own", viewModel.profileEditor.isChanged)
+
+        act(viewModel, ProfileAction.Edit.NameChanged("Eva"))
+        assertTrue(viewModel.profileEditor.isChanged)
+        act(viewModel, ProfileAction.Edit.NameChanged("Ana"))
+        assertFalse(viewModel.profileEditor.isChanged)
+        act(viewModel, ProfileAction.Edit.SexChanged(Gender.OTHER))
+        assertTrue(viewModel.profileEditor.isChanged)
+    }
+
+    @Test
+    fun `a goal is changed only away from its start, and the step average doesn't count`() = runTest(dispatcher) {
+        val viewModel = loaded()
+        val goal = { viewModel.state.editor as ProfileEditor.Goal }
+        act(viewModel, ProfileAction.GoalClick(GoalKind.Steps), ProfileAction.Internal.StepAverageLoaded(9_420))
+        assertFalse(goal().isChanged)
+        act(viewModel, ProfileAction.Edit.GoalAdjust(+1))
+        assertTrue(goal().isChanged)
+        act(viewModel, ProfileAction.Edit.GoalAdjust(-1))
+        assertFalse(goal().isChanged)
+    }
+
+    @Test
     fun `a height typed in feet and inches is stored in cm, unrounded`() = runTest(dispatcher) {
         users.storedUnits.value = Units(length = LengthUnit.IN)
         val viewModel = loaded()

@@ -132,6 +132,24 @@ class SavedMealsViewModelTest {
     }
 
     @Test
+    fun `a meal is changed only while it differs from the saved one, or from an empty one`() = vmTest {
+        meals.save(lunch)
+        val (viewModel, _) = createViewModel()
+        send(viewModel, SavedMealsAction.Edit(viewModel.meals.single()))
+        assertFalse(viewModel.editor.isChanged)
+        send(viewModel, SavedMealsAction.Editor.GramsChange(0, 100))
+        assertTrue(viewModel.editor.isChanged)
+        send(viewModel, SavedMealsAction.Editor.GramsChange(0, 200))
+        assertFalse(viewModel.editor.isChanged)
+        send(viewModel, SavedMealsAction.Editor.DeleteClick)
+        assertFalse("the Delete question is no change", viewModel.editor.isChanged)
+        send(viewModel, SavedMealsAction.Editor.Cancel, SavedMealsAction.NewMeal)
+        assertFalse(viewModel.editor.isChanged)
+        send(viewModel, SavedMealsAction.Editor.ToggleRest)
+        assertTrue(viewModel.editor.isChanged)
+    }
+
+    @Test
     fun `Delete asks first`() = vmTest {
         meals.save(lunch)
         val (viewModel, _) = createViewModel()
