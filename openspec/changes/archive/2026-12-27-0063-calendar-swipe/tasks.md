@@ -13,7 +13,7 @@
 - 2026-12-27: no new strings.
 - 2026-12-27: `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` passed.
 - 2026-12-27: flows on emulator-5558, prodRelease: 169 of 169 passed at the first run: progress 49, nutrition 30, food 22,
-  progress-photos 20, health-details 13, shared-ui 15, import-export 15, language 4, smoke 1. Not run: home, local-data,
+  progress-photos 20, health-details 13, shared-ui 15, import-export 15, language 4, smoke 1. Not run: local-data,
   onboarding, profile, regimen (no calendar there).
 - By hand: light, dark, mid-swipe, font size 2.0, landscape with scrolling from the month, and quick arrow taps (four
   taps, four months). Not tried: TalkBack, and right-to-left, which Peak's two languages don't use.
