@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags: [onboarding]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: Height comes from Health Connect, and can be changed (onboarding)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Given: 183 cm from the test data app, over an older 170 cm
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env: { DATA: "height w1 07:00 170, height yesterday 07:00 183", COUNT: "2" }
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+
+# Then: 183, marked
+- extendedWaitUntil:
+    visible: { id: about-you-height, text: "183.*" }
+    timeout: 15000
+- assertVisible: { id: about-you-height-from-hc, text: "From Health Connect" }
+- takeScreenshot: height-from-health-connect-about-you
+
+# When: 186 instead. Then: no longer marked
+- tapOn: { id: about-you-height }
+- eraseText: 6
+- inputText: "186"
+- hideKeyboard
+- assertVisible: { id: about-you-height, text: "186.*" }
+- assertNotVisible: { id: about-you-height-from-hc }
+
+# And: Profile has the typed one
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn: { id: goal-card-maintain }
+- tapOn: { id: goal-continue }
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "186 cm · 94\\.1 kg" }
+    timeout: 10000

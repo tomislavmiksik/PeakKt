@@ -1,0 +1,32 @@
+# On Profile: opens Edit profile, empties height (centimetres, or feet and inches) and saves, so Peak has none.
+# Usage in a flow: - runFlow: ../_peak/clear-height.yaml
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- scrollUntilVisible:
+    element: { id: profile-edit }
+    direction: UP
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- runFlow:
+    when:
+      visible: { id: edit-profile-height }
+    commands:
+      - tapOn: { id: edit-profile-height }
+      - eraseText: 6
+- runFlow:
+    when:
+      visible: { id: edit-profile-height-feet }
+    commands:
+      - tapOn: { id: edit-profile-height-feet }
+      - eraseText: 3
+      - tapOn: { id: edit-profile-height-inches }
+      - eraseText: 3
+# The title clears the field's focus; hideKeyboard's Back can reach the sheet.
+- tapOn: { id: edit-profile-title }
+- tapOn: { id: edit-profile-save }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "94\\.1 kg" }
+    timeout: 10000

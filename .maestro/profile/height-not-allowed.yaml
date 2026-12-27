@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags: [profile]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+  # Peak gets height back for the flows after this one.
+  - launchApp
+---
+# Scenario: Connected before Peak read height (profile)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Given: everything allowed but height, with steps and a height in Health Connect
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env: { DATA: "steps today 00:01 00:05 12400, height yesterday 07:00 183", COUNT: "2" }
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      android.permission.health.READ_HEIGHT: deny
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+
+# Then: About you counts as connected, with height to type in
+- extendedWaitUntil:
+    visible: { id: about-you-title }
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: { id: about-you-no-hc-note }
+- assertNotVisible: { id: about-you-height-from-hc }
+- takeScreenshot: height-not-allowed-about-you
+- runFlow: ../_peak/about-you-sample.yaml
+- tapOn: { id: goal-card-maintain }
+- tapOn: { id: goal-continue }
+- tapOn: { id: onboarding-calc-save }
+
+# And: Home has the steps, and nothing asks to connect
+- extendedWaitUntil:
+    visible: "12,400"
+    timeout: 15000
+- assertNotVisible: "Your climb starts with Health Connect"
+- assertNotVisible: "Connect Health Connect"
+- takeScreenshot: height-not-allowed-home
+
+# And: Profile is Connected, without Connect
+- tapOn: { id: header-avatar }
+- scrollUntilVisible:
+    element: { id: profile-health-connect }
+    centerElement: true
+- assertVisible: { id: profile-health-connect-status, text: "Connected" }
+- assertNotVisible: { id: profile-health-connect-connect }
+- takeScreenshot: height-not-allowed-profile
+
+# And: without a height in Peak, Edit profile leaves it to type in
+- runFlow: ../_peak/clear-height.yaml
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: { id: edit-profile-height, text: ".*[0-9].*" }
+- assertNotVisible: { id: edit-profile-height-from-hc }
+- takeScreenshot: height-not-allowed-edit-profile
