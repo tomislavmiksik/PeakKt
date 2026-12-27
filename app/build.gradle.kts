@@ -1,5 +1,7 @@
+import com.mikepenz.aboutlibraries.plugin.StrictMode
 import java.io.FileInputStream
 import java.util.Properties
+import java.util.regex.Pattern
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,7 +12,7 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.detekt)
     alias(libs.plugins.dokka)
-    id("com.google.android.gms.oss-licenses-plugin")
+    alias(libs.plugins.aboutlibraries.android)
 }
 
 // The version users see lives in version.properties, the one place the release workflow
@@ -187,6 +189,36 @@ android {
     }
 }
 
+// The list behind "Open source licenses" (TOM-139): R.raw.aboutlibraries, made from each variant's
+// own dependencies. Offline, so a build gives the same list anywhere: the licence texts are the
+// files in app/licenses/, not downloads. A library under a licence that has no text there fails
+// the build: add the official text, then allow it here.
+aboutLibraries {
+    offlineMode = true
+    collect {
+        configPath = file("licenses")
+        // Version lists (BOMs) hold no code.
+        includePlatform = false
+    }
+    export {
+        excludeFields.addAll("description", "developers", "funding", "organization", "scm", "website")
+    }
+    library {
+        requireLicense = true
+        // Empty on purpose: Guava has the class.
+        exclusionPatterns.add(Pattern.compile("com\\.google\\.guava:listenablefuture"))
+    }
+    license {
+        strictMode = StrictMode.FAIL
+        allowedLicenses.addAll("Apache-2.0", "ASDKL", "ML Kit Terms of Service")
+        // These texts name a copyright holder, so they fit only these libraries.
+        allowedLicensesMap = mapOf(
+            "MIT" to listOf("org.checkerframework"),
+            "BSD-3-Clause" to listOf("androidx.datastore", "androidx.health.connect"),
+        )
+    }
+}
+
 ksp {
     // Every database version's schema is kept in app/schemas/ and committed: migrations are
     // written and tested against them.
@@ -254,8 +286,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // OSS Licenses
-    implementation(libs.play.services.oss.licenses)
     // Google's barcode scanner in Play services: no camera permission in Peak (change 0019).
     implementation(libs.play.services.code.scanner)
 

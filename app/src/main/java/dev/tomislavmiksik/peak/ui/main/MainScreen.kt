@@ -30,6 +30,9 @@ import dev.tomislavmiksik.peak.ui.calculator.CalculatorScreen
 import dev.tomislavmiksik.peak.ui.food.AddFoodScreen
 import dev.tomislavmiksik.peak.ui.importexport.HevyImportScreen
 import dev.tomislavmiksik.peak.ui.importexport.ImportExportScreen
+import dev.tomislavmiksik.peak.ui.licenses.DataSourcesScreen
+import dev.tomislavmiksik.peak.ui.licenses.LibrariesScreen
+import dev.tomislavmiksik.peak.ui.licenses.LibraryLicenseScreen
 import dev.tomislavmiksik.peak.core.domain.model.HealthMetric
 import dev.tomislavmiksik.peak.ui.healthdetail.HealthDetailScreen
 import dev.tomislavmiksik.peak.ui.home.HomeDestination
@@ -194,7 +197,26 @@ fun MainScreen(
                     onBack = { navController.popBackStack() },
                     onOpenMyRegimen = { navController.navigate(MyRegimenRoute) },
                     onOpenImportExport = { navController.navigate(ImportExportRoute) },
+                    onOpenDataSources = { navController.navigate(DataSourcesRoute) },
                     onOpenCalculator = { navController.navigate(CalculatorRoute(it)) },
+                )
+            }
+            composable<DataSourcesRoute> {
+                DataSourcesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenLibraries = { navController.navigate(LibrariesRoute) },
+                )
+            }
+            composable<LibrariesRoute> {
+                LibrariesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenLibrary = { navController.navigate(LibraryLicenseRoute(it)) },
+                )
+            }
+            composable<LibraryLicenseRoute> {
+                LibraryLicenseScreen(
+                    id = it.toRoute<LibraryLicenseRoute>().id,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<ImportExportRoute> {

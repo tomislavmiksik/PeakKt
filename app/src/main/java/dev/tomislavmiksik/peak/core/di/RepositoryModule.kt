@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tomislavmiksik.peak.core.data.datastore.PeakPreferencesDataSource
+import dev.tomislavmiksik.peak.core.data.licenses.OpenSourceLibraryRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.local.PeakDatabase
 import dev.tomislavmiksik.peak.core.data.local.RoomTransactor
 import dev.tomislavmiksik.peak.core.data.local.Transactor
@@ -21,6 +22,7 @@ import dev.tomislavmiksik.peak.core.data.regimen.RegimenRepositoryImpl
 import dev.tomislavmiksik.peak.core.data.user.UserRepositoryImpl
 import dev.tomislavmiksik.peak.core.domain.repository.MeasurementRepository
 import dev.tomislavmiksik.peak.core.domain.repository.NutritionRepository
+import dev.tomislavmiksik.peak.core.domain.repository.OpenSourceLibraryRepository
 import dev.tomislavmiksik.peak.core.domain.repository.ProgressPhotoRepository
 import dev.tomislavmiksik.peak.core.domain.repository.RegimenRepository
 import dev.tomislavmiksik.peak.core.domain.repository.SavedMealRepository
@@ -69,6 +71,9 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun provideProgressPhotoRepository(impl: ProgressPhotoRepositoryImpl): ProgressPhotoRepository = impl
+
+    @Provides
+    fun provideOpenSourceLibraryRepository(impl: OpenSourceLibraryRepositoryImpl): OpenSourceLibraryRepository = impl
 
     @Provides
     fun providePhotoFiles(impl: PrivatePhotoFiles): PhotoFiles = impl

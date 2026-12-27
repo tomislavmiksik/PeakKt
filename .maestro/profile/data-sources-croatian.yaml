@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags: [profile, language]
+---
+# Scenario: The screen in Croatian (profile)
+- runFlow: ../_peak/open-profile.yaml
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: hr
+
+- scrollUntilVisible:
+    element: { id: profile-licenses }
+    centerElement: true
+- tapOn: { id: profile-licenses }
+- extendedWaitUntil:
+    visible: { id: sources-title, text: "Izvori podataka i licence" }
+    timeout: 10000
+- assertVisible: "Podaci o hrani"
+- assertVisible: "Podaci o zdravlju"
+- assertVisible:
+    id: sources-health-connect-sub
+    text: "Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, težinu i masno tkivo. Upisuje težinu i masno tkivo."
+- scrollUntilVisible:
+    element: { id: sources-where }
+# To the end: it counts as visible with its last line still behind the bottom bar
+- scroll
+- assertVisible: { id: sources-libraries-sub, text: "[1-9][0-9]+ bibliotek[ae], na primjer Jetpack Compose, Room i Hilt" }
+- takeScreenshot: data-sources-croatian
+
+# Back to System default, so later flows start in English (decision 4)
+- back
+- extendedWaitUntil:
+    visible: { id: profile-licenses }
+    timeout: 10000
+- scrollUntilVisible:
+    element: { id: profile-language }
+    direction: UP
+    centerElement: true
+- runFlow:
+    file: ../_peak/set-language.yaml
+    env:
+      LANGUAGE: system
+- assertVisible: { id: profile-language-value, text: "System default" }

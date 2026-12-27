@@ -1096,4 +1096,30 @@
     <string name="detail_energy_estimate">procjena u mirovanju, danas dosad</string>
     <string name="detail_energy_note">Potrošene kalorije dolaze iz Health Connecta. Peak ih ne dodaje tvojim ciljevima prehrane.</string>
     <string name="detail_energy_note_estimate">Danas nijedna aplikacija nije zabilježila energiju, pa je ovo procjena Health Connecta koliko tijelo troši u mirovanju.</string>
+
+    <!-- Data sources and licenses (TOM-139) -->
+    <string name="sources_food">Podaci o hrani</string>
+    <string name="sources_usda">USDA FoodData Central</string>
+    <string name="sources_usda_sub">Foundation i SR Legacy · javno dobro (CC0)</string>
+    <string name="sources_off_sub">Pakirana hrana i barkodovi · ODbL. Fotografije proizvoda · CC BY-SA. Doprinosi zajednice Open Food Facts.</string>
+    <string name="sources_odbl">Open Database License (ODbL)</string>
+    <string name="sources_odbl_sub">Za podatke Open Food Facts i za popis proizvoda u Peaku koji je iz njih nastao</string>
+    <string name="sources_health">Podaci o zdravlju</string>
+    <string name="sources_health_connect_sub">Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, težinu i masno tkivo. Upisuje težinu i masno tkivo.</string>
+    <string name="sources_open_source">Otvoreni kod</string>
+    <plurals name="sources_libraries">
+        <item quantity="one">%d biblioteka, na primjer Jetpack Compose, Room i Hilt</item>
+        <item quantity="few">%d biblioteke, na primjer Jetpack Compose, Room i Hilt</item>
+        <item quantity="other">%d biblioteka, na primjer Jetpack Compose, Room i Hilt</item>
+    </plurals>
+    <string name="sources_illustrations">Ilustracije</string>
+    <string name="sources_illustrations_sub">Storyset by Freepik</string>
+    <string name="sources_version">Peak %1$s (build %2$d)</string>
+    <string name="sources_where_data_stays">Peak nema korisnički račun. Ono što zabilježiš ostaje na ovom mobitelu, osim težine i masnog tkiva u Health Connectu i datoteka koje izvezeš. Ako je uključena Googleova sigurnosna kopija, u njoj je i kopija tih podataka, bez fotografija napretka. Pretraga na internetu, barkodovi i fotografije proizvoda šalju upit na Open Food Facts.</string>
+    <string name="licenses_title">Licence otvorenog koda</string>
+    <string name="licenses_row_sub">%1$s · %2$s</string>
+    <string name="licenses_open_browser">Otvori u pregledniku</string>
+    <string name="licenses_no_browser">Nije pronađen preglednik</string>
+    <string name="licenses_error_title">Licence se nisu učitale</string>
+    <string name="licenses_error_body">Peak nije mogao pročitati svoj popis biblioteka. Pokušaj ponovno.</string>
 </resources>

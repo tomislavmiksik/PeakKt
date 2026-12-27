@@ -1096,4 +1096,29 @@
     <string name="detail_energy_estimate">estimate at rest, today so far</string>
     <string name="detail_energy_note">Burned calories come from Health Connect. Peak doesn’t add them to your food targets.</string>
     <string name="detail_energy_note_estimate">No app has recorded energy today, so this is Health Connect’s estimate of what a body burns at rest.</string>
+
+    <!-- Data sources and licenses (TOM-139) -->
+    <string name="sources_food">Food data</string>
+    <string name="sources_usda">USDA FoodData Central</string>
+    <string name="sources_usda_sub">Foundation and SR Legacy · public domain (CC0)</string>
+    <string name="sources_off_sub">Packaged foods and barcodes · ODbL. Product photos · CC BY-SA. Contributions by the Open Food Facts community.</string>
+    <string name="sources_odbl">Open Database License (ODbL)</string>
+    <string name="sources_odbl_sub">For the Open Food Facts data, and for the list of products in Peak made from it</string>
+    <string name="sources_health">Health data</string>
+    <string name="sources_health_connect_sub">Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body fat. It writes weight and body fat.</string>
+    <string name="sources_open_source">Open source</string>
+    <plurals name="sources_libraries">
+        <item quantity="one">%d library, such as Jetpack Compose, Room or Hilt</item>
+        <item quantity="other">%d libraries, such as Jetpack Compose, Room and Hilt</item>
+    </plurals>
+    <string name="sources_illustrations">Illustrations</string>
+    <string name="sources_illustrations_sub">Storyset by Freepik</string>
+    <string name="sources_version">Peak %1$s (build %2$d)</string>
+    <string name="sources_where_data_stays">Peak has no account. What you log stays on this phone, apart from the weight and body fat in Health Connect and the files you export. If Google’s backup is on, it keeps a copy without the progress photos. Online search, barcodes and product photos ask Open Food Facts.</string>
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_row_sub">%1$s · %2$s</string>
+    <string name="licenses_open_browser">Open in the browser</string>
+    <string name="licenses_no_browser">No browser found</string>
+    <string name="licenses_error_title">Couldn’t load the licenses</string>
+    <string name="licenses_error_body">Peak couldn’t read its list of libraries. Try again.</string>
 </resources>

@@ -1,0 +1,72 @@
+appId: ${APP_ID}
+tags: [profile]
+---
+# Scenario: The screen names each source and what Peak does with it (profile)
+# Scenario: The Health Connect row opens Health Connect (profile)
+- runFlow: ../_peak/open-profile.yaml
+- scrollUntilVisible:
+    element: { id: profile-licenses }
+    centerElement: true
+# The version Profile shows, "1.0.1 (build 1)", is the one the screen must show too
+- copyTextFrom: { id: profile-version-value }
+- evalScript: ${output.version = maestro.copiedText.split(' ')[0]}
+- evalScript: ${output.build = maestro.copiedText.split('build ')[1].split(')')[0]}
+
+# When: Data sources and licenses
+- tapOn: { id: profile-licenses }
+- extendedWaitUntil:
+    visible: { id: sources-title, text: "Data sources and licenses" }
+    timeout: 10000
+
+# Then: Food data
+- assertVisible: "Food data"
+- assertVisible: "USDA FoodData Central"
+- assertVisible: { id: sources-usda-sub, text: "Foundation and SR Legacy · public domain \\(CC0\\)" }
+- assertVisible: "Open Food Facts"
+- assertVisible:
+    id: sources-off-sub
+    text: "Packaged foods and barcodes · ODbL. Product photos · CC BY-SA. Contributions by the Open Food Facts community."
+- assertVisible: "Open Database License \\(ODbL\\)"
+
+# And: what Peak reads and writes, without height
+- assertVisible: "Health data"
+- assertVisible:
+    id: sources-health-connect-sub
+    text: "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body fat. It writes weight and body fat."
+- takeScreenshot: data-sources-top
+
+# And: Open source, with a count, and the illustrations
+- scrollUntilVisible:
+    element: { id: sources-where }
+# To the end: it counts as visible with its last line still behind the bottom bar
+- scroll
+- assertVisible: { id: sources-libraries-sub, text: "[1-9][0-9]+ libraries, such as Jetpack Compose, Room and Hilt" }
+- assertVisible: { id: sources-illustrations-sub, text: "Storyset by Freepik" }
+
+# And: the version and build, and where data stays
+- assertVisible: { id: sources-version, text: "Peak ${output.version} \\(build ${output.build}\\)" }
+- assertVisible: { id: sources-where, text: "Peak has no account.*If Google’s backup is on, it keeps a copy without the progress photos.*" }
+- takeScreenshot: data-sources-end
+
+# When: Health Connect. Then: its settings open, outside Peak
+- scrollUntilVisible:
+    element: { id: sources-health-connect }
+    direction: UP
+    centerElement: true
+- tapOn: { id: sources-health-connect }
+- extendedWaitUntil:
+    visible: "App permissions"
+    timeout: 15000
+- assertNotVisible: { id: sources-health-connect }
+- takeScreenshot: data-sources-health-connect
+- back
+- extendedWaitUntil:
+    visible: { id: sources-health-connect }
+    timeout: 10000
+
+# And: Back returns to Profile
+- back
+- extendedWaitUntil:
+    visible: { id: profile-licenses }
+    timeout: 10000
+- assertNotVisible: { id: sources-title }

@@ -39,9 +39,11 @@ lifecycle = "2.8.7"
 # KSP (for annotation processing)
 ksp = "2.3.15"
 
-# OSS Licenses
-ossLicenses = "17.1.0"
+# Barcode scanner in Google Play services
 codeScanner = "16.1.0"
+
+# Open source licenses list, made at build time (TOM-139)
+aboutLibraries = "15.3.0"
 
 # Code Quality
 detekt = "1.23.8"
@@ -120,9 +122,8 @@ detekt-test = { group = "io.gitlab.arturbosch.detekt", name = "detekt-test", ver
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
-# OSS Licenses
+# Barcode scanner in Google Play services
 play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
-play-services-oss-licenses = { group = "com.google.android.gms", name = "play-services-oss-licenses", version.ref = "ossLicenses" }
 
 # Datastore preferences
 datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
@@ -147,4 +148,5 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutLibraries" }
 
