@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags: [profile]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Scenario: A library's license opens, and Back returns to the same place (profile)
+# Scenario: The license is readable without internet (profile)
+- runFlow: ../_peak/open-profile.yaml
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element: { id: profile-licenses }
+    centerElement: true
+- tapOn: { id: profile-licenses }
+- scrollUntilVisible:
+    element: { id: sources-libraries }
+    centerElement: true
+- tapOn: { id: sources-libraries }
+- extendedWaitUntil:
+    visible: { id: libraries-title, text: "Open source licenses" }
+    timeout: 10000
+- extendedWaitUntil:
+    visible: { id: libraries-list }
+    timeout: 10000
+- takeScreenshot: open-source-licenses-list
+
+# When: scrolling to Retrofit and tapping it. Then: its row names the license
+- scrollUntilVisible:
+    element: { id: libraries-row-retrofit }
+    speed: 80
+    timeout: 60000
+    centerElement: true
+- assertVisible: { id: libraries-row-retrofit, containsDescendants: [ { text: "Retrofit" } ] }
+- assertVisible: { id: libraries-row-retrofit-sub, text: "[0-9.]+ · Apache License 2.0" }
+- takeScreenshot: open-source-licenses-retrofit
+- tapOn: { id: libraries-row-retrofit }
+
+# And: the license, with its text
+- extendedWaitUntil:
+    visible: { id: license-title, text: "Retrofit" }
+    timeout: 10000
+- assertVisible: { id: license-subtitle, text: "com.squareup.retrofit2:retrofit [0-9.]+" }
+- assertVisible: "Apache License 2.0"
+- assertVisible: "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"
+- takeScreenshot: open-source-licenses-text
+
+# And: Back returns to the list at Retrofit, then to Data sources and licenses
+- back
+- extendedWaitUntil:
+    visible: { id: libraries-row-retrofit }
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: { id: sources-libraries }
+    timeout: 10000
