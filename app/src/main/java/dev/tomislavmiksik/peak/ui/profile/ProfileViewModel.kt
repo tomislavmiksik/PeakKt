@@ -55,6 +55,7 @@ class ProfileViewModel @Inject constructor(
     private var statusJob: Job? = null
     private var averageJob: Job? = null
     private var weightJob: Job? = null
+    private var heightJob: Job? = null
 
     /** What Undo puts back: the user and units from before the last save. */
     private var undoSnapshot: Pair<User, Units>? = null
@@ -115,6 +116,11 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.Internal.TrackingLoaded -> update { copy(tracking = action.tracking) }
             is ProfileAction.Internal.WeightLoaded -> update { copy(latestWeightKg = action.kg) }
             is ProfileAction.Internal.StatusLoaded -> update { copy(healthConnect = action.status) }
+            is ProfileAction.Internal.HeightLoaded -> {
+                val editor = state.editor as? ProfileEditor.Profile ?: return
+                update { copy(editor = editor.withHealthConnectHeight(action.cm)) }
+            }
+
             is ProfileAction.Internal.StepAverageLoaded -> {
                 val editor = state.editor as? ProfileEditor.Goal ?: return
                 if (editor.kind == GoalKind.Steps) update { copy(editor = editor.copy(stepAverage = action.average)) }
@@ -198,19 +204,23 @@ class ProfileViewModel @Inject constructor(
 
     private fun openProfileEditor() {
         val user = state.user ?: return
-        val height = user.height
-        val feetInches = height?.let(UnitConverter::cmToFeetAndInches)
         val draft = ProfileEditor.Profile(
             name = user.name.orEmpty(),
-            heightCm = height?.let { UnitConverter.roundHalfUp(it, 0).toInt().toString() }.orEmpty(),
-            feet = feetInches?.feet?.toString().orEmpty(),
-            inches = feetInches?.inches?.toString().orEmpty(),
             birthYear = user.birthDate?.year?.toString().orEmpty(),
             sex = user.gender,
             lengthUnit = state.units.length,
             birthYears = ProfileValidation.birthYears(LocalDate.now(clock).year),
-        )
+        ).let { if (user.height == null) it else it.withHeight(user.height) }
         update { copy(editor = draft.copy(original = draft)) }
+        heightJob?.cancel()
+        if (user.height == null) loadHeight()
+    }
+
+    /** Health Connect's height, for a person Peak has none for (TOM-140). Until it is there they can type one. */
+    private fun loadHeight() {
+        heightJob = viewModelScope.launch {
+            healthConnectRepository.latestHeightCm()?.let { sendAction(ProfileAction.Internal.HeightLoaded(it)) }
+        }
     }
 
     private fun openGoalEditor(kind: GoalKind) {
@@ -260,15 +270,10 @@ class ProfileViewModel @Inject constructor(
     private fun saveProfile(editor: ProfileEditor.Profile) {
         if (!editor.canSave) return
         val user = state.user ?: return
-        val original = editor.original
-        // Untouched height text keeps the stored value, so 182.5 cm isn't rounded to 183 by a save.
-        val heightUnchanged = original != null && when (editor.lengthUnit) {
-            LengthUnit.CM -> editor.heightCm == original.heightCm
-            LengthUnit.IN -> editor.feet == original.feet && editor.inches == original.inches
-        }
         val details = ProfileDetails(
             name = editor.name,
-            heightCm = if (heightUnchanged) user.height else editor.heightValue,
+            // Untouched height text keeps the exact value, so 182.5 cm isn't rounded to 183 by a save.
+            heightCm = if (editor.isHeightUnchanged) user.height ?: editor.healthConnectCm else editor.heightValue,
             birthYear = editor.birthYear.toIntOrNull(),
             sex = editor.sex,
         )
@@ -414,17 +419,45 @@ data class GoalSpec(val step: Double, val min: Double, val max: Double) {
 sealed interface ProfileEditor {
     data class Profile(
         val name: String,
-        val heightCm: String,
-        val feet: String,
-        val inches: String,
+        val heightCm: String = "",
+        val feet: String = "",
+        val inches: String = "",
         val birthYear: String,
         val sex: Gender?,
         val lengthUnit: LengthUnit,
         val birthYears: IntRange,
         /** The draft as it opened, to tell an untouched height from a new one. */
         val original: Profile? = null,
+        /** The height Health Connect filled in, unrounded; null when the sheet opened with Peak's or none. */
+        val healthConnectCm: Double? = null,
     ) : ProfileEditor {
         val isChanged: Boolean get() = original != null && copy(original = null) != original
+
+        val isHeightUnchanged: Boolean
+            get() = original != null && when (lengthUnit) {
+                LengthUnit.CM -> heightCm == original.heightCm
+                LengthUnit.IN -> feet == original.feet && inches == original.inches
+            }
+
+        val isHeightFromHealthConnect: Boolean get() = healthConnectCm != null && isHeightUnchanged
+
+        /** The fields for [cm] in both units. */
+        fun withHeight(cm: Double): Profile {
+            val (ft, inch) = UnitConverter.cmToFeetAndInches(cm)
+            val rounded = UnitConverter.roundHalfUp(cm, 0).toInt()
+            return copy(heightCm = rounded.toString(), feet = ft.toString(), inches = inch.toString())
+        }
+
+        /**
+         * [cm] in an empty height, as if the sheet had opened with it, so it isn't a change to discard. One
+         * already typed stays, and one out of the sheet's range is ignored (TOM-140).
+         */
+        fun withHealthConnectHeight(cm: Double): Profile {
+            val isEmpty = heightCm.isEmpty() && feet.isEmpty() && inches.isEmpty()
+            val filled = withHeight(cm).copy(healthConnectCm = cm)
+            if (!isEmpty || filled.heightValue == null) return this
+            return filled.copy(original = original?.withHeight(cm)?.copy(healthConnectCm = cm))
+        }
 
         private val height: Triple<FieldState, HeightError?, Double?>
             get() = when (lengthUnit) {
@@ -536,6 +569,7 @@ sealed interface ProfileAction {
         data object LoadFailed : Internal
         data class WeightLoaded(val kg: Double?) : Internal
         data class StatusLoaded(val status: HealthConnectStatus) : Internal
+        data class HeightLoaded(val cm: Double) : Internal
         data class StepAverageLoaded(val average: Long?) : Internal
         data class TrackingLoaded(val tracking: NutritionTracking) : Internal
     }

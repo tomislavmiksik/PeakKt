@@ -10,6 +10,7 @@ import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
@@ -52,6 +53,10 @@ open class HealthConnectClientWrapper @Inject constructor(
         /** Without steps there's no climb, so this is what "connected" means for Peak. */
         val STEPS_PERMISSION = HealthPermission.getReadPermission(StepsRecord::class)
 
+        /**
+         * What Connect asks for, not what "connected" needs: people who connected before a permission was
+         * added here (height, TOM-140) don't have it, and stay connected.
+         */
         val PERMISSIONS = setOf(
             // Activity
             HealthPermission.getReadPermission(StepsRecord::class),
@@ -69,6 +74,8 @@ open class HealthConnectClientWrapper @Inject constructor(
             HealthPermission.getWritePermission(WeightRecord::class),
             HealthPermission.getReadPermission(BodyFatRecord::class),
             HealthPermission.getWritePermission(BodyFatRecord::class),
+            // Fills in the person's height when Peak has none; never written (TOM-140)
+            HealthPermission.getReadPermission(HeightRecord::class),
             // Weight and body fat stay in sync while Peak is closed, and the first sync reads all
             // of the history (TOM-104, Decisions 2 and 3). Declared since TOM-111.
             HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,

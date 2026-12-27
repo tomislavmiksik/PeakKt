@@ -23,6 +23,9 @@
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
     <uses-permission android:name="android.permission.health.WRITE_BODY_FAT" />
+    <!-- Height (TOM-140, decided 2026-12-22): fills in the person's height when Peak has none. Read only
+         and optional: a height typed in Peak stays in Peak, so there is no WRITE_HEIGHT. -->
+    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
     <!-- Background and history (TOM-104, decided 2026-12-19): weight and body fat stay in sync
          with Health Connect while Peak is closed (an hourly WorkManager job), and the first sync
          reads all of their history, not only the last 30 days. -->

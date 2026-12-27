@@ -25,6 +25,8 @@ import dev.tomislavmiksik.peak.testing.FakeRegimenRepository
 import dev.tomislavmiksik.peak.testing.InMemoryDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -403,6 +405,65 @@ class OnboardingViewModelTest {
         assertEquals(1, measurements.syncCalls)
         send(viewModel, OnboardingAction.AboutYou.Text(AboutYouField.Weight, "94"))
         assertFalse(viewModel.state.aboutYou.isWeightFromHealthConnect)
+    }
+
+    @Test
+    fun `About you takes height from Health Connect until it is changed`() = runTest(dispatcher) {
+        healthConnect.heightCm = { 182.54 }
+        val (viewModel, _) = createViewModel()
+
+        send(viewModel, OnboardingAction.Next, OnboardingAction.Later)
+        assertEquals("182.5", viewModel.state.aboutYou.height)
+        assertTrue(viewModel.state.aboutYou.isHeightFromHealthConnect)
+
+        send(viewModel, OnboardingAction.AboutYou.Text(AboutYouField.Height, "186"))
+        assertEquals("186", viewModel.state.aboutYou.height)
+        assertFalse(viewModel.state.aboutYou.isHeightFromHealthConnect)
+    }
+
+    @Test
+    fun `a height typed while Health Connect is read stays`() = runTest(dispatcher) {
+        healthConnect.heightCm = {
+            delay(1_000)
+            183.0
+        }
+        val (viewModel, _) = createViewModel()
+        listOf(
+            OnboardingAction.Next,
+            OnboardingAction.Later,
+            OnboardingAction.AboutYou.Text(AboutYouField.Height, "186"),
+        ).forEach(viewModel::trySendAction)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.isAboutYouLoaded)
+        assertEquals("186", viewModel.state.aboutYou.height)
+        assertFalse(viewModel.state.aboutYou.isHeightFromHealthConnect)
+    }
+
+    @Test
+    fun `About you ignores Health Connect's height out of range, or when Peak has one`() = runTest(dispatcher) {
+        healthConnect.heightCm = { 240.0 }
+        val (outOfRange, _) = createViewModel()
+        send(outOfRange, OnboardingAction.Next, OnboardingAction.Later)
+        assertEquals("", outOfRange.state.aboutYou.height)
+
+        healthConnect.heightCm = { 183.0 }
+        users.storedUser.value = User(height = 168.0)
+        val (saved, _) = createViewModel()
+        send(saved, OnboardingAction.Next, OnboardingAction.Later)
+        assertEquals("168", saved.state.aboutYou.height)
+        assertFalse(saved.state.aboutYou.isHeightFromHealthConnect)
+    }
+
+    @Test
+    fun `a Health Connect that doesn't answer about height doesn't hold About you up`() = runTest(dispatcher) {
+        healthConnect.heightCm = { awaitCancellation() }
+        val (viewModel, _) = createViewModel()
+
+        send(viewModel, OnboardingAction.Next, OnboardingAction.Later)
+
+        assertTrue(viewModel.state.isAboutYouLoaded)
+        assertEquals("", viewModel.state.aboutYou.height)
     }
 
     @Test

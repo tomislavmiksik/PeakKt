@@ -20,6 +20,7 @@ import dev.tomislavmiksik.peak.testing.FakeUserRepository
 import dev.tomislavmiksik.peak.testing.MutableClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -223,6 +224,76 @@ class ProfileViewModelTest {
         act(viewModel, ProfileAction.Edit.NameChanged("Ana"), ProfileAction.Edit.Save)
 
         assertEquals(182.5, users.storedUser.value.height!!, 0.0)
+    }
+
+    @Test
+    fun `without a height, Edit profile takes Health Connect's and Save keeps it exact`() = runTest(dispatcher) {
+        healthConnect.heightCm = { 182.54 }
+        val viewModel = loaded()
+
+        act(viewModel, ProfileAction.EditProfileClick)
+        assertEquals("183", viewModel.profileEditor.heightCm)
+        assertTrue(viewModel.profileEditor.isHeightFromHealthConnect)
+        // Nothing to discard yet.
+        assertFalse(viewModel.profileEditor.isChanged)
+        act(viewModel, ProfileAction.Edit.Save)
+        assertEquals(182.54, users.storedUser.value.height!!, 0.0)
+
+        // Saved, it is Peak's: a newer record doesn't replace it, or mark it.
+        healthConnect.heightCm = { 190.0 }
+        act(viewModel, ProfileAction.Resumed, ProfileAction.EditProfileClick)
+        assertEquals("183", viewModel.profileEditor.heightCm)
+        assertFalse(viewModel.profileEditor.isHeightFromHealthConnect)
+    }
+
+    @Test
+    fun `Health Connect's height shows in feet and inches, and a typed one replaces it`() = runTest(dispatcher) {
+        users.storedUser.value = User(lengthUnit = LengthUnit.IN)
+        users.storedUnits.value = Units(length = LengthUnit.IN)
+        healthConnect.heightCm = { 183.0 }
+        val viewModel = loaded()
+
+        act(viewModel, ProfileAction.EditProfileClick)
+        assertEquals("6" to "0", viewModel.profileEditor.run { feet to inches })
+        assertTrue(viewModel.profileEditor.isHeightFromHealthConnect)
+
+        act(viewModel, ProfileAction.Edit.InchesChanged("1"))
+        assertFalse(viewModel.profileEditor.isHeightFromHealthConnect)
+        assertTrue(viewModel.profileEditor.isChanged)
+        act(viewModel, ProfileAction.Edit.Save)
+        assertEquals(185.42, users.storedUser.value.height!!, 1e-9)
+    }
+
+    @Test
+    fun `a height out of range, a slow read after typing and no height leave the field alone`() = runTest(dispatcher) {
+        val viewModel = loaded()
+        listOf<Double?>(260.0, 40.0, null).forEach { cm ->
+            healthConnect.heightCm = { cm }
+            act(viewModel, ProfileAction.EditProfileClick)
+            assertEquals("", viewModel.profileEditor.heightCm)
+            assertFalse(viewModel.profileEditor.isHeightFromHealthConnect)
+            act(viewModel, ProfileAction.Edit.Cancel)
+        }
+
+        healthConnect.heightCm = {
+            delay(1_000)
+            183.0
+        }
+        act(viewModel, ProfileAction.EditProfileClick, ProfileAction.Edit.HeightCmChanged("186"))
+        assertEquals("186", viewModel.profileEditor.heightCm)
+        act(viewModel, ProfileAction.Edit.Save)
+        assertEquals(186.0, users.storedUser.value.height!!, 0.0)
+    }
+
+    @Test
+    fun `clearing Health Connect's height saves none`() = runTest(dispatcher) {
+        healthConnect.heightCm = { 183.0 }
+        val viewModel = loaded()
+
+        act(viewModel, ProfileAction.EditProfileClick)
+        act(viewModel, ProfileAction.Edit.HeightCmChanged(""), ProfileAction.Edit.Save)
+
+        assertNull(users.storedUser.value.height)
     }
 
     @Test

@@ -19,7 +19,7 @@ tags: [profile, language]
 - assertVisible: "Podaci o zdravlju"
 - assertVisible:
     id: sources-health-connect-sub
-    text: "Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, težinu i masno tkivo. Upisuje težinu i masno tkivo."
+    text: "Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, visinu, težinu i masno tkivo. Upisuje težinu i masno tkivo."
 - scrollUntilVisible:
     element: { id: sources-where }
 # To the end: it counts as visible with its last line still behind the bottom bar

@@ -74,11 +74,15 @@ tags: [onboarding]
     childOf:
       id: onboarding-hc-row-workouts
 - assertVisible:
-    text: "Weight and body fat"
+    text: "Weight, body fat and height"
     childOf:
       id: onboarding-hc-row-body
 - assertVisible:
     text: "Read and write"
+    childOf:
+      id: onboarding-hc-row-body
+- assertVisible:
+    text: "Progress. Height is only read."
     childOf:
       id: onboarding-hc-row-body
 - takeScreenshot: welcome-to-step-one-rows

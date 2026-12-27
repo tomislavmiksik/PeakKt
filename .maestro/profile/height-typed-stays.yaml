@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [profile]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: A typed height stays after a newer record (profile)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Given: 186 cm typed in About you
+- runFlow: ../_peak/open-profile.yaml
+- assertVisible: { id: profile-summary, text: "186 cm · 94\\.1 kg" }
+
+# When: another app writes 190 cm
+- runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "height today 00:01 190", COUNT: "1" } }
+- launchApp
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+
+# Then: 186 stays, on the header card and in Edit profile, not marked
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "186 cm · 94\\.1 kg" }
+    timeout: 10000
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-height, text: "186.*" }
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible: { id: edit-profile-height, text: "186.*" }
+- assertNotVisible: { id: edit-profile-height-from-hc }
+- takeScreenshot: height-typed-stays
+- tapOn: { id: edit-profile-cancel }
+
+# And: Peak does read the 190, once it has no height
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- runFlow: ../_peak/clear-height.yaml
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-height, text: "190.*" }
+    timeout: 10000

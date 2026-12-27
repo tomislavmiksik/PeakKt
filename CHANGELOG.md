@@ -19,6 +19,9 @@ numbers by hand.
 - Swipe left or right on the calendar to change the month; the arrows still work (TOM-175)
 - Data sources and licenses, at the end of Profile: where the food data comes from, what Peak reads from and writes to
   Health Connect, where your data stays, and every open source library in Peak with its license to read (TOM-139)
+- Your height comes from Health Connect when Peak doesn't have it yet, in About you and in Edit profile, and you can change
+  it. Peak only reads it: a height you type stays in Peak. Already connected? Allow height in Health Connect, from Profile
+  (TOM-140)
 
 ### Changed
 

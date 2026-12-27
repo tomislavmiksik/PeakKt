@@ -50,7 +50,7 @@
     <string name="common_change_date">Change the date</string>
 
     <!-- Health Connect -->
-    <string name="health_permissions_rationale">Peak displays your health data from Health Connect to help you track your fitness progress with rich visualizations.</string>
+    <string name="health_permissions_rationale">Peak displays your health data from Health Connect to help you track your fitness progress with rich visualizations, and uses your height to estimate calories.</string>
     <string name="health_connect_not_installed">Health Connect is not installed</string>
     <string name="health_connect_install_prompt">Please install Health Connect to use Peak</string>
     <string name="health_connect_permissions_required">Health permissions required</string>
@@ -74,8 +74,8 @@
     <string name="onboarding_hc_heart_rate_use">Resting and during cardio</string>
     <string name="onboarding_hc_workouts">Workouts</string>
     <string name="onboarding_hc_workouts_use">Strength and cardio, e.g. from Hevy</string>
-    <string name="onboarding_hc_body_measurements">Weight and body fat</string>
-    <string name="onboarding_hc_body_measurements_use">Weekly average and progress</string>
+    <string name="onboarding_hc_body_measurements">Weight, body fat and height</string>
+    <string name="onboarding_hc_body_measurements_use">Progress. Height is only read.</string>
     <string name="onboarding_hc_read">Read</string>
     <string name="onboarding_hc_read_write">Read and write</string>
     <string name="onboarding_hc_note">You can change permissions any time in Profile or in Health Connect settings.</string>
@@ -1105,7 +1105,7 @@
     <string name="sources_odbl">Open Database License (ODbL)</string>
     <string name="sources_odbl_sub">For the Open Food Facts data, and for the list of products in Peak made from it</string>
     <string name="sources_health">Health data</string>
-    <string name="sources_health_connect_sub">Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body fat. It writes weight and body fat.</string>
+    <string name="sources_health_connect_sub">Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, height, weight and body fat. It writes weight and body fat.</string>
     <string name="sources_open_source">Open source</string>
     <plurals name="sources_libraries">
         <item quantity="one">%d library, such as Jetpack Compose, Room or Hilt</item>

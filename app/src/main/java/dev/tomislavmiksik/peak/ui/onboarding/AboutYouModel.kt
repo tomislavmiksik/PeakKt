@@ -44,10 +44,10 @@ object AboutYouValidation {
 }
 
 /**
- * About you's answers as typed. [weightFromHealthConnect] and [bodyFatFromHealthConnect] are
- * the values Health Connect gave, so the "From Health Connect" note shows while the field still
- * holds them; [prefilledWeightKg] is what the field started with (Health Connect or Peak's
- * latest weigh-in), so an unchanged weight isn't saved again as a weigh-in.
+ * About you's answers as typed. [heightFromHealthConnect], [weightFromHealthConnect] and
+ * [bodyFatFromHealthConnect] are the values Health Connect gave, so the "From Health Connect"
+ * note shows while the field still holds them; [prefilledWeightKg] is what the field started with
+ * (Health Connect or Peak's latest weigh-in), so an unchanged weight isn't saved again as a weigh-in.
  */
 data class AboutYouInputs(
     val sex: Gender? = null,
@@ -58,6 +58,7 @@ data class AboutYouInputs(
     val activity: ActivityLevel? = null,
     val isBodyFatOpen: Boolean = false,
     val hasHealthConnect: Boolean = false,
+    val heightFromHealthConnect: String? = null,
     val weightFromHealthConnect: String? = null,
     val bodyFatFromHealthConnect: String? = null,
     val prefilledWeightKg: Double? = null,
@@ -71,6 +72,7 @@ data class AboutYouInputs(
         AboutYouField.BodyFat -> bodyFat
     }
 
+    val isHeightFromHealthConnect: Boolean get() = heightFromHealthConnect != null && height == heightFromHealthConnect
     val isWeightFromHealthConnect: Boolean get() = weightFromHealthConnect != null && weight == weightFromHealthConnect
     val isBodyFatFromHealthConnect: Boolean
         get() = bodyFatFromHealthConnect != null && bodyFat == bodyFatFromHealthConnect
@@ -106,6 +108,7 @@ data class AboutYouInputs(
         bodyFat = bodyFat.ifBlank { prefill.bodyFat },
         activity = activity ?: prefill.activity,
         hasHealthConnect = prefill.hasHealthConnect,
+        heightFromHealthConnect = prefill.heightFromHealthConnect,
         weightFromHealthConnect = prefill.weightFromHealthConnect,
         bodyFatFromHealthConnect = prefill.bodyFatFromHealthConnect,
         prefilledWeightKg = prefill.prefilledWeightKg,

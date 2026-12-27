@@ -13,7 +13,8 @@ import java.time.LocalDate
 @Suppress("TooManyFunctions")
 interface HealthConnectRepository {
     suspend fun isAvailable(): Boolean
-    suspend fun hasAllPermissions(): Boolean
+
+    /** What Connect asks for. Only steps decide whether Peak is connected ([isConnected]). */
     fun getRequiredPermissions(): Set<String>
 
     /** Current connection status. Throws when Health Connect can't be reached. */
@@ -45,6 +46,12 @@ interface HealthConnectRepository {
         startDate: LocalDate,
         endDate: LocalDate,
     ): Map<LocalDate, Long>
+
+    /**
+     * The newest height in Health Connect from any app, in cm, to fill in a height Peak doesn't have (TOM-140).
+     * Null without one, without permission, and when the read fails: the person types it then.
+     */
+    suspend fun latestHeightCm(): Double?
 
     //region Weight and body fat (TOM-104)
 

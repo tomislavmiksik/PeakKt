@@ -1,0 +1,77 @@
+appId: ${APP_ID}
+tags: [profile]
+onFlowComplete:
+  - runFlow: ../_peak/seed-health.yaml
+---
+# Scenario: Height from Health Connect when Peak has none (profile)
+# Scenario: A height out of range isn't filled in (profile)
+# Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
+# Given: 183 cm from the test data app, and no height in Peak
+- runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "height yesterday 07:00 183", COUNT: "1" } }
+- runFlow: ../_peak/open-profile.yaml
+- runFlow: ../_peak/clear-height.yaml
+
+# Then: Edit profile fills it in, marked
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-height, text: "183.*" }
+    timeout: 10000
+- assertVisible: { id: edit-profile-height-from-hc, text: "From Health Connect" }
+- assertVisible: "Everything here stays in Peak."
+- takeScreenshot: height-from-health-connect-edit-profile
+
+# And: Cancel has nothing to discard, and saves nothing
+- tapOn: { id: edit-profile-cancel }
+- extendedWaitUntil:
+    notVisible: { id: edit-profile-title }
+    timeout: 5000
+- assertVisible: { id: profile-summary, text: "94\\.1 kg" }
+
+# And: in feet and inches, 6 ft 0 in
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 1, DISTANCE: 0 } }
+- scrollUntilVisible:
+    element: { id: profile-edit }
+    direction: UP
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-height-feet, text: "6.*" }
+    timeout: 10000
+- assertVisible: { id: edit-profile-height-inches, text: "0.*" }
+- assertVisible: { id: edit-profile-height-from-hc, text: "From Health Connect" }
+- takeScreenshot: height-from-health-connect-feet-inches
+- tapOn: { id: edit-profile-save }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "6 ft 0 in · 94\\.1 kg" }
+    timeout: 10000
+
+# Given: 260 cm is the newest, and no height in Peak
+- runFlow: { file: ../_peak/set-units.yaml, env: { WEIGHT: 0, HEIGHT: 0, DISTANCE: 0 } }
+- runFlow: ../_peak/clear-height.yaml
+- runFlow:
+    file: ../_peak/seed-health.yaml
+    env: { DATA: "height yesterday 07:00 183, height today 00:01 260", COUNT: "2" }
+- launchApp
+- extendedWaitUntil:
+    visible: { id: header-avatar }
+    timeout: 15000
+- tapOn: { id: header-avatar }
+- extendedWaitUntil:
+    visible: { id: profile-summary }
+    timeout: 10000
+- tapOn: { id: profile-edit }
+- extendedWaitUntil:
+    visible: { id: edit-profile-title }
+    timeout: 10000
+
+# Then: empty, without a message, and 186 can be typed and saved
+- waitForAnimationToEnd
+- assertNotVisible: { id: edit-profile-height, text: ".*[0-9].*" }
+- assertNotVisible: { id: edit-profile-height-from-hc }
+- assertNotVisible: { id: edit-profile-height-error }
+- tapOn: { id: edit-profile-height }
+- inputText: "186"
+- tapOn: { id: edit-profile-title }
+- tapOn: { id: edit-profile-save }
+- extendedWaitUntil:
+    visible: { id: profile-summary, text: "186 cm · 94\\.1 kg" }
+    timeout: 10000

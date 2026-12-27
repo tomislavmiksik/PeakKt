@@ -28,11 +28,11 @@ tags: [profile]
     text: "Packaged foods and barcodes · ODbL. Product photos · CC BY-SA. Contributions by the Open Food Facts community."
 - assertVisible: "Open Database License \\(ODbL\\)"
 
-# And: what Peak reads and writes, without height
+# And: what Peak reads and writes
 - assertVisible: "Health data"
 - assertVisible:
     id: sources-health-connect-sub
-    text: "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body fat. It writes weight and body fat."
+    text: "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, height, weight and body fat. It writes weight and body fat."
 - takeScreenshot: data-sources-top
 
 # And: Open source, with a count, and the illustrations
