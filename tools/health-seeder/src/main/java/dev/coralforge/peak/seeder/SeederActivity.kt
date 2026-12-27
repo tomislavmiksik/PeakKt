@@ -9,6 +9,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -86,6 +87,7 @@ class SeederActivity : Activity() {
             SleepSessionRecord::class,
             HeartRateRecord::class,
             WeightRecord::class,
+            HeightRecord::class,
         )
         val PERMISSIONS = TYPES.map { HealthPermission.getWritePermission(it) }
     }

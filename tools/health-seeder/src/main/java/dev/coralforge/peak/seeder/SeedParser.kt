@@ -3,6 +3,7 @@ package dev.coralforge.peak.seeder
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -23,7 +24,8 @@ import java.time.temporal.TemporalAdjusters
  * Reads records written as `type day from to value`, separated by commas:
  *
  * - `steps w1 10:00 11:00 12400`, `distance` in metres, `active` and `total` in kcal
- * - `heart today 00:01 58` (one reading, in bpm), `weight yesterday 07:00 93.2` in kg
+ * - `heart today 00:01 58` (one reading, in bpm), `weight yesterday 07:00 93.2` in kg,
+ *   `height yesterday 07:00 183` in cm
  * - `sleep w1 23:40 06:52 light:60+deep:82` (ends on that day; a start later than the end is the evening
  *   before; the stages in minutes from the start are optional)
  *
@@ -65,6 +67,9 @@ class SeedParser(
             "weight" -> WeightRecord(
                 at(day, words[2]), null, Mass.kilograms(words[3].toDouble()), Metadata.manualEntry(),
             )
+            "height" -> HeightRecord(
+                at(day, words[2]), null, Length.meters(words[3].toDouble() / CM_PER_METER), Metadata.manualEntry(),
+            )
             "sleep" -> sleep(day, words)
             else -> error("Unknown record type $type")
         }
@@ -97,6 +102,7 @@ class SeedParser(
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60L
+        const val CM_PER_METER = 100
         val STAGES = mapOf(
             "deep" to SleepSessionRecord.STAGE_TYPE_DEEP,
             "light" to SleepSessionRecord.STAGE_TYPE_LIGHT,
