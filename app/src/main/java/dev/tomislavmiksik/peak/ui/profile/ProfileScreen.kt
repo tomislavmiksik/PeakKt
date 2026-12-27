@@ -72,7 +72,9 @@ import dev.tomislavmiksik.peak.ui.base.components.CardTitle
 import dev.tomislavmiksik.peak.ui.base.components.PeakCard
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.PeakSnackbarHost
+import dev.tomislavmiksik.peak.ui.base.components.RowIcon
 import dev.tomislavmiksik.peak.ui.base.components.ScreenHeader
+import dev.tomislavmiksik.peak.ui.base.components.SettingsRow
 import dev.tomislavmiksik.peak.ui.base.components.SnackbarTone
 import dev.tomislavmiksik.peak.ui.base.components.ToneSnackbarVisuals
 import dev.tomislavmiksik.peak.ui.base.openHealthConnectInstall
@@ -89,8 +91,6 @@ import dev.tomislavmiksik.peak.ui.profile.components.ComingSoonRow
 import dev.tomislavmiksik.peak.ui.profile.components.EditGoalSheet
 import dev.tomislavmiksik.peak.ui.profile.components.EditProfileSheet
 import dev.tomislavmiksik.peak.ui.profile.components.HealthConnectRow
-import dev.tomislavmiksik.peak.ui.profile.components.RowIcon
-import dev.tomislavmiksik.peak.ui.profile.components.SettingsRow
 import dev.tomislavmiksik.peak.ui.profile.components.TrackingDialog
 import dev.tomislavmiksik.peak.ui.profile.components.UnitsDialog
 import dev.tomislavmiksik.peak.ui.profile.components.label
@@ -107,6 +107,7 @@ fun ProfileScreen(
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenImportExport: () -> Unit = {},
+    onOpenDataSources: () -> Unit = {},
     onOpenCalculator: (CalculatorMode) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -177,6 +178,7 @@ fun ProfileScreen(
         onBack = onBack,
         onOpenMyRegimen = onOpenMyRegimen,
         onOpenImportExport = onOpenImportExport,
+        onOpenDataSources = onOpenDataSources,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         language = language,
@@ -218,6 +220,7 @@ private fun ProfileContent(
     onOpenMyRegimen: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenImportExport: () -> Unit = {},
+    onOpenDataSources: () -> Unit = {},
     onOpenCalculator: (CalculatorMode) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     language: AppLanguage = AppLanguage.System,
@@ -274,7 +277,7 @@ private fun ProfileContent(
                     )
                     YourDataCard(state.healthConnect, onAction, onOpenImportExport, horizontal)
                     PreferencesCard(state.units, language, onAction, onLanguageClick, horizontal)
-                    AboutCard(state.version, onAction, horizontal)
+                    AboutCard(state.version, onAction, onOpenDataSources, horizontal)
                 }
             }
         }
@@ -549,7 +552,12 @@ private fun PreferencesCard(
 }
 
 @Composable
-private fun AboutCard(version: AppVersion, onAction: (ProfileAction) -> Unit, modifier: Modifier) {
+private fun AboutCard(
+    version: AppVersion,
+    onAction: (ProfileAction) -> Unit,
+    onOpenDataSources: () -> Unit,
+    modifier: Modifier,
+) {
     PeakCard(modifier = modifier, verticalSpacing = PeakSpacing.xs) {
         CardTitle(stringResource(R.string.profile_about))
         SettingsRow(
@@ -571,10 +579,11 @@ private fun AboutCard(version: AppVersion, onAction: (ProfileAction) -> Unit, mo
             onClick = { onAction(ProfileAction.FeedbackClick) },
         )
         // TOM-139.
-        ComingSoonRow(
+        SettingsRow(
             title = stringResource(R.string.profile_licenses),
             subtitle = stringResource(R.string.profile_licenses_sub),
             tag = "profile-licenses",
+            onClick = onOpenDataSources,
         )
     }
 }

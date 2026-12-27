@@ -37,6 +37,18 @@ data class HealthDetailRoute(val metric: String, val day: String? = null)
 @Serializable
 data object MyRegimenRoute
 
+/** Data sources and licenses (TOM-139), from Profile. */
+@Serializable
+data object DataSourcesRoute
+
+/** Open source licenses, from Data sources and licenses. */
+@Serializable
+data object LibrariesRoute
+
+/** One library's license; [id] is an `OpenSourceLibrary` ID. */
+@Serializable
+data class LibraryLicenseRoute(val id: String)
+
 /** Import and export (TOM-150), from Profile. */
 @Serializable
 data object ImportExportRoute

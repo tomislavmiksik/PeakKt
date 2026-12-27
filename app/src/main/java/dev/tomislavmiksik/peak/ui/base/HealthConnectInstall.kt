@@ -22,12 +22,7 @@ fun Context.openHealthConnectInstall() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     } catch (_: ActivityNotFoundException) {
-        startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        openWebPage("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE")
     }
 }
 
