@@ -15,8 +15,9 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * What About you starts from: the profile's answers, and the newest weight and body fat from Health
- * Connect or Peak. Used by onboarding and by the calculator opened from Profile (TOM-125).
+ * What About you starts from: the profile's answers, the newest weight and body fat from Health
+ * Connect or Peak, and Health Connect's height when Peak has none (TOM-140). Used by onboarding and by
+ * the calculator opened from Profile (TOM-125).
  */
 class AboutYouPrefill @Inject constructor(
     private val healthConnectRepository: HealthConnectRepository,
@@ -35,15 +36,17 @@ class AboutYouPrefill @Inject constructor(
         val weight = latestWeight?.value?.toDouble()
         val age = user?.birthDate?.let { LocalDate.now(clock).year - it.year }?.takeIf { it in AboutYouValidation.AGE }
         val bodyFat = latestBodyFat?.value?.toDouble() ?: user?.bodyFatPercent
+        val healthHeight = if (user?.height == null) healthConnectHeight() else null
         return current.copy(
             sex = current.sex ?: user?.gender,
             age = current.age.ifBlank { age?.toString().orEmpty() },
-            height = current.height.ifBlank { user?.height?.toFieldText().orEmpty() },
+            height = current.height.ifBlank { user?.height?.toFieldText() ?: healthHeight.orEmpty() },
             weight = current.weight.ifBlank { weight?.toFieldText().orEmpty() },
             bodyFat = current.bodyFat.ifBlank { bodyFat?.toFieldText().orEmpty() },
             activity = current.activity ?: user?.activityLevel,
             hasHealthConnect = connected,
-            // Another app's record, copied from Health Connect, is marked "From Health Connect".
+            // Another app's record is marked "From Health Connect".
+            heightFromHealthConnect = healthHeight,
             weightFromHealthConnect = latestWeight.fromOtherApp(),
             bodyFatFromHealthConnect = latestBodyFat.fromOtherApp(),
             prefilledWeightKg = weight?.let { AboutYouValidation.parse(it.toFieldText()) },
@@ -89,6 +92,11 @@ class AboutYouPrefill @Inject constructor(
         if (failOnErrors) throw e
         null
     }
+
+    /** Health Connect's height as About you shows it, if it is in the field's range. */
+    private suspend fun healthConnectHeight(): String? =
+        withTimeoutOrNull(SYNC_TIMEOUT_MS) { healthConnectRepository.latestHeightCm() }
+            ?.toFieldText()?.takeIf { AboutYouValidation.heightCm(it) != null }
 
     private fun Measurement?.fromOtherApp(): String? =
         this?.takeIf { it.sourceApp != null }?.value?.toDouble()?.toFieldText()

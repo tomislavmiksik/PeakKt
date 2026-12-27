@@ -168,7 +168,9 @@ class CalculatorViewModel @Inject constructor(
         before = loaded.profile
         val user = loaded.profile.user
         // Without a goal, or with an answer missing, Your goal has no numbers to show.
-        val startsAtGoal = mode == CalculatorMode.Goal && user.weightGoal != null && loaded.aboutYou.canGoOn
+        // A height Health Connect filled in is shown first, so its numbers aren't a surprise (TOM-140).
+        val hasAnswers = loaded.aboutYou.canGoOn && !loaded.aboutYou.isHeightFromHealthConnect
+        val startsAtGoal = mode == CalculatorMode.Goal && user.weightGoal != null && hasAnswers
         val firstStep = if (startsAtGoal) OnboardingStep.Goal else OnboardingStep.AboutYou
         val kept = start.kept
         updateSteps {

@@ -507,6 +507,17 @@ class CalculatorViewModelTest {
     }
 
     @Test
+    fun `a height only Health Connect knows is shown on About you before the goal's numbers`() = runTest(dispatcher) {
+        healthConnect.heightCm = { 183.0 }
+        withPerson(person.copy(height = null))
+        val (viewModel, _) = open(fromProfile(CalculatorMode.Goal))
+
+        assertEquals(OnboardingStep.AboutYou, viewModel.steps.step)
+        assertEquals("183", viewModel.steps.aboutYou.height)
+        assertTrue(viewModel.steps.aboutYou.isHeightFromHealthConnect)
+    }
+
+    @Test
     fun `the step and the answers from Profile come back after Android stopped the app`() = runTest(dispatcher) {
         withPerson()
         val handle = fromProfile(CalculatorMode.Recalculate)
