@@ -24,7 +24,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 /**
  * A label over a value on a soft [tint], for a row of tiles under a chart. The row needs
  * `height(IntrinsicSize.Min)` so its tiles are equally tall. [tag] is the value's test ID; [isLarge] is for two
- * tiles a row.
+ * tiles a row; [note] goes under the value.
  */
 @Composable
 fun StatTile(
@@ -34,6 +34,7 @@ fun StatTile(
     tag: String,
     modifier: Modifier = Modifier,
     isLarge: Boolean = false,
+    note: String? = null,
 ) {
     val style = if (isLarge) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
     Column(
@@ -51,6 +52,14 @@ fun StatTile(
             color = tint.onSoft,
             modifier = Modifier.testTag(tag),
         )
+        note?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = tint.onSoft,
+                modifier = Modifier.testTag("$tag-note"),
+            )
+        }
     }
 }
 
@@ -68,6 +77,7 @@ private fun StatTilePreview() = PeakPreview {
         val data = PeakTheme.extendedColors.data
         StatTile("Total", "68,880", data.activity, "a", Modifier.weight(1f), isLarge = true)
         StatTile("Average bedtime", "23:35", data.sleep, "b", Modifier.weight(1f))
+        StatTile("Weight", "≈ 94.6 kg", data.weight, "c", Modifier.weight(1f), note = "Approximate, from Dec 22")
     }
 }
 //endregion

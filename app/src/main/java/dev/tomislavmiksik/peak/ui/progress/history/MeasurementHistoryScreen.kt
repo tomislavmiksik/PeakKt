@@ -175,7 +175,7 @@ private fun MeasurementHistoryContent(
                             )
                         }
                     }
-                    if (state.hasAny) {
+                    if (state.hasAny || photos.days.isNotEmpty()) {
                         PeriodPicker(
                             selection = state.selection,
                             today = state.today,
@@ -210,7 +210,7 @@ private fun EntryList(
     photos: DayPhotos,
 ) {
     val unit = state.units.length
-    val newestFirst = state.entries.entries.reversed()
+    val rows = state.rows(photos.days)
     LazyColumn(
         contentPadding = PaddingValues(
             start = PeakSpacing.lg,
@@ -223,14 +223,14 @@ private fun EntryList(
     ) {
         item(key = "card") { SummaryCard(state, unit) }
         item(key = "entries") { SectionTitle(stringResource(R.string.history_entries)) }
-        items(newestFirst, key = { it.key.toString() }) { (day, cm) ->
+        items(rows, key = { it.first.toString() }) { (day, cm) ->
             EntryRow(
                 day = day,
-                value = lengthText(cm, unit),
+                value = cm?.let { lengthText(it, unit) },
                 isFirst = day == state.firstDate,
                 today = state.today,
                 photos = photos,
-                onClick = { onAction(MeasurementHistoryAction.Edit(day)) },
+                onClick = { if (cm == null) photos.onOpen(day) else onAction(MeasurementHistoryAction.Edit(day)) },
             )
         }
         item(key = "note") { InfoNote(stringResource(R.string.history_measure_note), tag = "measurement-history-note") }
@@ -255,10 +255,12 @@ private fun SummaryCard(state: MeasurementHistoryState, unit: LengthUnit) {
         )
         if (first == null || last == null) {
             Text(
-                text = stringResource(R.string.history_range_empty),
+                text = stringResource(if (state.hasAny) R.string.history_range_empty else R.string.history_part_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("measurement-range-empty"),
+                modifier = Modifier.testTag(
+                    if (state.hasAny) "measurement-range-empty" else "measurement-history-empty",
+                ),
             )
         } else if (first.key != last.key) {
             MeasurementChart(
@@ -277,10 +279,11 @@ private fun SummaryCard(state: MeasurementHistoryState, unit: LengthUnit) {
     }
 }
 
+/** A day: tapping it changes its entry, or without one ([value] null) opens its photos. */
 @Composable
 private fun EntryRow(
     day: LocalDate,
-    value: String,
+    value: String?,
     isFirst: Boolean,
     today: LocalDate,
     photos: DayPhotos,
@@ -313,17 +316,21 @@ private fun EntryRow(
                 )
             }
         }
-        DayPhotosButton(day, photos)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall.tabular(),
-            modifier = Modifier.testTag("$tag-value"),
-        )
-        Icon(
-            Icons.Outlined.Edit,
-            contentDescription = stringResource(R.string.history_edit),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (value == null) {
+            DayPhotosIcon(day, Modifier.testTag("history-photos-$day"))
+        } else {
+            DayPhotosButton(day, photos)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.tabular(),
+                modifier = Modifier.testTag("$tag-value"),
+            )
+            Icon(
+                Icons.Outlined.Edit,
+                contentDescription = stringResource(R.string.history_edit),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -402,8 +409,11 @@ private val previewState = MeasurementHistoryState(
 )
 
 @Composable
-private fun HistoryPreview(state: MeasurementHistoryState) = PeakPreview {
-    MeasurementHistoryContent(state, onAction = {}, onBack = {}, photos = DayPhotos(setOf(previewToday)))
+private fun HistoryPreview(
+    state: MeasurementHistoryState,
+    photoDays: Set<LocalDate> = setOf(previewToday),
+) = PeakPreview {
+    MeasurementHistoryContent(state, onAction = {}, onBack = {}, photos = DayPhotos(photoDays))
 }
 
 @PreviewLightDark
@@ -414,6 +424,17 @@ private fun MeasurementHistoryPreview() = HistoryPreview(previewState)
 @PreviewLightDark
 @Composable
 private fun MeasurementHistoryPartEmptyPreview() =
+    HistoryPreview(previewState.copy(chosenType = MeasurementType.ARMS), photoDays = emptySet())
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun MeasurementHistoryOnlyPhotosPreview() =
+    HistoryPreview(previewState, photoDays = setOf(previewToday, previewToday.minusDays(5)))
+
+@PreviewLightDark
+@Composable
+private fun MeasurementHistoryPartOnlyPhotosPreview() =
     HistoryPreview(previewState.copy(chosenType = MeasurementType.ARMS))
 
 @PreviewLightDark

@@ -7,9 +7,11 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
+import androidx.health.connect.client.units.Mass
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -21,7 +23,7 @@ import java.time.temporal.TemporalAdjusters
  * Reads records written as `type day from to value`, separated by commas:
  *
  * - `steps w1 10:00 11:00 12400`, `distance` in metres, `active` and `total` in kcal
- * - `heart today 00:01 58` (one reading, in bpm)
+ * - `heart today 00:01 58` (one reading, in bpm), `weight yesterday 07:00 93.2` in kg
  * - `sleep w1 23:40 06:52 light:60+deep:82` (ends on that day; a start later than the end is the evening
  *   before; the stages in minutes from the start are optional)
  *
@@ -60,6 +62,9 @@ class SeedParser(
                     listOf(HeartRateRecord.Sample(time, words[3].toLong())), Metadata.manualEntry(),
                 )
             }
+            "weight" -> WeightRecord(
+                at(day, words[2]), null, Mass.kilograms(words[3].toDouble()), Metadata.manualEntry(),
+            )
             "sleep" -> sleep(day, words)
             else -> error("Unknown record type $type")
         }

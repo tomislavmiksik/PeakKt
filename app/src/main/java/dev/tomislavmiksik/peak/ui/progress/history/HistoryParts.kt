@@ -74,12 +74,19 @@ fun rememberDayPhotos(
 internal fun DayPhotosButton(day: LocalDate, photos: DayPhotos) {
     if (day !in photos.days) return
     IconButton(onClick = { photos.onOpen(day) }, modifier = Modifier.testTag("history-photos-$day")) {
-        Icon(
-            Icons.Outlined.PhotoLibrary,
-            contentDescription = stringResource(R.string.history_photos, localizedDate(day, "MMMMd")),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        DayPhotosIcon(day)
     }
+}
+
+/** The mark alone, for a row that opens the photos of [day] itself. */
+@Composable
+internal fun DayPhotosIcon(day: LocalDate, modifier: Modifier = Modifier) {
+    Icon(
+        Icons.Outlined.PhotoLibrary,
+        contentDescription = stringResource(R.string.history_photos, localizedDate(day, "MMMMd")),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 //region Previews

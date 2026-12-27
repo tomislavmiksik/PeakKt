@@ -83,7 +83,7 @@ fun PhotoSheets(state: ProgressPhotosState, onAction: (ProgressPhotosAction) -> 
                 onDelete = { isConfirmingDelete = true },
                 onSetAngle = { onAction(ProgressPhotosAction.SetAngle(photo.id, it)) },
                 day = {
-                    PhotoDay(state.openDayValues, state.units, state.openDayOthers) {
+                    PhotoDay(state.openDayValues, state.openNearestWeight, state.units, state.openDayOthers) {
                         onAction(ProgressPhotosAction.Open(it))
                     }
                 },

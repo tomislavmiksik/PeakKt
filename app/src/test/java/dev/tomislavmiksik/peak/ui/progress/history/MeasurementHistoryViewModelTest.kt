@@ -154,4 +154,30 @@ class MeasurementHistoryViewModelTest {
         assertFalse(entry.draft.isSaving)
         assertEquals(MeasurementHistoryEvent.ShowFailed, events.single())
     }
+
+    @Test
+    fun `days with only photos are listed, but aren't entries`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val before = viewModel.stateFlow.value
+        val oldest = today.minusDays(300)
+        val rows = before.rows(setOf(today, today.minusDays(3), oldest))
+        assertEquals(
+            listOf(
+                today to 108.0,
+                today.minusDays(3) to null,
+                today.minusDays(100) to 110.0,
+                today.minusDays(200) to 112.0,
+                oldest to null,
+            ),
+            rows,
+        )
+        assertEquals("the first entry stays", today.minusDays(200), before.firstDate)
+        assertEquals(3, before.entries.size)
+
+        // Today has a chest but no thighs.
+        send(viewModel, MeasurementHistoryAction.SelectType(MeasurementType.THIGHS))
+        assertEquals(listOf(today to null), viewModel.stateFlow.value.rows(setOf(today)))
+        send(viewModel, MeasurementHistoryAction.SelectPeriod(PeriodSelection(Period.LastQuarter, today)))
+        assertTrue(viewModel.stateFlow.value.rows(setOf(oldest)).isEmpty())
+    }
 }

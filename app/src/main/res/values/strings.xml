@@ -961,6 +961,8 @@
     <string name="photos_delete_failed">Couldn’t delete the photo. Try again.</string>
     <string name="photos_day">On this day</string>
     <string name="photos_day_nothing">No measurements on this day.</string>
+    <string name="photos_approximate">≈ %1$s</string>
+    <string name="photos_day_nearest">Approximate, from %1$s</string>
     <string name="photos_compare">Compare first and latest</string>
     <string name="compare_title">Compare</string>
     <string name="compare_swap">Swap the photos</string>
@@ -971,6 +973,13 @@
     <string name="compare_choose">Choose a photo</string>
     <string name="compare_needs_two">Add two photos from this angle to compare them.</string>
     <string name="compare_private">Photos stay in Peak on this phone, not in your gallery or Google’s backup.</string>
+    <string name="compare_weight_approximate">The weight change is approximate.</string>
+    <string name="compare_weight_nearest">For %1$s it uses the weigh-in from %2$s.</string>
+    <string name="compare_weight_missing">No weigh-in within 7 days of %1$s.</string>
+    <string name="compare_waist_missing">No waist measurement within 14 days of %1$s.</string>
+    <string name="compare_weight_same">The same weigh-in counts for both photos.</string>
+    <string name="compare_waist_same">The same waist measurement counts for both photos.</string>
+    <string name="compare_days_neither">%1$s or %2$s</string>
     <plurals name="compare_weeks">
         <item quantity="one">%d week</item>
         <item quantity="other">%d weeks</item>

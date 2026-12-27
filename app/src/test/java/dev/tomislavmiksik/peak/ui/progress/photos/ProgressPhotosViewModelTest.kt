@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -338,6 +339,7 @@ class ProgressPhotosViewModelTest {
         val open = viewModel.stateFlow.value
         assertEquals("Front first", 3L, open.open?.id)
         assertEquals(mapOf(MeasurementType.WEIGHT to 94.5, MeasurementType.WAIST to 98.5), open.openDayValues)
+        assertNull("the day has its own weight", open.openNearestWeight)
         assertEquals(listOf(2L, 4L), open.openDayOthers.map { it.id })
 
         send(viewModel, ProgressPhotosAction.Open(2))
@@ -349,5 +351,11 @@ class ProgressPhotosViewModelTest {
         val moved = viewModel.stateFlow.value
         assertTrue(moved.openDayValues.isEmpty())
         assertEquals(listOf(1L), moved.openDayOthers.map { it.id })
+        assertNull("no weigh-in within 7 days", moved.openNearestWeight)
+
+        // December 1 is 7 days away.
+        send(viewModel, ProgressPhotosAction.SetDate(2, LocalDate.parse("2026-12-08")))
+        val near = viewModel.stateFlow.value.openNearestWeight!!
+        assertEquals(LocalDate.parse("2026-12-01") to 96.0, near.key to near.value)
     }
 }

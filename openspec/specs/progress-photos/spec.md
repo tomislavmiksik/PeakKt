@@ -170,6 +170,8 @@ the time between them, and SHALL let the person choose other photos and swap the
 - **WHEN** the person taps Compare first and latest
 - **THEN** the photo from 56 days ago is on the left and yesterday's on the right, each with its date, the
   time between them reads "7 weeks", and Weight and Waist read "–"
+- **AND** under them it says that there is no weigh-in within 7 days of the day 56 days ago, and no waist measurement
+  within 14 days of either day
 - **AND WHEN** they tap Swap, the two change sides and the time stays "7 weeks"
 - **VERIFY** flow `.maestro/progress-photos/compare-side-by-side.yaml`
 
@@ -247,7 +249,9 @@ which has no future days. A picked day SHALL be kept whatever the photo's own da
 ### Requirement: The day of an opened photo
 
 An opened photo SHALL show what was measured on its day, in the person's units, and the day's other photos, each with
-its side. Tapping another photo SHALL open it in the same sheet. Without measurements that day it SHALL say so.
+its side. Tapping another photo SHALL open it in the same sheet. When that day has no weight, it SHALL show the nearest
+weigh-in at most 7 days before or after, from any source, the earlier of two as near, with its day and the word
+"Approximate". Without measurements that day and without such a weigh-in it SHALL say so.
 
 #### Scenario: An opened photo shows its day
 
@@ -266,7 +270,51 @@ its side. Tapping another photo SHALL open it in the same sheet. Without measure
 
 #### Scenario: A day without measurements
 
-- **GIVEN** a photo from 56 days ago, and no measurements that day
+- **GIVEN** a photo from 56 days ago, no measurements that day, and the only weigh-in today
 - **WHEN** the person opens it
-- **THEN** On this day reads "No measurements on this day."
+- **THEN** On this day reads "No measurements on this day.", without a weight
 - **VERIFY** flow `.maestro/progress-photos/photo-day-nothing.yaml`
+
+#### Scenario: The nearest weight
+
+- **GIVEN** a weigh-in of 94.1 kg today and a photo on yesterday, which has no measurements
+- **WHEN** the person opens the photo
+- **THEN** On this day reads Weight "≈ 94.1 kg" and under it "Approximate, from" with today's date
+- **AND WHEN** they log 94.6 kg on yesterday and open the photo again, it reads "94.6 kg" without that line
+- **VERIFY** flow `.maestro/progress-photos/photo-day-nearest.yaml`
+
+#### Scenario: A weight from another app
+
+- **GIVEN** Health Connect allowed, and a weight of 93.2 kg that another app wrote there for yesterday
+- **WHEN** the person opens a photo of yesterday
+- **THEN** On this day reads Weight "93.2 kg"
+- **VERIFY** flow `.maestro/health-details/photo-day-weight.yaml`
+
+### Requirement: What the change between two photos rests on
+
+Compare's weight on a photo's day SHALL be the average of the 7 days up to it, else the nearest weigh-in at most 7 days
+before or after; Compare SHALL then say that the change is approximate and which weigh-in it uses. The waist SHALL be the
+nearest entry at most 14 days before or after. Without one, Compare SHALL say which photo's day has none near it. The same
+entry behind both photos SHALL give no change.
+
+#### Scenario: An approximate weight change
+
+- **GIVEN** Front photos from 56 days ago and yesterday, and weigh-ins of 97.0 kg 55 days ago and 94.1 kg today
+- **WHEN** the person taps Compare first and latest
+- **THEN** Weight reads "≈ −2.9 kg"
+- **AND** under it "The weight change is approximate." shows, with the day of the weigh-in used for each photo
+- **VERIFY** flow `.maestro/progress-photos/compare-approximate.yaml`
+
+#### Scenario: The same weigh-in for both photos
+
+- **GIVEN** photos on October 6 and October 10, and one weigh-in, on October 8
+- **WHEN** the person compares them
+- **THEN** Weight reads "–" and "The same weigh-in counts for both photos." shows
+- **VERIFY** manual (needs a second gallery picture near the first); checked by `PhotoComparisonTest`
+
+#### Scenario: Compare in a large font and in Croatian
+
+- **GIVEN** Peak in Croatian, font size 2.0, and an approximate weight change without a waist
+- **WHEN** the person looks under the photos
+- **THEN** the lines under the tiles read whole, and no word is broken
+- **VERIFY** manual (a flow can't change the font size); looked at on the emulator

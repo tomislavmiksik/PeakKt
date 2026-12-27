@@ -11,6 +11,12 @@ numbers by hand.
 
 ## [Unreleased]
 
+### Added
+
+- Measurement history lists the days with only photos too, with a photo mark: tap one to open them (TOM-174)
+- A progress photo on a day without a weight shows the nearest weigh-in within 7 days, marked as approximate, and Compare
+  uses it for the weight change. Without one, Compare says which photo's day has no weight or waist near it (TOM-174)
+
 ### Changed
 
 - Forms ask before they close when you changed something: go Back, tap outside, pull the handle or tap Cancel, and you

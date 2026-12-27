@@ -45,6 +45,17 @@ class WeightTrendTest {
     }
 
     @Test
+    fun `the nearest day counts within its reach, the earlier of two as near`() {
+        val daily = sortedMapOf(today.minusDays(3) to 95.0, today.plusDays(3) to 94.0, today.plusDays(20) to 93.0)
+
+        assertEquals(95.0, WeightTrend.nearest(daily, today, reach = 7)!!.value, 0.0)
+        assertEquals(94.0, WeightTrend.nearest(daily, today.plusDays(1), reach = 7)!!.value, 0.0)
+        assertEquals(94.0, WeightTrend.nearest(daily, today.plusDays(10), reach = 7)!!.value, 0.0)
+        assertNull(WeightTrend.nearest(daily, today.plusDays(11), reach = 7))
+        assertNull(WeightTrend.nearest(sortedMapOf(), today, reach = 7))
+    }
+
+    @Test
     fun `weekly averages and the change against the week before`() {
         val daily = WeightTrend.dailyValues(
             listOf(

@@ -19,3 +19,10 @@ output.yesterdayLastMonth = y.getMonth() !== now.getMonth() ? "true" : "false"
 var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 output.todayLabel = months[now.getMonth()] + ' ' + now.getDate()
 output.yesterdayLabel = months[y.getMonth()] + ' ' + y.getDate()
+// With DAYS, that many days ago: its number, how many months back it is, and "Nov 1" (change 0062).
+if (typeof DAYS !== 'undefined') {
+  var ago = shifted(-Number(DAYS))
+  output.daysAgo = String(ago.getDate())
+  output.daysAgoMonths = (now.getFullYear() - ago.getFullYear()) * 12 + now.getMonth() - ago.getMonth()
+  output.daysAgoLabel = months[ago.getMonth()] + ' ' + ago.getDate()
+}

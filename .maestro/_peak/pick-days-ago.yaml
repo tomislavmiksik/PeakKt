@@ -1,0 +1,20 @@
+# With a day that is today: taps the date ${DATE} (its test ID), turns the calendar back to the day ${DAYS} days ago, in
+# an earlier month, picks it and waits for the dialog to close (change 0062). Sets output.daysAgoLabel ("Nov 1").
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-days-ago.yaml, env: { DATE: measurement-date, DAYS: "55" } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runScript: { file: dates.js, env: { DAYS: "${DAYS}" } }
+- tapOn: { id: "${DATE}" }
+- extendedWaitUntil:
+    visible: { id: calendar }
+    timeout: 10000
+- repeat:
+    times: ${output.daysAgoMonths}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.daysAgo}" }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000

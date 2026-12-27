@@ -957,6 +957,8 @@
     <string name="photos_delete_failed">Fotografija nije izbrisana. Pokušaj ponovno.</string>
     <string name="photos_day">Tog dana</string>
     <string name="photos_day_nothing">Tog dana nema mjerenja.</string>
+    <string name="photos_approximate">≈ %1$s</string>
+    <string name="photos_day_nearest">Približno, od %1$s</string>
     <string name="photos_compare">Usporedi prvu i zadnju</string>
     <string name="compare_title">Usporedba</string>
     <string name="compare_swap">Zamijeni fotografije</string>
@@ -967,6 +969,13 @@
     <string name="compare_choose">Odaberi fotografiju</string>
     <string name="compare_needs_two">Za usporedbu dodaj dvije fotografije iz ovog kuta.</string>
     <string name="compare_private">Fotografije ostaju u Peaku na ovom mobitelu, a ne u galeriji ni u Googleovoj sigurnosnoj kopiji.</string>
+    <string name="compare_weight_approximate">Promjena težine je približna.</string>
+    <string name="compare_weight_nearest">Za %1$s uzeto je vaganje od %2$s.</string>
+    <string name="compare_weight_missing">Nema vaganja unutar 7 dana od %1$s.</string>
+    <string name="compare_waist_missing">Nema mjerenja struka unutar 14 dana od %1$s.</string>
+    <string name="compare_weight_same">Za obje fotografije vrijedi isto vaganje.</string>
+    <string name="compare_waist_same">Za obje fotografije vrijedi isto mjerenje struka.</string>
+    <string name="compare_days_neither">%1$s ni %2$s</string>
     <plurals name="compare_weeks">
         <item quantity="one">%d tjedan</item>
         <item quantity="few">%d tjedna</item>
