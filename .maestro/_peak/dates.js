@@ -26,3 +26,11 @@ if (typeof DAYS !== 'undefined') {
   output.daysAgoMonths = (now.getFullYear() - ago.getFullYear()) * 12 + now.getMonth() - ago.getMonth()
   output.daysAgoLabel = months[ago.getMonth()] + ' ' + ago.getDate()
 }
+// The current and the previous month, "Dec" and "December 2026", as the calendar writes them (change 0063).
+var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+  'November', 'December']
+var last = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+output.month = months[now.getMonth()]
+output.monthTitle = monthNames[now.getMonth()] + ' ' + now.getFullYear()
+output.lastMonth = months[last.getMonth()]
+output.lastMonthTitle = monthNames[last.getMonth()] + ' ' + last.getFullYear()

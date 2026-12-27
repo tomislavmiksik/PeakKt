@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+tags: [progress]
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+# Scenario: Swiping to another month (shared-ui, change 0063)
+# Given: the calendar open on the current month
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runScript: ../_peak/dates.js
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.monthTitle}" }
+    timeout: 10000
+
+# When: a swipe right; then: the previous month, still open, and only its days are there
+- swipe: { start: "25%,50%", end: "80%,50%" }
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.lastMonthTitle}" }
+    timeout: 5000
+- assertVisible: { id: calendar-next, enabled: true }
+- assertVisible: { id: calendar-day-1 }
+- assertNotVisible: { id: calendar-day-1, index: 1 }
+- takeScreenshot: calendar-swiped-back
+
+# And when: a swipe left, twice; then: the current month, and no further
+- swipe: { start: "80%,50%", end: "25%,50%" }
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.monthTitle}" }
+    timeout: 5000
+- assertVisible: { id: calendar-next, enabled: false }
+- swipe: { start: "80%,50%", end: "25%,50%" }
+- assertVisible: { id: calendar-month, text: "${output.monthTitle}" }
+- assertVisible: { id: calendar-next, enabled: false }
+- assertVisible: { id: "calendar-day-${output.today}", checked: true }
+
+# And when: the previous arrow, and the phone turned; then: still the previous month
+- tapOn: { id: calendar-previous }
+- assertVisible: { id: calendar-month, text: "${output.lastMonthTitle}" }
+- setOrientation: LANDSCAPE_LEFT
+- scrollUntilVisible:
+    element: { id: calendar-month, text: "${output.lastMonthTitle}" }
+    direction: DOWN
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.lastMonthTitle}" }
+    timeout: 10000
+
+# And when: the 15th; then: the dialog closes and the period ends on it
+- tapOn: { id: calendar-day-15 }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- assertVisible: { id: progress-date-text, text: ".+ – .*${output.lastMonth} 15\\b.*" }

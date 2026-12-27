@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +61,7 @@ import dev.tomislavmiksik.peak.core.domain.model.PeriodSelection
 import dev.tomislavmiksik.peak.ui.base.localizedDateFormat
 import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -66,8 +71,8 @@ import java.time.temporal.WeekFields
 /**
  * What a tap on a date opens (TOM-165): the screen's [choices] of period as chips, and a month calendar. A chip
  * changes the period at once and the dialog stays, so its last day can be picked too; a day, Today and Apply close
- * it. [Period.Custom] turns the calendar to picking two days. [loggedDays] get a filled circle and other past days
- * an empty one; null when the screen doesn't know them.
+ * it. [Period.Custom] turns the calendar to picking two days. A swipe or an arrow changes only the month shown.
+ * [loggedDays] get a filled circle and other past days an empty one; null when the screen doesn't know them.
  */
 @Composable
 fun CalendarDialog(
@@ -79,7 +84,7 @@ fun CalendarDialog(
     loggedDays: Set<LocalDate>? = null,
 ) {
     val shown = selection.range(loggedDays?.minOrNull())
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(minOf(shown.end, today))) }
+    val months = rememberMonths(minOf(shown.end, today), today)
     var isRanging by rememberSaveable { mutableStateOf(selection.period == Period.Custom) }
     var start by rememberSaveable { mutableStateOf(shown.start.takeIf { isRanging }) }
     var end by rememberSaveable { mutableStateOf(shown.end.takeIf { isRanging }) }
@@ -95,11 +100,10 @@ fun CalendarDialog(
             modifier = Modifier.semantics { testTagsAsResourceId = true },
         ) {
             CalendarDialogContent(
-                month = month,
+                months = months,
                 marked = if (isRanging) MarkedDays(start, end, isRanging = true) else selection.marked(shown, today),
                 today = today,
                 loggedDays = loggedDays,
-                onMonthChange = { month = it },
                 onSelect = { day ->
                     val first = start
                     when {
@@ -135,6 +139,11 @@ fun CalendarDialog(
         }
     }
 }
+
+/** The calendar's months as pages, open on the one with [day]; the last is the current month. */
+@Composable
+private fun rememberMonths(day: LocalDate, today: LocalDate, offset: Float = 0f): PagerState =
+    rememberPagerState(YearMonth.from(day).toCalendarPage(), offset) { YearMonth.from(today).toCalendarPage() + 1 }
 
 /** The days the calendar marks: a band from [start] to [end], solid on [solid]. */
 private data class MarkedDays(
@@ -188,11 +197,10 @@ private val Period.tag: String
 /** The dialog's content, on its own so previews can draw it without a window. */
 @Composable
 private fun CalendarDialogContent(
-    month: YearMonth,
+    months: PagerState,
     marked: MarkedDays,
     today: LocalDate,
     loggedDays: Set<LocalDate>?,
-    onMonthChange: (YearMonth) -> Unit,
     onSelect: (LocalDate) -> Unit,
     onToday: () -> Unit,
     onDismiss: () -> Unit,
@@ -212,9 +220,15 @@ private fun CalendarDialogContent(
             .testTag("calendar"),
     ) {
         chips()
-        MonthHeader(month, today, onMonthChange)
+        MonthHeader(months)
         WeekdayNames(firstDay)
-        monthWeeks(month, firstDay).forEach { week -> WeekRow(week, marked, today, loggedDays, onSelect) }
+        HorizontalPager(months, pageSpacing = PeakSpacing.md) { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
+                monthWeeks(calendarMonth(page), firstDay).forEach { week ->
+                    WeekRow(week, marked, today, loggedDays, onSelect)
+                }
+            }
+        }
         if (loggedDays != null) CalendarLegend()
         if (marked.isRanging && marked.start != null) RangeText(marked.start, marked.end)
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -235,16 +249,21 @@ private fun DialogButton(label: Int, tag: String, onClick: () -> Unit, enabled: 
 }
 
 @Composable
-private fun MonthHeader(month: YearMonth, today: LocalDate, onMonthChange: (YearMonth) -> Unit) {
+private fun MonthHeader(months: PagerState) {
+    val scope = rememberCoroutineScope()
+    // From where the pager is heading, so quick taps each count.
+    fun move(by: Int) {
+        scope.launch { months.animateScrollToPage(months.targetPage + by) }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onMonthChange(month.minusMonths(1)) }, Modifier.testTag("calendar-previous")) {
+        IconButton(onClick = { move(-1) }, Modifier.testTag("calendar-previous")) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = stringResource(R.string.common_calendar_previous_month),
             )
         }
         Text(
-            text = month.atDay(1).format(localizedDateFormat("LLLLy")),
+            text = calendarMonth(months.currentPage).atDay(1).format(localizedDateFormat("LLLLy")),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -252,8 +271,8 @@ private fun MonthHeader(month: YearMonth, today: LocalDate, onMonthChange: (Year
                 .testTag("calendar-month"),
         )
         IconButton(
-            onClick = { onMonthChange(month.plusMonths(1)) },
-            enabled = month < YearMonth.from(today),
+            onClick = { move(1) },
+            enabled = months.canScrollForward,
             modifier = Modifier.testTag("calendar-next"),
         ) {
             Icon(
@@ -436,14 +455,6 @@ private fun LegendDot(look: Modifier, label: String) {
     }
 }
 
-/** The month's days in weeks starting on [firstDay]; null pads the first and last week. */
-private fun monthWeeks(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate?>> {
-    val lead = (month.atDay(1).dayOfWeek.value - firstDay.value + DAYS_IN_WEEK.toInt()) % DAYS_IN_WEEK.toInt()
-    val days = List<LocalDate?>(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-    return days.chunked(DAYS_IN_WEEK.toInt()).map { it + List(DAYS_IN_WEEK.toInt() - it.size) { null } }
-}
-
-private const val DAYS_IN_WEEK = 7L
 private const val FUTURE_ALPHA = 0.38f
 
 //region Previews
@@ -455,15 +466,15 @@ private fun CalendarPreview(
     selection: PeriodSelection,
     choices: List<Period> = emptyList(),
     loggedDays: Set<LocalDate>? = previewLogged,
+    swiped: Float = 0f,
 ) = PeakPreview {
     val range = selection.range(loggedDays?.min())
     val isRanging = selection.period == Period.Custom
     CalendarDialogContent(
-        month = YearMonth.from(minOf(range.end, previewToday)),
+        months = rememberMonths(minOf(range.end, previewToday), previewToday, swiped),
         marked = if (isRanging) MarkedDays(range.start, range.end, true) else selection.marked(range, previewToday),
         today = previewToday,
         loggedDays = loggedDays,
-        onMonthChange = {},
         onSelect = {},
         onToday = {},
         onDismiss = {},
@@ -486,6 +497,15 @@ private fun CalendarPeriodPreview() =
 private fun CalendarRangePreview() = CalendarPreview(
     PeriodSelection(Period.Custom, previewToday.minusDays(9), customStart = previewToday.minusDays(18)),
     previewChoices,
+)
+
+/** Between November and December, with a range over both. */
+@PreviewLightDark
+@Composable
+private fun CalendarSwipePreview() = CalendarPreview(
+    PeriodSelection(Period.Custom, previewToday.minusDays(9), customStart = previewToday.minusDays(28)),
+    previewChoices,
+    swiped = -0.4f,
 )
 
 @PreviewLightDark
