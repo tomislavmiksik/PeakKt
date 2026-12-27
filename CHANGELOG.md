@@ -28,6 +28,9 @@ numbers by hand.
 - Forms ask before they close when you changed something: go Back, tap outside, pull the handle or tap Cancel, and you
   can keep editing or discard. That goes for New measurement with its photos, Edit profile, your goals, day types, saved
   meals and a food's amount. Without changes they close as before (TOM-173)
+- A date range you pick by hand in Progress stays on those dates when the day turns; before, one that ended today
+  stretched to the new day. 1M, 3M, 1Y and All still move along with the day, and end today when you go back to them from
+  a range (TOM-177)
 
 ### Fixed
 
