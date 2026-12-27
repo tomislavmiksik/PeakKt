@@ -14,7 +14,7 @@ build and where data stays. Rows for a website SHALL open its official address i
 - **AND** Health Connect says "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body
   fat. It writes weight and body fat.", without height
 - **AND** Open source shows how many libraries there are, and Illustrations "Storyset by Freepik"
-- **AND** the end shows the same version and build as Profile, and says that Android's backup leaves out the progress photos
+- **AND** the end shows the same version and build as Profile, and says that Google's backup leaves out the progress photos
 - **AND** Back returns to Profile
 - **VERIFY** flow `.maestro/profile/data-sources.yaml`
 
