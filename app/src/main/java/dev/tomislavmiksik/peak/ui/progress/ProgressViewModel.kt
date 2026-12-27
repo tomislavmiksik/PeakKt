@@ -91,12 +91,20 @@ class ProgressViewModel @Inject constructor(
 
     override fun handleAction(action: ProgressAction) {
         when (action) {
-            ProgressAction.Resumed -> sync(userInitiated = false)
+            ProgressAction.Resumed -> {
+                // After midnight nothing may have changed in Room, and the date bar still says what is today.
+                val now = LocalDate.now(clock)
+                if (now != state.today) update { onDay(now).rebuilt() }
+                sync(userInitiated = false)
+            }
             ProgressAction.Refresh -> sync(userInitiated = true)
             ProgressAction.Retry -> load()
             is ProgressAction.OpenSheet -> openSheet(action.focus)
             ProgressAction.LogWeightToday -> {
-                update { copy(selection = selection.copy(day = today)).rebuilt() }
+                // Back to today, but days picked by hand stay (TOM-177).
+                if (state.selection.period != Period.Custom) {
+                    update { copy(selection = selection.copy(day = today)).rebuilt() }
+                }
                 openSheet(MeasurementField.Weight)
             }
             is ProgressAction.SheetText -> editDraft { copy(texts = texts + (action.field to action.text)) }
@@ -125,23 +133,19 @@ class ProgressViewModel @Inject constructor(
     private fun onInternal(action: ProgressAction.Internal) {
         when (action) {
             is ProgressAction.Internal.Loaded -> {
-                val today = LocalDate.now(clock)
                 measurements = action.measurements
                 plan = action.plan
                 update {
-                    copy(
+                    onDay(LocalDate.now(clock)).copy(
                         isLoading = false,
                         isError = false,
-                        today = today,
-                        // Following today stays on today when the day turns; an earlier day stays put.
-                        selection = selection.followingToday(before = this.today, today),
                         units = action.units,
                         loggedDays = action.measurements.mapTo(HashSet()) { it.date },
                     ).rebuilt()
                 }
                 if (isDraftRestored) {
                     isDraftRestored = false
-                    editDraft { copy(units = action.units).withHintsFrom(date ?: today) }
+                    editDraft { copy(units = action.units).withHintsFrom(date ?: state.today) }
                 }
             }
 
@@ -304,6 +308,10 @@ class ProgressViewModel @Inject constructor(
         val draft = state.draft ?: return
         update { copy(draft = draft.transform()) }
     }
+
+    /** Following today stays on today when the day turns; an earlier day and a picked range stay put. */
+    private fun ProgressState.onDay(today: LocalDate): ProgressState =
+        copy(today = today, selection = selection.followingToday(before = this.today, today))
 
     /** The data and chart for the period, from what was logged up to its last day. */
     private fun ProgressState.rebuilt(): ProgressState {
