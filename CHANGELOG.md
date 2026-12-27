@@ -16,6 +16,7 @@ numbers by hand.
 - Measurement history lists the days with only photos too, with a photo mark: tap one to open them (TOM-174)
 - A progress photo on a day without a weight shows the nearest weigh-in within 7 days, marked as approximate, and Compare
   uses it for the weight change. Without one, Compare says which photo's day has no weight or waist near it (TOM-174)
+- Swipe left or right on the calendar to change the month; the arrows still work (TOM-175)
 
 ### Changed
 
