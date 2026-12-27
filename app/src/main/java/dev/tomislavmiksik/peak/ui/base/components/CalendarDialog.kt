@@ -125,7 +125,7 @@ fun CalendarDialog(
                         isRanging = period == Period.Custom
                         start = null
                         end = null
-                        if (!isRanging) onSelect(PeriodSelection(period, selection.day))
+                        if (!isRanging) onSelect(selection.changedTo(period, today))
                     }
                 },
                 onClearRange = {
