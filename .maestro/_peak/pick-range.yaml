@@ -1,0 +1,35 @@
+# On Progress: opens the date's dialog, taps Range, then yesterday and, with TO: today, today, and taps Apply
+# (change 0066).
+# Usage in a flow:
+#   - runFlow: { file: ../_peak/pick-range.yaml, env: { TO: today } }
+appId: ${APP_ID}
+tags: [helper]   # not a test on its own; .maestro/config.yaml skips this tag
+---
+- runScript: dates.js
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-custom }
+    timeout: 10000
+- tapOn: { id: calendar-period-custom }
+- runFlow:
+    when:
+      true: ${output.yesterdayLastMonth == "true"}
+    commands:
+      - tapOn: { id: calendar-previous }
+- tapOn: { id: "calendar-day-${output.yesterday}" }
+- assertVisible: { id: calendar-range, text: "From .*: pick the last day" }
+- runFlow:
+    when:
+      true: ${TO == "today"}
+    commands:
+      - runFlow:
+          when:
+            true: ${output.yesterdayLastMonth == "true"}
+          commands:
+            - tapOn: { id: calendar-next }
+      - tapOn: { id: "calendar-day-${output.today}" }
+      - assertVisible: { id: calendar-range, text: ".+ – .+" }
+- tapOn: { id: calendar-apply }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
