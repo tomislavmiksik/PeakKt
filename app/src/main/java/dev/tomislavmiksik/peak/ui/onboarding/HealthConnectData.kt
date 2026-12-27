@@ -8,7 +8,7 @@ internal enum class HealthConnectData { Steps, Sleep, HeartRate, Workouts, Body 
 
 /**
  * The badge's colour family: activity for steps and workouts, sleep, heart, and body fat for
- * weight and body fat (the row's records are `WeightRecord` and `BodyFatRecord`). Never the
+ * weight and body fat, and height (`WeightRecord`, `BodyFatRecord` and `HeightRecord`). Never the
  * scheme's error colours: a normal heart rate isn't an error.
  */
 internal fun HealthConnectData.family(data: DataColors): ColorFamily = when (this) {

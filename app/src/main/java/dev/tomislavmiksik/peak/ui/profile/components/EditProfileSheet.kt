@@ -35,6 +35,7 @@ import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.LengthUnit
 import dev.tomislavmiksik.peak.ui.base.FormSheet
+import dev.tomislavmiksik.peak.ui.base.components.FromHealthConnect
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SexTabs
@@ -144,6 +145,7 @@ private fun HeightFields(editor: ProfileEditor.Profile, onAction: (ProfileAction
             suffix = stringResource(R.string.edit_profile_unit_cm),
             error = error,
             tag = "edit-profile-height",
+            isFromHealthConnect = editor.isHeightFromHealthConnect,
             onChange = { onAction(ProfileAction.Edit.HeightCmChanged(it)) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -177,11 +179,14 @@ private fun HeightFields(editor: ProfileEditor.Profile, onAction: (ProfileAction
                         .testTag("edit-profile-height-error"),
                 )
             }
+            if (editor.isHeightFromHealthConnect) {
+                FromHealthConnect("edit-profile-height-from-hc", Modifier.padding(horizontal = PeakSpacing.lg))
+            }
         }
     }
 }
 
-/** A number field; its [error] shows under it as `<tag>-error`, in the error colour. */
+/** A number field. Under it, its [error] as `<tag>-error`, or "From Health Connect" as `<tag>-from-hc`. */
 @Composable
 private fun RowScope.NumberField(
     value: String,
@@ -202,6 +207,7 @@ private fun NumberField(
     suffix: String? = null,
     error: String? = null,
     isError: Boolean = error != null,
+    isFromHealthConnect: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -209,7 +215,15 @@ private fun NumberField(
         label = { Text(label) },
         suffix = suffix?.let { { Text(it) } },
         isError = isError,
-        supportingText = error?.let { { Text(it, modifier = Modifier.testTag("$tag-error")) } },
+        supportingText = when {
+            error != null -> {
+                { Text(error, modifier = Modifier.testTag("$tag-error")) }
+            }
+            isFromHealthConnect -> {
+                { FromHealthConnect(tag = "$tag-from-hc") }
+            }
+            else -> null
+        },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         modifier = modifier.testTag(tag),
@@ -249,6 +263,7 @@ private val previewEditor = ProfileEditor.Profile(
     lengthUnit = LengthUnit.CM,
     birthYears = 1926..2013,
 )
+private val healthConnectEditor = previewEditor.copy(original = previewEditor, healthConnectCm = 186.0)
 
 @PreviewLightDark
 @PreviewFontScale
@@ -259,6 +274,18 @@ private fun EditProfileCmPreview() = PeakPreview { EditProfileContent(previewEdi
 @Composable
 private fun EditProfileFeetInchesPreview() =
     PeakPreview { EditProfileContent(previewEditor.copy(lengthUnit = LengthUnit.IN), onAction = {}) }
+
+/** Filled in by Health Connect (TOM-140). */
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun EditProfileFromHealthConnectPreview() =
+    PeakPreview { EditProfileContent(healthConnectEditor, onAction = {}) }
+
+@PreviewLightDark
+@Composable
+private fun EditProfileFeetInchesFromHealthConnectPreview() =
+    PeakPreview { EditProfileContent(healthConnectEditor.copy(lengthUnit = LengthUnit.IN), onAction = {}) }
 
 @PreviewLightDark
 @Composable

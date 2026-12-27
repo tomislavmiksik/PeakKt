@@ -51,7 +51,7 @@
     <string name="common_change_date">Promijeni datum</string>
 
     <!-- Health Connect -->
-    <string name="health_permissions_rationale">Peak prikazuje tvoje zdravstvene podatke iz Health Connecta kako bi ti pomogao pratiti napredak u kondiciji uz pregledne grafikone.</string>
+    <string name="health_permissions_rationale">Peak prikazuje tvoje zdravstvene podatke iz Health Connecta kako bi ti pomogao pratiti napredak u kondiciji uz pregledne grafikone, a visinu koristi za procjenu kalorija.</string>
     <string name="health_connect_not_installed">Health Connect nije instaliran</string>
     <string name="health_connect_install_prompt">Instaliraj Health Connect da bi koristio Peak</string>
     <string name="health_connect_permissions_required">Potrebna su zdravstvena dopuštenja</string>
@@ -74,8 +74,8 @@
     <string name="onboarding_hc_heart_rate_use">U mirovanju i tijekom kardija</string>
     <string name="onboarding_hc_workouts">Treninzi</string>
     <string name="onboarding_hc_workouts_use">Snaga i kardio, npr. iz Hevyja</string>
-    <string name="onboarding_hc_body_measurements">Težina i postotak masti</string>
-    <string name="onboarding_hc_body_measurements_use">Tjedni prosjek i napredak</string>
+    <string name="onboarding_hc_body_measurements">Težina, % masti i visina</string>
+    <string name="onboarding_hc_body_measurements_use">Napredak. Visina se samo čita.</string>
     <string name="onboarding_hc_read">Čitanje</string>
     <string name="onboarding_hc_read_write">Čitanje i pisanje</string>
     <string name="onboarding_hc_note">Dopuštenja možeš promijeniti bilo kada u Profilu ili u postavkama Health Connecta.</string>
@@ -1105,7 +1105,7 @@
     <string name="sources_odbl">Open Database License (ODbL)</string>
     <string name="sources_odbl_sub">Za podatke Open Food Facts i za popis proizvoda u Peaku koji je iz njih nastao</string>
     <string name="sources_health">Podaci o zdravlju</string>
-    <string name="sources_health_connect_sub">Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, težinu i masno tkivo. Upisuje težinu i masno tkivo.</string>
+    <string name="sources_health_connect_sub">Peak čita korake, udaljenost, katove, kalorije, treninge, san, puls, visinu, težinu i masno tkivo. Upisuje težinu i masno tkivo.</string>
     <string name="sources_open_source">Otvoreni kod</string>
     <plurals name="sources_libraries">
         <item quantity="one">%d biblioteka, na primjer Jetpack Compose, Room i Hilt</item>

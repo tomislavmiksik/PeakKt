@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +41,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dev.tomislavmiksik.peak.R
 import dev.tomislavmiksik.peak.core.data.local.entity.Gender
 import dev.tomislavmiksik.peak.core.domain.model.ActivityLevel
+import dev.tomislavmiksik.peak.ui.base.components.FromHealthConnect
 import dev.tomislavmiksik.peak.ui.base.components.InfoNote
 import dev.tomislavmiksik.peak.ui.base.components.PeakPreview
 import dev.tomislavmiksik.peak.ui.base.components.SexTabs
@@ -156,6 +156,7 @@ private fun AboutField(
         AboutYouField.BodyFat -> R.string.onboarding_about_body_fat to R.string.onboarding_about_unit_percent
     }
     val fromHealthConnect = when (field) {
+        AboutYouField.Height -> inputs.isHeightFromHealthConnect
         AboutYouField.Weight -> inputs.isWeightFromHealthConnect
         AboutYouField.BodyFat -> inputs.isBodyFatFromHealthConnect
         else -> false
@@ -172,7 +173,7 @@ private fun AboutField(
                 { Text(rangeMessage(field), modifier = Modifier.testTag("$tag-error")) }
             }
             fromHealthConnect -> {
-                { FromHealthConnect(Modifier.testTag("$tag-from-hc")) }
+                { FromHealthConnect(tag = "$tag-from-hc") }
             }
             else -> null
         },
@@ -207,27 +208,6 @@ private fun rangeMessage(field: AboutYouField): String = when (field) {
         AboutYouValidation.BODY_FAT_PERCENT.start.toInt(),
         AboutYouValidation.BODY_FAT_PERCENT.endInclusive.toInt(),
     )
-}
-
-@Composable
-private fun FromHealthConnect(modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(PeakSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Sync,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.squareOfLine(MaterialTheme.typography.bodySmall),
-        )
-        Text(
-            text = stringResource(R.string.onboarding_about_from_hc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier,
-        )
-    }
 }
 
 @Composable
@@ -394,6 +374,7 @@ internal val sampleAboutYou = AboutYouInputs(
     weight = "94.1",
     activity = ActivityLevel.ON_FEET,
     hasHealthConnect = true,
+    heightFromHealthConnect = "186",
     weightFromHealthConnect = "94.1",
     prefilledWeightKg = 94.1,
 )

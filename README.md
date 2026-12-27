@@ -8,7 +8,7 @@ Android health dashboard that connects to Health Connect to display your fitness
 
 ## Features
 
-- Health Connect integration for steps, sleep, heart rate, workouts, and weight
+- Health Connect integration for steps, sleep, heart rate, workouts, weight, and height
 - Contribution calendar for tracking daily activity
 - Pull-to-refresh dashboard
 - Material 3 design with custom forest green theme
