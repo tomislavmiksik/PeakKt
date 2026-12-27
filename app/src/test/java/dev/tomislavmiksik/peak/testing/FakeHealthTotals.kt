@@ -8,6 +8,7 @@ import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByDuration
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
@@ -25,7 +26,7 @@ import java.time.ZoneId
 
 /**
  * Health Connect that answers totals, whole or in slices, from amounts at a moment. Single records are only
- * [sleep] and [heart]: reading others fails the test, since adding those up would count two apps' twice.
+ * [sleep], [heart] and [heights]: reading others fails the test, since adding those up would count two apps' twice.
  */
 class FakeHealthTotals(private val zone: ZoneId) {
     private data class Amount(val metric: AggregateMetric<*>, val time: Instant, val value: Number)
@@ -35,6 +36,10 @@ class FakeHealthTotals(private val zone: ZoneId) {
     var sdkStatus = HealthConnectClient.SDK_AVAILABLE
     val sleep = mutableListOf<SleepSessionRecord>()
     val heart = mutableListOf<HeartRateRecord>()
+    val heights = mutableListOf<HeightRecord>()
+
+    /** Makes reads of single records throw, as an unreachable Health Connect would. */
+    var failReads = false
 
     /** What Health Connect answers for calories burned when no app recorded any; it names no source then. */
     var energyEstimate: Double? = null
@@ -64,10 +69,13 @@ class FakeHealthTotals(private val zone: ZoneId) {
 
     /** As Health Connect does: by when a record started, in pages. */
     private fun page(request: ReadRecordsRequest<*>): ReadRecordsResponse<*> {
-        val (start, end) = request.timeRangeFilter.instants()
+        if (failReads) throw java.io.IOException("Health Connect unreachable")
+        val start = checkNotNull(request.timeRangeFilter.startTime)
+        val end = request.timeRangeFilter.endTime ?: Instant.MAX
         val found: List<Pair<Instant, Record>> = when (request.recordType) {
             SleepSessionRecord::class -> sleep.map { it.startTime to it }
             HeartRateRecord::class -> heart.map { it.startTime to it }
+            HeightRecord::class -> heights.map { it.time to it }
             else -> error("Single records read: ${request.recordType}")
         }.filter { it.first >= start && it.first < end }.sortedBy { it.first }
         val ordered = if (request.ascendingOrder) found else found.reversed()

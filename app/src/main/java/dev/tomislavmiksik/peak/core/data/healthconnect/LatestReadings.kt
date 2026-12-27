@@ -2,6 +2,7 @@ package dev.tomislavmiksik.peak.core.data.healthconnect
 
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Duration
@@ -20,3 +21,16 @@ internal suspend fun HealthConnectClient.latestHeartRate(from: Instant, to: Inst
     readRecords(
         ReadRecordsRequest(HeartRateRecord::class, TimeRangeFilter.between(from, to), ascendingOrder = false),
     ).records.flatMap { it.samples }.filter { it.time < to }.maxByOrNull { it.time }
+
+/** The newest height any app wrote, in cm. */
+internal suspend fun HealthConnectClient.latestHeightCm(): Double? =
+    readRecords(
+        ReadRecordsRequest(
+            HeightRecord::class,
+            TimeRangeFilter.after(Instant.EPOCH),
+            ascendingOrder = false,
+            pageSize = 1,
+        ),
+    ).records.firstOrNull()?.height?.inMeters?.times(CM_PER_METER)
+
+private const val CM_PER_METER = 100

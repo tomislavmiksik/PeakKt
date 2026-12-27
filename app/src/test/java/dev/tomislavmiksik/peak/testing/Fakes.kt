@@ -53,7 +53,6 @@ class FakeHealthConnectRepository : HealthConnectRepository {
     var stepsByDate: Map<LocalDate, Long> = emptyMap()
 
     override suspend fun isAvailable() = available
-    override suspend fun hasAllPermissions() = true
     override fun getRequiredPermissions() = setOf("steps")
     override suspend fun getStatus() = status()
     override fun isConnected(granted: Set<String>) = "steps" in granted
@@ -70,6 +69,10 @@ class FakeHealthConnectRepository : HealthConnectRepository {
     override suspend fun getActiveCaloriesForDate(date: LocalDate) = 0L
     override suspend fun getActiveCaloriesForDateRange(startDate: LocalDate, endDate: LocalDate) =
         emptyMap<LocalDate, Long>()
+
+    /** The newest height, in cm; null also stands for a read that failed. */
+    var heightCm: suspend () -> Double? = { null }
+    override suspend fun latestHeightCm() = heightCm()
 
     //region Weight and body fat: records in memory, as Health Connect keeps them
     var access = BodyAccess(read = HEALTH_CONNECT_TYPES, write = HEALTH_CONNECT_TYPES, history = true)

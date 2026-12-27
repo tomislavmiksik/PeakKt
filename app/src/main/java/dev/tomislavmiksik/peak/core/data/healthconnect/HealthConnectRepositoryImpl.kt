@@ -10,6 +10,7 @@ import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -57,8 +58,9 @@ class HealthConnectRepositoryImpl @Inject constructor(
 ) : HealthConnectRepository {
 
     // Health Connect throws a mix of SecurityException, RemoteException, IOException and
-    // IllegalStateException. Only the legacy per-day reads fall back to a default; the reads
-    // Home uses let failures through, so a failed sync isn't shown as a day without data.
+    // IllegalStateException. Only the legacy per-day reads and height, which just fills in a
+    // field, fall back to a default; the reads Home uses let failures through, so a failed sync
+    // isn't shown as a day without data.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> safeRead(default: T, block: suspend () -> T): T {
         return try {
@@ -86,13 +88,6 @@ class HealthConnectRepositoryImpl @Inject constructor(
 
     //region Permissions
     override suspend fun isAvailable(): Boolean = clientWrapper.isAvailable()
-
-    override suspend fun hasAllPermissions(): Boolean {
-        return safeRead(default = false) {
-            val granted = client.permissionController.getGrantedPermissions()
-            HealthConnectClientWrapper.PERMISSIONS.all { it in granted }
-        }
-    }
 
     override fun getRequiredPermissions(): Set<String> = HealthConnectClientWrapper.PERMISSIONS
 
@@ -288,6 +283,14 @@ class HealthConnectRepositoryImpl @Inject constructor(
                 ?.inKilocalories ?: 0.0,
             floors = response[FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL]?.toLong() ?: 0L,
         )
+    }
+
+    override suspend fun latestHeightCm(): Double? = safeRead(default = null) {
+        when {
+            clientWrapper.getSdkStatus() != HealthConnectClient.SDK_AVAILABLE -> null
+            !client.permissionController.getGrantedPermissions().canRead<HeightRecord>() -> null
+            else -> client.latestHeightCm()
+        }
     }
 
     private inline fun <reified T : Record> Set<String>.canRead(): Boolean =
