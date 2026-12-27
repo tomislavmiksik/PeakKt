@@ -436,14 +436,6 @@ private fun LegendDot(look: Modifier, label: String) {
     }
 }
 
-/** The month's days in weeks starting on [firstDay]; null pads the first and last week. */
-private fun monthWeeks(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate?>> {
-    val lead = (month.atDay(1).dayOfWeek.value - firstDay.value + DAYS_IN_WEEK.toInt()) % DAYS_IN_WEEK.toInt()
-    val days = List<LocalDate?>(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-    return days.chunked(DAYS_IN_WEEK.toInt()).map { it + List(DAYS_IN_WEEK.toInt() - it.size) { null } }
-}
-
-private const val DAYS_IN_WEEK = 7L
 private const val FUTURE_ALPHA = 0.38f
 
 //region Previews
