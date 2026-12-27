@@ -13,8 +13,8 @@
 ## Notes
 
 - 2026-12-27: `./gradlew testDevDebugUnitTest detekt lintDevDebug assembleProdRelease` passed, with 691 unit tests.
-- 2026-12-27: flows on emulator-5558, prodRelease, commit 8f70781: 136 of 136 passed: onboarding 25, profile 28,
-  health-details 13, progress 49, language 4, shared-ui 16, smoke 1. The emulator froze during the first profile run and was
+- 2026-12-27: flows on emulator-5558, prodRelease, commit 8f70781: 135 of 135 passed: onboarding 25, profile 28,
+  health-details 13, progress 49, language 4, shared-ui 15, smoke 1. The emulator froze during the first profile run and was
   restarted, and all of profile ran again. `health-connect-connect` had failed in that first run, because Health Connect was
   still open on a page left by a check by hand; it passed in the rerun. Not run: the other folders, and `no-health-connect`.
 - By hand: light, dark, font size 2.0 and Croatian. Not tried: TalkBack.

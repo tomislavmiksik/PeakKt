@@ -21,7 +21,7 @@ five kinds of data Peak reads and what each is used for.
   "Skip" button and no step dots
 - **AND** after tapping Get started, "Step 1 of 4" and "Connect to Health Connect" show, with
   the rows "Steps and distance", "Sleep", "Heart rate" and "Workouts" labelled "Read",
-  "Weight and body fat" labelled "Read and write", and the buttons Connect and Later
+  "Weight, body fat and height" labelled "Read and write" with "Height is only read.", and the buttons Connect and Later
 - **VERIFY** flow `.maestro/onboarding/welcome-to-step-one.yaml`
 
 ### Requirement: Health Connect never blocks onboarding
@@ -467,3 +467,17 @@ soft error tint in dark theme instead of a solid error container.
 - **VERIFY** flow `.maestro/onboarding/calculator-invalid.yaml` (message and disabled Save and
   start unchanged); manual for colour (review the calculator's invalid preview in light and
   dark and the flow's `calculator-invalid-calories` screenshot)
+
+### Requirement: Height in About you
+
+When Peak has no height, About you SHALL fill in Health Connect's newest one, if it is in range, marked "From Health
+Connect" until it is changed. It SHALL never replace a typed height, and a failed read SHALL leave the field to type in.
+
+#### Scenario: Height comes from Health Connect, and can be changed
+
+- **GIVEN** a fresh install that may read Health Connect, where another app wrote a height of 183 cm
+- **WHEN** the person gets to About you
+- **THEN** height shows "183" with "From Health Connect" under it
+- **AND** after typing "186" instead, "From Health Connect" is gone
+- **AND** after onboarding, Profile shows "186 cm · 94.1 kg"
+- **VERIFY** flow `.maestro/onboarding/height-from-health-connect.yaml`

@@ -146,7 +146,8 @@ own. OK SHALL save the three settings, and Cancel SHALL change none.
 
 The Your data card SHALL show whether Peak can read from Health Connect: Connected, which opens
 Health Connect's settings, where Peak's permissions are; Not connected, with an inline Connect that asks for the
-permissions; or Not installed, with Get Health Connect.
+permissions; or Not installed, with Get Health Connect. Connected SHALL mean that Peak can read steps: height is optional,
+and Peak SHALL NOT ask again for it.
 
 #### Scenario: Connect from Profile
 
@@ -165,6 +166,16 @@ permissions; or Not installed, with Get Health Connect.
 - **THEN** the Health Connect row reads "Not installed" with a "Get Health Connect" button
 - **AND** tapping it leaves Peak for Health Connect's store page
 - **VERIFY** flow `.maestro/profile/health-connect-missing.yaml` (tag `no-health-connect`)
+
+#### Scenario: Connected before Peak read height
+
+- **GIVEN** Peak with every Health Connect permission except height, as after an update, 12,400 steps today and a height of
+  183 cm in Health Connect
+- **WHEN** the person opens Home, then Profile, then Edit profile without a saved height
+- **THEN** Home shows 12,400 steps and nothing asks to connect
+- **AND** the Health Connect row reads "Connected" without Connect
+- **AND** height is empty, without "From Health Connect"
+- **VERIFY** flow `.maestro/profile/height-not-allowed.yaml`
 
 ### Requirement: Rows for features that come later
 
@@ -366,8 +377,8 @@ build and where data stays. Rows for a website SHALL open its official address i
 - **GIVEN** Profile and settings
 - **WHEN** the person taps Data sources and licenses
 - **THEN** Food data shows USDA FoodData Central "public domain (CC0)", Open Food Facts "ODbL" and the Open Database License
-- **AND** Health Connect says "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, weight and body
-  fat. It writes weight and body fat.", without height
+- **AND** Health Connect says "Peak reads steps, distance, floors, calories, workouts, sleep, heart rate, height,
+  weight and body fat. It writes weight and body fat."
 - **AND** Open source shows how many libraries there are, and Illustrations "Storyset by Freepik"
 - **AND** the end shows the same version and build as Profile, and says that Google's backup leaves out the progress photos
 - **AND** Back returns to Profile
@@ -413,3 +424,40 @@ built. Tapping a library SHALL show its license's text, stored in the app.
 - **WHEN** the person opens Retrofit in Open source licenses
 - **THEN** the license's text shows
 - **VERIFY** flow `.maestro/profile/open-source-licenses.yaml`
+
+### Requirement: Height from Health Connect
+
+When Peak has no height, Edit profile SHALL fill in Health Connect's newest one, if it is in range, marked "From Health
+Connect" until it is changed. A saved height SHALL never be replaced by a newer record, and Peak SHALL never write height
+to Health Connect.
+
+#### Scenario: Height from Health Connect when Peak has none
+
+- **GIVEN** Profile without a saved height, and Health Connect holding a height of 183 cm from another app
+- **WHEN** the person opens Edit profile
+- **THEN** height shows "183" with "From Health Connect" under it
+- **AND** with height in ft and in it shows 6 ft and 0 in, with the same note
+- **AND** Save shows "6 ft 0 in" on the header card
+- **VERIFY** flow `.maestro/profile/height-from-health-connect.yaml`
+
+#### Scenario: A height out of range isn't filled in
+
+- **GIVEN** Profile without a saved height, and Health Connect's newest height is 260 cm
+- **WHEN** the person opens Edit profile
+- **THEN** height is empty, without a message, and a typed "186" can be saved
+- **VERIFY** flow `.maestro/profile/height-from-health-connect.yaml`
+
+#### Scenario: A typed height stays after a newer record
+
+- **GIVEN** the height 186 cm typed in Peak
+- **WHEN** another app writes 190 cm to Health Connect, and the person opens Profile again
+- **THEN** the header card still shows "186 cm · 94.1 kg"
+- **AND** Edit profile shows "186" without "From Health Connect"
+- **VERIFY** flow `.maestro/profile/height-typed-stays.yaml`
+
+#### Scenario: A failed read leaves height to type in
+
+- **GIVEN** Profile without a saved height, and Health Connect failing when Peak reads
+- **WHEN** the person opens Edit profile
+- **THEN** height is empty and can be typed and saved
+- **VERIFY** manual (a flow can't make Health Connect fail; unit tests `HealthConnectHeightTest`, `ProfileViewModelTest`)
