@@ -18,21 +18,18 @@ tags: [profile]
     id: profile-backup
 - assertVisible: { id: profile-backup-switch, checked: false }
 
-# Privacy policy, Terms of use, Data sources and licenses
+# Privacy policy and Terms of use
 - scrollUntilVisible:
     element:
-      id: profile-licenses
+      id: profile-terms
     centerElement: true
 - assertVisible: { id: profile-privacy-coming-soon, text: "Coming soon" }
 - assertVisible: { id: profile-terms-coming-soon, text: "Coming soon" }
-- assertVisible: { id: profile-licenses-coming-soon, text: "Coming soon" }
 - tapOn:
     id: profile-privacy
 - tapOn:
     id: profile-terms
-- tapOn:
-    id: profile-licenses
 # Still on Profile: nothing opened
 - assertVisible: { id: profile-version-value }
-- assertVisible: { id: profile-licenses-coming-soon }
+- assertVisible: { id: profile-terms-coming-soon }
 - takeScreenshot: profile-coming-soon
