@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: A range across two months by swiping (shared-ui, change 0063)
+# Given: the calendar open with Range chosen
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- runScript: ../_peak/dates.js
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-custom }
+    timeout: 10000
+- tapOn: { id: calendar-period-custom }
+
+# When: a swipe to the previous month, the 20th, and a swipe back; then: the 20th is still the first day
+- swipe: { start: "25%,50%", end: "80%,50%" }
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.lastMonthTitle}" }
+    timeout: 5000
+- assertNotVisible: { id: calendar-range }
+- tapOn: { id: calendar-day-20 }
+- assertVisible: { id: calendar-range, text: "From ${output.lastMonth} 20, .*: pick the last day" }
+- swipe: { start: "80%,50%", end: "25%,50%" }
+- extendedWaitUntil:
+    visible: { id: calendar-month, text: "${output.monthTitle}" }
+    timeout: 5000
+- assertVisible: { id: calendar-range, text: "From ${output.lastMonth} 20, .*: pick the last day" }
+
+# And when: the 1st of the current month, and Apply; then: the period runs over both months
+- tapOn: { id: calendar-day-1 }
+- assertVisible: { id: calendar-range, text: "${output.lastMonth} 20, .* – ${output.month} 1, .*" }
+- takeScreenshot: calendar-swipe-range
+- tapOn: { id: calendar-apply }
+- extendedWaitUntil:
+    notVisible: { id: calendar }
+    timeout: 10000
+- assertVisible: { id: progress-date-text, text: "${output.lastMonth} 20.* – ${output.month} 1\\b.*" }
