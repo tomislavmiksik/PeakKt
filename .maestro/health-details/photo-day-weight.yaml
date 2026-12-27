@@ -7,7 +7,8 @@ onFlowComplete:
 # Scenario: A weight from another app (progress-photos, change 0062)
 # Needs the test data app (tools/health-seeder/install.sh) and Health Connect allowed for Peak.
 # Given: 93.2 kg from the test data app on yesterday, and a photo of yesterday (push-photos.sh)
-- runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "weight yesterday 07:00 93.2", COUNT: "1" } }
+# At the day's end: a day's latest weigh-in counts, and an earlier flow may have left one in Health Connect.
+- runFlow: { file: ../_peak/seed-health.yaml, env: { DATA: "weight yesterday 23:59 93.2", COUNT: "1" } }
 - runFlow: ../_peak/start-on-home.yaml
 - tapOn: { id: nav-progress }
 - extendedWaitUntil:
