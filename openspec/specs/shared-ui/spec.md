@@ -217,7 +217,8 @@ error colours SHALL stay for errors.
 
 Every screen that shows a day or a period SHALL have the same date bar: an arrow back, the day or period in words,
 and an arrow forward. The arrows SHALL move by one whole period. The arrow forward SHALL be off when the period
-reaches today, and both SHALL be off for All. TalkBack SHALL read the arrows, the days and the kind of period.
+reaches today, and both SHALL be off for All. When the day turns, a period that ended today SHALL move along to the
+new day, and days picked by hand SHALL stay. TalkBack SHALL read the arrows, the days and the kind of period.
 
 #### Scenario: Stepping through days
 
@@ -235,6 +236,14 @@ reaches today, and both SHALL be off for All. TalkBack SHALL read the arrows, th
 - **AND WHEN** they tap the arrow forward, the period ends today and that arrow is off
 - **AND** on All both arrows are off
 - **VERIFY** flow `.maestro/progress/period-arrows.yaml`
+
+#### Scenario: Only days picked by hand stay when the day turns
+
+- **GIVEN** any screen with the date bar, on a period that ends today
+- **WHEN** the screen reads the new day after midnight
+- **THEN** a day, a week, a month, 1M, 3M, 6M, 1Y or All ends on the new day
+- **AND** a range picked by hand keeps its first and last day
+- **VERIFY** manual (a flow can't change the phone's date); checked by `PeriodSelectionTest` for every period
 
 ### Requirement: Month calendar
 
