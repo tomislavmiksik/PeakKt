@@ -59,8 +59,10 @@ fun PeriodPicker(
     tag: String,
     modifier: Modifier = Modifier,
     choices: List<Period> = emptyList(),
-    /** Days with entries, for the calendar's circles and where All starts; null when the screen doesn't know. */
+    /** Days with entries, for the calendar's circles; null when the screen doesn't know. */
     loggedDays: Set<LocalDate>? = null,
+    /** Where All starts. */
+    firstDay: LocalDate? = loggedDays?.minOrNull(),
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val isDay = selection.period == Period.Day
@@ -102,7 +104,7 @@ fun PeriodPicker(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = periodText(selection.period, selection.range(loggedDays?.minOrNull()), today),
+                text = periodText(selection.period, selection.range(firstDay), today),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -119,7 +121,7 @@ fun PeriodPicker(
         )
     }
     if (isOpen) {
-        CalendarDialog(selection, today, onSelect, onDismiss = { isOpen = false }, choices, loggedDays)
+        CalendarDialog(selection, today, onSelect, onDismiss = { isOpen = false }, choices, loggedDays, firstDay)
     }
 }
 
