@@ -23,6 +23,8 @@ numbers by hand.
 - Your height comes from Health Connect when Peak doesn't have it yet, in About you and in Edit profile, and you can change
   it. Peak only reads it: a height you type stays in Peak. Already connected? Allow height in Health Connect, from Profile
   (TOM-140)
+- The weekly weight advice on Progress is there for the goals Maintain and Gain too: it says when you're on track, or
+  suggests one carb block more or less after two weeks off your goal, and Adjust opens the calculator with it (TOM-161)
 
 ### Changed
 
