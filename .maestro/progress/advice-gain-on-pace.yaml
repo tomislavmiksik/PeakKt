@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Gaining at the chosen pace is on track (progress)
+# Given: Gain weight at 0.25 kg a week, 94.1 kg this week and 93.8 kg last week
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-on-pace.csv, GOAL: gain } }
+
+# When: Progress opens; then: On track, with nothing to adjust
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-gaining-on-pace }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-gaining-on-pace
+    text: "On track: gaining at about your pace\\. Keep your blocks as they are\\."
+- assertNotVisible: { id: progress-advice-adjust }
+- takeScreenshot: advice-gain-on-pace

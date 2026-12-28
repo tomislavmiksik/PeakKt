@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes the made-up CSV files the import-export flows (changes 0027 and 0033, TOM-150 and
-# TOM-151), the progress/advice-*.yaml flows (change 0034, TOM-102) and the profile/measured-*.yaml
+# TOM-151), the progress/advice-*.yaml flows (changes 0034 and 0068, TOM-102 and TOM-161) and the profile/measured-*.yaml
 # flows (change 0041, TOM-157) pick, and copies them to the emulator's Download folder. Maestro can't put a file on the device, so run this before
 # those flows:
 #   .maestro/import-export/push-fixtures.sh            (emulator-5554)
@@ -108,6 +108,10 @@ weights_file fast 95.5 7               # 1.5 %
 weights_file slow 94.3 7 94.5          # 0.2 % in both weeks
 weights_file few 95.5 3                # 1.5 %, from 3 weigh-ins last week
 weights_file one-slow 94.3 7 95.2      # 0.2 % this week, 0.9 % the week before
+# For the goals Maintain and Gain (change 0068, TOM-161).
+weights_file losing 94.7 7 95.2        # 0.6 % and 0.5 % lost
+weights_file gaining 93.5 7 92.9       # 0.6 % gained in both weeks
+weights_file on-pace 93.8 7            # 0.3 % gained this week, about 0.25 kg
 
 # measured-*.csv (TOM-157): Peak exports of made-up food and weigh-ins, both up to yesterday, for
 # the maintenance Peak measures. Onboarding saves today's 94.1 kg, and today never counts.
@@ -146,11 +150,12 @@ adb_limited() { perl -e 'alarm 60; exec @ARGV' adb "$@"; }
 # The measured and advice files first: the picker lists the newest on top.
 files="measured-food-35-days.csv measured-food-21-days.csv measured-food-gaps.csv \
   measured-weights-35-days.csv measured-weights-21-days.csv peak-weights-on-track.csv peak-weights-fast.csv peak-weights-slow.csv peak-weights-few.csv \
-  peak-weights-one-slow.csv hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
+  peak-weights-one-slow.csv peak-weights-losing.csv peak-weights-gaining.csv peak-weights-on-pace.csv \
+  hevy-measurements.csv hevy-arms-thighs.csv hevy-workouts.csv peak-measurements.csv peak-food-log.csv"
 for file in $files; do
   adb_limited -s "$serial" push "$out/$file" "/sdcard/Download/$file" >/dev/null
   # So the file picker lists it right away.
   adb_limited -s "$serial" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
     -d "file:///sdcard/Download/$file" >/dev/null 2>&1 || true
 done
-echo "Pushed 15 fixtures to $serial:/sdcard/Download/"
+echo "Pushed $(echo $files | wc -w | tr -d ' ') fixtures to $serial:/sdcard/Download/"

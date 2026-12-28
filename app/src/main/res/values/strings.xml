@@ -405,6 +405,19 @@
     <string name="progress_advice_stalled_macros">Check your weigh-ins and steps first, then consider removing %1$d g of carbs (about %2$d kcal) on rest days.</string>
     <string name="progress_advice_rest_low">Check your weigh-ins and steps. Your rest days are already low, so keep your blocks as they are.</string>
     <string name="progress_advice_rest_low_macros">Check your weigh-ins and steps. Your rest days are already low, so keep your targets as they are.</string>
+    <!-- The same advice for Maintain and Gain (TOM-161) -->
+    <string name="progress_advice_steady">your weight is steady. Keep your blocks as they are.</string>
+    <string name="progress_advice_steady_macros">your weight is steady. Keep your targets as they are.</string>
+    <string name="progress_advice_on_pace">gaining at about your pace. Keep your blocks as they are.</string>
+    <string name="progress_advice_on_pace_macros">gaining at about your pace. Keep your targets as they are.</string>
+    <string name="progress_advice_losing_title">Losing weight for 2 weeks.</string>
+    <string name="progress_advice_gaining_title">Gaining weight for 2 weeks.</string>
+    <string name="progress_advice_gaining_slowly_title">Gaining less than planned for 2 weeks.</string>
+    <string name="progress_advice_gaining_fast_title">Gaining faster than planned for 2 weeks.</string>
+    <string name="progress_advice_add">Consider adding one carb block on training days.</string>
+    <string name="progress_advice_add_macros">Consider adding %1$d g of carbs (about %2$d kcal) on training days.</string>
+    <string name="progress_advice_remove">Consider removing one carb block on rest days.</string>
+    <string name="progress_advice_remove_macros">Consider removing %1$d g of carbs (about %2$d kcal) on rest days.</string>
     <string name="progress_measurements_title">Measurements</string>
     <string name="progress_measurements_last">last %1$s</string>
     <string name="progress_measurements_empty">No measurements yet. Waist, chest, arms and thighs every 2 weeks show progress the scale can miss.</string>

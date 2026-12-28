@@ -2,7 +2,8 @@ appId: ${APP_ID}
 tags: [progress]
 ---
 # Scenario: Other goals get no advice meant for losing weight (progress)
-# Given: Gain weight, and 1.5 % lost this week (Losing fast for the goal Lose weight)
+# Given: Gain weight, and 1.5 % lost this week with no weigh-ins before last week. Losing fast is only for the
+# goal Lose weight, and Gain's own advice needs two weeks in a row (change 0068, TOM-161).
 - runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-fast.csv, GOAL: gain } }
 
 # When: Progress opens; then: no banner

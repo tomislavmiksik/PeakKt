@@ -1,0 +1,44 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Two weeks of losing with Maintain suggest a carb block on training days (progress)
+# Given: Maintain weight at 2730 kcal (7 / 8 / 8 blocks), 0.6 % and 0.5 % lost in the last two weeks
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-losing.csv, GOAL: maintain } }
+
+# When: Progress opens; then: one carb block more on training days
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-losing-weight }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-losing-weight
+    text: "Losing weight for 2 weeks\\. Consider adding one carb block on training days\\."
+- takeScreenshot: advice-maintain-losing
+
+# And when: Adjust; then: the calculator with exactly those blocks
+- tapOn: { id: progress-advice-adjust }
+- extendedWaitUntil:
+    visible: { id: calculator-from-trend-value, text: "One carb block more on training days" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a training day" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "7" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "9" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "8" }
+- takeScreenshot: advice-maintain-losing-calculator
+
+# And when: Save; then: Progress without the advice
+- tapOn: { id: onboarding-calc-save }
+- extendedWaitUntil:
+    visible: { id: snackbar-message, text: "New blocks apply from today" }
+    timeout: 5000
+- assertVisible: { id: header-title, text: "Progress" }
+# The banner would be between the two cards, so with the end of one and the start of the next on
+# screen it can't be hidden further down.
+- scrollUntilVisible:
+    element: { id: progress-measurements-empty }
+- assertVisible: { id: progress-weight-tile-change }
+- assertNotVisible: { id: "progress-advice-.*" }
+- takeScreenshot: advice-maintain-losing-saved
