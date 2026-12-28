@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: A steady weight is on track for Maintain (progress)
+# Given: Maintain weight, 94.1 kg this week and 94.3 kg last week (0.21 %)
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-slow.csv, GOAL: maintain } }
+
+# When: Progress opens; then: On track, with nothing to adjust
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-steady }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-steady
+    text: "On track: your weight is steady\\. Keep your blocks as they are\\."
+- assertNotVisible: { id: progress-advice-adjust }
+- takeScreenshot: advice-maintain-steady

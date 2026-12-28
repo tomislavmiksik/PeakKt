@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Two weeks without a gain suggest a carb block on training days (progress)
+# Given: Gain weight at 0.25 kg a week, and 0.2 % lost in both of the last two weeks
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-slow.csv, GOAL: gain } }
+
+# When: Progress opens; then: one carb block more on training days
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-gaining-slowly }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-gaining-slowly
+    text: "Gaining less than planned for 2 weeks\\. Consider adding one carb block on training days\\."
+- assertVisible: { id: progress-advice-adjust }
+- takeScreenshot: advice-gain-slow

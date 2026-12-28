@@ -1,0 +1,30 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: Two weeks of gaining fast suggest a carb block less on rest days (progress)
+# Given: Gain weight at 0.25 kg a week at 3000 kcal (8 / 9 / 9 blocks), and 0.6 % gained in both of the last two weeks
+- runFlow: { file: ../_peak/import-weigh-ins.yaml, env: { FILE: peak-weights-gaining.csv, GOAL: gain } }
+
+# When: Progress opens; then: one carb block less on rest days
+- runFlow: ../_peak/profile-to-progress.yaml
+- scrollUntilVisible:
+    element: { id: progress-advice-gaining-fast }
+    centerElement: true
+- assertVisible:
+    id: progress-advice-gaining-fast
+    text: "Gaining faster than planned for 2 weeks\\. Consider removing one carb block on rest days\\."
+- takeScreenshot: advice-gain-fast
+
+# And when: Adjust; then: the calculator with exactly those blocks
+- tapOn: { id: progress-advice-adjust }
+- extendedWaitUntil:
+    visible: { id: calculator-from-trend-value, text: "One carb block less on rest days" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: onboarding-calc-fat-increase }
+    centerElement: true
+- assertVisible: { id: onboarding-calc-suggestion-title, text: "Suggestion for a rest day" }
+- assertVisible: { id: onboarding-calc-protein-blocks, text: "8" }
+- assertVisible: { id: onboarding-calc-carb-blocks, text: "8" }
+- assertVisible: { id: onboarding-calc-fat-blocks, text: "9" }
+- takeScreenshot: advice-gain-fast-calculator
