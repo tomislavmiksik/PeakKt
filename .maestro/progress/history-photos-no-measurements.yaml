@@ -1,0 +1,82 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: Only photos, no body measurements (progress, change 0067)
+# Scenario: The last photo deleted (progress, change 0067)
+# Given: About you's weigh-in today, no body measurements and no photos
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- scrollUntilVisible:
+    element: { id: progress-measurements-add }
+    centerElement: true
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet\\. .+" }
+# Then: no way to an empty history
+- assertNotVisible: { id: progress-measurements-history }
+- takeScreenshot: history-photos-no-measurements-neither
+
+# When: New measurement with only a Front photo, on yesterday (push-photos.sh)
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-yesterday.yaml, env: { DATE: measurement-date } }
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: ../_peak/save-sheet.yaml
+# Then: the card still asks for measurements, and has Measurement history
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet\\. .+" }
+- assertVisible: { id: progress-measurements-add }
+- assertVisible: { id: progress-measurements-history, below: { id: progress-measurements-add } }
+- takeScreenshot: history-photos-no-measurements-card
+
+# And when: the period ends before the photo's day -> the button stays
+- runFlow: { file: ../_peak/pick-days-ago.yaml, env: { DATE: progress-date, DAYS: "3" } }
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet\\. .+" }
+
+# And when: Measurement history -> yesterday has a row with the mark and no value
+- tapOn: { id: progress-measurements-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Waist" }
+    timeout: 5000
+- assertVisible: { id: measurement-history-empty, text: "No entries for this body part yet." }
+- evalScript: ${output.row = "measurement-entry-[0-9]+-[0-9]+-0?" + output.yesterday}
+- scrollUntilVisible:
+    element: { id: "${'history-photos-[0-9]+-[0-9]+-0?' + output.yesterday}" }
+    centerElement: true
+- assertVisible: { id: "${output.row}" }
+- assertNotVisible: { id: "measurement-entry-.*-value" }
+- takeScreenshot: history-photos-no-measurements-row
+
+# And when: that photo, the only one, is deleted -> the row is gone
+- tapOn: { id: "${output.row}" }
+- extendedWaitUntil:
+    visible: { id: photo-sheet-picture, text: "Front photo, .*" }
+    timeout: 5000
+- scrollUntilVisible:
+    element: { id: photo-sheet-delete }
+    centerElement: true
+- tapOn: { id: photo-sheet-delete }
+- extendedWaitUntil:
+    visible: { id: photo-delete-confirm }
+    timeout: 5000
+- tapOn: { id: photo-delete-confirm }
+- extendedWaitUntil:
+    notVisible: { id: "${output.row}" }
+    timeout: 5000
+# Then: Progress has no Measurement history any more
+- tapOn: { id: history-back }
+- scrollUntilVisible:
+    element: { id: progress-measurements-add }
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: { id: progress-measurements-history }
+    timeout: 5000
+- assertVisible: { id: progress-measurements-empty, text: "No measurements yet\\. .+" }
+- takeScreenshot: history-photos-no-measurements-deleted
