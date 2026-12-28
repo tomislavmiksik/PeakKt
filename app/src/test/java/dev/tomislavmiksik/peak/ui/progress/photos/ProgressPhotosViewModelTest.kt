@@ -358,4 +358,22 @@ class ProgressPhotosViewModelTest {
         val near = viewModel.stateFlow.value.openNearestWeight!!
         assertEquals(LocalDate.parse("2026-12-01") to 96.0, near.key to near.value)
     }
+
+    @Test
+    fun `there are photos until the last one is deleted, whatever its side (TOM-178)`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        assertFalse(viewModel.stateFlow.value.hasPhotos)
+
+        photos.stored.value = listOf(photo(2, "2026-12-18").copy(angle = PhotoAngle.Back), photo(1, "2026-01-01"))
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.hasPhotos)
+
+        photos.delete(1)
+        advanceUntilIdle()
+        assertTrue(viewModel.stateFlow.value.hasPhotos)
+
+        photos.delete(2)
+        advanceUntilIdle()
+        assertFalse(viewModel.stateFlow.value.hasPhotos)
+    }
 }

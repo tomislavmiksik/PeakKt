@@ -42,7 +42,13 @@ data class LengthsSummary(
     val lastDate: LocalDate?,
     /** The first length entry comes after the period, so only the period has none. */
     val startsLater: Boolean = false,
-)
+) {
+    /**
+     * Measurement history has something to open: an entry up to the period's last day, or photos, whose days it lists
+     * too, whatever the period (TOM-178).
+     */
+    fun hasHistory(hasPhotos: Boolean): Boolean = lastDate != null || hasPhotos
+}
 
 /** What Progress shows, worked out from every measurement and the goal weight. */
 @Immutable
