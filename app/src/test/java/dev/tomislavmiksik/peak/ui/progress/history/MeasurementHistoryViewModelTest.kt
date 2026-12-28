@@ -180,4 +180,34 @@ class MeasurementHistoryViewModelTest {
         send(viewModel, MeasurementHistoryAction.SelectPeriod(PeriodSelection(Period.LastQuarter, today)))
         assertTrue(viewModel.stateFlow.value.rows(setOf(oldest)).isEmpty())
     }
+
+    @Test
+    fun `All starts on the first listed day, an entry or a photo`() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        val chest = viewModel.stateFlow.value
+        val firstChest = today.minusDays(200)
+        val older = today.minusDays(300)
+        assertEquals(firstChest, chest.firstListedDay(emptySet()))
+        assertEquals(firstChest, chest.firstListedDay(setOf(today.minusDays(3))))
+        assertEquals(older, chest.firstListedDay(setOf(today.minusDays(3), older)))
+
+        // No thighs on any day: only the photos count, not the chest's older entries.
+        send(viewModel, MeasurementHistoryAction.SelectType(MeasurementType.THIGHS))
+        val thighs = viewModel.stateFlow.value
+        assertEquals(today.minusDays(3), thighs.firstListedDay(setOf(today, today.minusDays(3))))
+        assertNull(thighs.firstListedDay(emptySet()))
+    }
+
+    @Test
+    fun `no listed day is outside the dates in the bar`() = runTest(dispatcher) {
+        measurements.weights = emptyList()
+        val viewModel = createViewModel()
+        val photoDays = setOf(today.minusDays(18), today.minusDays(5))
+        listOf(today, today.minusDays(10), today.minusDays(30)).forEach { lastDay ->
+            send(viewModel, MeasurementHistoryAction.SelectPeriod(PeriodSelection(Period.All, lastDay)))
+            val state = viewModel.stateFlow.value
+            val bar = state.selection.range(state.firstListedDay(photoDays))
+            assertEquals(photoDays.filter { it in bar }.sortedDescending(), state.rows(photoDays).map { it.first })
+        }
+    }
 }

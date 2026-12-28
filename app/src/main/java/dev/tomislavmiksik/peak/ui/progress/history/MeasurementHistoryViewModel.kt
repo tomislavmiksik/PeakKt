@@ -210,10 +210,12 @@ data class MeasurementHistoryState(
      * counts nowhere else (TOM-174).
      */
     fun rows(photoDays: Set<LocalDate>): List<Pair<LocalDate, Double?>> {
-        val days = ofType.keys + photoDays
-        val range = selection.range(days.minOrNull())
-        return days.filter { it in range }.sortedDescending().map { it to ofType[it] }
+        val range = selection.range(firstListedDay(photoDays))
+        return (ofType.keys + photoDays).filter { it in range }.sortedDescending().map { it to ofType[it] }
     }
+
+    /** Where [Period.All] starts, so that the date bar covers every day in [rows] (TOM-179). */
+    fun firstListedDay(photoDays: Set<LocalDate>): LocalDate? = (ofType.keys + photoDays).minOrNull()
 
     val hasAny: Boolean get() = ofType.isNotEmpty()
 
