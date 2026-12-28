@@ -105,4 +105,23 @@ class ProgressModelsTest {
         )
         assertFalse("an older one still shows", older.weightStartsLater || older.lengths.startsLater)
     }
+
+    @Test
+    fun `Measurement history opens with measurements up to the period's last day, or with photos (TOM-178)`() {
+        fun lengths(vararg entries: Measurement) =
+            buildProgress(entries.toList(), DayRange(today.minusMonths(3), today.minusDays(1)), goalKg = null).lengths
+        val weighIn = entry(MeasurementType.WEIGHT, 94.1f, daysAgo = 1)
+        val none = lengths(weighIn)
+        val measured = lengths(weighIn, entry(MeasurementType.WAIST, 98.5f, daysAgo = 1))
+        val beforePeriod = lengths(entry(MeasurementType.WAIST, 99f, daysAgo = 200))
+        val measuredLater = lengths(weighIn, entry(MeasurementType.WAIST, 98.5f, daysAgo = 0))
+
+        assertFalse("neither", none.hasHistory(hasPhotos = false))
+        assertTrue("only photos", none.hasHistory(hasPhotos = true))
+        assertTrue("only measurements", measured.hasHistory(hasPhotos = false))
+        assertTrue("both", measured.hasHistory(hasPhotos = true))
+        assertTrue("only measurements before the period", beforePeriod.hasHistory(hasPhotos = false))
+        assertFalse("only measurements after the period", measuredLater.hasHistory(hasPhotos = false))
+        assertTrue("and photos", measuredLater.hasHistory(hasPhotos = true))
+    }
 }

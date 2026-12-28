@@ -280,7 +280,7 @@ private fun ProgressContent(
                                     .padding(top = PeakSpacing.sm, bottom = PeakSpacing.xs),
                             )
                         }
-                        MeasurementsTab(state, onAction, onAdjustBlocks, onOpenHistory, listState)
+                        MeasurementsTab(state, onAction, onAdjustBlocks, onOpenHistory, listState, photos.hasPhotos)
                     }
 
                     ProgressTab.Photos -> PhotosTab(
@@ -341,6 +341,7 @@ private fun MeasurementsTab(
     onAdjustBlocks: (BlockChange) -> Unit,
     onOpenHistory: (ProgressHistory) -> Unit,
     listState: LazyListState,
+    hasPhotos: Boolean,
 ) {
     PeakPullRefresh(
         isRefreshing = state.isRefreshing,
@@ -368,7 +369,7 @@ private fun MeasurementsTab(
                 },
             )
 
-            else -> ProgressList(state, onAction, onAdjustBlocks, onOpenHistory, listState)
+            else -> ProgressList(state, onAction, onAdjustBlocks, onOpenHistory, listState, hasPhotos)
         }
     }
 }
@@ -399,6 +400,7 @@ private fun ProgressList(
     onAdjustBlocks: (BlockChange) -> Unit,
     onOpenHistory: (ProgressHistory) -> Unit,
     listState: LazyListState,
+    hasPhotos: Boolean,
 ) {
     val data = state.data ?: return
     val horizontal = Modifier.padding(horizontal = PeakSpacing.lg)
@@ -434,6 +436,7 @@ private fun ProgressList(
                 onAdd = { onAction(ProgressAction.OpenSheet(MeasurementField.Waist)) },
                 modifier = horizontal,
                 onOpenHistory = { onOpenHistory(ProgressHistory.Measurements) },
+                hasPhotos = hasPhotos,
             )
         }
     }

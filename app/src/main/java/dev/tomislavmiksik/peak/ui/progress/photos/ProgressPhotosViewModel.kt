@@ -385,6 +385,9 @@ data class ProgressPhotosState(
     /** The other photos of the open one's day. */
     val openDayOthers: List<StoredPhoto> get() = open?.let { photosOn(it.date) - it }.orEmpty()
 
+    /** At least one photo, from any angle and day. */
+    val hasPhotos: Boolean get() = all.isNotEmpty()
+
     /** Days with a photo, for the histories. */
     val photoDays: Set<LocalDate> get() = all.mapTo(HashSet()) { it.date }
 

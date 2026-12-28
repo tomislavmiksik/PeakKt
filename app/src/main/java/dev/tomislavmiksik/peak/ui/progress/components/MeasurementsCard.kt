@@ -53,7 +53,8 @@ import java.time.LocalDate
 /**
  * Waist, chest, arms and thighs with a tinted name, the latest value and the change over the date bar's
  * period; tapping a row opens a chart of its entries with every value written out (TOM-113,
- * change 0023). Without any it asks for measurements, or says that only the period has none.
+ * change 0023). Without any it asks for measurements, or says that only the period has none; Measurement history
+ * then shows only with photos ([hasPhotos]).
  */
 @Composable
 fun MeasurementsCard(
@@ -62,6 +63,7 @@ fun MeasurementsCard(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
+    hasPhotos: Boolean = false,
     initiallyExpanded: MeasurementType? = null,
 ) {
     // One body part's chart open at a time; tapping its row opens or closes it.
@@ -115,6 +117,8 @@ fun MeasurementsCard(
                     }
                 }
             }
+        }
+        if (lengths.hasHistory(hasPhotos)) {
             TextButton(
                 onClick = onOpenHistory,
                 modifier = Modifier
@@ -247,13 +251,19 @@ private fun MeasurementsCardEmptyPreview() = EmptyCardPreview(startsLater = fals
 @Composable
 private fun MeasurementsCardEmptyPeriodPreview() = EmptyCardPreview(startsLater = true)
 
+@PreviewLightDark
+@PreviewFontScale
 @Composable
-private fun EmptyCardPreview(startsLater: Boolean) = PeakPreview {
+private fun MeasurementsCardOnlyPhotosPreview() = EmptyCardPreview(startsLater = false, hasPhotos = true)
+
+@Composable
+private fun EmptyCardPreview(startsLater: Boolean, hasPhotos: Boolean = false) = PeakPreview {
     MeasurementsCard(
         LengthsSummary(emptyList(), null, startsLater),
         LengthUnit.CM,
         onAdd = {},
         Modifier.padding(PeakSpacing.lg),
+        hasPhotos = hasPhotos,
     )
 }
 //endregion

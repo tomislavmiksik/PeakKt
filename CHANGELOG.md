@@ -16,6 +16,7 @@ numbers by hand.
 - Measurement history lists the days with only photos too, with a photo mark: tap one to open them (TOM-174)
 - A progress photo on a day without a weight shows the nearest weigh-in within 7 days, marked as approximate, and Compare
   uses it for the weight change. Without one, Compare says which photo's day has no weight or waist near it (TOM-174)
+- Measurement history opens from Progress when you have only progress photos and no body measurements yet (TOM-178)
 - Swipe left or right on the calendar to change the month; the arrows still work (TOM-175)
 - Data sources and licenses, at the end of Profile: where the food data comes from, what Peak reads from and writes to
   Health Connect, where your data stays, and every open source library in Peak with its license to read (TOM-139)
