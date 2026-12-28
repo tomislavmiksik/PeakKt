@@ -41,7 +41,7 @@ import dev.tomislavmiksik.peak.ui.theme.PeakSpacing
 import dev.tomislavmiksik.peak.ui.theme.PeakTheme
 
 /**
- * What the weekly weight says about the blocks (TOM-102): a soft tint when it's on track, a
+ * What the weekly weight says about the blocks (TOM-102, TOM-161): a soft tint when it's on track, a
  * neutral notice otherwise. In Calories and macros it names grams and kcal instead of blocks.
  * Advice that names a change has Adjust, which opens the calculator with it (TOM-125).
  */
@@ -52,7 +52,7 @@ fun WeightAdviceBanner(
     modifier: Modifier = Modifier,
     onAdjust: (BlockChange) -> Unit = {},
 ) {
-    val onTrack = advice == WeightAdvice.OnTrack
+    val onTrack = advice.isOnTrack
     val change = advice.change
     val colors = MaterialTheme.colorScheme
     val extended = PeakTheme.extendedColors
@@ -100,44 +100,53 @@ fun WeightAdviceBanner(
     }
 }
 
-/** The change the advice names, or null when it only says to keep the blocks. */
-private val WeightAdvice.change: BlockChange?
-    get() = when (this) {
-        WeightAdvice.OnTrack -> null
-        is WeightAdvice.LosingFast -> change
-        is WeightAdvice.Stalled -> change
-    }
-
 private val WeightAdvice.tag: String
     get() = when (this) {
         WeightAdvice.OnTrack -> "on-track"
         is WeightAdvice.LosingFast -> "losing-fast"
         is WeightAdvice.Stalled -> "stalled"
+        WeightAdvice.Steady -> "steady"
+        is WeightAdvice.LosingWeight -> "losing-weight"
+        is WeightAdvice.GainingWeight -> "gaining-weight"
+        WeightAdvice.GainingOnPace -> "gaining-on-pace"
+        is WeightAdvice.GainingSlowly -> "gaining-slowly"
+        is WeightAdvice.GainingFast -> "gaining-fast"
     }
 
 @Composable
 private fun WeightAdvice.title(): String = stringResource(
     when (this) {
-        WeightAdvice.OnTrack -> R.string.progress_advice_on_track_title
+        WeightAdvice.OnTrack, WeightAdvice.Steady, WeightAdvice.GainingOnPace -> R.string.progress_advice_on_track_title
         is WeightAdvice.LosingFast -> R.string.progress_advice_fast_title
         is WeightAdvice.Stalled -> R.string.progress_advice_stalled_title
+        is WeightAdvice.LosingWeight -> R.string.progress_advice_losing_title
+        is WeightAdvice.GainingWeight -> R.string.progress_advice_gaining_title
+        is WeightAdvice.GainingSlowly -> R.string.progress_advice_gaining_slowly_title
+        is WeightAdvice.GainingFast -> R.string.progress_advice_gaining_fast_title
     },
 )
 
+/** The text in blocks and the one in grams. */
+private val WeightAdvice.texts: Pair<Int, Int>
+    get() = when (this) {
+        WeightAdvice.OnTrack -> R.string.progress_advice_on_track to R.string.progress_advice_on_track_macros
+        WeightAdvice.Steady -> R.string.progress_advice_steady to R.string.progress_advice_steady_macros
+        WeightAdvice.GainingOnPace -> R.string.progress_advice_on_pace to R.string.progress_advice_on_pace_macros
+        is WeightAdvice.LosingFast -> R.string.progress_advice_fast to R.string.progress_advice_fast_macros
+        is WeightAdvice.LosingWeight, is WeightAdvice.GainingSlowly ->
+            R.string.progress_advice_add to R.string.progress_advice_add_macros
+
+        is WeightAdvice.Stalled, is WeightAdvice.GainingWeight, is WeightAdvice.GainingFast -> when {
+            change == null -> R.string.progress_advice_rest_low to R.string.progress_advice_rest_low_macros
+            this is WeightAdvice.Stalled -> R.string.progress_advice_stalled to R.string.progress_advice_stalled_macros
+            else -> R.string.progress_advice_remove to R.string.progress_advice_remove_macros
+        }
+    }
+
 @Composable
-private fun WeightAdvice.body(inGrams: Boolean): String = when (this) {
-    WeightAdvice.OnTrack -> stringResource(
-        if (inGrams) R.string.progress_advice_on_track_macros else R.string.progress_advice_on_track,
-    )
-
-    is WeightAdvice.LosingFast ->
-        change.text(inGrams, R.string.progress_advice_fast, R.string.progress_advice_fast_macros)
-
-    is WeightAdvice.Stalled ->
-        change?.text(inGrams, R.string.progress_advice_stalled, R.string.progress_advice_stalled_macros)
-            ?: stringResource(
-                if (inGrams) R.string.progress_advice_rest_low_macros else R.string.progress_advice_rest_low,
-            )
+private fun WeightAdvice.body(inGrams: Boolean): String {
+    val (blocksText, macrosText) = texts
+    return change?.text(inGrams, blocksText, macrosText) ?: stringResource(if (inGrams) macrosText else blocksText)
 }
 
 /** The change as one carb block, or as that block's grams and kcal. */
@@ -158,18 +167,33 @@ private fun previewBlockChange(dayType: BuiltInDayType, blocks: Int) = BlockChan
     result = DayTargets(dayType.id, proteinBlocks = 6, carbBlocks = 6 + blocks, fatBlocks = 6, inputs = null),
 )
 
+private val oneMore = previewBlockChange(BuiltInDayType.Training, 1)
+private val oneLess = previewBlockChange(BuiltInDayType.Rest, -1)
+
+private val loseAdvice = listOf(
+    WeightAdvice.OnTrack,
+    WeightAdvice.LosingFast(oneMore),
+    WeightAdvice.Stalled(oneLess),
+    WeightAdvice.Stalled(change = null),
+)
+
+private val maintainAndGainAdvice = listOf(
+    WeightAdvice.Steady,
+    WeightAdvice.LosingWeight(oneMore),
+    WeightAdvice.GainingWeight(oneLess),
+    WeightAdvice.GainingOnPace,
+    WeightAdvice.GainingSlowly(oneMore),
+    WeightAdvice.GainingFast(oneLess),
+    WeightAdvice.GainingFast(change = null),
+)
+
 @Composable
-private fun AllAdvice(tracking: NutritionTracking) = PeakPreview {
+private fun AllAdvice(tracking: NutritionTracking, advice: List<WeightAdvice> = loseAdvice) = PeakPreview {
     Column(
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
         modifier = Modifier.padding(PeakSpacing.lg),
     ) {
-        listOf(
-            WeightAdvice.OnTrack,
-            WeightAdvice.LosingFast(previewBlockChange(BuiltInDayType.Training, 1)),
-            WeightAdvice.Stalled(previewBlockChange(BuiltInDayType.Rest, -1)),
-            WeightAdvice.Stalled(change = null),
-        ).forEach { WeightAdviceBanner(it, tracking) }
+        advice.forEach { WeightAdviceBanner(it, tracking) }
     }
 }
 
@@ -186,4 +210,18 @@ private fun WeightAdviceBannerMacrosPreview() = AllAdvice(NutritionTracking.Macr
 @Preview(locale = "hr", fontScale = 1.3f)
 @Composable
 private fun WeightAdviceBannerCroatianPreview() = AllAdvice(NutritionTracking.Blocks)
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun WeightAdviceBannerMaintainGainPreview() = AllAdvice(NutritionTracking.Blocks, maintainAndGainAdvice)
+
+@PreviewLightDark
+@Composable
+private fun WeightAdviceBannerMaintainGainMacrosPreview() = AllAdvice(NutritionTracking.Macros, maintainAndGainAdvice)
+
+@Preview(locale = "hr", fontScale = 1.3f)
+@Composable
+private fun WeightAdviceBannerMaintainGainCroatianPreview() =
+    AllAdvice(NutritionTracking.Blocks, maintainAndGainAdvice)
 //endregion

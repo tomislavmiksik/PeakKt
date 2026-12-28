@@ -290,6 +290,19 @@
     <string name="progress_advice_stalled_macros">Prvo provjeri vaganja i korake, a zatim razmisli o %1$d g ugljikohidrata manje (oko %2$d kcal) na dane odmora.</string>
     <string name="progress_advice_rest_low">Provjeri vaganja i korake. Dani odmora već su ti niski, pa zadrži blokove kakvi jesu.</string>
     <string name="progress_advice_rest_low_macros">Provjeri vaganja i korake. Dani odmora već su ti niski, pa zadrži ciljeve kakvi jesu.</string>
+    <!-- The same advice for Maintain and Gain (TOM-161) -->
+    <string name="progress_advice_steady">težina ti je stabilna. Zadrži blokove kakvi jesu.</string>
+    <string name="progress_advice_steady_macros">težina ti je stabilna. Zadrži ciljeve kakvi jesu.</string>
+    <string name="progress_advice_on_pace">dobivaš na težini otprilike svojim tempom. Zadrži blokove kakvi jesu.</string>
+    <string name="progress_advice_on_pace_macros">dobivaš na težini otprilike svojim tempom. Zadrži ciljeve kakvi jesu.</string>
+    <string name="progress_advice_losing_title">Već 2 tjedna gubiš na težini.</string>
+    <string name="progress_advice_gaining_title">Već 2 tjedna dobivaš na težini.</string>
+    <string name="progress_advice_gaining_slowly_title">Već 2 tjedna dobivaš na težini manje od planiranog.</string>
+    <string name="progress_advice_gaining_fast_title">Već 2 tjedna dobivaš na težini brže od planiranog.</string>
+    <string name="progress_advice_add">Razmisli o jednom bloku ugljikohidrata više na dane treninga.</string>
+    <string name="progress_advice_add_macros">Razmisli o %1$d g ugljikohidrata više (oko %2$d kcal) na dane treninga.</string>
+    <string name="progress_advice_remove">Razmisli o jednom bloku ugljikohidrata manje na dane odmora.</string>
+    <string name="progress_advice_remove_macros">Razmisli o %1$d g ugljikohidrata manje (oko %2$d kcal) na dane odmora.</string>
     <string name="progress_measurements_title">Mjere</string>
     <string name="progress_measurements_last">zadnje %1$s</string>
     <string name="progress_measurements_empty">Još nema mjera. Struk, prsa, ruke i bedra svaka 2 tjedna pokazuju napredak koji vaga može propustiti.</string>
