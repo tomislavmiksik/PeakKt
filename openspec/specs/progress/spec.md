@@ -486,8 +486,8 @@ lowest and highest weigh-in and the change from the week before. Tapping a week 
 
 ### Requirement: Measurement history
 
-With a body measurement, Progress's measurements card SHALL open Measurement history: waist, chest, arms
-or thighs, with the latest value, the change since the start of the period in its date bar (3M, 6M or All, All at first), the
+With a body measurement up to the last day of Progress's period, or a progress photo on any day, Progress's
+measurements card SHALL open Measurement history; with neither it SHALL NOT offer it. It shows waist, chest, arms or thighs, with the latest value, the change since the start of the period in its date bar (3M, 6M or All, All at first), the
 chart and every entry in it. Tapping an entry SHALL let the person change or delete it, with Undo.
 
 #### Scenario: Changing and deleting an entry
@@ -525,6 +525,22 @@ chart and every entry in it. Tapping an entry SHALL let the person change or del
 - **THEN** 3M, 6M and All show, with All picked
 - **AND WHEN** they pick yesterday in the calendar, the latest is "99.0 cm" and today's entry isn't in the list
 - **VERIFY** flow `.maestro/progress/measurement-history-parts.yaml`
+
+#### Scenario: Only photos, no body measurements
+
+- **GIVEN** Progress with a weigh-in today, no body measurements and no photos
+- **THEN** the Measurements card reads "No measurements yet" with Add measurements, and has no Measurement history
+- **AND WHEN** the person saves only a Front photo on yesterday, the card reads the same and has Measurement history too,
+  also when the period ends before yesterday
+- **AND WHEN** they tap it, yesterday has a row with the photo mark and no value
+- **VERIFY** flow `.maestro/progress/history-photos-no-measurements.yaml`
+
+#### Scenario: The last photo deleted
+
+- **GIVEN** the photo above as the only one, and no body measurements
+- **WHEN** the person opens it from Measurement history, deletes it and goes back to Progress
+- **THEN** the Measurements card has no Measurement history
+- **VERIFY** flow `.maestro/progress/history-photos-no-measurements.yaml`
 
 ### Requirement: Measurements and Photos tabs
 
