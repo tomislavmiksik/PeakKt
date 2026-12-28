@@ -341,7 +341,63 @@ class ProgressViewModelTest {
 
         before.trySendAction(ProgressAction.LogWeightToday)
         advanceUntilIdle()
+        assertEquals("Log weight leaves picked days", range, restored().value.selection)
+
+        before.trySendAction(pick(yesterday))
+        before.trySendAction(ProgressAction.LogWeightToday)
+        advanceUntilIdle()
         assertEquals("Log weight goes back to today", today.plusDays(1), restored().value.selection.day)
+    }
+
+    /** [selection] picked today, as Progress shows it the next day: still open, and after Android ended Peak. */
+    private fun TestScope.nextDay(selection: PeriodSelection): Pair<ProgressState, ProgressState> {
+        val start = clock.now
+        val saved = SavedStateHandle()
+        val (open, _) = createViewModel(saved)
+        open.trySendAction(ProgressAction.SelectPeriod(selection))
+        advanceUntilIdle()
+        val kept = SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })
+        clock.now = clock.now.plusSeconds(86_400)
+        // Nothing new was logged: only coming back tells Progress about the new day.
+        open.trySendAction(ProgressAction.Resumed)
+        val (reopened, _) = createViewModel(kept)
+        advanceUntilIdle()
+        clock.now = start
+        return open.stateFlow.value to reopened.stateFlow.value
+    }
+
+    @Test
+    fun `a picked range up to today keeps both days the next day, open or reopened (TOM-177)`() = runTest {
+        measurements.weights = listOf(entry(MeasurementType.WEIGHT, 94.1f))
+        val picked = PeriodSelection(Period.Custom, today, customStart = today.minusDays(4))
+        nextDay(picked).toList().forEach { state ->
+            assertEquals(today.plusDays(1), state.today)
+            assertEquals(picked, state.selection)
+            assertEquals(today, state.chart!!.end)
+            assertFalse(state.isToday)
+        }
+    }
+
+    @Test
+    fun `each preset up to today ends on the new day, open or reopened (TOM-177)`() = runTest {
+        listOf(Period.LastMonth, Period.LastQuarter, Period.LastYear, Period.All).forEach { period ->
+            nextDay(PeriodSelection(period, today)).toList().forEach { state ->
+                assertEquals(PeriodSelection(period, today.plusDays(1)), state.selection)
+            }
+        }
+    }
+
+    @Test
+    fun `a range saved by an older version ends on the day it is opened, and stays there (TOM-177)`() = runTest {
+        val start = today.minusDays(4)
+        // Before TOM-177 the last day was left out when it was today.
+        val saved = SavedStateHandle(mapOf("period" to "Custom", "period-start" to start.toString()))
+        createViewModel(saved)
+        advanceUntilIdle()
+        clock.now = clock.now.plusSeconds(86_400)
+        val (viewModel, _) = createViewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        advanceUntilIdle()
+        assertEquals(PeriodSelection(Period.Custom, today, start), viewModel.stateFlow.value.selection)
     }
 
     @Test

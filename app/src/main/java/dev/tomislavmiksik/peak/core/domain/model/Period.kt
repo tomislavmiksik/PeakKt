@@ -42,9 +42,19 @@ data class PeriodSelection(
     fun later(today: LocalDate): PeriodSelection? =
         if (period == Period.All || range().end >= today) null else moved(shift(day, 1).coerceAtMost(today))
 
-    /** On [today] again when it was on [before], the day that was today; otherwise as it is. */
-    fun followingToday(before: LocalDate, today: LocalDate): PeriodSelection =
-        if (day >= before) copy(day = today) else upTo(today)
+    /**
+     * On [today] again when it was on [before], the day that was today; otherwise as it is. Days picked by hand
+     * stay as they were picked (TOM-177).
+     */
+    fun followingToday(before: LocalDate, today: LocalDate): PeriodSelection = when {
+        period == Period.Custom -> this
+        day >= before -> copy(day = today)
+        else -> upTo(today)
+    }
+
+    /** [period] up to the same last day, or up to [today] after days picked by hand. */
+    fun changedTo(period: Period, today: LocalDate): PeriodSelection =
+        PeriodSelection(period, if (this.period == Period.Custom) today else day)
 
     /** Ending [today] at the latest. */
     fun upTo(today: LocalDate): PeriodSelection = if (day > today) copy(day = today) else this

@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags: [progress]
+---
+# Scenario: A picked range comes back on its dates (progress, change 0066)
+# Given: Progress on Range, from yesterday to today
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- extendedWaitUntil:
+    visible: { id: progress-weight-average, text: "94.1 kg" }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-range.yaml, env: { TO: today } }
+- assertVisible: { id: progress-date-text, text: ".*\\b${output.yesterday}\\b.* – .*\\b${output.today}\\b.*" }
+
+# When: Home, then Android ends Peak (killApp is `am kill`, as in period-remembered), and Peak is opened again
+- pressKey: Home
+- extendedWaitUntil:
+    notVisible: { id: progress-date-text }
+    timeout: 5000
+- killApp
+- launchApp:
+    stopApp: false
+
+# Then: the same two dates, and Range in the dialog with both days
+- extendedWaitUntil:
+    visible: { id: progress-date-text }
+    timeout: 15000
+- assertVisible: { id: progress-date-text, text: ".*\\b${output.yesterday}\\b.* – .*\\b${output.today}\\b.*" }
+- takeScreenshot: picked-range-remembered
+- tapOn: { id: progress-date }
+- extendedWaitUntil:
+    visible: { id: calendar-period-custom, checked: true }
+    timeout: 10000
+- assertVisible: { id: calendar-period-3m, checked: false }
+- assertVisible: { id: calendar-range, text: ".*\\b${output.yesterday}\\b.* – .*\\b${output.today}\\b.*" }

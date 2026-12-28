@@ -93,4 +93,35 @@ class PeriodSelectionTest {
         val past = PeriodSelection(Period.LastMonth, day("2026-12-01"))
         assertEquals(past, past.followingToday(before = today, tomorrow))
     }
+
+    @Test
+    fun `when the day turns only a picked range stays (TOM-177)`() {
+        val tomorrow = today.plusDays(1)
+        Period.entries.forEach { period ->
+            val start = day("2026-12-20").takeIf { period == Period.Custom }
+            val onToday = PeriodSelection(period, today, start)
+            val expected = if (period == Period.Custom) today else tomorrow
+            assertEquals("$period", onToday.copy(day = expected), onToday.followingToday(before = today, tomorrow))
+        }
+        // West over midnight: the picked day is still ahead.
+        val picked = PeriodSelection(Period.Custom, tomorrow, customStart = today)
+        assertEquals(picked, picked.followingToday(before = tomorrow, today))
+    }
+
+    @Test
+    fun `a day later the arrows move a picked range that ended today by its length, up to the new day`() {
+        val picked = PeriodSelection(Period.Custom, today, customStart = day("2026-12-20"))
+        assertEquals(range("2026-12-21", "2026-12-25"), picked.later(day("2026-12-25"))!!.range())
+        assertEquals(range("2026-12-15", "2026-12-19"), picked.earlier()!!.range())
+        assertEquals("a week later", range("2026-12-25", "2026-12-29"), picked.later(day("2026-12-31"))!!.range())
+    }
+
+    @Test
+    fun `a preset after a picked range ends today, and after an earlier preset on its day`() {
+        val yesterday = today.minusDays(1)
+        val picked = PeriodSelection(Period.Custom, yesterday, customStart = day("2026-12-20"))
+        assertEquals(PeriodSelection(Period.LastQuarter, today), picked.changedTo(Period.LastQuarter, today))
+        val earlier = PeriodSelection(Period.LastMonth, yesterday)
+        assertEquals(PeriodSelection(Period.LastYear, yesterday), earlier.changedTo(Period.LastYear, today))
+    }
 }
