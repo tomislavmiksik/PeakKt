@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+tags: [progress, progress-photos]
+---
+# Scenario: The dates with only photos (progress, change 0069)
+# Given: About you's weigh-in today, no body measurements, and only a Front photo on the day 20 days ago (push-photos.sh)
+- runFlow: ../_peak/start-on-progress-offline.yaml
+- tapOn: { id: progress-new-measurement }
+- extendedWaitUntil:
+    visible: { id: measurement-weight }
+    timeout: 10000
+- runFlow: { file: ../_peak/pick-days-ago.yaml, env: { DATE: measurement-date, DAYS: "20" } }
+- runFlow: { file: ../_peak/pick-sheet-photo.yaml, env: { ANGLE: front, TIME: "8:30" } }
+- extendedWaitUntil:
+    visible: { id: measurement-photo-front-picture }
+    timeout: 20000
+- runFlow: ../_peak/save-sheet.yaml
+
+# When: Measurement history
+- scrollUntilVisible:
+    element: { id: progress-measurements-history }
+    centerElement: true
+- tapOn: { id: progress-measurements-history }
+- extendedWaitUntil:
+    visible: { id: history-title, text: "Waist" }
+    timeout: 5000
+# Then: the date bar reads the photo's day to today, and the day is in the list
+- extendedWaitUntil:
+    visible: { id: history-date-text, text: "${output.daysAgoLabel}(, [0-9]+)? – ${output.todayLabel}(, [0-9]+)?" }
+    timeout: 5000
+- evalScript: ${output.row = "measurement-entry-[0-9]+-[0-9]+-0?" + output.daysAgo}
+- assertVisible: { id: "${output.row}" }
+- assertNotVisible: { id: "measurement-entry-.*-value" }
+- takeScreenshot: history-photos-dates
+
+# And when: the last day is 25 days ago, before the photo -> the bar reads that day, and the row is gone
+- runFlow: { file: ../_peak/pick-days-ago.yaml, env: { DATE: history-date, DAYS: "25" } }
+- extendedWaitUntil:
+    visible: { id: history-date-text, text: ".*\\b${output.daysAgoLabel}\\b.*" }
+    timeout: 5000
+- assertNotVisible: { id: history-date-text, text: ".* – .*" }
+- assertNotVisible: { id: "measurement-entry-.*" }
+- takeScreenshot: history-photos-dates-before
