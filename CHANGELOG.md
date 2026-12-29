@@ -28,6 +28,8 @@ numbers by hand.
 
 ### Changed
 
+- Your goal shows mountains like Home's: the trail winds down for Lose weight, runs along a ridge for Maintain and climbs
+  to the summit for Gain weight (TOM-126)
 - Forms ask before they close when you changed something: go Back, tap outside, pull the handle or tap Cancel, and you
   can keep editing or discard. That goes for New measurement with its photos, Edit profile, your goals, day types, saved
   meals and a food's amount. Without changes they close as before (TOM-173)
