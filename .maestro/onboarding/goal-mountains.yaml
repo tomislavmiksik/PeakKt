@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+tags: [onboarding]
+---
+# Scenario: Each goal has its own mountain (onboarding, change 0070)
+# Given: Your goal for the sample person
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: { id: onboarding-title }
+    timeout: 15000
+- tapOn: { id: onboarding-next }
+- tapOn: { id: onboarding-hc-later }
+- runFlow: ../_peak/about-you-sample.yaml
+- assertVisible: { id: goal-card-lose, checked: false }
+- assertNotVisible: { id: goal-mountain }
+
+# When: Lose weight
+- tapOn: { id: goal-card-lose }
+# Then: the trail winds down, and only this card has a picture
+- assertVisible: { id: goal-mountain, text: "A trail winding gently down a hillside" }
+- assertNotVisible: "A trail running level along a ridge"
+- assertNotVisible: "A trail climbing up to a summit flag"
+- takeScreenshot: goal-mountains-lose
+
+# When: Maintain
+- tapOn: { id: goal-card-maintain }
+- assertVisible: { id: goal-mountain, text: "A trail running level along a ridge" }
+- assertNotVisible: "A trail winding gently down a hillside"
+- assertNotVisible: "A trail climbing up to a summit flag"
+- takeScreenshot: goal-mountains-maintain
+
+# When: Gain weight
+- scrollUntilVisible:
+    element: { id: goal-card-gain }
+- tapOn: { id: goal-card-gain }
+- assertVisible: { id: goal-mountain, text: "A trail climbing up to a summit flag" }
+- assertNotVisible: "A trail winding gently down a hillside"
+- assertNotVisible: "A trail running level along a ridge"
+- takeScreenshot: goal-mountains-gain
