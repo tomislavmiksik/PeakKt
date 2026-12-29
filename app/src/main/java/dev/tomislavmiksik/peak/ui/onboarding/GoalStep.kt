@@ -3,7 +3,6 @@ package dev.tomislavmiksik.peak.ui.onboarding
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,12 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -77,7 +69,6 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import kotlin.math.abs
 
-private const val ILLUSTRATION_ASPECT_RATIO = 318f / 120f
 private const val FACTOR_DIGITS = 3
 private const val GRAMS_PER_KG = 1000
 
@@ -293,7 +284,7 @@ private fun GoalDetails(
         modifier = Modifier.padding(start = PeakSpacing.lg, end = PeakSpacing.lg, bottom = PeakSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(PeakSpacing.md),
     ) {
-        GoalIllustration(goal)
+        GoalMountain(goal)
         Column(verticalArrangement = Arrangement.spacedBy(PeakSpacing.xxs)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(PeakSpacing.sm)) {
                 Text(
@@ -457,71 +448,6 @@ private fun PaceChip(
             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** The goal's placeholder illustration: a trail going down, level or up (Storyset later). */
-@Composable
-private fun GoalIllustration(goal: WeightGoal) {
-    val description = stringResource(
-        when (goal) {
-            WeightGoal.LOSE -> R.string.onboarding_goal_illustration_lose
-            WeightGoal.MAINTAIN -> R.string.onboarding_goal_illustration_maintain
-            WeightGoal.GAIN -> R.string.onboarding_goal_illustration_gain
-        }
-    )
-    val sky = MaterialTheme.colorScheme.surfaceContainerLowest
-    val far = MaterialTheme.colorScheme.surfaceContainerHigh
-    val near = MaterialTheme.colorScheme.secondaryContainer
-    val trail = MaterialTheme.colorScheme.primary
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(ILLUSTRATION_ASPECT_RATIO)
-            .clip(MaterialTheme.shapes.large)
-            .semantics { contentDescription = description },
-    ) {
-        drawRect(sky)
-        drawTrail(goal, far, near, trail)
-    }
-}
-
-// Shapes in a 318 × 120 box, scaled to the canvas.
-@Suppress("MagicNumber")
-private fun DrawScope.drawTrail(goal: WeightGoal, far: Color, near: Color, trail: Color) {
-    val sx = size.width / 318f
-    val sy = size.height / 120f
-    fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
-    fun path(vararg points: Pair<Float, Float>, close: Boolean) = Path().apply {
-        points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * sx, y * sy) else lineTo(x * sx, y * sy) }
-        if (close) {
-            lineTo(318f * sx, 120f * sy)
-            lineTo(0f, 120f * sy)
-            close()
-        }
-    }
-    val ridge = arrayOf(0f to 64f, 50f to 40f, 100f to 58f, 150f to 30f, 205f to 58f, 260f to 40f, 318f to 60f)
-    drawPath(path(*ridge, close = true), far)
-    val (ground, line, dot) = when (goal) {
-        WeightGoal.LOSE -> Triple(
-            arrayOf(0f to 30f, 100f to 50f, 200f to 85f, 318f to 106f),
-            arrayOf(16f to 42f, 110f to 62f, 200f to 92f, 304f to 111f),
-            128f to 69f,
-        )
-        WeightGoal.MAINTAIN -> Triple(
-            arrayOf(0f to 70f, 140f to 62f, 280f to 61f, 318f to 64f),
-            arrayOf(14f to 70f, 120f to 63f, 220f to 64f, 304f to 64f),
-            170f to 63f,
-        )
-        WeightGoal.GAIN -> Triple(
-            arrayOf(0f to 106f, 170f to 78f, 292f to 22f, 318f to 32f),
-            arrayOf(12f to 110f, 180f to 76f, 254f to 42f, 284f to 30f),
-            176f to 78f,
-        )
-    }
-    drawPath(path(*ground, close = true), near)
-    drawPath(path(*line, close = false), trail, style = Stroke(width = 3f * sx, cap = StrokeCap.Round))
-    drawCircle(trail.copy(alpha = 0.18f), radius = 11f * sx, center = p(dot.first, dot.second))
-    drawCircle(trail, radius = 6f * sx, center = p(dot.first, dot.second))
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
