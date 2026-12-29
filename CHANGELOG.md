@@ -11,6 +11,8 @@ numbers by hand.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-29
+
 ### Added
 
 - Measurement history lists the days with only photos too, with a photo mark: tap one to open them (TOM-174)
