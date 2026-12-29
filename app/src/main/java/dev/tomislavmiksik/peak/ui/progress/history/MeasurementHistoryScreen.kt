@@ -183,6 +183,7 @@ private fun MeasurementHistoryContent(
                             tag = "history",
                             choices = listOf(Period.LastQuarter, Period.LastHalf, Period.All),
                             loggedDays = state.loggedDays,
+                            firstDay = state.firstListedDay(photos.days),
                             modifier = Modifier.padding(horizontal = PeakSpacing.lg),
                         )
                         EntryList(state, onAction, photos)
@@ -436,6 +437,11 @@ private fun MeasurementHistoryOnlyPhotosPreview() =
 @Composable
 private fun MeasurementHistoryPartOnlyPhotosPreview() =
     HistoryPreview(previewState.copy(chosenType = MeasurementType.ARMS))
+
+@PreviewLightDark
+@Composable
+private fun MeasurementHistoryNoEntriesPreview() =
+    HistoryPreview(previewState.copy(all = emptyMap()), photoDays = setOf(previewToday.minusDays(18)))
 
 @PreviewLightDark
 @Composable

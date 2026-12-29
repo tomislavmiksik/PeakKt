@@ -2,12 +2,14 @@ appId: ${APP_ID}
 tags: [progress, progress-photos]
 ---
 # Scenario: Measurements added to a day with photos, and deleted again (progress, change 0062)
+# Scenario: The older photo deleted (progress, change 0069)
 # Given: waist 98.5 and chest 108 today, and only a Front photo on yesterday (push-photos.sh)
 - runFlow: ../_peak/start-on-progress-offline.yaml
 - runFlow: ../_peak/log-only-photo.yaml
 - scrollUntilVisible:
     element: { id: "${output.mark}" }
 - assertNotVisible: { id: "${output.row}-value" }
+- assertVisible: { id: history-date-text, text: "${output.yesterdayLabel}(, [0-9]+)? – ${output.todayLabel}(, [0-9]+)?" }
 
 # When: a waist of 99 on yesterday -> one row with the value and the mark, and it counts as an entry
 - tapOn: { id: history-back }
@@ -67,3 +69,5 @@ tags: [progress, progress-photos]
     notVisible: { id: "${output.row}" }
     timeout: 5000
 - assertVisible: { id: "measurement-entry-.*-value", text: "98.5 cm" }
+# ... and the date bar no longer starts on yesterday
+- assertVisible: { id: history-date-text, text: "Today" }

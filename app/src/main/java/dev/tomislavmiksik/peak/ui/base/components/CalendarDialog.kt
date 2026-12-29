@@ -82,8 +82,10 @@ fun CalendarDialog(
     onDismiss: () -> Unit,
     choices: List<Period> = emptyList(),
     loggedDays: Set<LocalDate>? = null,
+    /** Where [Period.All] starts. */
+    firstDay: LocalDate? = loggedDays?.minOrNull(),
 ) {
-    val shown = selection.range(loggedDays?.minOrNull())
+    val shown = selection.range(firstDay)
     val months = rememberMonths(minOf(shown.end, today), today)
     var isRanging by rememberSaveable { mutableStateOf(selection.period == Period.Custom) }
     var start by rememberSaveable { mutableStateOf(shown.start.takeIf { isRanging }) }

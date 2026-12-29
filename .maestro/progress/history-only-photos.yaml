@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags: [progress, progress-photos]
 ---
 # Scenario: A day with only photos in Measurement history (progress, change 0062)
+# Scenario: A photo older than the first entry (progress, change 0069)
 # Given: waist 98.5 and chest 108 today, and only a Front photo on yesterday (push-photos.sh)
 - runFlow: ../_peak/start-on-progress-offline.yaml
 - runFlow: ../_peak/log-only-photo.yaml
@@ -9,6 +10,9 @@ tags: [progress, progress-photos]
 # Then: yesterday has a row with the mark and no value, and today's entry is the only one
 - assertVisible: { id: measurement-history-latest, text: "98.5 cm" }
 - assertNotVisible: { id: measurement-history-change }
+# ... and the date bar starts on yesterday, the first day in the list
+- evalScript: ${output.dates = output.yesterdayLabel + "(, [0-9]+)? – " + output.todayLabel + "(, [0-9]+)?"}
+- assertVisible: { id: history-date-text, text: "${output.dates}" }
 - scrollUntilVisible:
     element: { id: "${output.mark}" }
     centerElement: true
@@ -37,6 +41,7 @@ tags: [progress, progress-photos]
 - extendedWaitUntil:
     visible: { id: measurement-history-latest, text: "108.0 cm" }
     timeout: 5000
+- assertVisible: { id: history-date-text, text: "${output.dates}" }
 - scrollUntilVisible:
     element: { id: "${output.mark}" }
 - assertNotVisible: { id: "${output.row}-value" }
@@ -49,6 +54,7 @@ tags: [progress, progress-photos]
 - extendedWaitUntil:
     visible: { id: measurement-history-empty, text: "No entries for this body part yet." }
     timeout: 5000
+- assertVisible: { id: history-date-text, text: "${output.dates}" }
 - scrollUntilVisible:
     element: { id: "${output.mark}" }
 - assertNotVisible: { id: "measurement-entry-.*-value" }
